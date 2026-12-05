@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
+import com.ivy.base.resource.ResourceProvider
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.ui.R
 import com.ivy.legacy.domain.deprecated.logic.csv.CSVImporter
@@ -20,6 +21,11 @@ import com.ivy.wallet.domain.deprecated.logic.csv.CSVMapper
 import com.ivy.wallet.domain.deprecated.logic.csv.CSVNormalizer
 import com.ivy.data.file.FileSystem
 import com.ivy.data.backup.ImportResult
+import com.ivy.data.transfer.OrphanTransferChoice
+import com.ivy.data.transfer.OrphanTransfers
+import com.ivy.legacy.utils.toSummary
+import com.ivy.ui.transfers.OrphanTransfersSummary
+import kotlinx.coroutines.CompletableDeferred
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
@@ -37,6 +43,7 @@ class ImportViewModel @Inject constructor(
     private val csvImporter: CSVImporter,
     private val backupDataUseCase: BackupDataUseCase,
     private val toaster: Toaster,
+    private val resourceProvider: ResourceProvider,
 ) : ViewModel() {
     private val _importStep = MutableLiveData<ImportStep>()
     val importStep = _importStep.asLiveData()
@@ -49,6 +56,11 @@ class ImportViewModel @Inject constructor(
 
     private val _importResult = MutableLiveData<ImportResult>()
     val importResult = _importResult.asLiveData()
+
+    // Set while a backup import waits for the answer about transfers to a missing account.
+    private val _orphanQuestion = MutableLiveData<OrphanTransfersSummary?>(null)
+    val orphanQuestion = _orphanQuestion.asLiveData()
+    private var orphanAnswer: CompletableDeferred<OrphanTransferChoice?>? = null
 
     fun start(screen: ImportScreen) {
         nav.onBackPressed[screen] = {
@@ -88,7 +100,9 @@ class ImportViewModel @Inject constructor(
                     restoreCSVFile(fileUri = fileUri, importType = importType)
                 } else {
                     backupDataUseCase.importBackupFile(
-                        backupFileUri = fileUri
+                        backupFileUri = fileUri,
+                        orphanFallbackTitle = resourceProvider.getString(R.string.orphan_transfer_title),
+                        chooseOrphanTransfers = ::askAboutOrphanTransfers,
                     ) { progressPercent ->
                         com.ivy.legacy.utils.uiThread {
                             _importProgressPercent.value =
@@ -162,6 +176,26 @@ class ImportViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    /** Nothing is written while this waits; a null answer (cancel) imports nothing. */
+    private suspend fun askAboutOrphanTransfers(orphans: OrphanTransfers): OrphanTransferChoice? {
+        val answer = CompletableDeferred<OrphanTransferChoice?>()
+        orphanAnswer = answer
+        com.ivy.legacy.utils.uiThread { _orphanQuestion.value = orphans.toSummary() }
+        return try {
+            answer.await()
+        } finally {
+            orphanAnswer = null
+            com.ivy.legacy.utils.uiThread { _orphanQuestion.value = null }
+        }
+    }
+
+    /** [keep] null: the user cancelled the import. */
+    fun answerOrphanTransfers(keep: Boolean?) {
+        orphanAnswer?.complete(
+            keep?.let { if (it) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE }
+        )
     }
 
     fun setImportType(importType: ImportType) {

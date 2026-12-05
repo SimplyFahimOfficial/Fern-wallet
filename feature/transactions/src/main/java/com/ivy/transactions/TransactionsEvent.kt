@@ -18,7 +18,9 @@ sealed interface TransactionsEvent {
 
     data class NextMonth(val screen: TransactionsScreen) : TransactionsEvent
     data class PreviousMonth(val screen: TransactionsScreen) : TransactionsEvent
-    data class Delete(val screen: TransactionsScreen) : TransactionsEvent
+
+    /** [keepTransfers] answers the transfer question; null when the account has no transfers to ask about. */
+    data class Delete(val screen: TransactionsScreen, val keepTransfers: Boolean?) : TransactionsEvent
     data class EditCategory(val updatedCategory: Category) : TransactionsEvent
     data class EditAccount(
         val screen: TransactionsScreen,

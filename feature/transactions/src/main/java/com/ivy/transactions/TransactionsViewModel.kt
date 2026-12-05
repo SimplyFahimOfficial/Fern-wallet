@@ -8,15 +8,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
 import arrow.core.toOption
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
+import com.ivy.base.resource.ResourceProvider
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.AccountDao
-import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
@@ -27,9 +28,11 @@ import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TagRepository
-import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.design.l0_system.RedLight
+import com.ivy.domain.account.AccountDeletionPreview
+import com.ivy.domain.account.DeleteAccountUseCase
 import com.ivy.domain.creditcard.DeleteCreditCardUseCase
 import com.ivy.frp.then
 import com.ivy.legacy.IvyWalletCtx
@@ -42,6 +45,7 @@ import com.ivy.legacy.utils.computationThread
 import com.ivy.legacy.utils.dateNowUTC
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.selectEndTextFieldValue
+import com.ivy.legacy.utils.toSummary
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.ui.ComposeViewModel
@@ -94,8 +98,6 @@ class TransactionsViewModel @Inject constructor(
     private val calcAccIncomeExpenseAct: CalcAccIncomeExpenseAct,
     private val calcTrnsIncomeExpenseAct: LegacyCalcTrnsIncomeExpenseAct,
     private val exchangeAct: ExchangeAct,
-    private val transactionRepository: TransactionRepository,
-    private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
     private val transactionMapper: TransactionMapper,
     private val tagRepository: TagRepository,
     private val timeProvider: TimeProvider,
@@ -103,6 +105,9 @@ class TransactionsViewModel @Inject constructor(
     private val creditCardRepository: CreditCardRepository,
     private val creditCardNotifications: CreditCardNotifications,
     private val deleteCreditCardUseCase: DeleteCreditCardUseCase,
+    private val deleteAccountUseCase: DeleteAccountUseCase,
+    private val toaster: Toaster,
+    private val resourceProvider: ResourceProvider,
     private val dataObserver: DataObserver,
 ) : ComposeViewModel<TransactionsState, TransactionsEvent>() {
     init {
@@ -154,6 +159,9 @@ class TransactionsViewModel @Inject constructor(
     private val enableDeletionButton = mutableStateOf(false)
     private val skipAllModalVisible = mutableStateOf(false)
     private val deleteModal1Visible = mutableStateOf(false)
+
+    // What deleting this (non-card) account would remove; loaded when the delete dialog opens.
+    private val deletionPreview = mutableStateOf<AccountDeletionPreview?>(null)
     private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
 
     @Composable
@@ -185,6 +193,13 @@ class TransactionsViewModel @Inject constructor(
             skipAllModalVisible = getSkipAllModalVisible(),
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
+            accountDeletion = deletionPreview.value?.let {
+                AccountDeletionUi(
+                    transactions = it.transactions,
+                    plannedPayments = it.plannedPaymentRules,
+                    transfers = it.transfers.takeUnless { t -> t.isEmpty }?.toSummary(),
+                )
+            },
         )
     }
 
@@ -320,7 +335,7 @@ class TransactionsViewModel @Inject constructor(
 
     override fun onEvent(event: TransactionsEvent) {
         when (event) {
-            is TransactionsEvent.Delete -> delete(event.screen)
+            is TransactionsEvent.Delete -> delete(event.screen, event.keepTransfers)
             is TransactionsEvent.EditAccount -> editAccount(
                 event.screen,
                 event.account,
@@ -741,11 +756,11 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private fun delete(screen: TransactionsScreen) {
+    private fun delete(screen: TransactionsScreen, keepTransfers: Boolean?) {
         viewModelScope.launch {
             when {
                 screen.accountId != null -> {
-                    deleteAccount(screen.accountId!!)
+                    deleteAccount(screen.accountId!!, keepTransfers)
                 }
 
                 screen.categoryId != null -> {
@@ -755,7 +770,7 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun deleteAccount(accountId: UUID) {
+    private suspend fun deleteAccount(accountId: UUID, keepTransfers: Boolean?) {
         ioThread {
             val id = AccountId(accountId)
             if (creditCardRepository.findByAccountId(id) != null) {
@@ -763,9 +778,23 @@ class TransactionsViewModel @Inject constructor(
                 creditCardNotifications.cancelForCard(accountId)
                 deleteCreditCardUseCase.delete(id, fallbackTitle = null)
             } else {
-                transactionRepository.deleteAllByAccountId(accountId = id)
-                plannedPaymentRuleWriter.deletedByAccountId(accountId = accountId)
-                accountRepository.deleteById(id)
+                // Not loaded yet: with transfers and no answer, the use case refuses below.
+                val preview = deletionPreview.value ?: deleteAccountUseCase.preview(id)
+                val deleted = deleteAccountUseCase.delete(
+                    preview = preview,
+                    choice = keepTransfers?.let {
+                        if (it) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE
+                    },
+                    fallbackTitle = account.value?.name?.let {
+                        resourceProvider.getString(R.string.account_delete_transfer_title, it)
+                    },
+                )
+                if (!deleted) {
+                    // The preview the user answered is out of date: nothing was deleted.
+                    deletionPreview.value = deleteAccountUseCase.preview(id)
+                    toaster.show(R.string.account_delete_stale)
+                    return@ioThread
+                }
             }
 
             nav.back()
@@ -782,6 +811,16 @@ class TransactionsViewModel @Inject constructor(
 
     private fun setDeleteModal1Visible(delete: Boolean) {
         deleteModal1Visible.value = delete
+        val accountId = account.value?.id
+        if (delete && accountId != null) {
+            deletionPreview.value = null
+            viewModelScope.launch {
+                val id = AccountId(accountId)
+                if (ioThread { creditCardRepository.findByAccountId(id) } == null) {
+                    deletionPreview.value = ioThread { deleteAccountUseCase.preview(id) }
+                }
+            }
+        }
     }
 
     private fun setChoosePeriodModalData(data: ChoosePeriodModalData?) {

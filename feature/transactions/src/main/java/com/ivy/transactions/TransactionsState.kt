@@ -6,6 +6,7 @@ import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.data.model.Category
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
+import com.ivy.ui.transfers.OrphanTransfersSummary
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import kotlinx.collections.immutable.ImmutableList
 
@@ -37,4 +38,14 @@ data class TransactionsState(
     val skipAllModalVisible: Boolean,
     val deleteModal1Visible: Boolean,
     val choosePeriodModal: ChoosePeriodModalData?,
+    /** What deleting this account removes; null for categories, cards and until it's loaded. */
+    val accountDeletion: AccountDeletionUi?,
+)
+
+@Immutable
+data class AccountDeletionUi(
+    val transactions: Int,
+    val plannedPayments: Int,
+    /** Null when the account has no transfers with other accounts, so there is nothing to ask. */
+    val transfers: OrphanTransfersSummary?,
 )

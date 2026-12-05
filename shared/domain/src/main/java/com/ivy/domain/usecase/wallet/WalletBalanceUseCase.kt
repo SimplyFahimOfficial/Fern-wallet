@@ -5,6 +5,7 @@ import com.ivy.data.model.Value
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.NonZeroDouble
 import com.ivy.data.repository.AccountRepository
+import com.ivy.domain.usecase.UnfinishedDomainApi
 import com.ivy.domain.usecase.account.AccountBalanceUseCase
 import com.ivy.domain.usecase.exchange.ExchangeUseCase
 import javax.inject.Inject
@@ -24,6 +25,7 @@ class WalletBalanceUseCase @Inject constructor(
      *
      * @return empty map for zero balance
      */
+    @UnfinishedDomainApi
     suspend fun calculate(outCurrency: AssetCode): ExchangedWalletBalance {
         TODO("Not implemented")
     }
@@ -35,6 +37,7 @@ class WalletBalanceUseCase @Inject constructor(
      *
      * @return empty map for zero balance
      */
+    @UnfinishedDomainApi
     suspend fun calculate(): Map<AssetCode, NonZeroDouble> {
         TODO("Not implemented")
     }

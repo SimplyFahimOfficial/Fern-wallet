@@ -173,6 +173,9 @@ enum class ImportFailure {
 
     /** Reading was fine but saving failed; the database was left unchanged. */
     SAVE_FAILED,
+
+    /** The user cancelled the import when asked about transfers to missing accounts; nothing changed. */
+    CANCELLED,
 }
 
 class BackupImportException(

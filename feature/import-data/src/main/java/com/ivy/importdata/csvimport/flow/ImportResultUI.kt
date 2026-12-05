@@ -26,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.data.backup.ImportFailure
 import com.ivy.data.backup.ImportResult
+import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.importdata.csv.Spacer8
@@ -92,6 +93,21 @@ fun ImportResultUI(
                 style = UI.typo.b1.style(color = UI.colors.pureInverse)
             )
         } else {
+            if (result.orphanTransfers > 0) {
+                Text(
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                    text = stringResource(
+                        if (result.orphanTransferChoice == OrphanTransferChoice.DELETE) {
+                            R.string.import_orphans_deleted
+                        } else {
+                            R.string.import_orphans_kept
+                        },
+                        result.orphanTransfers,
+                    ),
+                    style = UI.typo.b2.style(color = UI.colors.pureInverse),
+                )
+                Spacer(Modifier.height(16.dp))
+            }
             ImportCounts(
                 result = result,
                 isManualCsvImport = isManualCsvImport,
@@ -144,6 +160,7 @@ private fun ImportFailure.messageRes(): Int = when (this) {
     ImportFailure.TOO_LARGE -> R.string.backup_error_too_large
     ImportFailure.NEWER_VERSION -> R.string.backup_error_newer_version
     ImportFailure.SAVE_FAILED -> R.string.backup_error_save_failed
+    ImportFailure.CANCELLED -> R.string.backup_error_cancelled
 }
 
 @Composable

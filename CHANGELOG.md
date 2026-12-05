@@ -7,6 +7,28 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Money and backup integrity (master plan PR-01)
+- **Currency conversion is exact enough for every currency.** Converted amounts used to be rounded
+  to the decimals the original amount happened to have, so 25,000,000 VND in a USD wallet counted as
+  0 and 100 EUR became 195.6 BGN instead of 195.58. Conversions now keep 34 significant digits and
+  round only when shown. **Converted totals change for multi-currency wallets: they become correct.**
+  Rates that are zero, negative, NaN or infinite are ignored.
+- Editing a transfer between currencies no longer rounds its exchange rate (1.956 showed as 2.0).
+- **Deleting an account asks what to do with its transfers** with other accounts: keep them in those
+  accounts (balances stay the same, and the amounts count as their expenses and income) or delete
+  them too (the dialog lists how each balance changes). Nothing is preselected and cancelling
+  changes nothing. The delete dialog also counts the transactions and planned payments it removes.
+  The deletion runs as one database transaction and refuses to run if the data changed meanwhile.
+  Credit-card deletion is unchanged.
+- **Backups with transfers to a deleted account import again.** Older versions refused them as
+  corrupted. The import now asks the same question before writing anything; cancelling imports
+  nothing. Backups whose transactions have no account of their own are still refused.
+- **Existing data:** if earlier deletions left transfers pointing at a deleted account, Fern asks
+  once at start-up (you can choose **Later**) and keeps a *Data needs attention* notice in Settings
+  until you answer. A copy of your data is saved first and the result offers **Undo**.
+- Developers: unfinished domain use cases (`TODO()` bodies) are marked `@UnfinishedDomainApi`, so
+  calling one is a compile error instead of a crash.
+
 ### Help & Support
 - **Settings → Help & Support** replaces the separate Support entry and the About section's
   "Report a bug" and "Request a feature" rows. It groups the Telegram community, bug reports
