@@ -38,6 +38,21 @@ interface TransactionDao {
         endDate: Instant
     ): List<TransactionEntity>
 
+    /**
+     * Stored rows the transaction mapper rejects, by reason, so they can be reported instead of
+     * vanishing. Transfers with a missing account are left to orphan recovery and not counted here.
+     */
+    @Query(
+        "SELECT " +
+            "COALESCE(SUM(NOT (amount > 0 AND amount < 1e309)), 0) AS nonPositiveAmount, " +
+            "COALESCE(SUM(dateTime IS NULL AND dueDate IS NULL), 0) AS missingDate, " +
+            "COALESCE(SUM(type != 'TRANSFER' AND " +
+            "accountId NOT IN (SELECT id FROM accounts WHERE isDeleted = 0)), 0) AS missingAccount, " +
+            "COALESCE(SUM(type = 'TRANSFER' AND toAccountId = accountId), 0) AS selfTransfer " +
+            "FROM transactions WHERE isDeleted = 0"
+    )
+    suspend fun countInvalid(): InvalidTransactionCounts
+
     /** Transfers with an endpoint that isn't an active account: a cheap pre-filter for orphan transfers. */
     @Query(
         "SELECT * FROM transactions WHERE isDeleted = 0 AND type = :type AND (toAccountId IS NULL " +

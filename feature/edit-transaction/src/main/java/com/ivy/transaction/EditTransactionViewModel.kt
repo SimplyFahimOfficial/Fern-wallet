@@ -81,7 +81,12 @@ import java.util.UUID
 import javax.inject.Inject
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
+import com.ivy.data.db.DbTransactionRunner
 import com.ivy.ui.undo.UndoController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 
 @Suppress("LargeClass")
 @Stable
@@ -116,6 +121,7 @@ class EditTransactionViewModel @Inject constructor(
     private val creditCardRepository: CreditCardRepository,
     private val undoController: UndoController,
     private val dataObserver: DataObserver,
+    private val transactionRunner: DbTransactionRunner,
 ) : ComposeViewModel<EditTransactionViewState, EditTransactionViewEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.EXPENSE)
@@ -671,28 +677,41 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun duplicate() {
+        if (closing) return
+        closing = true
         viewModelScope.launch {
-            ioThread {
+            // The copy and its tags are saved together, or neither is.
+            val saved = savedOrReported {
                 val id = UUID.randomUUID()
-                loadedTransaction()
-                    .copy(
-                        id = id,
-                        dateTime = timeProvider.utcNow(),
-                    )
-                    .toDomain(transactionMapper)
-                    ?.let {
-                        transactionRepo.save(it)
-                    }
-
-                tagRepository.findByIds(transactionAssociatedTags).forEach {
-                    associateTagToTransaction(it, id)
+                val copy = loadedTransaction()
+                    .copy(id = id, dateTime = timeProvider.utcNow())
+                    .toDomain(transactionMapper) ?: return@savedOrReported false
+                val tags = tagRepository.findByIds(transactionAssociatedTags)
+                transactionRunner.run {
+                    transactionRepo.save(copy)
+                    tags.forEach { tagRepository.associateTagToEntity(AssociationId(id), it.id) }
                 }
-
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
+                true
             }
-
-            closeScreen()
+            if (saved) closeScreen() else closing = false
         }
+    }
+
+    /**
+     * Runs a save on the IO thread. Returns true only if it committed; otherwise says so (the form
+     * stays as it is, so the user can retry). Cancellation is not a failure and is rethrown.
+     */
+    private suspend fun savedOrReported(save: suspend () -> Boolean): Boolean {
+        val saved = try {
+            ioThread { save() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Saving the transaction failed; nothing was changed")
+            false
+        }
+        if (saved) refreshWidget(WalletBalanceWidgetReceiver::class.java) else toaster.show(R.string.save_failed)
+        return saved
     }
 
     private fun createCategory(data: CreateCategoryData) {
@@ -746,72 +765,67 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun save(closeScreen: Boolean = true) {
-        if (!validTransaction()) {
+        if (closing || !validTransaction()) {
             return
         }
+        if (closeScreen) closing = true
 
         viewModelScope.launch {
-            saveInternal(closeScreen = closeScreen)
+            val saved = saveLock.withLock { saveInternal() }
+            when {
+                saved && closeScreen -> closeScreen()
+                !saved -> closing = false
+            }
         }
     }
 
-    private suspend fun saveInternal(closeScreen: Boolean) {
-        try {
-            ioThread {
-                val amount = amount.toBigDecimal()
+    /** The transaction and its loan's changes are written in one database transaction. */
+    private suspend fun saveInternal(): Boolean = savedOrReported {
+        val amount = amount.toBigDecimal()
 
-                loadedTransaction = loadedTransaction().copy(
-                    accountId = account?.id ?: error("no accountId"),
-                    toAccountId = toAccount?.id,
-                    toAmount = customExchangeRateState.convertedAmount?.toBigDecimal()
-                        ?: amount,
-                    title = title?.trim(),
-                    description = description?.trim(),
-                    amount = amount,
-                    type = transactionType,
-                    dueDate = dueDate,
-                    paidFor = paidHistory,
-                    dateTime = when {
-                        loadedTransaction().dateTime == null &&
-                            dueDate == null -> {
-                            timeProvider.utcNow()
-                        }
+        loadedTransaction = loadedTransaction().copy(
+            accountId = account?.id ?: error("no accountId"),
+            toAccountId = toAccount?.id,
+            toAmount = customExchangeRateState.convertedAmount?.toBigDecimal()
+                ?: amount,
+            title = title?.trim(),
+            description = description?.trim(),
+            amount = amount,
+            type = transactionType,
+            dueDate = dueDate,
+            paidFor = paidHistory,
+            dateTime = when {
+                loadedTransaction().dateTime == null &&
+                    dueDate == null -> {
+                    timeProvider.utcNow()
+                }
 
-                        else -> loadedTransaction().dateTime
+                else -> loadedTransaction().dateTime
+            },
+            categoryId = category?.id?.value,
+            isSynced = false
+        )
+
+        // Not storable (e.g. its account was deleted meanwhile): write nothing, say so.
+        val transaction = loadedTransaction().toDomain(transactionMapper) ?: return@savedOrReported false
+        transactionRunner.run {
+            if (loadedTransaction?.loanId != null) {
+                loanTransactionsLogic.updateAssociatedLoanData(
+                    loadedTransaction!!.copy(),
+                    onBackgroundProcessingStart = {
+                        backgroundProcessingStarted = true
                     },
-                    categoryId = category?.id?.value,
-                    isSynced = false
+                    onBackgroundProcessingEnd = {
+                        backgroundProcessingStarted = false
+                    },
+                    accountsChanged = accountsChanged
                 )
-
-                if (loadedTransaction?.loanId != null) {
-                    loanTransactionsLogic.updateAssociatedLoanData(
-                        loadedTransaction!!.copy(),
-                        onBackgroundProcessingStart = {
-                            backgroundProcessingStarted = true
-                        },
-                        onBackgroundProcessingEnd = {
-                            backgroundProcessingStarted = false
-                        },
-                        accountsChanged = accountsChanged
-                    )
-
-                    // Reset Counter
-                    accountsChanged = false
-                }
-
-                loadedTransaction().toDomain(transactionMapper)?.let {
-                    transactionRepo.save(it)
-                }
-
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
-
-            if (closeScreen) {
-                closeScreen()
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
+            transactionRepo.save(transaction)
         }
+        // Reset Counter, only once the loan's records were saved with the new account
+        accountsChanged = false
+        true
     }
 
     @JvmName("setHasChangesMethod")
@@ -862,6 +876,7 @@ class EditTransactionViewModel @Inject constructor(
         }
 
         if (amount == 0.0) {
+            viewModelScope.launch { toaster.show(R.string.save_enter_amount) }
             return false
         }
 
@@ -876,7 +891,13 @@ class EditTransactionViewModel @Inject constructor(
         return transactionType == TransactionType.TRANSFER && toAccount == account
     }
 
+    // Saves run one at a time (edit mode saves on every change); one that closes the screen, or a
+    // duplicate, also blocks further taps until it has finished, so the screen can't close twice.
+    private val saveLock = Mutex()
+    private var closing = false
+
     private fun reset() {
+        closing = false
         loadedTransaction = null
 
         initialTitle = null

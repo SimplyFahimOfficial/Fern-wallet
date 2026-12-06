@@ -13,7 +13,14 @@ class CSVMapper @Inject constructor() {
     @ExperimentalStdlibApi
     fun mapping(type: ImportType, headerRow: String?) = when (type) {
         ImportType.IVY -> {
-            if (headerRow?.contains("Currency") == true) {
+            if (headerRow?.contains("Tags") == true) {
+                // Fern's export: column 15 is Tags, not the colors old Ivy exports had there.
+                ivyMappingV2().copy(
+                    accountColor = null, accountOrderNum = null, accountIcon = null,
+                    categoryColor = null, categoryOrderNum = null, categoryIcon = null,
+                    toAccountColor = null, toAccountOrderNum = null, toAccountIcon = null,
+                )
+            } else if (headerRow?.contains("Currency") == true) {
                 ivyMappingV2()
             } else {
                 ivyMappingV1()
@@ -47,6 +54,7 @@ class CSVMapper @Inject constructor() {
     )
 
     private fun ivyMappingV2() = RowMapping(
+        fernExport = true,
         date = 0,
         title = 1,
         category = 2,

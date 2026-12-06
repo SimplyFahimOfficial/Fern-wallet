@@ -568,6 +568,26 @@ class BackupRestoreIdentityTest {
     }
 
     @Test
+    fun `deleting all data waits for a running import, then erases it and the undo copies in one transaction`() =
+        runTest {
+            val answer = CompletableDeferred<OrphanTransferChoice?>()
+            var extraWritesInTransaction = false
+            val import = async { useCase.importJson(orphanBackup, chooseOrphanTransfers = { answer.await() }) }
+            val wipe = async { useCase.deleteAllData { extraWritesInTransaction = runner.inTransaction } }
+            advanceUntilIdle()
+            wipe.isCompleted shouldBe false
+
+            answer.complete(OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS)
+            import.await().failure shouldBe null
+            wipe.await()
+
+            extraWritesInTransaction shouldBe true
+            accountDao.findAll() shouldBe emptyList()
+            transactionDao.findAll() shouldBe emptyList()
+            useCase.canUndoLastImport() shouldBe false
+        }
+
+    @Test
     fun `orphan transfers in the wallet are fixed only on request, and Undo puts back exactly those rows`() =
         runTest {
             accountDao.save(good)

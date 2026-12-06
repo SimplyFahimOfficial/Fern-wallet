@@ -1,0 +1,310 @@
+package com.ivy.uitests
+
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.Toaster
+import com.ivy.base.di.KotlinxSerializationModule
+import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.model.TransactionType
+import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.data.backup.PreRestoreSnapshots
+import com.ivy.data.db.IvyRoomDatabase
+import com.ivy.data.db.RoomDbTransactionRunner
+import com.ivy.data.db.dao.read.InvalidTransactionCounts
+import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
+import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.PlannedPaymentRuleEntity
+import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.media.AccountMediaFiles
+import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CurrencyRepository
+import com.ivy.data.repository.TagRepository
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
+import com.ivy.data.repository.mapper.AccountMapper
+import com.ivy.data.repository.mapper.TagMapper
+import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.legacy.LogoutLogic
+import com.ivy.ui.R
+import com.ivy.ui.undo.UndoController
+import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
+import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.UUID
+
+/** PR-02 on real Room (Robolectric): multi-step writes roll back together, and wipes finish. */
+@RunWith(AndroidJUnit4::class)
+class AtomicWritesRoomTest {
+    private lateinit var context: Context
+    private lateinit var db: IvyRoomDatabase
+    private val toaster = mockk<Toaster>(relaxed = true)
+    private val wallet = AccountEntity(name = "Wallet", currency = "USD", color = 0)
+    private val oneTimeRule = PlannedPaymentRuleEntity(
+        startDate = Instant.EPOCH,
+        intervalN = 1,
+        intervalType = null,
+        oneTime = true,
+        type = TransactionType.EXPENSE,
+        accountId = wallet.id,
+        amount = 9.0,
+    )
+    private val planned = TransactionEntity(
+        wallet.id,
+        TransactionType.EXPENSE,
+        9.0,
+        dueDate = Instant.EPOCH,
+        recurringRuleId = oneTimeRule.id,
+    )
+    private val clock = object : TimeProvider {
+        override fun getZoneId(): ZoneId = ZoneOffset.UTC
+        override fun utcNow(): Instant = Instant.parse("2026-12-01T10:00:00Z")
+        override fun localNow(): LocalDateTime = LocalDateTime.ofInstant(utcNow(), ZoneOffset.UTC)
+        override fun localDateNow(): LocalDate = localNow().toLocalDate()
+        override fun localTimeNow(): LocalTime = localNow().toLocalTime()
+    }
+
+    @Before
+    fun createDb() {
+        context = ApplicationProvider.getApplicationContext()
+        db = Room.inMemoryDatabaseBuilder(context, IvyRoomDatabase::class.java).build()
+    }
+
+    @After
+    fun closeDb() {
+        db.close()
+    }
+
+    private val accountRepository by lazy {
+        AccountRepository(
+            mapper = AccountMapper(CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider)),
+            accountDao = db.accountDao,
+            writeAccountDao = db.writeAccountDao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = fakeRepositoryMemoFactory(),
+            mediaFiles = mockk(relaxed = true),
+        )
+    }
+    private val transactionMapper by lazy { TransactionMapper(accountRepository) }
+    private val transactionRepository by lazy {
+        TransactionRepository(
+            mapper = transactionMapper,
+            transactionDao = db.transactionDao,
+            writeTransactionDao = db.writeTransactionDao,
+            dispatchersProvider = TestDispatchersProvider,
+            tagRepository = TagRepository(
+                mapper = TagMapper(),
+                tagDao = db.tagDao,
+                tagAssociationDao = db.tagAssociationDao,
+                writeTagDao = db.writeTagDao,
+                writeTagAssociationDao = db.writeTagAssociationDao,
+                dispatchersProvider = TestDispatchersProvider,
+                memoFactory = fakeRepositoryMemoFactory(),
+            ),
+        )
+    }
+
+    private fun plannedPayments(ruleWriter: WritePlannedPaymentRuleDao = db.writePlannedPaymentRuleDao) =
+        PlannedPaymentsLogic(
+            plannedPaymentRuleDao = db.plannedPaymentRuleDao,
+            transactionDao = db.transactionDao,
+            settingsDao = db.settingsDao,
+            exchangeRatesLogic = mockk(),
+            accountDao = db.accountDao,
+            transactionMapper = transactionMapper,
+            plannedPaymentRuleWriter = ruleWriter,
+            transactionRepository = transactionRepository,
+            timeProvider = clock,
+            transactionRunner = RoomDbTransactionRunner(db),
+            toaster = toaster,
+        )
+
+    private suspend fun givenPlannedPayment() {
+        db.writeAccountDao.save(wallet)
+        db.writePlannedPaymentRuleDao.save(oneTimeRule)
+        db.writeTransactionDao.save(planned)
+    }
+
+    @Test
+    fun payingFailsHalfWay_nothingIsPaidAndTheRuleStays(): Unit = runBlocking {
+        givenPlannedPayment()
+        val killed = object : WritePlannedPaymentRuleDao by db.writePlannedPaymentRuleDao {
+            override suspend fun deleteById(id: UUID) = error("disk full")
+        }
+        var updated = false
+
+        plannedPayments(killed).payOrGet(transactionRepository.findAll().single()) { updated = true }
+
+        db.transactionDao.findById(planned.id) shouldBe planned
+        db.plannedPaymentRuleDao.findById(oneTimeRule.id) shouldBe oneTimeRule
+        updated shouldBe false
+        coVerify { toaster.show(R.string.save_failed) }
+    }
+
+    @Test
+    fun payingTwiceFromAStaleList_paysOnce(): Unit = runBlocking {
+        givenPlannedPayment()
+        val stale = transactionRepository.findAll().single()
+        val logic = plannedPayments()
+
+        logic.payOrGet(stale) {}
+        val paid = db.transactionDao.findById(planned.id)!!
+        logic.payOrGet(stale) {}
+        logic.payOrGet(listOf(stale), skipTransaction = true) {}
+
+        db.transactionDao.findById(planned.id) shouldBe paid
+        (paid.dateTime != null) shouldBe true
+        db.plannedPaymentRuleDao.findById(oneTimeRule.id) shouldBe null
+    }
+
+    @Test
+    fun invalidRows_areCountedByReasonAndNothingElse(): Unit = runBlocking {
+        db.writeAccountDao.save(wallet)
+        val gone = UUID.randomUUID()
+        db.writeTransactionDao.saveMany(
+            listOf(
+                TransactionEntity(wallet.id, TransactionType.EXPENSE, 5.0, dateTime = Instant.EPOCH),
+                TransactionEntity(wallet.id, TransactionType.EXPENSE, 0.0, dateTime = Instant.EPOCH),
+                TransactionEntity(wallet.id, TransactionType.INCOME, -3.0, dateTime = Instant.EPOCH),
+                TransactionEntity(wallet.id, TransactionType.INCOME, 3.0),
+                TransactionEntity(gone, TransactionType.EXPENSE, 3.0, dateTime = Instant.EPOCH),
+                TransactionEntity(wallet.id, TransactionType.TRANSFER, 3.0, wallet.id, dateTime = Instant.EPOCH),
+                // Left to orphan recovery, and deleted rows don't count.
+                TransactionEntity(gone, TransactionType.TRANSFER, 3.0, wallet.id, dateTime = Instant.EPOCH),
+                TransactionEntity(wallet.id, TransactionType.EXPENSE, 0.0, isDeleted = true),
+            )
+        )
+
+        db.transactionDao.countInvalid() shouldBe InvalidTransactionCounts(
+            nonPositiveAmount = 2,
+            missingDate = 1,
+            missingAccount = 1,
+            selfTransfer = 1,
+        )
+    }
+
+    // ---- Delete all data ----
+
+    private val dataStoreScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val dataStore by lazy {
+        PreferenceDataStoreFactory.create(scope = dataStoreScope) { File(context.filesDir, "test.preferences_pb") }
+    }
+    private val key = stringPreferencesKey("theme")
+
+    @After
+    fun closeDataStore() {
+        dataStoreScope.cancel()
+    }
+
+    private fun backupDataUseCase() = BackupDataUseCase(
+        accountDao = db.accountDao,
+        budgetDao = db.budgetDao,
+        categoryDao = db.categoryDao,
+        loanRecordDao = db.loanRecordDao,
+        loanDao = db.loanDao,
+        plannedPaymentRuleDao = db.plannedPaymentRuleDao,
+        settingsDao = db.settingsDao,
+        transactionDao = db.transactionDao,
+        transactionWriter = db.writeTransactionDao,
+        sharedPrefs = SharedPrefs(context),
+        accountWriter = db.writeAccountDao,
+        accountMapper = AccountMapper(CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider)),
+        categoryWriter = db.writeCategoryDao,
+        settingsWriter = db.writeSettingsDao,
+        budgetWriter = db.writeBudgetDao,
+        loanWriter = db.writeLoanDao,
+        loanRecordWriter = db.writeLoanRecordDao,
+        plannedPaymentRuleWriter = db.writePlannedPaymentRuleDao,
+        context = context,
+        json = KotlinxSerializationModule.provideJson(),
+        dispatchersProvider = TestDispatchersProvider,
+        dataObserver = DataObserver(),
+        tagsReader = db.tagDao,
+        tagAssociationReader = db.tagAssociationDao,
+        tagsWriter = db.writeTagDao,
+        tagAssociationWriter = db.writeTagAssociationDao,
+        creditCardDao = db.creditCardDao,
+        creditCardWriter = db.writeCreditCardDao,
+        transactionRunner = RoomDbTransactionRunner(db),
+        preRestoreSnapshots = PreRestoreSnapshots(context),
+    )
+
+    private fun logoutLogic(mediaFiles: AccountMediaFiles) = LogoutLogic(
+        context = context,
+        sharedPrefs = SharedPrefs(context),
+        navigation = mockk(relaxed = true),
+        dataStore = dataStore,
+        backupDataUseCase = backupDataUseCase(),
+        userDao = db.userDao,
+        exchangeRatesWriter = db.writeExchangeRatesDao,
+        mediaFiles = mediaFiles,
+        undoController = UndoController(),
+    )
+
+    @Test
+    fun wipeFailingInsideTheTransaction_keepsEveryRow(): Unit = runBlocking {
+        givenPlannedPayment()
+
+        runCatching { backupDataUseCase().deleteAllData { error("app killed") } }
+
+        db.transactionDao.findAll() shouldBe listOf(planned)
+        db.accountDao.findAll() shouldBe listOf(wallet)
+    }
+
+    @Test
+    fun wipeInterruptedPartWay_isFinishedOnTheNextStart(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        SharedPrefs(context).putBoolean("some_pref", true)
+        dataStore.edit { it[key] = "dark" }
+        val cached = File(context.cacheDir, "receipt.jpg").apply { writeText("x") }
+        val snapshot = File(context.filesDir, "pre-restore/pre-restore-1.zip").apply {
+            parentFile!!.mkdirs()
+            writeText("x")
+        }
+        val failingMedia = mockk<AccountMediaFiles> { coEvery { deleteAll() } throws IllegalStateException("killed") }
+
+        runCatching { logoutLogic(failingMedia).logout() }.isFailure shouldBe true
+        // The database part committed; the rest waits for the next start.
+        db.transactionDao.findAll() shouldBe emptyList()
+        cached.exists() shouldBe true
+
+        val resumed = logoutLogic(mockk(relaxed = true))
+        resumed.finishInterruptedWipe() shouldBe true
+
+        db.accountDao.findAll() shouldBe emptyList()
+        db.plannedPaymentRuleDao.findAll() shouldBe emptyList()
+        snapshot.exists() shouldBe false
+        cached.exists() shouldBe false
+        SharedPrefs(context).has("some_pref") shouldBe false
+        dataStore.data.first()[key] shouldBe null
+        resumed.finishInterruptedWipe() shouldBe false
+    }
+}

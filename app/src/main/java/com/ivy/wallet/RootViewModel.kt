@@ -14,6 +14,7 @@ import com.ivy.design.system.appearance.decodeAppearance
 import com.ivy.data.repository.LegalRepository
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.readOnly
 import com.ivy.navigation.DisclaimerScreen
@@ -26,6 +27,7 @@ import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardReminderSch
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.wallet.migrations.MigrationsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -48,6 +50,7 @@ class RootViewModel @Inject constructor(
     private val legalRepo: LegalRepository,
     private val creditCardReminderScheduler: CreditCardReminderScheduler,
     private val appearanceDataSource: AppearanceDataSource,
+    private val logoutLogic: LogoutLogic,
 ) : ViewModel() {
 
     companion object {
@@ -74,6 +77,9 @@ class RootViewModel @Inject constructor(
 
         viewModelScope.launch {
             TestIdlingResource.increment()
+
+            // "Delete all data" was interrupted: finish it before reading any setting it erases.
+            if (firstStart) finishInterruptedWipe()
 
             // The theme is loaded before the first screen is shown, so the app doesn't render in
             // the default (light) theme first and then flash into the user's theme.
@@ -113,6 +119,18 @@ class RootViewModel @Inject constructor(
             viewModelScope.launch {
                 migrationsManager.executeMigrations()
             }
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun finishInterruptedWipe() {
+        try {
+            logoutLogic.finishInterruptedWipe()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Retried on the next start; failing here must not keep the app from opening.
+            Timber.e(e, "Couldn't finish an interrupted wipe")
         }
     }
 

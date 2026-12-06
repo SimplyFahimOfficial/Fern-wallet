@@ -957,4 +957,17 @@
     <string name="import_orphans_deleted">%1$d transfers to a missing account were not imported.</string>
     <string name="backup_error_changed">Your data changed while you were deciding. Nothing was imported; please try again.</string>
     <string name="backup_error_cancelled">Import cancelled. Your data wasn\'t changed.</string>
+    <!-- Save outcomes, data wipe and unreadable rows (PR-02) -->
+    <string name="save_failed">Couldn\'t save. Nothing was changed; please try again.</string>
+    <string name="delete_failed">Couldn\'t delete. Nothing was changed; please try again.</string>
+    <string name="save_enter_amount">Enter an amount</string>
+    <string name="save_choose_start_and_interval">Choose a start date and how often it repeats</string>
+    <string name="export_failed">Couldn\'t write the export file. Nothing was shared.</string>
+    <string name="delete_all_data_failed">Not everything could be deleted. Fern will finish deleting the next time it starts.</string>
+    <string name="invalid_transactions_notice">Some transactions can\'t be shown</string>
+    <string name="invalid_transactions_notice_description">They are kept unchanged and included in backups, but lists and totals may leave them out.</string>
+    <string name="invalid_transactions_amount">Amount isn\'t above zero: %d</string>
+    <string name="invalid_transactions_date">No date: %d</string>
+    <string name="invalid_transactions_account">Account no longer exists: %d</string>
+    <string name="invalid_transactions_self_transfer">Transfer to the same account: %d</string>
 </resources>

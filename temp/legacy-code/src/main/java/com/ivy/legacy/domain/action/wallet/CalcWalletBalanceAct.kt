@@ -36,10 +36,12 @@ class CalcWalletBalanceAct @Inject constructor(
                 CalcAccBalanceAct.Input(
                     account = Account(
                         id = AccountId(account.id),
+                        // The name only labels the account; a blank one must not drop its money from the total.
                         name = NotBlankTrimmedString.from(account.name).getOrNull()
-                            ?: error("account name cannot be blank"),
-                        asset = AssetCode.from(account.currency ?: baseCurrency).getOrNull()
-                            ?: error("account currency cannot be blank"),
+                            ?: NotBlankTrimmedString.unsafe(account.id.toString()),
+                        // A blank currency means the base currency, as everywhere else.
+                        asset = AssetCode.from(account.currency?.takeIf { it.isNotBlank() } ?: baseCurrency)
+                            .getOrNull() ?: error("no currency for account and no base currency"),
                         color = ColorInt(account.color),
                         icon = account.icon?.let { IconAsset.from(it).getOrNull() },
                         includeInBalance = account.includeInBalance,

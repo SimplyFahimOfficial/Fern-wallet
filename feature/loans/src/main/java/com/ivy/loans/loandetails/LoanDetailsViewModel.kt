@@ -6,12 +6,15 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.LoanRecordType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.write.WriteLoanDao
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
@@ -32,6 +35,7 @@ import com.ivy.loans.loandetails.events.LoanRecordModalEvent
 import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.Navigation
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.account.selectable
@@ -48,7 +52,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -72,6 +78,9 @@ class LoanDetailsViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
     private val dateTimePicker: DateTimePicker,
+    private val transactionRunner: DbTransactionRunner,
+    private val loanWriter: WriteLoanDao,
+    private val toaster: Toaster,
 ) : ComposeViewModel<LoanDetailsScreenState, LoanDetailsScreenEvent>() {
 
     private val baseCurrency = mutableStateOf("")
@@ -388,20 +397,33 @@ class LoanDetailsViewModel @Inject constructor(
         }
     }
 
+    private var deleting = false
+
     private fun deleteLoan() {
         val loan = loan.value ?: return
+        if (deleting) return
+        deleting = true
 
         viewModelScope.launch {
             TestIdlingResource.increment()
-
-            loanTransactionsLogic.Loan.deleteAssociatedLoanTransactions(loan.id)
-
-            loanCreator.delete(loan) {
-                // close screen
+            try {
+                // The loan and its transactions are deleted together, or neither is.
+                ioThread {
+                    transactionRunner.run {
+                        loanTransactionsLogic.Loan.deleteAssociatedLoanTransactions(loan.id)
+                        loanWriter.deleteById(loan.id)
+                    }
+                }
                 nav.back()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Deleting the loan failed; nothing was changed")
+                deleting = false
+                toaster.show(R.string.delete_failed)
+            } finally {
+                TestIdlingResource.decrement()
             }
-
-            TestIdlingResource.decrement()
         }
     }
 

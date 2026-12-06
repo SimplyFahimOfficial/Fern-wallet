@@ -388,6 +388,25 @@ class BackupDataUseCase @Inject constructor(
     private suspend fun baseCurrency(data: IvyWalletCompleteData): String =
         data.settings.firstOrNull()?.currency ?: settingsDao.findFirstOrNull()?.currency.orEmpty()
 
+    /**
+     * Erases every wallet row in one database transaction (with [alsoInTransaction] in the same one),
+     * then the pre-restore copies. Waits for a running import, import undo or orphan repair, so none
+     * of them can write erased data back. Safe to run again after an interruption.
+     */
+    suspend fun deleteAllData(alsoInTransaction: suspend () -> Unit): Unit = withContext(dispatchersProvider.io) {
+        walletWrites.withLock {
+            try {
+                transactionRunner.run {
+                    deleteAllWalletData()
+                    alsoInTransaction()
+                }
+                preRestoreSnapshots.deleteAll()
+            } finally {
+                dataObserver.post(DataWriteEvent.AllDataChange)
+            }
+        }
+    }
+
     /** True if [undoLastImport] has a copy of the wallet to go back to. */
     suspend fun canUndoLastImport(): Boolean = withContext(dispatchersProvider.io) {
         preRestoreSnapshots.latest() != null

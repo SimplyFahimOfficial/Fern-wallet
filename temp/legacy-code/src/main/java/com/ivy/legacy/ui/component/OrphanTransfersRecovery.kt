@@ -1,5 +1,6 @@
 package com.ivy.legacy.ui.component
 
+import android.os.SystemClock
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,6 +25,8 @@ import com.ivy.base.resource.ResourceProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.data.db.dao.read.InvalidTransactionCounts
+import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.data.transfer.OrphanTransfers
 import com.ivy.legacy.utils.toSummary
@@ -59,30 +61,28 @@ fun OrphanTransfersRecovery(
         viewModel.attach(autoOpen)
         onDispose { viewModel.detach() }
     }
+    val invalid = viewModel.invalidTransactions
+    if (showNotice && invalid != null) {
+        AttentionNotice(
+            title = stringResource(R.string.invalid_transactions_notice),
+            lines = listOf(stringResource(R.string.invalid_transactions_notice_description)) + listOf(
+                invalid.nonPositiveAmount to R.string.invalid_transactions_amount,
+                invalid.missingDate to R.string.invalid_transactions_date,
+                invalid.missingAccount to R.string.invalid_transactions_account,
+                invalid.selfTransfer to R.string.invalid_transactions_self_transfer,
+            ).filter { it.first > 0 }.map { (count, text) -> stringResource(text, count) },
+            modifier = modifier,
+        )
+    }
     val orphans = viewModel.orphans ?: return
 
     if (showNotice) {
-        Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clickable(role = Role.Button, onClick = viewModel::open),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.errorContainer,
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    text = stringResource(R.string.orphan_recovery_notice),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                )
-                Text(
-                    text = stringResource(R.string.orphan_recovery_notice_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                )
-            }
-        }
+        AttentionNotice(
+            title = stringResource(R.string.orphan_recovery_notice),
+            lines = listOf(stringResource(R.string.orphan_recovery_notice_description)),
+            modifier = modifier,
+            onClick = viewModel::open,
+        )
     }
 
     if (viewModel.dialogVisible) {
@@ -102,6 +102,39 @@ fun OrphanTransfersRecovery(
     }
 }
 
+/** A "data needs attention" row in Settings; tappable when [onClick] is given. */
+@Composable
+private fun AttentionNotice(
+    title: String,
+    lines: List<String>,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            lines.forEach {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        }
+    }
+}
+
 @HiltViewModel
 class OrphanTransfersRecoveryViewModel @Inject constructor(
     private val backupDataUseCase: BackupDataUseCase,
@@ -109,11 +142,16 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     private val toaster: Toaster,
     private val resourceProvider: ResourceProvider,
     dataObserver: DataObserver,
+    private val transactionDao: TransactionDao,
 ) : ViewModel() {
     /** Null when there is nothing to fix. */
     var orphans: OrphanTransfers? by mutableStateOf(null)
         private set
     var dialogVisible by mutableStateOf(false)
+        private set
+
+    /** Stored transactions the app can't read; null when there are none (or the check failed). */
+    var invalidTransactions: InvalidTransactionCounts? by mutableStateOf(null)
         private set
 
     // The check is a targeted query, run only when something that can change the answer was written.
@@ -164,6 +202,14 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     }
 
     private suspend fun check() {
+        invalidTransactions = try {
+            transactionDao.countInvalid().takeUnless { it.isEmpty }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Couldn't count unreadable transactions")
+            null
+        }
         val found = try {
             backupDataUseCase.findOrphanTransfers().takeUnless { it.isEmpty }
         } catch (e: CancellationException) {

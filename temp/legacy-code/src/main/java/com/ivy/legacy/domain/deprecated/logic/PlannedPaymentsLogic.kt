@@ -1,8 +1,10 @@
 package com.ivy.wallet.domain.deprecated.logic
 
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.read.SettingsDao
@@ -17,10 +19,13 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toDomain
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
-import com.ivy.legacy.utils.ioThread
+import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 import javax.inject.Inject
+import java.util.UUID
 
 @Deprecated("Migrate to FP Style")
 class PlannedPaymentsLogic @Inject constructor(
@@ -33,6 +38,8 @@ class PlannedPaymentsLogic @Inject constructor(
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
     private val transactionRepository: TransactionRepository,
     private val timeProvider: TimeProvider,
+    private val transactionRunner: DbTransactionRunner,
+    private val toaster: Toaster,
 ) {
     companion object {
         private const val AVG_DAYS_IN_MONTH = 30.436875
@@ -172,29 +179,14 @@ class PlannedPaymentsLogic @Inject constructor(
             dateTime = timeProvider.utcNow(),
             isSynced = false,
         )
-
-        val plannedPaymentRule = ioThread {
-            paidTransaction.recurringRuleId?.let {
-                plannedPaymentRuleDao.findById(it)
-            }
+        val paid = paidTransaction.takeUnless { skipTransaction }?.toDomain(transactionMapper)
+        if (!skipTransaction && paid == null) {
+            failed()
+            return
         }
-
-        ioThread {
-            if (skipTransaction) {
-                transactionRepository.deleteById(TransactionId(paidTransaction.id))
-            } else {
-                paidTransaction.toDomain(transactionMapper)?.let {
-                    transactionRepository.save(it)
-                }
-            }
-
-            if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {
-                // delete paid oneTime planned payment rules
-                plannedPaymentRuleWriter.deleteById(plannedPaymentRule.id)
-            }
+        if (settle(listOf(Settlement(paidTransaction.id, paidTransaction.recurringRuleId, paid)))) {
+            onUpdateUI(paidTransaction)
         }
-
-        onUpdateUI(paidTransaction)
     }
 
     suspend fun payOrGet(
@@ -206,74 +198,28 @@ class PlannedPaymentsLogic @Inject constructor(
         if (transaction.settled) return
 
         val paidTransaction = transaction.settleNow()
-
-        val plannedPaymentRule = ioThread {
-            paidTransaction.metadata.recurringRuleId?.let {
-                plannedPaymentRuleDao.findById(it)
-            }
-        }
-
-        ioThread {
-            if (skipTransaction) {
-                transactionRepository.deleteById(paidTransaction.id)
-            } else {
-                transactionRepository.save(paidTransaction)
-            }
-
-            if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {
-                // delete paid oneTime planned payment rules
-                plannedPaymentRuleWriter.deleteById(plannedPaymentRule.id)
-            }
-        }
-
-        onUpdateUI(paidTransaction)
+        val settlement = Settlement(
+            id = paidTransaction.id.value,
+            ruleId = paidTransaction.metadata.recurringRuleId,
+            paid = paidTransaction.takeUnless { skipTransaction },
+        )
+        if (settle(listOf(settlement))) onUpdateUI(paidTransaction)
     }
 
+    /** Only skipping is supported for several at once (callers never pay a list). */
     suspend fun payOrGet(
         transactions: List<com.ivy.data.model.Transaction>,
         syncTransaction: Boolean = true,
         skipTransaction: Boolean = false,
         onUpdateUI: suspend (paidTransactions: List<com.ivy.data.model.Transaction>) -> Unit
     ) {
-        val paidTransactions: List<com.ivy.data.model.Transaction> =
-            transactions.filter { it.settled }
-
-        if (paidTransactions.isEmpty()) return
-
-        paidTransactions.map {
-            it.settleNow()
-        }
-
-        val plannedPaymentRules = ioThread {
-            paidTransactions.map { transaction ->
-                transaction.metadata.recurringRuleId?.let {
-                    plannedPaymentRuleDao.findById(it)
-                }
-            }
-        }
-
-        ioThread {
-            if (skipTransaction) {
-                paidTransactions.forEach { paidTransaction ->
-                    transactionRepository.deleteById(paidTransaction.id)
-                }
-            } else {
-                paidTransactions.forEach { paidTransaction ->
-                    transactionRepository.save(paidTransaction)
-                }
-            }
-
-            plannedPaymentRules.forEach { plannedPaymentRule ->
-                if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {
-                    // delete paid oneTime planned payment rules
-                    plannedPaymentRuleWriter.deleteById(plannedPaymentRule.id)
-                }
-            }
-        }
-
-        onUpdateUI(paidTransactions)
+        require(skipTransaction) { "Paying several planned payments at once isn't supported" }
+        val due = transactions.filter { !it.settled }
+        if (due.isEmpty()) return
+        if (settle(due.map { Settlement(it.id.value, it.metadata.recurringRuleId, paid = null) })) onUpdateUI(due)
     }
 
+    /** Only skipping is supported for several at once (callers never pay a list). */
     @Deprecated("Uses legacy Transaction")
     suspend fun payOrGetLegacy(
         transactions: List<Transaction>,
@@ -281,48 +227,45 @@ class PlannedPaymentsLogic @Inject constructor(
         skipTransaction: Boolean = false,
         onUpdateUI: suspend (paidTransactions: List<Transaction>) -> Unit
     ) {
-        val paidTransactions =
-            transactions.filter { (it.dueDate == null || it.dateTime != null).not() }
+        require(skipTransaction) { "Paying several planned payments at once isn't supported" }
+        val due = transactions.filter { it.dueDate != null && it.dateTime == null }
+        if (due.isEmpty()) return
+        if (settle(due.map { Settlement(it.id, it.recurringRuleId, paid = null) })) onUpdateUI(due)
+    }
 
-        if (paidTransactions.count() == 0) return
+    /** A planned transaction to pay ([paid] is its settled version) or, with no [paid], to skip. */
+    private class Settlement(val id: UUID, val ruleId: UUID?, val paid: com.ivy.data.model.Transaction?)
 
-        paidTransactions.map {
-            it.copy(
-                dueDate = null,
-                dateTime = timeProvider.utcNow(),
-                isSynced = false
-            )
+    /**
+     * Pays or skips [settlements] in one database transaction: the transaction writes and the removal
+     * of one-time rules either all happen or none do. A row that was already paid, skipped or deleted
+     * (a double tap, a stale list) is left alone. Returns false, with a message, if nothing was saved.
+     */
+    private suspend fun settle(settlements: List<Settlement>): Boolean = try {
+        transactionRunner.run { settlements.forEach { settleOne(it) } }
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "Paying or skipping a planned payment failed; nothing was changed")
+        failed()
+    }
+
+    private suspend fun settleOne(s: Settlement) {
+        val stored = transactionDao.findById(s.id)
+        if (stored == null || stored.isDeleted || stored.dateTime != null) return
+        if (s.paid == null) {
+            transactionRepository.deleteById(TransactionId(s.id))
+        } else {
+            transactionRepository.save(s.paid)
         }
+        val rule = s.ruleId?.let { plannedPaymentRuleDao.findById(it) }
+        // delete paid oneTime planned payment rules
+        if (rule != null && rule.oneTime) plannedPaymentRuleWriter.deleteById(rule.id)
+    }
 
-        val plannedPaymentRules = ioThread {
-            paidTransactions.map { transaction ->
-                transaction.recurringRuleId?.let {
-                    plannedPaymentRuleDao.findById(it)
-                }
-            }
-        }
-
-        ioThread {
-            if (skipTransaction) {
-                paidTransactions.forEach { paidTransaction ->
-                    transactionRepository.deleteById(TransactionId(paidTransaction.id))
-                }
-            } else {
-                paidTransactions.forEach { paidTransaction ->
-                    paidTransaction.toDomain(transactionMapper)?.let {
-                        transactionRepository.save(it)
-                    }
-                }
-            }
-
-            plannedPaymentRules.forEach { plannedPaymentRule ->
-                if (plannedPaymentRule != null && plannedPaymentRule.oneTime) {
-                    // delete paid oneTime planned payment rules
-                    plannedPaymentRuleWriter.deleteById(plannedPaymentRule.id)
-                }
-            }
-        }
-
-        onUpdateUI(paidTransactions)
+    private suspend fun failed(): Boolean {
+        toaster.show(R.string.save_failed)
+        return false
     }
 }

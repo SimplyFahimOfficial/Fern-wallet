@@ -1,81 +1,86 @@
 package com.ivy.legacy
 
+import android.content.Context
+import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.work.WorkManager
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.data.DataObserver
-import com.ivy.data.DataWriteEvent
+import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.data.db.dao.read.UserDao
-import com.ivy.data.db.dao.write.WriteBudgetDao
-import com.ivy.data.db.dao.write.WriteLoanDao
-import com.ivy.data.db.dao.write.WriteLoanRecordDao
-import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
-import com.ivy.data.db.dao.write.WriteSettingsDao
-import com.ivy.data.repository.AccountRepository
-import com.ivy.data.repository.CategoryRepository
-import com.ivy.data.repository.CreditCardRepository
-import com.ivy.data.repository.ExchangeRatesRepository
-import com.ivy.data.repository.TagRepository
-import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.db.dao.write.WriteExchangeRatesDao
+import com.ivy.data.media.AccountMediaFiles
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
-import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardNotifications
+import com.ivy.ui.undo.UndoController
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 
+/**
+ * "Delete all data": erases the wallet and everything the app keeps about it on the device. Exported
+ * backup and CSV files the user saved elsewhere are not touched.
+ *
+ * A marker file is written first and removed last, so a wipe interrupted part-way (app killed) is
+ * finished by [finishInterruptedWipe] on the next start. Every step is safe to run again.
+ */
 @Deprecated("Migrate to an UseCase in the domain layer.")
 class LogoutLogic @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val sharedPrefs: SharedPrefs,
     private val navigation: Navigation,
-    private val dataObserver: DataObserver,
     private val dataStore: DataStore<Preferences>,
-    private val accountRepository: AccountRepository,
-    private val transactionRepository: TransactionRepository,
-    private val categoryRepository: CategoryRepository,
-    private val tagRepository: TagRepository,
+    private val backupDataUseCase: BackupDataUseCase,
     private val userDao: UserDao,
-    private val writeSettingsDao: WriteSettingsDao,
-    private val writePlannedPaymentRuleDao: WritePlannedPaymentRuleDao,
-    private val writeBudgetDao: WriteBudgetDao,
-    private val writeLoanDao: WriteLoanDao,
-    private val writeLoanRecordDao: WriteLoanRecordDao,
-    private val exchangeRatesRepository: ExchangeRatesRepository,
-    private val creditCardRepository: CreditCardRepository,
-    private val creditCardNotifications: CreditCardNotifications,
+    private val exchangeRatesWriter: WriteExchangeRatesDao,
+    private val mediaFiles: AccountMediaFiles,
+    private val undoController: UndoController,
 ) {
     suspend fun logout() {
-        ioThread {
-            deleteAllData()
-            dataStore.edit {
-                it.clear()
-            }
-            sharedPrefs.removeAll()
-        }
-
-        dataObserver.post(DataWriteEvent.AllDataChange)
+        wipe()
         navigation.resetBackStack()
         navigation.navigateTo(OnboardingScreen)
     }
 
-    private suspend fun deleteAllData() {
-        accountRepository.deleteAll()
-        creditCardNotifications.cancelAll()
-        creditCardRepository.deleteAll()
-        transactionRepository.deleteAll()
-        categoryRepository.deleteAll()
-        tagRepository.deleteAll()
-        writeSettingsDao.deleteAll()
-        writePlannedPaymentRuleDao.deleteAll()
-        userDao.deleteAll()
-        writeBudgetDao.deleteAll()
-        writeLoanDao.deleteAll()
-        writeLoanRecordDao.deleteAll()
-        exchangeRatesRepository.deleteAll()
+    /** Completes a wipe the app was killed during. Returns true if there was one. */
+    suspend fun finishInterruptedWipe(): Boolean {
+        if (!marker().exists()) return false
+        wipe()
+        return true
     }
+
+    private suspend fun wipe(): Unit = ioThread {
+        val marker = marker()
+        if (!marker.exists()) check(marker.createNewFile()) { "Couldn't record that a wipe started" }
+        // An Undo still on screen would put a deleted row back.
+        undoController.current?.let(undoController::dismiss)
+        backupDataUseCase.deleteAllData {
+            userDao.deleteAll()
+            exchangeRatesWriter.deleteAll()
+        }
+        mediaFiles.deleteAll()
+        context.cacheDir.listFiles()?.forEach { it.deleteRecursively() } // images, exports in progress
+        File(context.filesDir, LEGACY_DATASTORE).delete()
+        WorkManager.getInstance(context).cancelAllWork()
+        NotificationManagerCompat.from(context).cancelAll()
+        dataStore.edit { it.clear() }
+        sharedPrefs.removeAll()
+        marker.delete()
+    }
+
+    private fun marker(): File = File(context.filesDir, WIPE_MARKER)
 
     suspend fun cloudLogout() {
         navigation.navigateTo(MainScreen)
+    }
+
+    private companion object {
+        const val WIPE_MARKER = "wipe-pending"
+
+        // Written by older versions' legacy store, which nothing opens any more.
+        const val LEGACY_DATASTORE = "datastore/ivy_wallet.preferences_pb"
     }
 }

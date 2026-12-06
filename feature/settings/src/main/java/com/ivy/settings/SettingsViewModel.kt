@@ -12,6 +12,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.refreshWidget
@@ -31,6 +32,7 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.timeNowUTC
 import com.ivy.legacy.utils.uiThread
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
@@ -40,6 +42,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
 
 @Stable
 @SuppressLint("StaticFieldLeak")
@@ -57,6 +61,7 @@ class SettingsViewModel @Inject constructor(
     private val updateSettingsAct: UpdateSettingsAct,
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
+    private val toaster: Toaster,
     @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
@@ -274,12 +279,9 @@ class SettingsViewModel @Inject constructor(
             }.csv"
         ) { fileUri ->
             viewModelScope.launch {
-                exportCsvUseCase.exportToFile(
-                    outputFile = fileUri
-                )
-
-                rootScreen.shareCSVFile(
-                    fileUri = fileUri
+                exportCsvUseCase.exportToFile(outputFile = fileUri).fold(
+                    ifLeft = { toaster.show(R.string.export_failed) },
+                    ifRight = { rootScreen.shareCSVFile(fileUri = fileUri) },
                 )
             }
         }
@@ -393,7 +395,17 @@ class SettingsViewModel @Inject constructor(
 
     private fun logout() {
         viewModelScope.launch {
-            logoutLogic.logout()
+            try {
+                logoutLogic.logout()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The wipe is recorded as started, so the next app start finishes it.
+                Timber.e(e, "Deleting all data failed part-way")
+                toaster.show(R.string.delete_all_data_failed)
+            } finally {
+                refreshWidget(WalletBalanceWidgetReceiver::class.java)
+            }
         }
     }
 
