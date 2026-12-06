@@ -572,7 +572,7 @@ class TransactionsViewModel @Inject constructor(
             val accountFilterSet = accountFilterList.toSet()
             val initialCategory = ioThread {
                 categoryRepository.findById(CategoryId(categoryId))
-            } ?: return // deleted meanwhile: the screen is being left
+            } ?: return@computationThread // deleted meanwhile: the screen is being left
             category.value = initialCategory
             val range =
                 period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
