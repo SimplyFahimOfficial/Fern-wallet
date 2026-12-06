@@ -21,6 +21,9 @@ class FakeTagAssociationDao : TagAssociationDao, WriteTagAssociationDao {
         return items.find { it.associatedId == associatedId }
     }
 
+    override suspend fun findAllByAssociatedIds(associatedIds: List<UUID>): List<TagAssociationEntity> =
+        items.filter { it.associatedId in associatedIds }
+
     override suspend fun findByAllAssociatedIdForTagId(tagIds: List<UUID>): Map<UUID, List<TagAssociationEntity>> {
         val setOfIds = tagIds.toSet()
         return items.filter { setOfIds.contains(it.tagId) }.groupBy(

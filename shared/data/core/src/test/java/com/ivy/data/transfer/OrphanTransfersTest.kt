@@ -137,13 +137,28 @@ class OrphanTransfersTest {
     }
 
     @Test
-    fun `a missing destination counts as gone, a missing source with no destination is left out`() {
+    fun `a null destination counts as gone, and transfers with no account left are stranded`() {
         val noDestination = trn(1, bank, TransactionType.TRANSFER, 3.0)
         val noAccountAtAll = trn(2, gone, TransactionType.TRANSFER, 3.0)
+        val unknownSource = AccountEntity(name = "Never existed", currency = "USD", color = 0, id = UUID(1, 9))
+        val bothMissing = trn(3, unknownSource, TransactionType.TRANSFER, 3.0, to = gone)
+        val fromUnknown = trn(4, unknownSource, TransactionType.TRANSFER, 3.0, to = cash)
 
-        val orphans = OrphanTransfers.find(listOf(noDestination, noAccountAtAll), setOf(gone.id), accounts, "USD")
+        val orphans = OrphanTransfers.find(
+            listOf(noDestination, noAccountAtAll, bothMissing, fromUnknown),
+            setOf(gone.id),
+            accounts,
+            "USD",
+        )
 
-        orphans.transfers shouldBe listOf(noDestination)
+        orphans.transfers shouldBe listOf(noDestination, fromUnknown)
+        orphans.stranded shouldBe listOf(noAccountAtAll, bothMissing)
+        val resolution = orphans.resolve(OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS, null)
+        resolution.delete shouldBe listOf(noAccountAtAll.id, bothMissing.id)
+        resolution.save.map { it.accountId to it.type } shouldBe listOf(
+            bank.id to TransactionType.EXPENSE,
+            cash.id to TransactionType.INCOME,
+        )
     }
 
     @Test

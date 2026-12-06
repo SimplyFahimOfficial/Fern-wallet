@@ -20,8 +20,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.base.Toaster
-import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.resource.ResourceProvider
+import com.ivy.data.DataObserver
 import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.data.transfer.OrphanTransfers
@@ -30,14 +30,16 @@ import com.ivy.ui.R
 import com.ivy.ui.transfers.OrphanTransfersDialog
 import com.ivy.ui.undo.UndoController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
- * Asks once what to do with transfers left pointing at an account that older versions deleted
- * without asking. Nothing changes until the user answers; "Later" postpones the automatic prompt,
- * and the Settings notice ([showNotice]) stays until it's answered. A copy of the wallet is saved
- * first and the result offers Undo.
+ * Asks what to do with transfers left pointing at an account that older versions deleted without
+ * asking. Nothing changes until the user answers; "Later" postpones the automatic prompt until the
+ * next app start, and the Settings notice ([showNotice]) stays until it's answered. The result offers
+ * Undo, which puts back exactly the rows that were changed (never a whole-wallet copy).
  *
  * @param autoOpen open the question by itself unless the user postponed it (app start).
  * @param showNotice show the "data needs attention" row that opens it (Settings).
@@ -80,7 +82,10 @@ fun OrphanTransfersRecovery(
         val summary = orphans.toSummary()
         OrphanTransfersDialog(
             title = stringResource(R.string.orphan_recovery_title),
-            message = stringResource(R.string.orphan_recovery_message, summary.settled + summary.planned),
+            message = stringResource(
+                R.string.orphan_recovery_message,
+                summary.settled + summary.planned + summary.stranded
+            ),
             summary = summary,
             confirmText = stringResource(R.string.orphan_transfers_continue),
             dismissText = stringResource(R.string.orphan_recovery_later),
@@ -93,10 +98,10 @@ fun OrphanTransfersRecovery(
 @HiltViewModel
 class OrphanTransfersRecoveryViewModel @Inject constructor(
     private val backupDataUseCase: BackupDataUseCase,
-    private val sharedPrefs: SharedPrefs,
     private val undoController: UndoController,
     private val toaster: Toaster,
     private val resourceProvider: ResourceProvider,
+    dataObserver: DataObserver,
 ) : ViewModel() {
     /** Null when there is nothing to fix. */
     var orphans: OrphanTransfers? by mutableStateOf(null)
@@ -104,11 +109,28 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     var dialogVisible by mutableStateOf(false)
         private set
 
+    // The check is a cheap query, but it still runs only after a write, not on every visit.
+    private var stale = true
+
+    init {
+        viewModelScope.launch { dataObserver.writeEvents.collect { stale = true } }
+    }
+
     fun load(autoOpen: Boolean) {
+        if (!stale) return
+        stale = false
         viewModelScope.launch {
-            val found = backupDataUseCase.findOrphanTransfers().takeUnless { it.isEmpty }
+            val found = try {
+                backupDataUseCase.findOrphanTransfers().takeUnless { it.isEmpty }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Couldn't check for transfers to deleted accounts")
+                stale = true
+                return@launch
+            }
             orphans = found
-            if (autoOpen && found != null && !sharedPrefs.getBoolean(POSTPONED, false)) dialogVisible = true
+            if (autoOpen && found != null && !postponedThisRun) dialogVisible = true
         }
     }
 
@@ -118,30 +140,40 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
 
     fun postpone() {
         dialogVisible = false
-        sharedPrefs.putBoolean(POSTPONED, true)
+        postponedThisRun = true
     }
 
     fun answer(keep: Boolean) {
         val expected = orphans ?: return
         dialogVisible = false
         viewModelScope.launch {
-            val fixed = backupDataUseCase.resolveOrphanTransfers(
+            val repair = backupDataUseCase.resolveOrphanTransfers(
                 expected = expected,
                 choice = if (keep) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE,
                 fallbackTitle = resourceProvider.getString(R.string.orphan_transfer_title),
             )
-            if (fixed) {
+            if (repair != null) {
                 orphans = null
-                undoController.show(text = R.string.orphan_recovery_done) { backupDataUseCase.undoLastImport() }
+                undoController.show(text = R.string.orphan_recovery_done) {
+                    if (!backupDataUseCase.undoOrphanRepair(repair)) toaster.show(R.string.orphan_recovery_undo_failed)
+                    reload()
+                }
             } else {
                 // Stale preview or a failed write: nothing changed. Show what is there now.
                 toaster.show(R.string.orphan_recovery_failed)
-                load(autoOpen = false)
+                reload()
             }
         }
     }
 
+    private fun reload() {
+        stale = true
+        load(autoOpen = false)
+    }
+
     private companion object {
-        const val POSTPONED = "orphan_transfers_postponed"
+        // "Later" lasts until the app process ends, so the prompt comes back on a later start.
+        @Volatile
+        var postponedThisRun = false
     }
 }

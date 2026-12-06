@@ -1,5 +1,6 @@
 package com.ivy.data.backup
 
+import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.CategoryEntity
 import java.util.UUID
@@ -124,11 +125,14 @@ private fun String?.remapIdList(map: Map<UUID, UUID>): String? {
 }
 
 /**
- * The first transaction whose own (source) account the wallet won't have after the restore, or
- * null if there is none: such a row can't be attributed to anything, so the restore is refused.
- * A transfer whose destination is missing is not refused here; the user decides what happens to
- * it (see `OrphanTransfers`). Deleted transactions are never shown, so they don't count.
+ * The first transaction whose own (source) account the wallet won't have after the restore, or a
+ * transfer without any destination, or null if there is none: such a row can't be attributed, so the
+ * restore is refused. A transfer whose destination account is missing is not refused here; the user
+ * decides what happens to it (see `OrphanTransfers`). Deleted transactions are never shown, so they
+ * don't count.
  * [accountIds] are all accounts that exist after the restore.
  */
 internal fun IvyWalletCompleteData.firstUnresolvedTransaction(accountIds: Set<UUID>): UUID? =
-    transactions.firstOrNull { !it.isDeleted && it.accountId !in accountIds }?.id
+    transactions.firstOrNull {
+        !it.isDeleted && (it.accountId !in accountIds || it.type == TransactionType.TRANSFER && it.toAccountId == null)
+    }?.id

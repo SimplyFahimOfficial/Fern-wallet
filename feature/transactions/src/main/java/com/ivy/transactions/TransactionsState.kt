@@ -38,12 +38,14 @@ data class TransactionsState(
     val skipAllModalVisible: Boolean,
     val deleteModal1Visible: Boolean,
     val choosePeriodModal: ChoosePeriodModalData?,
-    /** What deleting this account removes; null for categories, cards and until it's loaded. */
+    /** What deleting this account removes; null for categories and until it's loaded. */
     val accountDeletion: AccountDeletionUi?,
 )
 
 @Immutable
 data class AccountDeletionUi(
+    /** The opening of the delete dialog this belongs to; sent back with the answer. */
+    val session: Long,
     val transactions: Int,
     val plannedPayments: Int,
     /** Null when the account has no transfers with other accounts, so there is nothing to ask. */

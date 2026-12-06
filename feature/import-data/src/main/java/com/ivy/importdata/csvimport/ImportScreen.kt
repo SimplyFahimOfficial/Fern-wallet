@@ -68,10 +68,13 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
         },
     )
 
-    orphanQuestion?.let { summary ->
+    orphanQuestion?.summary?.let { summary ->
         OrphanTransfersDialog(
             title = stringResource(R.string.import_orphans_title),
-            message = stringResource(R.string.import_orphans_message, summary.settled + summary.planned),
+            message = stringResource(
+                R.string.import_orphans_message,
+                summary.settled + summary.planned + summary.stranded
+            ),
             summary = summary,
             confirmText = stringResource(R.string.orphan_transfers_continue),
             dismissText = stringResource(R.string.cc_cancel),

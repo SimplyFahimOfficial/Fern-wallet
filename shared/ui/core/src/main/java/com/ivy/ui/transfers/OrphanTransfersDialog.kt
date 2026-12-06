@@ -32,8 +32,11 @@ import kotlinx.collections.immutable.ImmutableList
 /** What the transfer question shows. Amounts are already formatted in each account's currency. */
 @Immutable
 data class OrphanTransfersSummary(
+    /** Settled transfers with an account to keep them on: the only ones the answer decides. */
     val settled: Int,
     val planned: Int,
+    /** Transfers with no account left at all. */
+    val stranded: Int,
     /** E.g. "Savings: +1,200.00 USD", one per account whose balance deleting would change. */
     val balanceChangesIfDeleted: ImmutableList<String>,
 )
@@ -41,7 +44,8 @@ data class OrphanTransfersSummary(
 /**
  * Asks what happens to transfers that lose their other account: keep them on the remaining accounts
  * or delete them. Neither answer is preselected and [confirmText] stays disabled until one is
- * chosen. Dismissing calls [onDismiss], which must change nothing.
+ * chosen. When nothing can be kept (only planned or stranded transfers) there is no choice to make,
+ * but the removal still needs [confirmText]. Dismissing calls [onDismiss], which must change nothing.
  */
 @Composable
 fun OrphanTransfersDialog(
@@ -54,7 +58,8 @@ fun OrphanTransfersDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var keep by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val needsChoice = summary.settled > 0
+    var keep by rememberSaveable { mutableStateOf(if (needsChoice) null else false) }
     val deleteBody = if (summary.balanceChangesIfDeleted.isEmpty()) {
         stringResource(R.string.orphan_transfers_delete_body_no_change)
     } else {
@@ -74,24 +79,36 @@ fun OrphanTransfersDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(message)
-                Choice(
-                    selected = keep == true,
-                    title = stringResource(R.string.orphan_transfers_keep),
-                    body = stringResource(R.string.orphan_transfers_keep_body),
-                    onSelect = { keep = true },
-                )
-                Choice(
-                    selected = keep == false,
-                    title = stringResource(R.string.orphan_transfers_delete),
-                    body = deleteBody,
-                    onSelect = { keep = false },
-                )
+                if (needsChoice) {
+                    Choice(
+                        selected = keep == true,
+                        title = stringResource(R.string.orphan_transfers_keep),
+                        body = stringResource(R.string.orphan_transfers_keep_body),
+                        onSelect = { keep = true },
+                    )
+                    Choice(
+                        selected = keep == false,
+                        title = stringResource(R.string.orphan_transfers_delete),
+                        body = deleteBody,
+                        onSelect = { keep = false },
+                    )
+                }
                 if (summary.planned > 0) {
                     Text(
                         text = pluralStringResource(
                             R.plurals.orphan_transfers_planned,
                             summary.planned,
                             summary.planned,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (summary.stranded > 0) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.orphan_transfers_stranded,
+                            summary.stranded,
+                            summary.stranded,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                     )

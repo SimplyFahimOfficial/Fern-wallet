@@ -940,7 +940,12 @@
     <string name="orphan_recovery_notice">Data needs attention</string>
     <string name="orphan_recovery_notice_description">Some transfers point at an account that was deleted. Tap to choose what happens to them.</string>
     <string name="orphan_recovery_title">Transfers to a deleted account</string>
-    <string name="orphan_recovery_message">%1$d transfers point at an account that was deleted before Fern asked about transfers. Until you choose, some screens count them and others don\'t. A copy of your data is saved first, so you can undo.</string>
+    <plurals name="orphan_transfers_stranded">
+        <item quantity="one">%d transfer has no account left at all and is removed.</item>
+        <item quantity="other">%d transfers have no account left at all and are removed.</item>
+    </plurals>
+    <string name="orphan_recovery_message">%1$d transfers point at an account that was deleted before Fern asked about transfers. Until you choose, some screens count them and others don\'t. You can undo the change right after.</string>
+    <string name="orphan_recovery_undo_failed">Couldn\'t undo: some of these transactions changed since. Nothing was undone.</string>
     <string name="orphan_recovery_later">Later</string>
     <string name="orphan_recovery_done">Transfers updated</string>
     <string name="orphan_recovery_failed">Nothing was changed. Your data changed meanwhile or couldn\'t be saved; please try again.</string>
@@ -949,5 +954,6 @@
     <string name="import_orphans_message">%1$d transfers in this backup point at an account that isn\'t in it. Nothing is imported until you choose.</string>
     <string name="import_orphans_kept">%1$d transfers to a missing account were kept as expenses or income.</string>
     <string name="import_orphans_deleted">%1$d transfers to a missing account were not imported.</string>
+    <string name="backup_error_changed">Your data changed while you were deciding. Nothing was imported; please try again.</string>
     <string name="backup_error_cancelled">Import cancelled. Your data wasn\'t changed.</string>
 </resources>

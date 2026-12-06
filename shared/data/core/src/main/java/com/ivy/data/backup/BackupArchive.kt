@@ -176,6 +176,9 @@ enum class ImportFailure {
 
     /** The user cancelled the import when asked about transfers to missing accounts; nothing changed. */
     CANCELLED,
+
+    /** The wallet changed while the user was answering that question; nothing changed. */
+    CHANGED,
 }
 
 class BackupImportException(

@@ -29,6 +29,9 @@ import kotlinx.coroutines.CompletableDeferred
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -57,10 +60,12 @@ class ImportViewModel @Inject constructor(
     private val _importResult = MutableLiveData<ImportResult>()
     val importResult = _importResult.asLiveData()
 
-    // Set while a backup import waits for the answer about transfers to a missing account.
-    private val _orphanQuestion = MutableLiveData<OrphanTransfersSummary?>(null)
+    // Set while a backup import waits for the answer about transfers to a missing account. Main thread only.
+    private val _orphanQuestion = MutableLiveData<OrphanQuestion?>(null)
     val orphanQuestion = _orphanQuestion.asLiveData()
-    private var orphanAnswer: CompletableDeferred<OrphanTransferChoice?>? = null
+
+    // One import at a time: a second pick while one runs is ignored.
+    private var importJob: Job? = null
 
     fun start(screen: ImportScreen) {
         nav.onBackPressed[screen] = {
@@ -91,7 +96,8 @@ class ImportViewModel @Inject constructor(
         val importType = importType.value ?: return
 
         ivyContext.openFile { fileUri ->
-            viewModelScope.launch {
+            if (importJob?.isActive == true) return@openFile
+            importJob = viewModelScope.launch {
                 TestIdlingResource.increment()
 
                 _importStep.value = ImportStep.LOADING
@@ -178,25 +184,32 @@ class ImportViewModel @Inject constructor(
         }
     }
 
-    /** Nothing is written while this waits; a null answer (cancel) imports nothing. */
-    private suspend fun askAboutOrphanTransfers(orphans: OrphanTransfers): OrphanTransferChoice? {
-        val answer = CompletableDeferred<OrphanTransferChoice?>()
-        orphanAnswer = answer
-        com.ivy.legacy.utils.uiThread { _orphanQuestion.value = orphans.toSummary() }
-        return try {
-            answer.await()
-        } finally {
-            orphanAnswer = null
-            com.ivy.legacy.utils.uiThread { _orphanQuestion.value = null }
+    /**
+     * Nothing is written while this waits; a null answer (cancel) imports nothing. Each question owns
+     * its answer, and only clears itself, so a cancelled or finished import can't strand another one.
+     */
+    private suspend fun askAboutOrphanTransfers(orphans: OrphanTransfers): OrphanTransferChoice? =
+        withContext(Dispatchers.Main) {
+            val question = OrphanQuestion(orphans.toSummary(), CompletableDeferred())
+            _orphanQuestion.value = question
+            try {
+                question.answer.await()
+            } finally {
+                if (_orphanQuestion.value === question) _orphanQuestion.value = null
+            }
         }
-    }
 
     /** [keep] null: the user cancelled the import. */
     fun answerOrphanTransfers(keep: Boolean?) {
-        orphanAnswer?.complete(
+        _orphanQuestion.value?.answer?.complete(
             keep?.let { if (it) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE }
         )
     }
+
+    class OrphanQuestion(
+        val summary: OrphanTransfersSummary,
+        val answer: CompletableDeferred<OrphanTransferChoice?>,
+    )
 
     fun setImportType(importType: ImportType) {
         _importType.value = importType

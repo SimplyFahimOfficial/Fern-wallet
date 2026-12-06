@@ -36,6 +36,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.mockk.every
 import io.mockk.mockk
@@ -406,11 +407,11 @@ class BackupDataUseCaseTest {
                 useCase.findOrphanTransfers(),
                 OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS,
                 fallbackTitle = null,
-            ) shouldBe true
+            ) shouldNotBe null
 
             val restored = newBackupDataUseCase().importJson(useCase.generateJsonBackup())
             restored.failure shouldBe null
-            restored.orphanTransfers shouldBe 0
+            restored.orphanTransfersKept + restored.orphanTransfersRemoved shouldBe 0
         }
 
     @Test

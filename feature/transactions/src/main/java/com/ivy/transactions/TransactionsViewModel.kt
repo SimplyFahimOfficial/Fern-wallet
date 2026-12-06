@@ -70,11 +70,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.util.UUID
 import javax.inject.Inject
 import com.ivy.legacy.datamodel.Account as LegacyAccount
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
+import timber.log.Timber
 
 @Stable
 @HiltViewModel
@@ -160,8 +162,7 @@ class TransactionsViewModel @Inject constructor(
     private val skipAllModalVisible = mutableStateOf(false)
     private val deleteModal1Visible = mutableStateOf(false)
 
-    // What deleting this (non-card) account would remove; loaded when the delete dialog opens.
-    private val deletionPreview = mutableStateOf<AccountDeletionPreview?>(null)
+    private val deletion = AccountDeletionSessions()
     private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
 
     @Composable
@@ -193,12 +194,18 @@ class TransactionsViewModel @Inject constructor(
             skipAllModalVisible = getSkipAllModalVisible(),
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
-            accountDeletion = deletionPreview.value?.let {
-                AccountDeletionUi(
-                    transactions = it.transactions,
-                    plannedPayments = it.plannedPaymentRules,
-                    transfers = it.transfers.takeUnless { t -> t.isEmpty }?.toSummary(),
-                )
+            accountDeletion = deletion.current?.let { session ->
+                session.preview?.let {
+                    AccountDeletionUi(
+                        session = session.id,
+                        transactions = it.transactions,
+                        plannedPayments = it.plannedPaymentRules,
+                        // Stranded rows (no other account) are already counted in transactions.
+                        transfers = it.transfers.takeIf { t -> t.transfers.isNotEmpty() }?.toSummary()?.copy(
+                            stranded = 0
+                        ),
+                    )
+                }
             },
         )
     }
@@ -335,7 +342,7 @@ class TransactionsViewModel @Inject constructor(
 
     override fun onEvent(event: TransactionsEvent) {
         when (event) {
-            is TransactionsEvent.Delete -> delete(event.screen, event.keepTransfers)
+            is TransactionsEvent.Delete -> delete(event.screen, event.keepTransfers, event.session)
             is TransactionsEvent.EditAccount -> editAccount(
                 event.screen,
                 event.account,
@@ -756,21 +763,31 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private fun delete(screen: TransactionsScreen, keepTransfers: Boolean?) {
-        viewModelScope.launch {
-            when {
-                screen.accountId != null -> {
-                    deleteAccount(screen.accountId!!, keepTransfers)
-                }
-
-                screen.categoryId != null -> {
-                    deleteCategory(screen.categoryId!!)
+    private fun delete(screen: TransactionsScreen, keepTransfers: Boolean?, session: Long?) {
+        val accountId = screen.accountId
+        if (accountId != null) {
+            // Synchronously: the dialog closes (and ends the session) right after sending this event.
+            val preview = deletion.take(session, accountId) ?: return
+            viewModelScope.launch {
+                try {
+                    deleteAccount(accountId, preview, keepTransfers)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Account deletion failed; nothing was changed")
+                    toaster.show(R.string.orphan_recovery_failed)
+                } finally {
+                    deletion.finished()
                 }
             }
+            return
+        }
+        viewModelScope.launch {
+            screen.categoryId?.let { deleteCategory(it) }
         }
     }
 
-    private suspend fun deleteAccount(accountId: UUID, keepTransfers: Boolean?) {
+    private suspend fun deleteAccount(accountId: UUID, preview: AccountDeletionPreview, keepTransfers: Boolean?) {
         ioThread {
             val id = AccountId(accountId)
             if (creditCardRepository.findByAccountId(id) != null) {
@@ -778,20 +795,17 @@ class TransactionsViewModel @Inject constructor(
                 creditCardNotifications.cancelForCard(accountId)
                 deleteCreditCardUseCase.delete(id, fallbackTitle = null)
             } else {
-                // Not loaded yet: with transfers and no answer, the use case refuses below.
-                val preview = deletionPreview.value ?: deleteAccountUseCase.preview(id)
                 val deleted = deleteAccountUseCase.delete(
                     preview = preview,
                     choice = keepTransfers?.let {
                         if (it) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE
                     },
-                    fallbackTitle = account.value?.name?.let {
+                    fallbackTitle = account.value?.takeIf { it.id == accountId }?.name?.let {
                         resourceProvider.getString(R.string.account_delete_transfer_title, it)
                     },
                 )
                 if (!deleted) {
                     // The preview the user answered is out of date: nothing was deleted.
-                    deletionPreview.value = deleteAccountUseCase.preview(id)
                     toaster.show(R.string.account_delete_stale)
                     return@ioThread
                 }
@@ -811,14 +825,19 @@ class TransactionsViewModel @Inject constructor(
 
     private fun setDeleteModal1Visible(delete: Boolean) {
         deleteModal1Visible.value = delete
-        val accountId = account.value?.id
-        if (delete && accountId != null) {
-            deletionPreview.value = null
+        val session = deletion.open(startedFor?.accountId?.takeIf { delete })
+        if (session != null) {
             viewModelScope.launch {
-                val id = AccountId(accountId)
-                if (ioThread { creditCardRepository.findByAccountId(id) } == null) {
-                    deletionPreview.value = ioThread { deleteAccountUseCase.preview(id) }
+                val preview = try {
+                    ioThread { deleteAccountUseCase.preview(AccountId(session.account)) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Couldn't load the account deletion preview")
+                    return@launch
                 }
+                // A late result for an older session or another account must not replace this one.
+                deletion.loaded(session, preview)
             }
         }
     }

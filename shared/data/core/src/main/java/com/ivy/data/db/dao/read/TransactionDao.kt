@@ -38,6 +38,16 @@ interface TransactionDao {
         endDate: Instant
     ): List<TransactionEntity>
 
+    /** Transfers with an endpoint that isn't an active account: a cheap pre-filter for orphan transfers. */
+    @Query(
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND type = :type AND (toAccountId IS NULL " +
+            "OR toAccountId NOT IN (SELECT id FROM accounts WHERE isDeleted = 0) " +
+            "OR accountId NOT IN (SELECT id FROM accounts WHERE isDeleted = 0))"
+    )
+    suspend fun findAllTransfersWithMissingAccount(
+        type: TransactionType = TransactionType.TRANSFER
+    ): List<TransactionEntity>
+
     @Query(
         "SELECT * FROM transactions WHERE isDeleted = 0 AND type = :type and toAccountId = :toAccountId ORDER BY dateTime DESC"
     )

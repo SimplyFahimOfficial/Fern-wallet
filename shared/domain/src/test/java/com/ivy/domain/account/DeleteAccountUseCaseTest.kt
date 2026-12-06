@@ -2,17 +2,23 @@ package com.ivy.domain.account
 
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.model.TransactionType
+import com.ivy.data.DataObserver
 import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeDbTransactionRunner
 import com.ivy.data.db.dao.fake.FakePlannedPaymentDao
 import com.ivy.data.db.dao.fake.FakeSettingsDao
+import com.ivy.data.db.dao.fake.FakeTagAssociationDao
 import com.ivy.data.db.dao.fake.FakeTransactionDao
 import com.ivy.data.db.dao.write.WriteAccountDao
+import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
+import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.PlannedPaymentRuleEntity
+import com.ivy.data.db.entity.TagAssociationEntity
 import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.media.AccountMediaFiles
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
@@ -32,6 +38,7 @@ import com.ivy.domain.creditcard.DeleteCreditCardUseCase
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -43,6 +50,9 @@ class DeleteAccountUseCaseTest {
     private val transactionDao = FakeTransactionDao()
     private val plannedDao = FakePlannedPaymentDao()
     private val settingsDao = FakeSettingsDao()
+    private val tagDao = FakeTagAssociationDao()
+    private val media = mockk<AccountMediaFiles>(relaxed = true)
+    private val dataObserver = DataObserver()
 
     private val doomed = AccountEntity(name = "Old wallet", currency = "INR", color = 0, id = UUID(1, 1))
     private val bank = AccountEntity(name = "Bank", currency = "USD", color = 0, id = UUID(1, 2))
@@ -52,22 +62,26 @@ class DeleteAccountUseCaseTest {
         runner: DbTransactionRunner = FakeDbTransactionRunner(),
         transactionWriter: WriteTransactionDao = transactionDao,
         accountWriter: WriteAccountDao = accountDao,
+        plannedWriter: WritePlannedPaymentRuleDao = plannedDao,
+        tagWriter: WriteTagAssociationDao = tagDao,
     ) = DeleteAccountUseCase(
         accountDao = accountDao,
         settingsDao = settingsDao,
         transactionDao = transactionDao,
         transactionWriter = transactionWriter,
+        tagAssociationWriter = tagWriter,
         plannedPaymentRuleDao = plannedDao,
-        plannedPaymentRuleWriter = plannedDao,
+        plannedPaymentRuleWriter = plannedWriter,
         accountRepository = AccountRepository(
             mapper = AccountMapper(CurrencyRepository(settingsDao, settingsDao, TestDispatchersProvider)),
             accountDao = accountDao,
             writeAccountDao = accountWriter,
             dispatchersProvider = TestDispatchersProvider,
             memoFactory = fakeRepositoryMemoFactory(),
-            mediaFiles = mockk(relaxed = true),
+            mediaFiles = media,
         ),
         transactionRunner = runner,
+        dataObserver = dataObserver,
     )
 
     private fun trn(
@@ -207,35 +221,44 @@ class DeleteAccountUseCaseTest {
     }
 
     @Test
-    fun `a failure part-way leaves the database as it was`() = runTest {
+    fun `image files go only after the deletion committed, and a failure refreshes cached accounts`() = runTest {
         seed()
-        val rows = transactionDao.findAll()
-        val rules = plannedDao.findAll()
-        // Emulates Room's rollback, so this checks that every write sits inside the one transaction.
-        val rollback = object : DbTransactionRunner {
-            override suspend fun <T> run(block: suspend () -> T): T = try {
-                block()
-            } catch (e: IllegalStateException) {
-                transactionDao.deleteAll()
-                transactionDao.saveMany(rows)
-                plannedDao.deleteAll()
-                plannedDao.saveMany(rules)
-                throw e
-            }
-        }
         val killed = object : WriteAccountDao by accountDao {
             override suspend fun deleteById(id: UUID) = error("app killed")
         }
-        val useCase = useCase(runner = rollback, accountWriter = killed)
-        val preview = useCase.preview(AccountId(doomed.id))
+        val generation = dataObserver.allDataChangeGeneration
+        val failing = useCase(accountWriter = killed)
 
         shouldThrow<IllegalStateException> {
-            useCase.delete(preview, OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS, null)
+            failing.delete(failing.preview(AccountId(doomed.id)), OrphanTransferChoice.DELETE, null)
         }
 
-        transactionDao.findAll() shouldBe rows
-        plannedDao.findAll() shouldBe rules
-        accountDao.findById(doomed.id) shouldBe doomed
+        coVerify(exactly = 0) { media.delete(any()) }
+        dataObserver.allDataChangeGeneration shouldBe generation + 1
+        val useCase = useCase()
+        useCase.delete(useCase.preview(AccountId(doomed.id)), OrphanTransferChoice.DELETE, null) shouldBe true
+        coVerify(exactly = 1) { media.delete(any()) }
+    }
+
+    @Test
+    fun `transfers from an account that no longer exists and tags of removed rows go with the account`() = runTest {
+        seed()
+        val ghost = UUID(1, 9)
+        val fromGhost = trn(8, bank, TransactionType.TRANSFER, 3.0, to = doomed).copy(accountId = ghost)
+        transactionDao.save(fromGhost)
+        listOf(fromGhost.id, UUID(2, 2), UUID(2, 4)).forEach {
+            tagDao.save(TagAssociationEntity(UUID(7, 7), it, Instant.EPOCH, isDeleted = false))
+        }
+        val useCase = useCase()
+        val preview = useCase.preview(AccountId(doomed.id))
+        preview.transfers.stranded shouldBe listOf(fromGhost)
+
+        useCase.delete(preview, OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS, null) shouldBe true
+
+        noReferenceToDoomed()
+        transactionDao.findById(fromGhost.id) shouldBe null
+        // The kept transfer (2, 4) keeps its tag; the removed rows' tags are gone.
+        tagDao.findAll().map { it.associatedId } shouldBe listOf(UUID(2, 4))
     }
 
     @Test
@@ -243,28 +266,35 @@ class DeleteAccountUseCaseTest {
         seed()
         val runner = FakeDbTransactionRunner()
         val writes = mutableListOf<Boolean>()
-        val recording = object : WriteTransactionDao by transactionDao {
-            override suspend fun saveMany(value: List<TransactionEntity>) {
-                writes += runner.inTransaction
-                transactionDao.saveMany(value)
-            }
-
-            override suspend fun deleteById(id: UUID) {
-                writes += runner.inTransaction
-                transactionDao.deleteById(id)
-            }
-
-            override suspend fun deleteAllByAccountId(accountId: UUID) {
-                writes += runner.inTransaction
-                transactionDao.deleteAllByAccountId(accountId)
-            }
+        fun record() {
+            writes += runner.inTransaction
         }
-        val useCase = useCase(runner = runner, transactionWriter = recording)
+        val transactions = object : WriteTransactionDao by transactionDao {
+            override suspend fun saveMany(
+                value: List<TransactionEntity>
+            ) = record().also { transactionDao.saveMany(value) }
+            override suspend fun deleteById(id: UUID) = record().also { transactionDao.deleteById(id) }
+            override suspend fun deleteAllByAccountId(accountId: UUID) =
+                record().also { transactionDao.deleteAllByAccountId(accountId) }
+        }
+        val planned = object : WritePlannedPaymentRuleDao by plannedDao {
+            override suspend fun deletedByAccountId(accountId: UUID) =
+                record().also { plannedDao.deletedByAccountId(accountId) }
+        }
+        val tags = object : WriteTagAssociationDao by tagDao {
+            override suspend fun deleteAssociationsByAssociateId(associatedId: UUID) =
+                record().also { tagDao.deleteAssociationsByAssociateId(associatedId) }
+        }
+        val accounts = object : WriteAccountDao by accountDao {
+            override suspend fun deleteById(id: UUID) = record().also { accountDao.deleteById(id) }
+        }
+        val useCase = useCase(runner, transactions, accounts, planned, tags)
 
         useCase.delete(useCase.preview(AccountId(doomed.id)), OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS, null)
 
-        writes.isNotEmpty() shouldBe true
+        writes.size shouldBe 1 + 3 + 3 + 1 + 1 + 1 // save, row deletes, their tags, all-by-account, rules, account
         writes.all { it } shouldBe true
+        runner.runs shouldBe 2 // the preview's read, then the deletion
     }
 
     @Test

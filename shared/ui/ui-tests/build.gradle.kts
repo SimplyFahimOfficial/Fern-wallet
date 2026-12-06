@@ -25,6 +25,8 @@ dependencies {
     testImplementation(projects.feature.home)
     testImplementation(projects.feature.main)
     testImplementation(projects.shared.base)
+    testImplementation(projects.shared.data.core)
+    testImplementation(projects.shared.domain)
     testImplementation(projects.shared.ui.core)
     testImplementation(projects.shared.ui.navigation)
     testImplementation(projects.temp.legacyCode)
@@ -32,6 +34,7 @@ dependencies {
 
     testImplementation(libs.bundles.testing)
     testImplementation(libs.robolectric)
+    testImplementation(libs.bundles.room) // Room on Robolectric for rollback tests
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext)
     debugImplementation(libs.compose.ui.test.manifest)

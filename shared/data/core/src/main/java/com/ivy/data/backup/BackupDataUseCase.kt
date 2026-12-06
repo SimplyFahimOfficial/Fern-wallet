@@ -30,18 +30,24 @@ import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTagDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.TagAssociationEntity
+import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.transfer.OrphanTransferChoice
+import com.ivy.data.transfer.OrphanTransferResolution
 import com.ivy.data.transfer.OrphanTransfers
 import com.ivy.data.transfer.resolve
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.io.FileOutputStream
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -174,7 +180,8 @@ class BackupDataUseCase @Inject constructor(
      *
      * Transfers whose destination account is in neither the backup nor the wallet (left by deleting an
      * account in older versions) don't fail the import: [chooseOrphanTransfers] asks the user what to
-     * do with them before anything is written, and null (cancel, the default) imports nothing.
+     * do with them before anything is written, and null (cancel, the default) imports nothing. Imports,
+     * import undo and orphan repairs run one at a time.
      */
     suspend fun importJson(
         jsonString: String,
@@ -182,33 +189,33 @@ class BackupDataUseCase @Inject constructor(
         orphanFallbackTitle: String? = null,
         chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice? = { null },
     ): ImportResult = withContext(dispatchersProvider.io) {
+        walletWrites.withLock { importLocked(jsonString, onProgress, orphanFallbackTitle, chooseOrphanTransfers) }
+    }
+
+    // Each early return is a refusal before anything is written; one pipeline reads better than five.
+    @Suppress("ReturnCount", "ThrowsCount")
+    private suspend fun importLocked(
+        jsonString: String,
+        onProgress: suspend (Double) -> Unit,
+        orphanFallbackTitle: String?,
+        chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice?,
+    ): ImportResult {
         val parsed = try {
             parse(jsonString)
         } catch (e: BackupImportException) {
             Timber.e(e, "Backup import failed: ${e.failure}")
-            return@withContext failedImport(e.failure)
+            return failedImport(e.failure)
         }
         onProgress(PROGRESS_PARSED)
 
-        val merged = withContext(dispatchersProvider.io) { mergeWithExistingRecords(parsed) }
-        val accounts = importableAccounts(merged)
-        val accountsAfterImport = accountDao.findAll() + accounts
-        val accountIds = accountsAfterImport.mapTo(mutableSetOf()) { it.id }
-        val missing = merged.firstUnresolvedTransaction(accountIds = accountIds)
-        if (missing != null) {
-            // Nothing has been written yet: no copy, no transaction.
-            Timber.e("Backup import refused: transaction $missing refers to an account that can't be restored")
-            return@withContext failedImport(ImportFailure.CORRUPTED)
+        // Nothing has been written yet: no copy, no transaction.
+        val prepared = prepare(parsed) ?: return failedImport(ImportFailure.CORRUPTED)
+        val choice = if (prepared.orphans.isEmpty) {
+            null
+        } else {
+            chooseOrphanTransfers(prepared.orphans) ?: return failedImport(ImportFailure.CANCELLED)
         }
-        val orphans = OrphanTransfers.find(
-            transactions = merged.transactions,
-            goneAccountIds = merged.transactions.mapNotNullTo(mutableSetOf()) { it.toAccountId } - accountIds,
-            accounts = accountsAfterImport,
-            baseCurrency = baseCurrency(merged),
-        )
-        val choice = if (orphans.isEmpty) null else chooseOrphanTransfers(orphans)
-        if (!orphans.isEmpty && choice == null) return@withContext failedImport(ImportFailure.CANCELLED)
-        val completeData = choice?.let { merged.withResolved(orphans, it, orphanFallbackTitle) } ?: merged
+        val resolution = choice?.let { prepared.orphans.resolve(it, orphanFallbackTitle) }
 
         val snapshot = try {
             savePreRestoreCopyUnlessWalletIsEmpty()
@@ -217,34 +224,77 @@ class BackupDataUseCase @Inject constructor(
         } catch (e: Exception) {
             // Without a copy of the current data, don't risk changing it.
             Timber.e(e, "Couldn't save the pre-restore copy")
-            return@withContext failedImport(ImportFailure.SAVE_FAILED)
+            return failedImport(ImportFailure.SAVE_FAILED)
         }
         onProgress(PROGRESS_SNAPSHOT)
 
-        try {
-            transactionRunner.run { insertDataToDb(completeData, accounts) }
+        val completeData = try {
+            transactionRunner.run {
+                // The user may have taken a while to answer: write only what they were shown.
+                if (resolution != null && prepare(parsed) != prepared) {
+                    throw BackupImportException(ImportFailure.CHANGED)
+                }
+                val data = prepared.resolvedData(resolution)
+                removeWalletCopies(prepared, resolution)
+                insertDataToDb(data, prepared.accounts)
+                data
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Backup import failed while saving; nothing was changed")
             snapshot?.let(preRestoreSnapshots::delete)
-            return@withContext failedImport(ImportFailure.SAVE_FAILED)
+            return failedImport((e as? BackupImportException)?.failure ?: ImportFailure.SAVE_FAILED)
         } finally {
             dataObserver.post(DataWriteEvent.AllDataChange)
         }
+        preRestoreSnapshots.prune()
         applySharedPrefs(completeData)
         onProgress(1.0)
 
-        ImportResult(
+        return ImportResult(
             rowsFound = completeData.transactions.size,
             transactionsImported = completeData.transactions.size,
             accountsImported = completeData.accounts.size,
             categoriesImported = completeData.categories.size,
             failedRows = persistentListOf(),
             canUndo = snapshot != null,
-            orphanTransfers = orphans.transfers.size,
-            orphanTransferChoice = choice,
+            orphanTransfersKept = resolution?.save?.size ?: 0,
+            orphanTransfersRemoved = resolution?.delete?.size ?: 0,
         )
+    }
+
+    /** The backup merged into the wallet, or null if a transaction can't be attributed to an account. */
+    private suspend fun prepare(parsed: IvyWalletCompleteData): PreparedImport? {
+        val merged = mergeWithExistingRecords(parsed)
+        val accounts = importableAccounts(merged)
+        val accountsAfterImport = accountDao.findAll() + accounts
+        val missing = merged.firstUnresolvedTransaction(accountsAfterImport.mapTo(mutableSetOf()) { it.id })
+        if (missing != null) {
+            Timber.e("Backup import refused: transaction $missing refers to an account that can't be restored")
+            return null
+        }
+        val orphans = OrphanTransfers.find(merged.transactions, emptySet(), accountsAfterImport, baseCurrency(merged))
+        val orphanIds = (orphans.transfers + orphans.stranded).map { it.id }
+        return PreparedImport(merged, accounts, orphans, findTransactions(orphanIds))
+    }
+
+    private fun PreparedImport.resolvedData(resolution: OrphanTransferResolution?): IvyWalletCompleteData {
+        if (resolution == null) return data
+        val replaced = resolution.save.associateBy { it.id }
+        val removed = resolution.delete.toSet()
+        return data.copy(
+            transactions = data.transactions.filter { it.id !in removed }.map { replaced[it.id] ?: it },
+            tagAssociations = data.tagAssociations.filter { it.associatedId !in removed },
+        )
+    }
+
+    // A transfer the user chose not to import may already be in the wallet (restoring the wallet's own
+    // backup). Remove that copy only if it is exactly the backup's row; a changed one is the user's.
+    private suspend fun removeWalletCopies(prepared: PreparedImport, resolution: OrphanTransferResolution?) {
+        val removed = resolution?.delete?.toSet() ?: return
+        val incoming = prepared.data.transactions.associateBy { it.id }
+        prepared.walletRows.filter { it.id in removed && incoming[it.id] == it }.forEach { deleteWithTags(it.id) }
     }
 
     /**
@@ -256,73 +306,85 @@ class BackupDataUseCase @Inject constructor(
     }
 
     /**
-     * Applies [choice] to [expected], after saving a copy of the wallet so [undoLastImport] can put
-     * it back exactly. Returns false, and changes nothing, if the wallet no longer matches [expected]
-     * (the preview the user answered is stale) or the copy or the write failed.
+     * Applies [choice] to [expected] in one database transaction and returns what [undoOrphanRepair]
+     * needs to put exactly those rows back. Returns null, and changes nothing, if the wallet no longer
+     * matches [expected] (the preview the user answered is stale) or the write failed.
      */
     suspend fun resolveOrphanTransfers(
         expected: OrphanTransfers,
         choice: OrphanTransferChoice,
         fallbackTitle: String?,
-    ): Boolean = withContext(dispatchersProvider.io) {
-        if (expected.isEmpty) return@withContext false
-        val snapshot = try {
-            savePreRestoreCopyUnlessWalletIsEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Couldn't save a copy before fixing transfers; nothing was changed")
-            return@withContext false
-        }
-        val applied = try {
-            transactionRunner.run {
-                val current = orphanTransfersInWallet()
-                if (current == expected) {
-                    val resolution = current.resolve(choice, fallbackTitle)
+    ): OrphanRepair? = withContext(dispatchersProvider.io) {
+        if (expected.isEmpty) return@withContext null
+        val repair = walletWrites.withLock {
+            try {
+                transactionRunner.run {
+                    if (orphanTransfersInWallet() != expected) return@run null
+                    val resolution = expected.resolve(choice, fallbackTitle)
+                    val tags = findTags(resolution.delete)
                     transactionWriter.saveMany(resolution.save)
-                    resolution.delete.forEach { transactionWriter.deleteById(it) }
+                    resolution.delete.forEach { deleteWithTags(it) }
+                    OrphanRepair(expected.transfers + expected.stranded, tags, resolution.save, resolution.delete)
                 }
-                current == expected
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Fixing transfers failed; nothing was changed")
+                null
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Fixing transfers failed; nothing was changed")
-            false
-        } finally {
-            dataObserver.post(DataWriteEvent.AllDataChange)
         }
-        if (!applied) snapshot?.let(preRestoreSnapshots::delete)
-        applied
+        if (repair != null) dataObserver.post(DataWriteEvent.TransactionsChanged)
+        repair
     }
 
-    private suspend fun orphanTransfersInWallet(): OrphanTransfers {
-        val accounts = accountDao.findAll()
-        val transactions = transactionDao.findAll()
-        val referenced = transactions.flatMapTo(mutableSetOf()) { listOfNotNull(it.accountId, it.toAccountId) }
-        return OrphanTransfers.find(
-            transactions = transactions,
-            goneAccountIds = referenced - accounts.mapTo(mutableSetOf()) { it.id },
-            accounts = accounts,
-            baseCurrency = settingsDao.findFirstOrNull()?.currency.orEmpty(),
-        )
+    /**
+     * Puts back exactly the rows [repair] changed, with their tags. Returns false, and changes nothing,
+     * if any of those rows changed since (so later edits are never overwritten) or the write failed.
+     */
+    suspend fun undoOrphanRepair(repair: OrphanRepair): Boolean = withContext(dispatchersProvider.io) {
+        val undone = walletWrites.withLock {
+            try {
+                transactionRunner.run {
+                    val current = findTransactions(repair.written.map { it.id } + repair.deleted).associateBy { it.id }
+                    val untouched = repair.written.all { current[it.id] == it } && repair.deleted.none { it in current }
+                    if (untouched) {
+                        transactionWriter.saveMany(repair.before)
+                        tagAssociationWriter.save(repair.tags)
+                    }
+                    untouched
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Undoing the transfer fix failed; nothing was changed")
+                false
+            }
+        }
+        if (undone) dataObserver.post(DataWriteEvent.TransactionsChanged)
+        undone
     }
+
+    private suspend fun orphanTransfersInWallet(): OrphanTransfers = OrphanTransfers.find(
+        transactions = transactionDao.findAllTransfersWithMissingAccount(),
+        deleting = emptySet(),
+        accounts = accountDao.findAll(),
+        baseCurrency = settingsDao.findFirstOrNull()?.currency.orEmpty(),
+    )
+
+    private suspend fun deleteWithTags(id: UUID) {
+        transactionWriter.deleteById(id)
+        tagAssociationWriter.deleteAssociationsByAssociateId(id)
+    }
+
+    // Chunked: SQLite limits the number of query parameters.
+    private suspend fun findTransactions(ids: List<UUID>): List<TransactionEntity> =
+        ids.chunked(QUERY_CHUNK).flatMap { transactionDao.findByIds(it) }.sortedBy { it.id }
+
+    private suspend fun findTags(ids: List<UUID>): List<TagAssociationEntity> =
+        ids.chunked(QUERY_CHUNK).flatMap { tagAssociationReader.findAllByAssociatedIds(it) }
 
     private suspend fun baseCurrency(data: IvyWalletCompleteData): String =
         data.settings.firstOrNull()?.currency ?: settingsDao.findFirstOrNull()?.currency.orEmpty()
-
-    private fun IvyWalletCompleteData.withResolved(
-        orphans: OrphanTransfers,
-        choice: OrphanTransferChoice,
-        fallbackTitle: String?,
-    ): IvyWalletCompleteData {
-        val resolution = orphans.resolve(choice, fallbackTitle)
-        val replaced = resolution.save.associateBy { it.id }
-        val deleted = resolution.delete.toSet()
-        return copy(
-            transactions = transactions.filter { it.id !in deleted }.map { replaced[it.id] ?: it },
-        )
-    }
 
     /** True if [undoLastImport] has a copy of the wallet to go back to. */
     suspend fun canUndoLastImport(): Boolean = withContext(dispatchersProvider.io) {
@@ -335,8 +397,12 @@ class BackupDataUseCase @Inject constructor(
      * case the current data is unchanged).
      */
     suspend fun undoLastImport(): Boolean = withContext(dispatchersProvider.io) {
-        val snapshot = preRestoreSnapshots.latest() ?: return@withContext false
-        try {
+        walletWrites.withLock { undoLastImportLocked() }
+    }
+
+    private suspend fun undoLastImportLocked(): Boolean {
+        val snapshot = preRestoreSnapshots.latest() ?: return false
+        return try {
             val data = parse(snapshot.inputStream().use { BackupArchive.readJson(it) })
             transactionRunner.run {
                 deleteAllWalletData()
@@ -495,6 +561,9 @@ class BackupDataUseCase @Inject constructor(
     )
 
     private companion object {
+        /** Imports, import undo and orphan repairs are serialized app-wide (this class isn't a singleton). */
+        val walletWrites = Mutex()
+        const val QUERY_CHUNK = 500
         const val MODE_READ = "r"
         const val MODE_WRITE = "w"
         const val PROGRESS_READ = 0.1
@@ -502,3 +571,19 @@ class BackupDataUseCase @Inject constructor(
         const val PROGRESS_SNAPSHOT = 0.5
     }
 }
+
+private data class PreparedImport(
+    val data: IvyWalletCompleteData,
+    val accounts: List<AccountEntity>,
+    val orphans: OrphanTransfers,
+    /** Wallet rows that share an id with an orphan transfer in the backup, sorted by id. */
+    val walletRows: List<TransactionEntity>,
+)
+
+/** What a [BackupDataUseCase.resolveOrphanTransfers] call changed, so Undo puts back only that. */
+class OrphanRepair internal constructor(
+    internal val before: List<TransactionEntity>,
+    internal val tags: List<TagAssociationEntity>,
+    internal val written: List<TransactionEntity>,
+    internal val deleted: List<UUID>,
+)

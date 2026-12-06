@@ -182,8 +182,8 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         onPreviousMonth = {
             viewModel.onEvent(TransactionsEvent.PreviousMonth(screen))
         },
-        onDelete = { keepTransfers ->
-            viewModel.onEvent(TransactionsEvent.Delete(screen, keepTransfers))
+        onDelete = { keepTransfers, session ->
+            viewModel.onEvent(TransactionsEvent.Delete(screen, keepTransfers, session))
         },
         onEditCategory = {
             viewModel.onEvent(TransactionsEvent.EditCategory(it))
@@ -252,7 +252,7 @@ private fun BoxWithConstraintsScope.UI(
     onSetPeriod: (TimePeriod) -> Unit,
     onEditAccount: (Account, Double) -> Unit,
     onEditCategory: (Category) -> Unit,
-    onDelete: (keepTransfers: Boolean?) -> Unit,
+    onDelete: (keepTransfers: Boolean?, session: Long?) -> Unit,
     deleteModal1Visible: Boolean,
     onDeleteModal1Visible: (Boolean) -> Unit,
     accountDeletion: AccountDeletionUi? = null,
@@ -567,7 +567,7 @@ private fun BoxWithConstraintsScope.DeleteModals(
     category: Category?,
     updateAccountNameConfirmation: (String) -> Unit,
     enableDeletionButton: Boolean,
-    onDelete: (keepTransfers: Boolean?) -> Unit,
+    onDelete: (keepTransfers: Boolean?, session: Long?) -> Unit,
     skipAllModalVisible: Boolean,
     onSkipAllModalVisible: (Boolean) -> Unit,
     onSkipAllTransactions: (List<Transaction>) -> Unit,
@@ -575,8 +575,10 @@ private fun BoxWithConstraintsScope.DeleteModals(
     accountDeletion: AccountDeletionUi? = null,
 ) {
     var deleteModal3Visible by remember { mutableStateOf(false) }
-    var transferQuestionVisible by remember { mutableStateOf(false) }
-    var keepTransfers by remember { mutableStateOf<Boolean?>(null) }
+    // Answers belong to one preview: a new one (another opening or account) starts over.
+    val session = accountDeletion?.session
+    var transferQuestionVisible by remember(session) { mutableStateOf(false) }
+    var keepTransfers by remember(session) { mutableStateOf<Boolean?>(null) }
 
     DeleteModal(
         visible = deleteModal1Visible,
@@ -593,7 +595,9 @@ private fun BoxWithConstraintsScope.DeleteModals(
         },
         dismiss = {
             setDeleteModal1Visible(false)
-        }
+        },
+        // An account can't be deleted before its preview loaded: it decides whether to ask about transfers.
+        enabled = account == null || accountDeletion != null,
     ) {
         // Transfers with other accounts need an answer before the type-the-name step.
         if (account != null && accountDeletion?.transfers != null) {
@@ -648,7 +652,7 @@ private fun BoxWithConstraintsScope.DeleteModals(
             setDeleteModal1Visible(false)
         }
     ) {
-        onDelete(keepTransfers)
+        onDelete(keepTransfers, session)
         keepTransfers = null
         updateAccountNameConfirmation("")
         setDeleteModal1Visible(false)
@@ -969,7 +973,7 @@ private fun BoxWithConstraintsScope.Preview_empty() {
             onSetPeriod = { },
             onPreviousMonth = {},
             onNextMonth = {},
-            onDelete = {},
+            onDelete = { _, _ -> },
             onEditAccount = { _, _ -> },
             onEditCategory = {},
             updateAccountNameConfirmation = {},
@@ -1015,7 +1019,7 @@ private fun BoxWithConstraintsScope.Preview_crypto() {
             onSetPeriod = { },
             onPreviousMonth = {},
             onNextMonth = {},
-            onDelete = {},
+            onDelete = { _, _ -> },
             onEditAccount = { _, _ -> },
             onEditCategory = {},
             updateAccountNameConfirmation = {},
@@ -1054,7 +1058,7 @@ private fun BoxWithConstraintsScope.Preview_empty_upcoming() {
             onSetPeriod = { },
             onPreviousMonth = {},
             onNextMonth = {},
-            onDelete = {},
+            onDelete = { _, _ -> },
             onEditAccount = { _, _ -> },
             onEditCategory = {},
             upcoming = persistentListOf(
