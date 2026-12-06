@@ -28,15 +28,23 @@ import com.ivy.data.db.entity.LoanEntity
 import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.PlannedPaymentRuleEntity
 import com.ivy.data.db.entity.SettingsEntity
+import com.ivy.data.db.entity.TagAssociationEntity
+import com.ivy.data.db.entity.TagEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.IntervalType
 import com.ivy.data.model.LoanType
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.mapper.AccountMapper
+import com.ivy.data.transfer.OrphanTransferChoice
+import com.ivy.data.transfer.OrphanTransfers
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import org.junit.Rule
 import org.junit.Test
@@ -365,7 +373,7 @@ class BackupRestoreIdentityTest {
     }
 
     @Test
-    fun `a transaction whose account is missing fails the restore without changing the wallet`() = runTest {
+    fun `a transaction whose own account is missing fails the restore without changing the wallet`() = runTest {
         val existing = account("Cash").also { accountDao.save(it) }
         val before = useCase.generateJsonBackup()
         val good = account("Good")
@@ -378,7 +386,7 @@ class BackupRestoreIdentityTest {
                     accounts = listOf(good),
                     transactions = listOf(
                         transaction(good, 1.0),
-                        transaction(good, 2.0, TransactionType.TRANSFER, to = missing, toAmount = 2.0),
+                        transaction(missing, 2.0, TransactionType.TRANSFER, to = good, toAmount = 2.0),
                     ),
                 )
             )
@@ -391,6 +399,280 @@ class BackupRestoreIdentityTest {
         runner.runs shouldBe runsBefore + 1 // only the read for the backup taken after the failure
         snapshots.latest() shouldBe null
     }
+
+    private val good = account("Good")
+    private val missing = account("Deleted long ago")
+    private val orphanBackup by lazy {
+        backup(
+            IvyWalletCompleteData(
+                accounts = listOf(good),
+                transactions = listOf(
+                    transaction(good, 10.0, TransactionType.INCOME),
+                    transaction(good, 2.0, TransactionType.TRANSFER, to = missing, toAmount = 150.0),
+                ),
+            )
+        )
+    }
+
+    @Test
+    fun `transfers to a missing account ask first, and cancelling imports nothing`() = runTest {
+        val existing = account("Cash").also { accountDao.save(it) }
+        val before = useCase.generateJsonBackup()
+        var asked: OrphanTransfers? = null
+
+        val result = useCase.importJson(orphanBackup, chooseOrphanTransfers = {
+            asked = it
+            null
+        })
+
+        result.failure shouldBe ImportFailure.CANCELLED
+        asked!!.settled shouldBe 1
+        asked!!.balanceChangesIfDeleted.single().accountName shouldBe "Good"
+        useCase.generateJsonBackup() shouldBe before
+        accountDao.findAll().map { it.id } shouldBe listOf(existing.id)
+        snapshots.latest() shouldBe null
+    }
+
+    @Test
+    fun `keeping transfers to a missing account imports them as expenses and keeps the balance`() = runTest {
+        val result = useCase.importJson(
+            orphanBackup,
+            orphanFallbackTitle = "Transfer with a deleted account",
+            chooseOrphanTransfers = { OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS },
+        )
+
+        result.failure shouldBe null
+        result.orphanTransfersKept shouldBe 1
+        result.orphanTransfersRemoved shouldBe 0
+        balance(good.id) shouldBe 8.0
+        transactionDao.findAll().none { it.toAccountId == missing.id } shouldBe true
+        transactionDao.findAll().single { it.type == TransactionType.EXPENSE }.title shouldBe
+            "Transfer with a deleted account"
+    }
+
+    @Test
+    fun `deleting transfers to a missing account imports the rest and changes the balance as shown`() = runTest {
+        var shown: OrphanTransfers? = null
+        val result = useCase.importJson(
+            orphanBackup,
+            chooseOrphanTransfers = {
+                shown = it
+                OrphanTransferChoice.DELETE
+            },
+        )
+
+        result.failure shouldBe null
+        result.transactionsImported shouldBe 1
+        result.orphanTransfersRemoved shouldBe 1
+        balance(good.id) shouldBe 10.0
+        shown!!.balanceChangesIfDeleted.single().amount.toDouble() shouldBe 2.0
+    }
+
+    @Test
+    fun `keep reports kept and removed planned transfers separately`() = runTest {
+        val planned = transaction(
+            good,
+            4.0,
+            TransactionType.TRANSFER,
+            to = missing
+        ).copy(dateTime = null, dueDate = day)
+        val data = json.decodeFromString<IvyWalletCompleteData>(orphanBackup)
+        val backup = backup(data.copy(transactions = data.transactions + planned))
+
+        val result = useCase.importJson(backup, chooseOrphanTransfers = { OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS })
+
+        result.orphanTransfersKept shouldBe 1
+        result.orphanTransfersRemoved shouldBe 1
+        transactionDao.findById(planned.id) shouldBe null
+    }
+
+    @Test
+    fun `a transfer without any destination is still refused as corrupted`() = runTest {
+        val result = useCase.importJson(
+            backup(
+                IvyWalletCompleteData(
+                    accounts = listOf(good),
+                    transactions = listOf(transaction(good, 1.0, TransactionType.TRANSFER))
+                )
+            ),
+            chooseOrphanTransfers = { error("must not ask") },
+        )
+
+        result.failure shouldBe ImportFailure.CORRUPTED
+        accountDao.findAll() shouldBe emptyList()
+    }
+
+    @Test
+    fun `restoring the wallet's own backup removes the wallet copies of removed transfers, never changed ones`() =
+        runTest {
+            accountDao.save(good)
+            val settled = transaction(good, 2.0, TransactionType.TRANSFER, to = missing, toAmount = 150.0)
+            val planned = transaction(
+                good,
+                4.0,
+                TransactionType.TRANSFER,
+                to = missing
+            ).copy(dateTime = null, dueDate = day)
+            val edited = transaction(good, 6.0, TransactionType.TRANSFER, to = missing)
+            transactionDao.saveMany(listOf(settled, planned, edited))
+            tagAssociationDao.save(tag(settled.id))
+            val backup = useCase.generateJsonBackup()
+            transactionDao.save(edited.copy(title = "Changed after the backup"))
+
+            val result = useCase.importJson(backup, chooseOrphanTransfers = { OrphanTransferChoice.DELETE })
+
+            result.failure shouldBe null
+            transactionDao.findById(settled.id) shouldBe null
+            transactionDao.findById(planned.id) shouldBe null
+            transactionDao.findById(edited.id)!!.title shouldBe "Changed after the backup"
+            tagAssociationDao.findAll() shouldBe emptyList()
+        }
+
+    @Test
+    fun `a wallet change while the user answers imports nothing and keeps the older undo copies`() = runTest {
+        accountDao.save(account("Cash"))
+        repeat(PreRestoreSnapshots.KEEP) { snapshots.save("{}", timestampMillis = it.toLong() + 1) }
+        val before = useCase.generateJsonBackup()
+
+        val result = useCase.importJson(orphanBackup, chooseOrphanTransfers = {
+            accountDao.save(missing) // e.g. another import restored that account meanwhile
+            OrphanTransferChoice.DELETE
+        })
+
+        result.failure shouldBe ImportFailure.CHANGED
+        accountDao.deleteById(missing.id)
+        useCase.generateJsonBackup() shouldBe before
+        tempFolder.root.resolve("pre-restore").listFiles()!!.size shouldBe PreRestoreSnapshots.KEEP
+    }
+
+    @Test
+    fun `imports run one at a time, including while one waits for an answer`() = runTest {
+        val firstAnswer = CompletableDeferred<OrphanTransferChoice?>()
+        var secondAsked = false
+
+        val first = async { useCase.importJson(orphanBackup, chooseOrphanTransfers = { firstAnswer.await() }) }
+        val second = async {
+            useCase.importJson(orphanBackup, chooseOrphanTransfers = {
+                secondAsked = true
+                OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS
+            })
+        }
+        advanceUntilIdle()
+        secondAsked shouldBe false
+        second.isCompleted shouldBe false
+
+        firstAnswer.complete(OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS)
+        first.await().failure shouldBe null
+        second.await().failure shouldBe null
+        secondAsked shouldBe true
+    }
+
+    @Test
+    fun `orphan transfers in the wallet are fixed only on request, and Undo puts back exactly those rows`() =
+        runTest {
+            accountDao.save(good)
+            val softDeleted = account("Old cloud account").copy(isDeleted = true).also { accountDao.save(it) }
+            val income = transaction(good, 10.0, TransactionType.INCOME).also { transactionDao.save(it) }
+            val orphan = transaction(good, 2.0, TransactionType.TRANSFER, to = missing, toAmount = 150.0)
+            val stranded = transaction(missing, 3.0, TransactionType.TRANSFER, to = softDeleted)
+            transactionDao.saveMany(listOf(orphan, stranded))
+            tagDao.save(workTag)
+            tagAssociationDao.save(tag(stranded.id))
+            val orphans = useCase.findOrphanTransfers()
+            orphans.transfers shouldBe listOf(orphan)
+            orphans.stranded shouldBe listOf(stranded)
+
+            val repair = useCase.resolveOrphanTransfers(orphans, OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS, "Old")!!
+
+            useCase.findOrphanTransfers().isEmpty shouldBe true
+            balance(good.id) shouldBe 8.0
+            tagAssociationDao.findAll() shouldBe emptyList()
+            // A later, unrelated change survives Undo.
+            val later = transaction(good, 1.0, TransactionType.EXPENSE).also { transactionDao.save(it) }
+
+            useCase.undoOrphanRepair(repair) shouldBe true
+
+            transactionDao.findAll().toSet() shouldBe setOf(income, orphan, stranded, later)
+            tagAssociationDao.findAll() shouldBe listOf(tag(stranded.id))
+            accountDao.findById(softDeleted.id) shouldBe softDeleted
+        }
+
+    @Test
+    fun `Undo doesn't link restored rows to a tag deleted since, and refuses if a removed id reappeared`() = runTest {
+        accountDao.save(good)
+        val stranded = transaction(missing, 3.0, TransactionType.TRANSFER, to = missing)
+        transactionDao.save(stranded)
+        tagDao.save(workTag)
+        tagAssociationDao.save(tag(stranded.id))
+        val repair = useCase.resolveOrphanTransfers(
+            useCase.findOrphanTransfers(),
+            OrphanTransferChoice.DELETE,
+            null,
+        )!!
+        tagDao.deleteAll()
+
+        useCase.undoOrphanRepair(repair) shouldBe true
+
+        transactionDao.findById(stranded.id) shouldBe stranded
+        tagAssociationDao.findAll() shouldBe emptyList()
+
+        val again = useCase.resolveOrphanTransfers(useCase.findOrphanTransfers(), OrphanTransferChoice.DELETE, null)!!
+        transactionDao.save(stranded) // the user restored it from a backup meanwhile
+        useCase.undoOrphanRepair(again) shouldBe false
+    }
+
+    @Test
+    fun `Undo refuses, changing nothing, when a repaired row was edited since`() = runTest {
+        accountDao.save(good)
+        val orphan = transaction(good, 2.0, TransactionType.TRANSFER, to = missing).also { transactionDao.save(it) }
+        val repair = useCase.resolveOrphanTransfers(
+            useCase.findOrphanTransfers(),
+            OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS,
+            null,
+        )!!
+        val edited = transactionDao.findById(orphan.id)!!.copy(title = "Edited")
+        transactionDao.save(edited)
+
+        useCase.undoOrphanRepair(repair) shouldBe false
+
+        transactionDao.findAll() shouldBe listOf(edited)
+    }
+
+    @Test
+    fun `a stale preview of orphan transfers changes nothing and touches no undo copy`() = runTest {
+        accountDao.save(good)
+        transactionDao.save(transaction(good, 2.0, TransactionType.TRANSFER, to = missing))
+        snapshots.save("{}", timestampMillis = 1)
+        val preview = useCase.findOrphanTransfers()
+        transactionDao.save(transaction(good, 5.0, TransactionType.TRANSFER, to = missing))
+        val before = useCase.generateJsonBackup()
+
+        useCase.resolveOrphanTransfers(preview, OrphanTransferChoice.DELETE, null) shouldBe null
+
+        useCase.generateJsonBackup() shouldBe before
+        tempFolder.root.resolve("pre-restore").listFiles()!!.size shouldBe 1
+    }
+
+    private val day = Instant.parse("2026-02-01T10:00:00Z")
+
+    private val workTag = TagEntity(
+        id = UUID(7, 7),
+        name = "Work",
+        description = null,
+        color = 0,
+        icon = null,
+        orderNum = 0.0,
+        dateTime = Instant.EPOCH,
+        isDeleted = false,
+        lastSyncedTime = Instant.EPOCH,
+    )
+
+    private fun tag(transaction: UUID) = TagAssociationEntity(
+        tagId = UUID(7, 7),
+        associatedId = transaction,
+        lastSyncedTime = Instant.EPOCH,
+        isDeleted = false,
+    )
 
     @Test
     fun `an account that cannot be imported fails the restore when a transaction depends on it`() = runTest {

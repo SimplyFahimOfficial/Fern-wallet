@@ -8,6 +8,7 @@ import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.NonZeroDouble
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.domain.usecase.BalanceBuilder
+import com.ivy.domain.usecase.UnfinishedDomainApi
 import com.ivy.domain.usecase.exchange.ExchangeUseCase
 import javax.inject.Inject
 
@@ -21,6 +22,7 @@ class AccountBalanceUseCase @Inject constructor(
      * @return none balance if the balance is zero or exchange to [outCurrency]
      * failed for all assets
      */
+    @UnfinishedDomainApi
     suspend fun calculate(
         account: AccountId,
         outCurrency: AssetCode,

@@ -83,6 +83,7 @@ import com.ivy.navigation.sharedKey
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
 import com.ivy.ui.rememberScrollPositionListState
+import com.ivy.ui.transfers.OrphanTransfersDialog
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.GreenDark
@@ -181,8 +182,8 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         onPreviousMonth = {
             viewModel.onEvent(TransactionsEvent.PreviousMonth(screen))
         },
-        onDelete = {
-            viewModel.onEvent(TransactionsEvent.Delete(screen))
+        onDelete = { keepTransfers, session ->
+            viewModel.onEvent(TransactionsEvent.Delete(screen, keepTransfers, session))
         },
         onEditCategory = {
             viewModel.onEvent(TransactionsEvent.EditCategory(it))
@@ -214,7 +215,8 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         onChoosePeriodModal = {
             viewModel.onEvent(TransactionsEvent.OnChoosePeriodModalData(it))
         },
-        choosePeriodModal = uiState.choosePeriodModal
+        choosePeriodModal = uiState.choosePeriodModal,
+        accountDeletion = uiState.accountDeletion,
     )
 }
 
@@ -250,9 +252,10 @@ private fun BoxWithConstraintsScope.UI(
     onSetPeriod: (TimePeriod) -> Unit,
     onEditAccount: (Account, Double) -> Unit,
     onEditCategory: (Category) -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (keepTransfers: Boolean?, session: Long?) -> Unit,
     deleteModal1Visible: Boolean,
     onDeleteModal1Visible: (Boolean) -> Unit,
+    accountDeletion: AccountDeletionUi? = null,
 
     initWithTransactions: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
@@ -486,7 +489,8 @@ private fun BoxWithConstraintsScope.UI(
         },
         onSkipAllTransactions = onSkipAllTransactions,
         deleteModal1Visible = deleteModal1Visible,
-        setDeleteModal1Visible = onDeleteModal1Visible
+        setDeleteModal1Visible = onDeleteModal1Visible,
+        accountDeletion = accountDeletion,
     )
 
     CategoryModal(
@@ -563,27 +567,74 @@ private fun BoxWithConstraintsScope.DeleteModals(
     category: Category?,
     updateAccountNameConfirmation: (String) -> Unit,
     enableDeletionButton: Boolean,
-    onDelete: () -> Unit,
+    onDelete: (keepTransfers: Boolean?, session: Long?) -> Unit,
     skipAllModalVisible: Boolean,
     onSkipAllModalVisible: (Boolean) -> Unit,
     onSkipAllTransactions: (List<Transaction>) -> Unit,
     overdue: ImmutableList<Transaction> = persistentListOf(),
+    accountDeletion: AccountDeletionUi? = null,
 ) {
     var deleteModal3Visible by remember { mutableStateOf(false) }
+    val step = deleteStep(isAccount = account != null, deletion = accountDeletion)
+    // Answers belong to one preview: a new one (another opening or account) starts over.
+    val session = accountDeletion?.session
+    var transferQuestionVisible by remember(session) { mutableStateOf(false) }
+    var keepTransfers by remember(session) { mutableStateOf<Boolean?>(null) }
 
     DeleteModal(
         visible = deleteModal1Visible,
         title = stringResource(R.string.confirm_deletion),
         description = if (account != null) {
-            stringResource(R.string.account_confirm_deletion_description)
+            listOfNotNull(
+                stringResource(R.string.account_confirm_deletion_description),
+                accountDeletion?.counts?.let {
+                    stringResource(R.string.account_delete_counts, it.transactions, it.plannedPayments)
+                },
+                stringResource(R.string.account_delete_preview_failed).takeIf { step == DeleteStep.FAILED },
+            ).joinToString("\n\n")
         } else {
             stringResource(R.string.category_confirm_deletion_description)
         },
         dismiss = {
             setDeleteModal1Visible(false)
-        }
+        },
+        // An account can't be deleted before its preview loaded: it decides whether to ask about transfers.
+        // If loading failed, the button retries instead; dismissing the dialog is always safe.
+        enabled = step != DeleteStep.LOADING,
+        buttonText = stringResource(if (step == DeleteStep.FAILED) R.string.try_again else R.string.delete),
+        iconStart = if (step == DeleteStep.FAILED) R.drawable.ic_refresh else R.drawable.ic_delete,
     ) {
-        deleteModal3Visible = true
+        when (step) {
+            DeleteStep.LOADING -> Unit
+            DeleteStep.FAILED -> setDeleteModal1Visible(true) // a new opening loads the preview again
+            // Transfers with other accounts need an answer before the type-the-name step.
+            DeleteStep.ASK_TRANSFERS -> transferQuestionVisible = true
+            DeleteStep.CONFIRM_NAME -> deleteModal3Visible = true
+        }
+    }
+
+    val transfers = accountDeletion?.transfers
+    if (transferQuestionVisible && account != null && transfers != null) {
+        OrphanTransfersDialog(
+            title = stringResource(R.string.account_delete_transfers_title),
+            message = stringResource(
+                R.string.account_delete_transfers_message,
+                transfers.settled + transfers.planned,
+                account.name,
+            ),
+            summary = transfers,
+            confirmText = stringResource(R.string.orphan_transfers_continue),
+            dismissText = stringResource(R.string.cc_cancel),
+            onConfirm = { keep ->
+                keepTransfers = keep
+                transferQuestionVisible = false
+                deleteModal3Visible = true
+            },
+            onDismiss = {
+                transferQuestionVisible = false
+                setDeleteModal1Visible(false)
+            },
+        )
     }
 
     DeleteConfirmationModal(
@@ -603,10 +654,12 @@ private fun BoxWithConstraintsScope.DeleteModals(
         dismiss = {
             updateAccountNameConfirmation("")
             deleteModal3Visible = false
+            keepTransfers = null
             setDeleteModal1Visible(false)
         }
     ) {
-        onDelete()
+        onDelete(keepTransfers, session)
+        keepTransfers = null
         updateAccountNameConfirmation("")
         setDeleteModal1Visible(false)
     }
@@ -926,7 +979,7 @@ private fun BoxWithConstraintsScope.Preview_empty() {
             onSetPeriod = { },
             onPreviousMonth = {},
             onNextMonth = {},
-            onDelete = {},
+            onDelete = { _, _ -> },
             onEditAccount = { _, _ -> },
             onEditCategory = {},
             updateAccountNameConfirmation = {},
@@ -972,7 +1025,7 @@ private fun BoxWithConstraintsScope.Preview_crypto() {
             onSetPeriod = { },
             onPreviousMonth = {},
             onNextMonth = {},
-            onDelete = {},
+            onDelete = { _, _ -> },
             onEditAccount = { _, _ -> },
             onEditCategory = {},
             updateAccountNameConfirmation = {},
@@ -1011,7 +1064,7 @@ private fun BoxWithConstraintsScope.Preview_empty_upcoming() {
             onSetPeriod = { },
             onPreviousMonth = {},
             onNextMonth = {},
-            onDelete = {},
+            onDelete = { _, _ -> },
             onEditAccount = { _, _ -> },
             onEditCategory = {},
             upcoming = persistentListOf(

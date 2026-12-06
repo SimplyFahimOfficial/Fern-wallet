@@ -4,6 +4,7 @@ import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
+import com.ivy.base.model.TransactionType
 import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeBudgetDao
@@ -30,10 +31,12 @@ import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.testResource
+import com.ivy.data.transfer.OrphanTransferChoice
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.mockk.every
 import io.mockk.mockk
@@ -379,6 +382,37 @@ class BackupDataUseCaseTest {
         useCase.canUndoLastImport() shouldBe false
         useCase.undoLastImport() shouldBe false
     }
+
+    @Test
+    fun `a wallet with orphan transfers exports a backup that restores on an empty install once answered`() =
+        runTest {
+            val accountDao = FakeAccountDao()
+            val transactionDao = FakeTransactionDao()
+            val useCase = newBackupDataUseCase(accountDao = accountDao, transactionDao = transactionDao)
+            val bank = AccountEntity(name = "Bank", currency = "EUR", color = 0)
+            accountDao.save(bank)
+            transactionDao.save(
+                TransactionEntity(
+                    accountId = bank.id,
+                    type = TransactionType.TRANSFER,
+                    amount = 25.0,
+                    toAccountId = UUID.randomUUID(), // an account deleted by an older version
+                    dateTime = Instant.EPOCH,
+                )
+            )
+            // Before answering: an empty install asks instead of refusing the file as corrupted.
+            newBackupDataUseCase().importJson(useCase.generateJsonBackup()).failure shouldBe ImportFailure.CANCELLED
+
+            useCase.resolveOrphanTransfers(
+                useCase.findOrphanTransfers(),
+                OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS,
+                fallbackTitle = null,
+            ) shouldNotBe null
+
+            val restored = newBackupDataUseCase().importJson(useCase.generateJsonBackup())
+            restored.failure shouldBe null
+            restored.orphanTransfersKept + restored.orphanTransfersRemoved shouldBe 0
+        }
 
     @Test
     fun `a backup without settings keeps the current settings`() = runTest {

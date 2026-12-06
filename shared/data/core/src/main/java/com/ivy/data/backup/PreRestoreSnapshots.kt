@@ -28,6 +28,10 @@ class PreRestoreSnapshots internal constructor(
             partial.delete()
             error("Couldn't save the pre-restore copy")
         }
+    }
+
+    /** Keeps the newest [KEEP]. Call only after the change a copy was saved for succeeded. */
+    fun prune() {
         all().drop(KEEP).forEach { it.delete() }
     }
 

@@ -6,6 +6,7 @@ import com.ivy.data.model.Value
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.NonZeroDouble
 import com.ivy.data.repository.ExchangeRatesRepository
+import com.ivy.domain.usecase.UnfinishedDomainApi
 import javax.inject.Inject
 
 @Suppress("UnusedPrivateProperty", "UnusedParameter")
@@ -17,6 +18,7 @@ class ExchangeUseCase @Inject constructor(
      *
      * @return some value if the conversion was successful or [arrow.core.None]
      */
+    @UnfinishedDomainApi
     suspend fun convert(value: PositiveValue, to: AssetCode): Option<PositiveValue> {
         TODO("Not implemented")
     }
@@ -25,6 +27,7 @@ class ExchangeUseCase @Inject constructor(
      * @return none exchanged value for empty [values] or if the
      * exchange fails for all [AssetCode]
      */
+    @UnfinishedDomainApi
     suspend fun convert(
         values: Map<AssetCode, NonZeroDouble>,
         to: AssetCode
@@ -37,6 +40,7 @@ class ExchangeUseCase @Inject constructor(
      *
      * @return some value if the conversion was successful or [arrow.core.None]
      */
+    @UnfinishedDomainApi
     suspend fun convert(
         value: Value,
         to: AssetCode

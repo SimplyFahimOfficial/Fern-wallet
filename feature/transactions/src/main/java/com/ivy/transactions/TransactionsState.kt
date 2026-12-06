@@ -6,6 +6,7 @@ import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.data.model.Category
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.datamodel.Account
+import com.ivy.ui.transfers.OrphanTransfersSummary
 import com.ivy.wallet.ui.theme.modal.ChoosePeriodModalData
 import kotlinx.collections.immutable.ImmutableList
 
@@ -37,4 +38,31 @@ data class TransactionsState(
     val skipAllModalVisible: Boolean,
     val deleteModal1Visible: Boolean,
     val choosePeriodModal: ChoosePeriodModalData?,
+    /** What deleting this account removes; null for categories and until it's loaded. */
+    val accountDeletion: AccountDeletionUi?,
 )
+
+@Immutable
+data class AccountDeletionUi(
+    /** The opening of the delete dialog this belongs to; sent back with the answer. */
+    val session: Long,
+    /** Null while the numbers aren't known: a credit card (own rule) or a failed load. */
+    val counts: DeletionCounts?,
+    /** Null when the account has no transfers with other accounts, so there is nothing to ask. */
+    val transfers: OrphanTransfersSummary?,
+    val loadFailed: Boolean,
+)
+
+@Immutable
+data class DeletionCounts(val transactions: Int, val plannedPayments: Int)
+
+/** Where the account delete dialog is: what the confirm button does next. */
+internal enum class DeleteStep { LOADING, FAILED, ASK_TRANSFERS, CONFIRM_NAME }
+
+internal fun deleteStep(isAccount: Boolean, deletion: AccountDeletionUi?): DeleteStep = when {
+    !isAccount -> DeleteStep.CONFIRM_NAME // categories have nothing to preview
+    deletion == null -> DeleteStep.LOADING
+    deletion.loadFailed -> DeleteStep.FAILED
+    deletion.transfers != null -> DeleteStep.ASK_TRANSFERS
+    else -> DeleteStep.CONFIRM_NAME
+}
