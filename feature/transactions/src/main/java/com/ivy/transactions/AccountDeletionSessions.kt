@@ -67,7 +67,10 @@ internal suspend fun screenExists(
     categoryExists: suspend (UUID) -> Boolean,
 ): Boolean = accountId?.let { accountExists(it) } ?: categoryId?.let { categoryExists(it) } ?: true
 
-/** [screenExists], but a failing lookup counts as "exists" (the reload then copes); cancellation is rethrown. */
+/**
+ * [screenExists], but a failing lookup counts as "exists"; cancellation is rethrown. Safe because the
+ * account and category loaders return quietly when their record is gone.
+ */
 internal suspend fun screenExistsOrAssume(
     accountId: UUID?,
     categoryId: UUID?,

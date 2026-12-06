@@ -502,8 +502,8 @@ class TransactionsViewModel @Inject constructor(
     private suspend fun initForCategory(categoryId: UUID, accountFilterList: List<UUID>) {
         val accountFilterSet = accountFilterList.toSet()
         val initialCategory = ioThread {
-            categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
-        }
+            categoryRepository.findById(CategoryId(categoryId))
+        } ?: return // deleted meanwhile: the screen is being left
         category.value = initialCategory
         val range = period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
@@ -571,8 +571,8 @@ class TransactionsViewModel @Inject constructor(
 
             val accountFilterSet = accountFilterList.toSet()
             val initialCategory = ioThread {
-                categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
-            }
+                categoryRepository.findById(CategoryId(categoryId))
+            } ?: return // deleted meanwhile: the screen is being left
             category.value = initialCategory
             val range =
                 period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
