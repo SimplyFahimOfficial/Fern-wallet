@@ -55,3 +55,14 @@ internal class AccountDeletionSessions {
         deleting = false
     }
 }
+
+/**
+ * False if the account or category a screen shows is gone. A write event that deleted it arrives before
+ * the screen is left, and reloading a missing account fails; accountless screens always exist.
+ */
+internal suspend fun screenExists(
+    accountId: UUID?,
+    categoryId: UUID?,
+    accountExists: suspend (UUID) -> Boolean,
+    categoryExists: suspend (UUID) -> Boolean,
+): Boolean = accountId?.let { accountExists(it) } ?: categoryId?.let { categoryExists(it) } ?: true

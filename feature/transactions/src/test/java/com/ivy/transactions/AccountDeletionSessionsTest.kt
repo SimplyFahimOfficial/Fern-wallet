@@ -104,4 +104,12 @@ class AccountDeletionSessionsTest {
         sessions.finished()
         sessions.take(second.id, b) shouldBe ready(b)
     }
+
+    @Test
+    fun `a screen whose account or category was just deleted is not reloaded`() = kotlinx.coroutines.test.runTest {
+        screenExists(a, null, accountExists = { false }, categoryExists = { true }) shouldBe false
+        screenExists(null, b, accountExists = { true }, categoryExists = { false }) shouldBe false
+        screenExists(a, null, accountExists = { true }, categoryExists = { false }) shouldBe true
+        screenExists(null, null, accountExists = { false }, categoryExists = { false }) shouldBe true
+    }
 }

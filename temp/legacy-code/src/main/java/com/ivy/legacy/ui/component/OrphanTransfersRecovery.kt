@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -120,6 +121,7 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     private var loading = false
     private var rerun = false
     private var autoOpenPending = false
+    private var answering = false
     private var visible = 0
 
     init {
@@ -177,28 +179,36 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     }
 
     private fun openIfDue() {
-        if (autoOpenPending && orphans != null && !postponed()) dialogVisible = true
+        // Never from a check that finished after the screen left, or while a repair runs.
+        val allowed = visible > 0 && !answering && !postponed()
+        if (autoOpenPending && allowed && orphans != null) dialogVisible = true
         autoOpenPending = false
     }
 
     fun open() {
-        dialogVisible = true
+        if (!answering) dialogVisible = true
     }
 
     fun postpone() {
         dialogVisible = false
-        postponedAt = System.nanoTime() / NANOS_PER_MS
+        postponedAt = elapsedRealtimeMs()
     }
 
     fun answer(keep: Boolean) {
         val expected = orphans ?: return
+        if (answering) return // a repair is running; a second tap must not start another
+        answering = true
         dialogVisible = false
         viewModelScope.launch {
-            val repair = backupDataUseCase.resolveOrphanTransfers(
-                expected = expected,
-                choice = if (keep) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE,
-                fallbackTitle = resourceProvider.getString(R.string.orphan_transfer_title),
-            )
+            val repair = try {
+                backupDataUseCase.resolveOrphanTransfers(
+                    expected = expected,
+                    choice = if (keep) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE,
+                    fallbackTitle = resourceProvider.getString(R.string.orphan_transfer_title),
+                )
+            } finally {
+                answering = false
+            }
             if (repair != null) {
                 orphans = null
                 undoController.show(text = R.string.orphan_recovery_done) {
@@ -222,14 +232,17 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
         // "Later" lasts until the app process ends or a day passes, whichever comes first.
         @Volatile
         var postponedAt: Long? = null
-        const val NANOS_PER_MS = 1_000_000L
+
+        /** Counts time the device sleeps too (unlike System.nanoTime); tests replace it. */
+        @Volatile
+        var elapsedRealtimeMs: () -> Long = { SystemClock.elapsedRealtime() }
         const val POSTPONE_MS = 24 * 60 * 60 * 1000L
 
         internal fun resetPostponement() {
             postponedAt = null
         }
 
-        fun postponed(): Boolean = postponedAt?.let { System.nanoTime() / NANOS_PER_MS - it < POSTPONE_MS } == true
+        fun postponed(): Boolean = postponedAt?.let { elapsedRealtimeMs() - it < POSTPONE_MS } == true
 
         fun DataWriteEvent.canChangeOrphans(): Boolean = this is DataWriteEvent.TransactionsChanged ||
             this is DataWriteEvent.AccountChange

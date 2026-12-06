@@ -3,6 +3,7 @@ package com.ivy.legacy.ui.component
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.data.backup.OrphanRepair
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.transfer.OrphanTransfers
 import com.ivy.base.model.TransactionType
@@ -10,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -23,6 +25,7 @@ import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OrphanTransfersRecoveryViewModelTest {
+    private var now = 0L
     private val useCase = mockk<BackupDataUseCase>()
     private val observer = DataObserver()
     private val row = TransactionEntity(UUID(1, 1), TransactionType.TRANSFER, 1.0, UUID(1, 2))
@@ -33,12 +36,19 @@ class OrphanTransfersRecoveryViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         OrphanTransfersRecoveryViewModel.resetPostponement() // process-wide state
+        OrphanTransfersRecoveryViewModel.elapsedRealtimeMs = { now }
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = OrphanTransfersRecoveryViewModel(useCase, mockk(), mockk(), mockk(), observer)
+    private fun viewModel() = OrphanTransfersRecoveryViewModel(
+        useCase,
+        mockk(),
+        mockk(relaxed = true),
+        mockk(relaxed = true),
+        observer,
+    )
 
     @Test
     fun `an open dialog closes when a write fixes the transfers, and doesn't come back`() = runTest {
@@ -82,5 +92,57 @@ class OrphanTransfersRecoveryViewModelTest {
 
         vm.dialogVisible shouldBe true
         coVerify(exactly = 1) { useCase.findOrphanTransfers() }
+    }
+
+    private val dayMs = 24 * 60 * 60 * 1000L
+
+    @Test
+    fun `Later ends after a day on the injected clock`() = runTest {
+        coEvery { useCase.findOrphanTransfers() } returns found
+        val vm = viewModel()
+        vm.attach(autoOpen = true)
+        vm.postpone()
+        vm.detach()
+
+        now = dayMs - 1
+        vm.attach(autoOpen = true)
+        vm.dialogVisible shouldBe false
+        vm.detach()
+
+        now = dayMs
+        vm.attach(autoOpen = true)
+        vm.dialogVisible shouldBe true
+    }
+
+    @Test
+    fun `a check that finishes after the screen left does not open the dialog`() = runTest {
+        val gate = CompletableDeferred<OrphanTransfers>()
+        coEvery { useCase.findOrphanTransfers() } coAnswers { gate.await() }
+        val vm = viewModel()
+        vm.attach(autoOpen = true)
+        vm.detach()
+
+        gate.complete(found)
+
+        vm.dialogVisible shouldBe false
+    }
+
+    @Test
+    fun `a second answer while a repair runs is ignored, and the prompt stays closed meanwhile`() = runTest {
+        coEvery { useCase.findOrphanTransfers() } returns found
+        val gate = CompletableDeferred<OrphanRepair?>()
+        coEvery { useCase.resolveOrphanTransfers(any(), any(), any()) } coAnswers { gate.await() }
+        val vm = viewModel()
+        vm.attach(autoOpen = true)
+
+        vm.answer(keep = true)
+        vm.answer(keep = false)
+        vm.open()
+        vm.detach()
+        vm.attach(autoOpen = true)
+
+        vm.dialogVisible shouldBe false
+        coVerify(exactly = 1) { useCase.resolveOrphanTransfers(any(), any(), any()) }
+        gate.complete(null)
     }
 }

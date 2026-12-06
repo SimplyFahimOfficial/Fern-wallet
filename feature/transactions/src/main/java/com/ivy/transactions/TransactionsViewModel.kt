@@ -118,6 +118,12 @@ class TransactionsViewModel @Inject constructor(
             dataObserver.writeEvents.collect { event ->
                 val screen = startedFor
                 if (event is DataWriteEvent.TransactionsChanged && screen != null) {
+                    // This screen's account or category may be what was just deleted (the event arrives
+                    // before navigation leaves): reloading it would fail. Home reloads on its own.
+                    if (!screenStillExists(screen)) {
+                        startedFor = null
+                        return@collect
+                    }
                     start(screen = screen, timePeriod = period.value, reset = false)
                 }
             }
@@ -125,6 +131,15 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private val period = mutableStateOf(ivyContext.selectedPeriod)
+
+    private suspend fun screenStillExists(screen: TransactionsScreen): Boolean = ioThread {
+        screenExists(
+            accountId = screen.accountId,
+            categoryId = screen.categoryId,
+            accountExists = { accountDao.findById(it) != null },
+            categoryExists = { categoryRepository.findById(CategoryId(it)) != null },
+        )
+    }
 
     // The screen [start] last loaded, to reload it when its transactions change elsewhere.
     private var startedFor: TransactionsScreen? = null

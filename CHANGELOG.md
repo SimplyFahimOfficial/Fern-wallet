@@ -32,9 +32,10 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   transfers with no destination at all, are still refused. Imports run one at a time.
 - **Existing data:** if earlier deletions left transfers pointing at a deleted account, Fern asks at
   start-up (**Later** waits a day or until the next start) and keeps a *Data needs attention*
-  notice in Settings until you answer. The notice refreshes after relevant changes. Transfers with no account left at all are listed and removed with either
-  answer. **Undo** puts back exactly the transactions and tags that were changed, and refuses (changing
-  nothing) if you edited them since; nothing else in your wallet is touched.
+  notice in Settings until you answer. The notice refreshes after relevant changes. Transfers
+  with no account left at all are listed and removed with either answer. **Undo** puts back
+  exactly the transactions and tags that were changed, and refuses (changing nothing) if you
+  edited them since; nothing else in your wallet is touched.
 - Developers: unfinished domain use cases (`TODO()` bodies) are marked `@UnfinishedDomainApi`, so
   calling one is a compile error instead of a crash.
 
