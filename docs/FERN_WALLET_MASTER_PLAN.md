@@ -900,6 +900,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related / prerequisites**: `FIN-05`, `FIN-06`, `INT-02`, `PERF-02` (no foreign keys on these columns: a user may postpone the answer, so dangling rows can outlive any release).
 
 #### FIN-03 A missing exchange rate becomes 0 in one path and 1:1 in another
+- **Status**: **Open, deferred from PR-01 (tracked here).** PR-01 fixed only the `BigDecimal` balance path (`Exchange.kt`). `ExchangeRatesLogic` still converts in `Double` and falls back to 1.0 for a missing or invalid rate, which feeds category totals, planned-payment amounts, list dividers and the Accounts screen. Do next: route those callers through the ledger's explicit "no rate" result, show the incomplete-total notice, delete `ExchangeRatesLogic`, and extend the changelog's "converted totals" claim to those screens only when done.
 - **Priority / Category / Evidence**: P1 / Financial correctness / Verified (code)
 - **Where**: `ExchangeTrns.kt:97`, `:116`, `:136` (`.getOrNull() ?: BigDecimal.ZERO`); `CalcWalletBalanceAct` (`it.getOrNull() ?: BigDecimal.ZERO`); `ExchangeRatesLogic.kt:108-116` (`?: return 1.0`, and `if (rate <= 0) return 1.0`).
 - **Problem**: With no rate for a currency (first launch offline, a currency the feed lacks, a manual rate deleted), one family of screens counts that money as nothing and another counts 1 unit as 1 base unit. Neither tells the user.
@@ -1368,6 +1369,7 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 - **Complexity**: S to M.
 
 #### TST-03 Screenshot coverage where the redesign happens
+- **Deferred from PR-01 (tracked here)**: rendered tests of dialogs. Paparazzi doesn't capture dialog windows, so the account delete dialog (`DeleteModals`: loading, failed with Try again, transfer question, card) and `OrphanTransfersDialog` (nothing preselected, Continue disabled until chosen) are covered only by the pure `deleteStep` and `AccountDeletionSessions` unit tests. Add Robolectric Compose tests in `shared/ui/ui-tests` (or device screenshots) with the first PR that touches these dialogs, at the latest PR-11.
 - **Priority / Category / Evidence**: P2 / Visual regression / Verified (code): no goldens for Edit transaction, Settings, Budgets, Planned payments, Onboarding, Balance, Pie chart, Import or the lock screen; 10 orphaned golden files.
 - **Proposal**: Delete orphans. Add goldens for each screen as it is touched, in light, dark, AMOLED, font scale 1.5 and, once `DSN-08` lands, one wide configuration. Keep the total reasonable: states that differ only by data do not need separate images.
 

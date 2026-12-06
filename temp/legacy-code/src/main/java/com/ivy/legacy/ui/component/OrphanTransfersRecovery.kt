@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -120,6 +119,7 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     private var stale = true
     private var loading = false
     private var rerun = false
+    private var autoOpenPending = false
     private var visible = 0
 
     init {
@@ -127,39 +127,41 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
             dataObserver.writeEvents.filter { it.canChangeOrphans() }.collect {
                 stale = true
                 // A notice that is on screen refreshes itself; otherwise the next visit does.
-                if (loading) rerun = true else if (visible > 0) load(autoOpen = false)
+                if (loading) rerun = true else if (visible > 0) load()
             }
         }
     }
 
     fun attach(autoOpen: Boolean) {
         visible++
-        load(autoOpen)
+        autoOpenPending = autoOpen
+        // Nothing to load (the cached result is current): still honour the prompt, unless postponed.
+        if (stale || loading) load() else openIfDue()
     }
 
     fun detach() {
         visible--
     }
 
-    private fun load(autoOpen: Boolean) {
+    private fun load() {
         if (!stale || loading) return
         stale = false
         loading = true
         viewModelScope.launch {
             try {
-                check(autoOpen)
+                check()
             } finally {
                 loading = false
                 // A write that arrived during the check asks for another one (a failed check doesn't loop).
                 if (rerun && visible > 0) {
                     rerun = false
-                    load(autoOpen = false)
+                    load()
                 }
             }
         }
     }
 
-    private suspend fun check(autoOpen: Boolean) {
+    private suspend fun check() {
         val found = try {
             backupDataUseCase.findOrphanTransfers().takeUnless { it.isEmpty }
         } catch (e: CancellationException) {
@@ -170,7 +172,13 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
             return
         }
         orphans = found
-        if (autoOpen && found != null && !postponed()) dialogVisible = true
+        if (found == null) dialogVisible = false // fixed elsewhere: don't leave a stale dialog to reappear
+        openIfDue()
+    }
+
+    private fun openIfDue() {
+        if (autoOpenPending && orphans != null && !postponed()) dialogVisible = true
+        autoOpenPending = false
     }
 
     fun open() {
@@ -179,7 +187,7 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
 
     fun postpone() {
         dialogVisible = false
-        postponedAt = SystemClock.elapsedRealtime()
+        postponedAt = System.nanoTime() / NANOS_PER_MS
     }
 
     fun answer(keep: Boolean) {
@@ -207,16 +215,21 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
 
     private fun reload() {
         stale = true
-        load(autoOpen = false)
+        load()
     }
 
-    private companion object {
+    internal companion object {
         // "Later" lasts until the app process ends or a day passes, whichever comes first.
         @Volatile
         var postponedAt: Long? = null
+        const val NANOS_PER_MS = 1_000_000L
         const val POSTPONE_MS = 24 * 60 * 60 * 1000L
 
-        fun postponed(): Boolean = postponedAt?.let { SystemClock.elapsedRealtime() - it < POSTPONE_MS } == true
+        internal fun resetPostponement() {
+            postponedAt = null
+        }
+
+        fun postponed(): Boolean = postponedAt?.let { System.nanoTime() / NANOS_PER_MS - it < POSTPONE_MS } == true
 
         fun DataWriteEvent.canChangeOrphans(): Boolean = this is DataWriteEvent.TransactionsChanged ||
             this is DataWriteEvent.AccountChange
