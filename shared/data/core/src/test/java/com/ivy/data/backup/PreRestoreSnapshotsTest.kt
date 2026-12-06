@@ -26,10 +26,13 @@ class PreRestoreSnapshotsTest {
     }
 
     @Test
-    fun `keeps only the most recent copies`() {
+    fun `keeps only the most recent copies, and only once pruned`() {
         for (n in 1..5) {
             snapshots.save("""{"n":$n}""", timestampMillis = n * 1_000L)
         }
+        // A failed import deletes its copy before pruning, so saving alone must not drop older ones.
+        tempFolder.root.resolve("pre-restore").listFiles()!!.size shouldBe 5
+        snapshots.prune()
 
         val files = tempFolder.root.resolve("pre-restore").listFiles()!!.map { it.name }.sorted()
         files.size shouldBe PreRestoreSnapshots.KEEP

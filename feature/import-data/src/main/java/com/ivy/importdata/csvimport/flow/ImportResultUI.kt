@@ -92,6 +92,17 @@ fun ImportResultUI(
                 style = UI.typo.b1.style(color = UI.colors.pureInverse)
             )
         } else {
+            listOf(
+                R.string.import_orphans_kept to result.orphanTransfersKept,
+                R.string.import_orphans_deleted to result.orphanTransfersRemoved,
+            ).filter { (_, count) -> count > 0 }.forEach { (message, count) ->
+                Text(
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                    text = stringResource(message, count),
+                    style = UI.typo.b2.style(color = UI.colors.pureInverse),
+                )
+                Spacer(Modifier.height(16.dp))
+            }
             ImportCounts(
                 result = result,
                 isManualCsvImport = isManualCsvImport,
@@ -144,6 +155,8 @@ private fun ImportFailure.messageRes(): Int = when (this) {
     ImportFailure.TOO_LARGE -> R.string.backup_error_too_large
     ImportFailure.NEWER_VERSION -> R.string.backup_error_newer_version
     ImportFailure.SAVE_FAILED -> R.string.backup_error_save_failed
+    ImportFailure.CANCELLED -> R.string.backup_error_cancelled
+    ImportFailure.CHANGED -> R.string.backup_error_changed
 }
 
 @Composable

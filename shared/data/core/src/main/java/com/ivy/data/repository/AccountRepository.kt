@@ -71,11 +71,19 @@ class AccountRepository @Inject constructor(
     }
 
     suspend fun deleteById(id: AccountId) {
+        deleteByIdDeferringMedia(id).invoke()
+    }
+
+    /**
+     * Deletes the account row but not its image files, and returns the call that deletes them. Inside a
+     * database transaction, run it only after the transaction committed: a rollback can't bring files back.
+     */
+    suspend fun deleteByIdDeferringMedia(id: AccountId): suspend () -> Unit {
         val files = withContext(dispatchersProvider.io) { accountDao.findById(id.value)?.appearance()?.files }
         memo.deleteById(id) {
             writeAccountDao.deleteById(id.value)
         }
-        mediaFiles.delete(files.orEmpty())
+        return { mediaFiles.delete(files.orEmpty()) }
     }
 
     suspend fun deleteAll() {

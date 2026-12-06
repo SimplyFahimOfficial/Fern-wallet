@@ -6,6 +6,7 @@ import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.domain.model.StatSummary
 import com.ivy.domain.model.TimeRange
+import com.ivy.domain.usecase.UnfinishedDomainApi
 import com.ivy.domain.usecase.exchange.ExchangeUseCase
 import javax.inject.Inject
 
@@ -20,6 +21,7 @@ class WalletStatsUseCase @Inject constructor(
      * Stats that can't be exchanged in [outCurrency] are skipped
      * and accumulated as [ExchangedWalletStats.exchangeErrors].
      */
+    @UnfinishedDomainApi
     suspend fun calculate(
         range: TimeRange,
         outCurrency: AssetCode
@@ -32,6 +34,7 @@ class WalletStatsUseCase @Inject constructor(
      * Calculates the stats for Ivy Wallet including excluded accounts.
      * It ignores transfers and focuses only on income and expenses.
      */
+    @UnfinishedDomainApi
     suspend fun calculate(
         timeRange: TimeRange
     ): WalletStats {

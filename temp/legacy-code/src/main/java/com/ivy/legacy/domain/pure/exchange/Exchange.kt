@@ -10,6 +10,19 @@ import com.ivy.frp.SideEffect
 import com.ivy.legacy.datamodel.ExchangeRate
 import com.ivy.legacy.utils.isNotNullOrBlank
 import java.math.BigDecimal
+import java.math.MathContext
+
+/**
+ * Precision for currency conversion. Kotlin's `BigDecimal / BigDecimal` keeps the dividend's scale,
+ * so 2.5E+7 / 25000 was 0 and 100.0 / 0.511292 was 195.6. Every conversion divides with this instead.
+ *
+ * - Calculation: 34 significant digits (DECIMAL128), never rounded to a currency's decimals.
+ *   DECIMAL64 (16 digits) is too short: 10^12 at a rate of 10^-6 is 10^18, which needs 20 digits
+ *   to keep the minor unit.
+ * - Settlement: nothing converted here is saved; saved amounts are the ones the user entered.
+ * - Display: the formatters round once, to the currency's decimals.
+ */
+val ExchangeMathContext: MathContext = MathContext.DECIMAL128
 
 data class ExchangeData(
     val baseCurrency: String,
@@ -25,7 +38,8 @@ suspend fun exchange(
     @SideEffect
     getExchangeRate: suspend (baseCurrency: String, toCurrency: String) -> ExchangeRate?,
 ): Option<BigDecimal> = option {
-    if (amount == BigDecimal.ZERO) {
+    // signum, not ==: BigDecimal equality compares scale too, so 0.0 never equalled ZERO.
+    if (amount.signum() == 0) {
         return@option BigDecimal.ZERO
     }
 
@@ -68,7 +82,7 @@ suspend fun exchange(
 
             EXPECTED: 10 EUR ~= 19.67 BGN
              */
-            amount / rateToFrom
+            amount.divide(rateToFrom, ExchangeMathContext)
         }
         else -> {
             // exchange from other currency to other currency
@@ -86,9 +100,8 @@ suspend fun exchange(
                 retrieveExchangeRate = getExchangeRate
             ).bind()
 
-            // Convert: toBaseCurrency -> toToCurrency
-            val amountBaseCurrency = amount / rateBaseFrom
-            amountBaseCurrency * rateBaseTo
+            // Convert: toBaseCurrency -> toToCurrency. Multiply first (exact), so there is one rounding.
+            amount.multiply(rateBaseTo).divide(rateBaseFrom, ExchangeMathContext)
         }
     }
 }
@@ -113,6 +126,6 @@ suspend fun validExchangeRate(
 
 @Pure
 fun ExchangeRate.validateRate(): Option<BigDecimal> {
-    // exchange rate which <= 0 is invalid!
-    return if (rate > 0) return Some(rate.toBigDecimal()) else None
+    // A rate <= 0, NaN or infinite is invalid (infinity would also crash toBigDecimal()).
+    return if (rate > 0 && rate.isFinite()) Some(rate.toBigDecimal()) else None
 }

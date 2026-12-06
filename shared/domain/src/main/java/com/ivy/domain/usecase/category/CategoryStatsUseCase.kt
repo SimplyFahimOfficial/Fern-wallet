@@ -8,6 +8,7 @@ import com.ivy.data.model.Transaction
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.domain.model.StatSummary
 import com.ivy.domain.model.TimeRange
+import com.ivy.domain.usecase.UnfinishedDomainApi
 import com.ivy.domain.usecase.exchange.ExchangeUseCase
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -17,6 +18,7 @@ class CategoryStatsUseCase @Inject constructor(
     private val dispatchers: DispatchersProvider,
     private val exchangeUseCase: ExchangeUseCase,
 ) {
+    @UnfinishedDomainApi
     suspend fun calculate(
         category: CategoryId,
         range: TimeRange,
@@ -25,6 +27,7 @@ class CategoryStatsUseCase @Inject constructor(
         TODO("Not implemented")
     }
 
+    @UnfinishedDomainApi
     suspend fun calculate(
         category: CategoryId,
         range: TimeRange,
@@ -32,6 +35,7 @@ class CategoryStatsUseCase @Inject constructor(
         TODO("Not implemented")
     }
 
+    @UnfinishedDomainApi
     suspend fun calculate(
         category: CategoryId,
         transactions: List<Transaction>,
@@ -40,6 +44,7 @@ class CategoryStatsUseCase @Inject constructor(
         TODO("Not implemented")
     }
 
+    @UnfinishedDomainApi
     suspend fun calculate(
         category: CategoryId,
         transactions: List<Transaction>

@@ -13,6 +13,7 @@ import com.ivy.data.repository.AccountRepository
 import com.ivy.domain.model.StatSummary
 import com.ivy.domain.model.TimeRange
 import com.ivy.domain.usecase.StatSummaryBuilder
+import com.ivy.domain.usecase.UnfinishedDomainApi
 import com.ivy.domain.usecase.exchange.ExchangeUseCase
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -24,6 +25,7 @@ class AccountStatsUseCase @Inject constructor(
     private val exchangeUseCase: ExchangeUseCase,
 ) {
 
+    @UnfinishedDomainApi
     suspend fun calculate(
         account: AccountId,
         range: TimeRange,
@@ -32,6 +34,7 @@ class AccountStatsUseCase @Inject constructor(
         TODO("Not implemented")
     }
 
+    @UnfinishedDomainApi
     suspend fun calculate(
         account: AccountId,
         range: TimeRange,
@@ -40,6 +43,7 @@ class AccountStatsUseCase @Inject constructor(
         TODO("Not implemented")
     }
 
+    @UnfinishedDomainApi
     suspend fun calculate(
         account: AccountId,
         range: TimeRange
