@@ -279,6 +279,7 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     fun start(screen: EditPlannedScreen) {
+        closing = false // the ViewModel outlives a closed screen
         viewModelScope.launch {
             transactionType = screen.type
             editMode = screen.plannedPaymentRuleId != null
@@ -449,7 +450,7 @@ class EditPlannedViewModel @Inject constructor(
             }
             when {
                 saved && closeScreen -> nav.back()
-                !saved -> closing = false
+                !saved && closeScreen -> closing = false
             }
         }
     }
@@ -507,16 +508,23 @@ class EditPlannedViewModel @Inject constructor(
     private fun delete() {
         viewModelScope.launch {
             deleteTransactionModalVisible = false
-            ioThread {
-                loadedRule?.let {
-                    transactionRunner.run {
-                        plannedPaymentRuleWriter.deleteById(it.id)
-                        transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
-                            recurringRuleId = it.id
-                        )
+            try {
+                ioThread {
+                    loadedRule?.let {
+                        transactionRunner.run {
+                            plannedPaymentRuleWriter.deleteById(it.id)
+                            transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
+                                recurringRuleId = it.id
+                            )
+                        }
                     }
                 }
                 nav.back()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Deleting the planned payment failed; nothing was changed")
+                toaster.show(R.string.delete_failed)
             }
         }
     }

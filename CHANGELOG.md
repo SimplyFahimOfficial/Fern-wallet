@@ -10,23 +10,26 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 ### Atomic writes, visible failures, complete wipe (master plan PR-02)
 - **Saves either happen completely or not at all.** Saving a transaction with its loan changes,
   duplicating one with its tags, saving or deleting a planned payment with its scheduled
-  transactions, paying or skipping a planned payment, and deleting a loan with its transactions
-  each run as one database transaction.
+  transactions, paying or skipping a planned payment, and deleting a loan with its records and
+  transactions each run as one database transaction. Paying uses the planned payment as currently
+  stored, so an edit made meanwhile isn't overwritten.
 - **A failed save says so.** The form stays as it was so you can try again, and the screen closes
   only after the save went through. A missing amount or schedule is pointed out instead of the
   save being silently ignored. Repeated taps on Save, Pay or Skip no longer save or pay twice.
 - **Delete all data erases everything Fern keeps on the device**: all tables in one transaction,
   the automatic copies kept for *Undo import*, account images, cached files, pending reminders and
   notifications, and all settings. It waits for a running backup import to finish first. If the app is
-  closed part-way, the next start finishes the job. Backup and CSV files you exported elsewhere
-  are not touched.
+  closed part-way, the next start finishes the job. If it fails before erasing the database,
+  nothing is erased; anything you add after a partly failed erase is kept. Backup and CSV files
+  you exported elsewhere are not touched.
 - Settings lists stored transactions that the app can't show (amount not above zero, no date,
-  account gone, transfer to the same account) under *Data needs attention*. They are kept unchanged.
+  account missing or without a name, transfer to the same account) under *Data needs attention*.
+  They are kept unchanged.
 - Home and the widget no longer fail on an account with an empty name or currency.
 - **CSV export** keeps backslashes, adds a *Tags* column, keeps every decimal of an amount, and
   stops spreadsheets from running cells that start with `=`, `+`, `-` or `@` as formulas (it adds
-  one leading `'`, which Fern's CSV import removes again). A failed export is reported instead of
-  sharing an empty file.
+  one leading `'`, which Fern's CSV import removes again; older exports import as before). A failed
+  export is reported instead of sharing an empty file.
 
 ### Money and backup integrity (master plan PR-01)
 - **Currency conversion is exact enough for every currency.** Converted amounts used to be rounded

@@ -13,6 +13,15 @@ import com.ivy.base.Toaster
 import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.TransactionType
+import com.ivy.base.legacy.Theme
+import com.ivy.base.time.impl.TestTimeConverter
+import com.ivy.data.db.entity.SettingsEntity
+import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.mapper.CategoryMapper
+import com.ivy.domain.usecase.csv.ExportCsvUseCase
+import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
+import com.ivy.legacy.domain.deprecated.logic.csv.CSVImporter
+import com.ivy.wallet.domain.deprecated.logic.csv.CSVMapper
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.backup.BackupDataUseCase
@@ -20,6 +29,7 @@ import com.ivy.data.backup.PreRestoreSnapshots
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.RoomDbTransactionRunner
 import com.ivy.data.db.dao.read.InvalidTransactionCounts
+import com.ivy.data.db.dao.read.UserDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.PlannedPaymentRuleEntity
@@ -119,15 +129,18 @@ class AtomicWritesRoomTest {
             transactionDao = db.transactionDao,
             writeTransactionDao = db.writeTransactionDao,
             dispatchersProvider = TestDispatchersProvider,
-            tagRepository = TagRepository(
-                mapper = TagMapper(),
-                tagDao = db.tagDao,
-                tagAssociationDao = db.tagAssociationDao,
-                writeTagDao = db.writeTagDao,
-                writeTagAssociationDao = db.writeTagAssociationDao,
-                dispatchersProvider = TestDispatchersProvider,
-                memoFactory = fakeRepositoryMemoFactory(),
-            ),
+            tagRepository = tagRepository,
+        )
+    }
+    private val tagRepository by lazy {
+        TagRepository(
+            mapper = TagMapper(),
+            tagDao = db.tagDao,
+            tagAssociationDao = db.tagAssociationDao,
+            writeTagDao = db.writeTagDao,
+            writeTagAssociationDao = db.writeTagAssociationDao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = fakeRepositoryMemoFactory(),
         )
     }
 
@@ -180,13 +193,30 @@ class AtomicWritesRoomTest {
         logic.payOrGet(listOf(stale), skipTransaction = true) {}
 
         db.transactionDao.findById(planned.id) shouldBe paid
-        (paid.dateTime != null) shouldBe true
+        paid.dateTime shouldBe clock.utcNow()
+        paid.paidForDateTime shouldBe planned.dueDate
         db.plannedPaymentRuleDao.findById(oneTimeRule.id) shouldBe null
     }
 
     @Test
+    fun payingAStaleCopy_keepsTheStoredEdit(): Unit = runBlocking {
+        givenPlannedPayment()
+        val stale = transactionRepository.findAll().single()
+        db.writeTransactionDao.save(planned.copy(amount = 12.0, title = "Edited"))
+
+        plannedPayments().payOrGet(stale) {}
+
+        db.transactionDao.findById(planned.id)!!.let {
+            it.amount shouldBe 12.0
+            it.title shouldBe "Edited"
+            it.dateTime shouldBe clock.utcNow()
+        }
+    }
+
+    @Test
     fun invalidRows_areCountedByReasonAndNothingElse(): Unit = runBlocking {
-        db.writeAccountDao.save(wallet)
+        val unnamed = AccountEntity(name = " ", currency = "USD", color = 0)
+        db.writeAccountDao.saveMany(listOf(wallet, unnamed))
         val gone = UUID.randomUUID()
         db.writeTransactionDao.saveMany(
             listOf(
@@ -196,6 +226,8 @@ class AtomicWritesRoomTest {
                 TransactionEntity(wallet.id, TransactionType.INCOME, 3.0),
                 TransactionEntity(gone, TransactionType.EXPENSE, 3.0, dateTime = Instant.EPOCH),
                 TransactionEntity(wallet.id, TransactionType.TRANSFER, 3.0, wallet.id, dateTime = Instant.EPOCH),
+                TransactionEntity(unnamed.id, TransactionType.INCOME, 3.0, dateTime = Instant.EPOCH),
+                TransactionEntity(wallet.id, TransactionType.TRANSFER, 3.0, unnamed.id, dateTime = Instant.EPOCH),
                 // Left to orphan recovery, and deleted rows don't count.
                 TransactionEntity(gone, TransactionType.TRANSFER, 3.0, wallet.id, dateTime = Instant.EPOCH),
                 TransactionEntity(wallet.id, TransactionType.EXPENSE, 0.0, isDeleted = true),
@@ -205,7 +237,7 @@ class AtomicWritesRoomTest {
         db.transactionDao.countInvalid() shouldBe InvalidTransactionCounts(
             nonPositiveAmount = 2,
             missingDate = 1,
-            missingAccount = 1,
+            missingAccount = 3,
             selfTransfer = 1,
         )
     }
@@ -256,25 +288,32 @@ class AtomicWritesRoomTest {
         preRestoreSnapshots = PreRestoreSnapshots(context),
     )
 
-    private fun logoutLogic(mediaFiles: AccountMediaFiles) = LogoutLogic(
+    private fun logoutLogic(mediaFiles: AccountMediaFiles, userDao: UserDao = db.userDao) = LogoutLogic(
         context = context,
         sharedPrefs = SharedPrefs(context),
         navigation = mockk(relaxed = true),
         dataStore = dataStore,
         backupDataUseCase = backupDataUseCase(),
-        userDao = db.userDao,
+        userDao = userDao,
         exchangeRatesWriter = db.writeExchangeRatesDao,
         mediaFiles = mediaFiles,
         undoController = UndoController(),
     )
 
     @Test
-    fun wipeFailingInsideTheTransaction_keepsEveryRow(): Unit = runBlocking {
+    fun wipeFailingInsideTheTransaction_keepsEveryRowAndIsNotResumed(): Unit = runBlocking {
         givenPlannedPayment()
+        val failing = object : UserDao by db.userDao {
+            override suspend fun deleteAll() = error("disk full")
+        }
+        val logic = logoutLogic(mockk(relaxed = true), userDao = failing)
 
-        runCatching { backupDataUseCase().deleteAllData { error("app killed") } }
+        runCatching { logic.logout() }.isFailure shouldBe true
 
         db.transactionDao.findAll() shouldBe listOf(planned)
+        db.accountDao.findAll() shouldBe listOf(wallet)
+        logic.wipePending() shouldBe false
+        logic.finishInterruptedWipe() shouldBe false
         db.accountDao.findAll() shouldBe listOf(wallet)
     }
 
@@ -294,17 +333,74 @@ class AtomicWritesRoomTest {
         runCatching { logoutLogic(failingMedia).logout() }.isFailure shouldBe true
         // The database part committed; the rest waits for the next start.
         db.transactionDao.findAll() shouldBe emptyList()
+        db.plannedPaymentRuleDao.findAll() shouldBe emptyList()
         cached.exists() shouldBe true
+        // Added after the failed wipe: the resumed wipe must not erase it.
+        val later = AccountEntity(name = "Later", currency = "USD", color = 0).also { db.writeAccountDao.save(it) }
 
         val resumed = logoutLogic(mockk(relaxed = true))
+        resumed.wipePending() shouldBe true
         resumed.finishInterruptedWipe() shouldBe true
 
-        db.accountDao.findAll() shouldBe emptyList()
-        db.plannedPaymentRuleDao.findAll() shouldBe emptyList()
+        db.accountDao.findAll() shouldBe listOf(later)
         snapshot.exists() shouldBe false
         cached.exists() shouldBe false
         SharedPrefs(context).has("some_pref") shouldBe false
         dataStore.data.first()[key] shouldBe null
         resumed.finishInterruptedWipe() shouldBe false
+    }
+
+    // ---- CSV, through the real importer ----
+
+    @Test
+    @OptIn(ExperimentalStdlibApi::class)
+    fun fernCsvExport_importsBackLosslessly(): Unit = runBlocking {
+        val currencies = CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider)
+        db.writeSettingsDao.save(SettingsEntity(theme = Theme.AUTO, currency = "USD", bufferAmount = 0.0, name = ""))
+        db.writeAccountDao.save(wallet)
+        val original = TransactionEntity(
+            wallet.id,
+            TransactionType.EXPENSE,
+            1234.5678,
+            title = "C:\\Users\\me, \"quoted\"",
+            description = "=1+1",
+            dateTime = Instant.parse("2026-01-05T10:00:00Z"),
+        )
+        db.writeTransactionDao.save(original)
+        val categories = CategoryRepository(
+            mapper = CategoryMapper(),
+            writeCategoryDao = db.writeCategoryDao,
+            categoryDao = db.categoryDao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = fakeRepositoryMemoFactory(),
+        )
+        val csv = ExportCsvUseCase(
+            accountRepository = accountRepository,
+            categoryRepository = categories,
+            transactionRepository = transactionRepository,
+            dispatchers = TestDispatchersProvider,
+            fileSystem = mockk(),
+            timeConverter = TestTimeConverter(),
+            tagRepository = tagRepository,
+        ).exportCsv { findAll() }
+        db.writeTransactionDao.deleteAll()
+
+        CSVImporter(
+            settingsDao = db.settingsDao,
+            accountDao = db.accountDao,
+            categoryRepository = categories,
+            transactionRepository = transactionRepository,
+            transactionMapper = transactionMapper,
+            accountRepository = accountRepository,
+            currencyRepository = currencies,
+            timeConverter = TestTimeConverter(),
+        ).import(csv, CSVMapper().mapping(ImportType.IVY, csv.lineSequence().first())) {}
+
+        db.transactionDao.findAll().single().let {
+            it.title shouldBe original.title
+            it.description shouldBe original.description
+            it.amount shouldBe original.amount
+            it.accountId shouldBe wallet.id
+        }
     }
 }

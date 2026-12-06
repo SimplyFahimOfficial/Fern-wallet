@@ -14,8 +14,10 @@ class CSVMapper @Inject constructor() {
     fun mapping(type: ImportType, headerRow: String?) = when (type) {
         ImportType.IVY -> {
             if (headerRow?.contains("Tags") == true) {
-                // Fern's export: column 15 is Tags, not the colors old Ivy exports had there.
+                // Fern's export: column 15 is Tags, not the colors old Ivy exports had there. Older
+                // exports (no Tags) keep the old parser and never had the spreadsheet prefix.
                 ivyMappingV2().copy(
+                    fernExport = true,
                     accountColor = null, accountOrderNum = null, accountIcon = null,
                     categoryColor = null, categoryOrderNum = null, categoryIcon = null,
                     toAccountColor = null, toAccountOrderNum = null, toAccountIcon = null,
@@ -54,7 +56,6 @@ class CSVMapper @Inject constructor() {
     )
 
     private fun ivyMappingV2() = RowMapping(
-        fernExport = true,
         date = 0,
         title = 1,
         category = 2,

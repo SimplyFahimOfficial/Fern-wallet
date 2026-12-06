@@ -22,6 +22,7 @@ import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import org.apache.commons.text.StringEscapeUtils
 import java.text.DecimalFormat
@@ -48,7 +49,13 @@ class ExportCsvUseCase @Inject constructor(
             transactionRepository.findAll()
         }
     ): Either<FileSystem.Failure, Unit> = withContext(dispatchers.io) {
-        val writeCsv = csvWriter(exportScope)
+        val writeCsv = try {
+            csvWriter(exportScope)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return@withContext Either.Left(FileSystem.Failure.IO(e))
+        }
         fileSystem.writeToFile(outputFile) { writeCsv(it) }
     }
 
@@ -234,7 +241,7 @@ class ExportCsvUseCase @Inject constructor(
         private const val NUMBER_FORMAT = "#,##0.00"
         private const val MAX_FRACTION_DIGITS = 340
         private const val TAG_SEPARATOR = ", "
-        private val FORMULA_ESCAPED = Regex("^'*[=+\\-@\t\r].*", RegexOption.DOT_MATCHES_ALL)
+        private val FORMULA_ESCAPED = Regex("^'*[=+\\-@\t\r\n].*", RegexOption.DOT_MATCHES_ALL)
 
         /** Undoes [spreadsheetSafe] for a cell of a Fern CSV export. */
         fun unescapeSpreadsheetSafe(cell: String): String =

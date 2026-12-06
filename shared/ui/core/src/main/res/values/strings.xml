@@ -968,6 +968,6 @@
     <string name="invalid_transactions_notice_description">They are kept unchanged and included in backups, but lists and totals may leave them out.</string>
     <string name="invalid_transactions_amount">Amount isn\'t above zero: %d</string>
     <string name="invalid_transactions_date">No date: %d</string>
-    <string name="invalid_transactions_account">Account no longer exists: %d</string>
+    <string name="invalid_transactions_account">Account missing or without a name: %d</string>
     <string name="invalid_transactions_self_transfer">Transfer to the same account: %d</string>
 </resources>

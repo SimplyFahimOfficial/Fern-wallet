@@ -5,6 +5,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
@@ -26,6 +27,7 @@ import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.wallet.migrations.MigrationsManager
+import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -125,7 +127,7 @@ class RootViewModel @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     private suspend fun finishInterruptedWipe() {
         try {
-            logoutLogic.finishInterruptedWipe()
+            if (logoutLogic.finishInterruptedWipe()) refreshWidget(WalletBalanceWidgetReceiver::class.java)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

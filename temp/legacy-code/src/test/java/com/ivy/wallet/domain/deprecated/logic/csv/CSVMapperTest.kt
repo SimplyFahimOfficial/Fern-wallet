@@ -22,5 +22,6 @@ class CSVMapperTest {
         val mapping = CSVMapper().mapping(ImportType.IVY, "Date,Title,Category,Account,Amount,Currency")
 
         mapping.accountColor shouldBe 15
+        mapping.fernExport shouldBe false
     }
 }

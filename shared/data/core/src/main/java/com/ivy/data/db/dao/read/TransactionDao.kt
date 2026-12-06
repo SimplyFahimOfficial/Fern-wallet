@@ -7,6 +7,9 @@ import com.ivy.data.db.entity.TransactionEntity
 import java.time.Instant
 import java.util.UUID
 
+// Accounts the mapper can't read because their name is blank.
+private const val UnnamedAccounts = "SELECT id FROM accounts WHERE isDeleted = 0 AND TRIM(name) = ''"
+
 @Dao
 interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE isDeleted = 0 ORDER BY dateTime DESC, dueDate ASC")
@@ -40,14 +43,16 @@ interface TransactionDao {
 
     /**
      * Stored rows the transaction mapper rejects, by reason, so they can be reported instead of
-     * vanishing. Transfers with a missing account are left to orphan recovery and not counted here.
+     * vanishing. An account without a name can't be read either, so its rows count as missing an
+     * account. Transfers with a missing account are left to orphan recovery and not counted here.
      */
     @Query(
         "SELECT " +
             "COALESCE(SUM(NOT (amount > 0 AND amount < 1e309)), 0) AS nonPositiveAmount, " +
             "COALESCE(SUM(dateTime IS NULL AND dueDate IS NULL), 0) AS missingDate, " +
-            "COALESCE(SUM(type != 'TRANSFER' AND " +
-            "accountId NOT IN (SELECT id FROM accounts WHERE isDeleted = 0)), 0) AS missingAccount, " +
+            "COALESCE(SUM((type != 'TRANSFER' AND accountId NOT IN (SELECT id FROM accounts WHERE isDeleted = 0)) " +
+            "OR accountId IN ($UnnamedAccounts) OR (type = 'TRANSFER' AND toAccountId IN ($UnnamedAccounts))), 0) " +
+            "AS missingAccount, " +
             "COALESCE(SUM(type = 'TRANSFER' AND toAccountId = accountId), 0) AS selfTransfer " +
             "FROM transactions WHERE isDeleted = 0"
     )

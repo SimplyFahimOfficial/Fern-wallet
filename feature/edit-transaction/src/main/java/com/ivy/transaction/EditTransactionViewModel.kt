@@ -774,7 +774,7 @@ class EditTransactionViewModel @Inject constructor(
             val saved = saveLock.withLock { saveInternal() }
             when {
                 saved && closeScreen -> closeScreen()
-                !saved -> closing = false
+                !saved && closeScreen -> closing = false
             }
         }
     }

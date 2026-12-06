@@ -15,6 +15,7 @@ import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteLoanDao
+import com.ivy.data.db.dao.write.WriteLoanRecordDao
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
@@ -80,6 +81,7 @@ class LoanDetailsViewModel @Inject constructor(
     private val dateTimePicker: DateTimePicker,
     private val transactionRunner: DbTransactionRunner,
     private val loanWriter: WriteLoanDao,
+    private val loanRecordWriter: WriteLoanRecordDao,
     private val toaster: Toaster,
 ) : ComposeViewModel<LoanDetailsScreenState, LoanDetailsScreenEvent>() {
 
@@ -262,6 +264,7 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     private fun start() {
+        deleting = false // the ViewModel outlives a deleted loan's screen
         load(loanId = screen.loanId)
     }
 
@@ -407,10 +410,11 @@ class LoanDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             TestIdlingResource.increment()
             try {
-                // The loan and its transactions are deleted together, or neither is.
+                // The loan, its records and its transactions are deleted together, or none of them is.
                 ioThread {
                     transactionRunner.run {
                         loanTransactionsLogic.Loan.deleteAssociatedLoanTransactions(loan.id)
+                        loanRecordDao.findAllByLoanId(loan.id).forEach { loanRecordWriter.deleteById(it.id) }
                         loanWriter.deleteById(loan.id)
                     }
                 }
