@@ -46,7 +46,7 @@ class LogoutLogic @Inject constructor(
     private val undoController: UndoController,
 ) {
     suspend fun logout() {
-        wipe()
+        wipe(eraseDatabase = true) // a new request also erases rows added after an earlier failed wipe
         navigation.resetBackStack()
         navigation.navigateTo(OnboardingScreen)
     }
@@ -57,24 +57,26 @@ class LogoutLogic @Inject constructor(
     /** Completes a wipe the app was killed during. Returns true if there was one. */
     suspend fun finishInterruptedWipe(): Boolean {
         if (!marker().exists()) return false
-        wipe()
+        wipe(eraseDatabase = false)
         return true
     }
 
     // Not cancellable: leaving the screen mustn't stop an erase half-way.
-    private suspend fun wipe(): Unit = withContext(Dispatchers.IO + NonCancellable) {
+    private suspend fun wipe(eraseDatabase: Boolean): Unit = withContext(Dispatchers.IO + NonCancellable) {
         val marker = marker()
+        val databaseErasedBefore = marker.exists() && marker.readText() == DATABASE_ERASED
         if (!marker.exists()) check(marker.createNewFile()) { "Couldn't record that a wipe started" }
         // An Undo still on screen would put a deleted row back.
         undoController.current?.let(undoController::dismiss)
-        if (marker.readText() != DATABASE_ERASED) {
+        if (eraseDatabase || !databaseErasedBefore) {
             try {
                 backupDataUseCase.deleteAllData {
                     userDao.deleteAll()
                     exchangeRatesWriter.deleteAll()
                 }
             } catch (e: Exception) {
-                marker.delete() // rolled back: nothing was erased, so nothing is left to finish
+                // Rolled back. Only an earlier wipe's file cleanup, if any, is left to finish.
+                if (!databaseErasedBefore) marker.delete()
                 throw e
             }
             marker.writeText(DATABASE_ERASED)

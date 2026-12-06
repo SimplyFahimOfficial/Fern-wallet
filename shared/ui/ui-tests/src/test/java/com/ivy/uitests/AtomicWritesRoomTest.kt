@@ -350,6 +350,19 @@ class AtomicWritesRoomTest {
         resumed.finishInterruptedWipe() shouldBe false
     }
 
+    @Test
+    fun explicitWipeAfterAFailedOne_erasesRowsAddedSince(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        val failingMedia = mockk<AccountMediaFiles> { coEvery { deleteAll() } throws IllegalStateException("killed") }
+        runCatching { logoutLogic(failingMedia).logout() }
+        db.writeAccountDao.save(wallet)
+
+        logoutLogic(mockk(relaxed = true)).logout()
+
+        db.accountDao.findAll() shouldBe emptyList()
+    }
+
     // ---- CSV, through the real importer ----
 
     @Test

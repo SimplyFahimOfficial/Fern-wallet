@@ -16,12 +16,13 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - **A failed save says so.** The form stays as it was so you can try again, and the screen closes
   only after the save went through. A missing amount or schedule is pointed out instead of the
   save being silently ignored. Repeated taps on Save, Pay or Skip no longer save or pay twice.
-- **Delete all data erases everything Fern keeps on the device**: all tables in one transaction,
-  the automatic copies kept for *Undo import*, account images, cached files, pending reminders and
-  notifications, and all settings. It waits for a running backup import to finish first. If the app is
-  closed part-way, the next start finishes the job. If it fails before erasing the database,
-  nothing is erased; anything you add after a partly failed erase is kept. Backup and CSV files
-  you exported elsewhere are not touched.
+- **Delete all data erases the wallet and what Fern keeps about it on the device**: all tables in
+  one transaction, the automatic copies kept for *Undo import*, account images, cached files,
+  pending reminders and notifications, and all settings. The home-screen widget is recalculated
+  from the empty wallet. The erase waits for a running backup import to finish first. If it fails
+  before the database is erased, nothing in the wallet changes. If the app is closed part-way after
+  that, the next start removes the remaining files and settings without touching anything you
+  added since. Backup and CSV files you exported elsewhere are not touched.
 - Settings lists stored transactions that the app can't show (amount not above zero, no date,
   account missing or without a name, transfer to the same account) under *Data needs attention*.
   They are kept unchanged.

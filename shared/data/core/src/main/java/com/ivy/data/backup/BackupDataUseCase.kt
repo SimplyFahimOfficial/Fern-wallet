@@ -389,18 +389,19 @@ class BackupDataUseCase @Inject constructor(
         data.settings.firstOrNull()?.currency ?: settingsDao.findFirstOrNull()?.currency.orEmpty()
 
     /**
-     * Erases every wallet row in one database transaction (with [alsoInTransaction] in the same one),
-     * then the pre-restore copies. Waits for a running import, import undo or orphan repair, so none
-     * of them can write erased data back. Safe to run again after an interruption.
+     * Erases the pre-restore copies, then every wallet row in one database transaction (with
+     * [alsoInTransaction] in the same one), so a failure means the wallet rows weren't erased. Waits
+     * for a running import, import undo or orphan repair, so none of them can write erased data back.
+     * Safe to run again after an interruption.
      */
     suspend fun deleteAllData(alsoInTransaction: suspend () -> Unit): Unit = withContext(dispatchersProvider.io) {
         walletWrites.withLock {
             try {
+                preRestoreSnapshots.deleteAll()
                 transactionRunner.run {
                     deleteAllWalletData()
                     alsoInTransaction()
                 }
-                preRestoreSnapshots.deleteAll()
             } finally {
                 dataObserver.post(DataWriteEvent.AllDataChange)
             }
