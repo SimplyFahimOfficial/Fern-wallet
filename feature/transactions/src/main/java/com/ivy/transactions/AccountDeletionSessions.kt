@@ -12,8 +12,18 @@ import java.util.UUID
  * answer from another opening or account must never be used. Main thread only.
  */
 internal class AccountDeletionSessions {
+    sealed interface Load {
+        data object Loading : Load
+
+        /** Loading the preview failed; nothing can be deleted until a new opening loads it. */
+        data object Failed : Load
+
+        /** [preview] is null for a credit card: its deletion has its own rule and asks nothing. */
+        data class Ready(val preview: AccountDeletionPreview?) : Load
+    }
+
     @Suppress("DataClassTypedIDs") // a session counter and the raw id navigation uses
-    data class Session(val id: Long, val account: UUID, val preview: AccountDeletionPreview?)
+    data class Session(val id: Long, val account: UUID, val load: Load)
 
     var current: Session? by mutableStateOf(null)
         private set
@@ -21,24 +31,24 @@ internal class AccountDeletionSessions {
     private var deleting = false
 
     /** Starts a session for [account] (none when null), ending any earlier one. */
-    fun open(account: UUID?): Session? = account?.let { Session(++lastId, it, preview = null) }.also { current = it }
+    fun open(account: UUID?): Session? = account?.let { Session(++lastId, it, Load.Loading) }.also { current = it }
 
     /** Ignored unless [session] is still the current one. */
-    fun loaded(session: Session, preview: AccountDeletionPreview) {
-        if (current?.id == session.id) current = session.copy(preview = preview)
+    fun loaded(session: Session, load: Load) {
+        if (current?.id == session.id) current = session.copy(load = load)
     }
 
     /**
-     * The preview to delete with, given once: only for the session [id] the user answered, for
-     * [account], after its preview loaded, and not while another deletion runs. Call [finished] after.
+     * What to delete with, given once: only for the session [id] the user answered, for [account],
+     * after it loaded, and not while another deletion runs. Call [finished] after.
      */
-    fun take(id: Long?, account: UUID): AccountDeletionPreview? {
-        val session = current
-            ?.takeIf { !deleting && it.id == id && it.account == account && it.preview != null }
-            ?: return null
+    fun take(id: Long?, account: UUID): Load.Ready? {
+        val ready = current
+            ?.takeIf { !deleting && it.id == id && it.account == account }
+            ?.load as? Load.Ready ?: return null
         current = null
         deleting = true
-        return session.preview
+        return ready
     }
 
     fun finished() {

@@ -195,15 +195,19 @@ class TransactionsViewModel @Inject constructor(
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
             accountDeletion = deletion.current?.let { session ->
-                session.preview?.let {
+                val load = session.load
+                if (load is AccountDeletionSessions.Load.Loading) {
+                    null
+                } else {
+                    val preview = (load as? AccountDeletionSessions.Load.Ready)?.preview
                     AccountDeletionUi(
                         session = session.id,
-                        transactions = it.transactions,
-                        plannedPayments = it.plannedPaymentRules,
+                        counts = preview?.let { DeletionCounts(it.transactions, it.plannedPaymentRules) },
                         // Stranded rows (no other account) are already counted in transactions.
-                        transfers = it.transfers.takeIf { t -> t.transfers.isNotEmpty() }?.toSummary()?.copy(
+                        transfers = preview?.transfers?.takeIf { t -> t.transfers.isNotEmpty() }?.toSummary()?.copy(
                             stranded = 0
                         ),
+                        loadFailed = load is AccountDeletionSessions.Load.Failed,
                     )
                 }
             },
@@ -767,10 +771,10 @@ class TransactionsViewModel @Inject constructor(
         val accountId = screen.accountId
         if (accountId != null) {
             // Synchronously: the dialog closes (and ends the session) right after sending this event.
-            val preview = deletion.take(session, accountId) ?: return
+            val ready = deletion.take(session, accountId) ?: return
             viewModelScope.launch {
                 try {
-                    deleteAccount(accountId, preview, keepTransfers)
+                    deleteAccount(accountId, ready.preview, keepTransfers)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -787,7 +791,7 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private suspend fun deleteAccount(accountId: UUID, preview: AccountDeletionPreview, keepTransfers: Boolean?) {
+    private suspend fun deleteAccount(accountId: UUID, preview: AccountDeletionPreview?, keepTransfers: Boolean?) {
         ioThread {
             val id = AccountId(accountId)
             if (creditCardRepository.findByAccountId(id) != null) {
@@ -795,6 +799,7 @@ class TransactionsViewModel @Inject constructor(
                 creditCardNotifications.cancelForCard(accountId)
                 deleteCreditCardUseCase.delete(id, fallbackTitle = null)
             } else {
+                preview ?: return@ioThread // an account's session is only ready with its preview
                 val deleted = deleteAccountUseCase.delete(
                     preview = preview,
                     choice = keepTransfers?.let {
@@ -828,16 +833,25 @@ class TransactionsViewModel @Inject constructor(
         val session = deletion.open(startedFor?.accountId?.takeIf { delete })
         if (session != null) {
             viewModelScope.launch {
-                val preview = try {
-                    ioThread { deleteAccountUseCase.preview(AccountId(session.account)) }
+                val load = try {
+                    ioThread {
+                        val id = AccountId(session.account)
+                        // A card keeps its own rule (payments stay in the paying accounts): no question.
+                        val preview = if (creditCardRepository.findByAccountId(id) != null) {
+                            null
+                        } else {
+                            deleteAccountUseCase.preview(id)
+                        }
+                        AccountDeletionSessions.Load.Ready(preview)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Couldn't load the account deletion preview")
-                    return@launch
+                    AccountDeletionSessions.Load.Failed
                 }
                 // A late result for an older session or another account must not replace this one.
-                deletion.loaded(session, preview)
+                deletion.loaded(session, load)
             }
         }
     }

@@ -349,7 +349,9 @@ class BackupDataUseCase @Inject constructor(
                     val untouched = repair.written.all { current[it.id] == it } && repair.deleted.none { it in current }
                     if (untouched) {
                         transactionWriter.saveMany(repair.before)
-                        tagAssociationWriter.save(repair.tags)
+                        // A tag the user deleted since must not come back as a link to nothing.
+                        val liveTags = tagsReader.findAll().mapTo(mutableSetOf()) { it.id }
+                        tagAssociationWriter.save(repair.tags.filter { it.tagId in liveTags })
                     }
                     untouched
                 }

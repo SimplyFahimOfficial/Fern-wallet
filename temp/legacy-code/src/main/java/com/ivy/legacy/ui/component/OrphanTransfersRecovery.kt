@@ -8,7 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,12 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.base.Toaster
 import com.ivy.base.resource.ResourceProvider
 import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.data.transfer.OrphanTransfers
@@ -31,6 +33,7 @@ import com.ivy.ui.transfers.OrphanTransfersDialog
 import com.ivy.ui.undo.UndoController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -51,7 +54,11 @@ fun OrphanTransfersRecovery(
     modifier: Modifier = Modifier,
 ) {
     val viewModel: OrphanTransfersRecoveryViewModel = viewModel()
-    LaunchedEffect(Unit) { viewModel.load(autoOpen) }
+    // Visible: re-check after relevant writes (not on every recomposition or visit).
+    DisposableEffect(Unit) {
+        viewModel.attach(autoOpen)
+        onDispose { viewModel.detach() }
+    }
     val orphans = viewModel.orphans ?: return
 
     if (showNotice) {
@@ -109,29 +116,61 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     var dialogVisible by mutableStateOf(false)
         private set
 
-    // The check is a cheap query, but it still runs only after a write, not on every visit.
+    // The check is a targeted query, run only when something that can change the answer was written.
     private var stale = true
+    private var loading = false
+    private var rerun = false
+    private var visible = 0
 
     init {
-        viewModelScope.launch { dataObserver.writeEvents.collect { stale = true } }
+        viewModelScope.launch {
+            dataObserver.writeEvents.filter { it.canChangeOrphans() }.collect {
+                stale = true
+                // A notice that is on screen refreshes itself; otherwise the next visit does.
+                if (loading) rerun = true else if (visible > 0) load(autoOpen = false)
+            }
+        }
     }
 
-    fun load(autoOpen: Boolean) {
-        if (!stale) return
+    fun attach(autoOpen: Boolean) {
+        visible++
+        load(autoOpen)
+    }
+
+    fun detach() {
+        visible--
+    }
+
+    private fun load(autoOpen: Boolean) {
+        if (!stale || loading) return
         stale = false
+        loading = true
         viewModelScope.launch {
-            val found = try {
-                backupDataUseCase.findOrphanTransfers().takeUnless { it.isEmpty }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.e(e, "Couldn't check for transfers to deleted accounts")
-                stale = true
-                return@launch
+            try {
+                check(autoOpen)
+            } finally {
+                loading = false
+                // A write that arrived during the check asks for another one (a failed check doesn't loop).
+                if (rerun && visible > 0) {
+                    rerun = false
+                    load(autoOpen = false)
+                }
             }
-            orphans = found
-            if (autoOpen && found != null && !postponedThisRun) dialogVisible = true
         }
+    }
+
+    private suspend fun check(autoOpen: Boolean) {
+        val found = try {
+            backupDataUseCase.findOrphanTransfers().takeUnless { it.isEmpty }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Couldn't check for transfers to deleted accounts")
+            stale = true // retried on the next visit or write
+            return
+        }
+        orphans = found
+        if (autoOpen && found != null && !postponed()) dialogVisible = true
     }
 
     fun open() {
@@ -140,7 +179,7 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
 
     fun postpone() {
         dialogVisible = false
-        postponedThisRun = true
+        postponedAt = SystemClock.elapsedRealtime()
     }
 
     fun answer(keep: Boolean) {
@@ -172,8 +211,14 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
     }
 
     private companion object {
-        // "Later" lasts until the app process ends, so the prompt comes back on a later start.
+        // "Later" lasts until the app process ends or a day passes, whichever comes first.
         @Volatile
-        var postponedThisRun = false
+        var postponedAt: Long? = null
+        const val POSTPONE_MS = 24 * 60 * 60 * 1000L
+
+        fun postponed(): Boolean = postponedAt?.let { SystemClock.elapsedRealtime() - it < POSTPONE_MS } == true
+
+        fun DataWriteEvent.canChangeOrphans(): Boolean = this is DataWriteEvent.TransactionsChanged ||
+            this is DataWriteEvent.AccountChange
     }
 }

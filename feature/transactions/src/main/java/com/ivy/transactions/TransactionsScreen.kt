@@ -575,6 +575,7 @@ private fun BoxWithConstraintsScope.DeleteModals(
     accountDeletion: AccountDeletionUi? = null,
 ) {
     var deleteModal3Visible by remember { mutableStateOf(false) }
+    val step = deleteStep(isAccount = account != null, deletion = accountDeletion)
     // Answers belong to one preview: a new one (another opening or account) starts over.
     val session = accountDeletion?.session
     var transferQuestionVisible by remember(session) { mutableStateOf(false) }
@@ -586,9 +587,10 @@ private fun BoxWithConstraintsScope.DeleteModals(
         description = if (account != null) {
             listOfNotNull(
                 stringResource(R.string.account_confirm_deletion_description),
-                accountDeletion?.let {
+                accountDeletion?.counts?.let {
                     stringResource(R.string.account_delete_counts, it.transactions, it.plannedPayments)
                 },
+                stringResource(R.string.account_delete_preview_failed).takeIf { step == DeleteStep.FAILED },
             ).joinToString("\n\n")
         } else {
             stringResource(R.string.category_confirm_deletion_description)
@@ -597,13 +599,17 @@ private fun BoxWithConstraintsScope.DeleteModals(
             setDeleteModal1Visible(false)
         },
         // An account can't be deleted before its preview loaded: it decides whether to ask about transfers.
-        enabled = account == null || accountDeletion != null,
+        // If loading failed, the button retries instead; dismissing the dialog is always safe.
+        enabled = step != DeleteStep.LOADING,
+        buttonText = stringResource(if (step == DeleteStep.FAILED) R.string.try_again else R.string.delete),
+        iconStart = if (step == DeleteStep.FAILED) R.drawable.ic_refresh else R.drawable.ic_delete,
     ) {
-        // Transfers with other accounts need an answer before the type-the-name step.
-        if (account != null && accountDeletion?.transfers != null) {
-            transferQuestionVisible = true
-        } else {
-            deleteModal3Visible = true
+        when (step) {
+            DeleteStep.LOADING -> Unit
+            DeleteStep.FAILED -> setDeleteModal1Visible(true) // a new opening loads the preview again
+            // Transfers with other accounts need an answer before the type-the-name step.
+            DeleteStep.ASK_TRANSFERS -> transferQuestionVisible = true
+            DeleteStep.CONFIRM_NAME -> deleteModal3Visible = true
         }
     }
 

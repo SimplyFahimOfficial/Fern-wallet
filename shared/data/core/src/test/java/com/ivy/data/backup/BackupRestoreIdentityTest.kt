@@ -29,6 +29,7 @@ import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.PlannedPaymentRuleEntity
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.db.entity.TagAssociationEntity
+import com.ivy.data.db.entity.TagEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.IntervalType
 import com.ivy.data.model.LoanType
@@ -575,6 +576,7 @@ class BackupRestoreIdentityTest {
             val orphan = transaction(good, 2.0, TransactionType.TRANSFER, to = missing, toAmount = 150.0)
             val stranded = transaction(missing, 3.0, TransactionType.TRANSFER, to = softDeleted)
             transactionDao.saveMany(listOf(orphan, stranded))
+            tagDao.save(workTag)
             tagAssociationDao.save(tag(stranded.id))
             val orphans = useCase.findOrphanTransfers()
             orphans.transfers shouldBe listOf(orphan)
@@ -594,6 +596,30 @@ class BackupRestoreIdentityTest {
             tagAssociationDao.findAll() shouldBe listOf(tag(stranded.id))
             accountDao.findById(softDeleted.id) shouldBe softDeleted
         }
+
+    @Test
+    fun `Undo doesn't link restored rows to a tag deleted since, and refuses if a removed id reappeared`() = runTest {
+        accountDao.save(good)
+        val stranded = transaction(missing, 3.0, TransactionType.TRANSFER, to = missing)
+        transactionDao.save(stranded)
+        tagDao.save(workTag)
+        tagAssociationDao.save(tag(stranded.id))
+        val repair = useCase.resolveOrphanTransfers(
+            useCase.findOrphanTransfers(),
+            OrphanTransferChoice.DELETE,
+            null,
+        )!!
+        tagDao.deleteAll()
+
+        useCase.undoOrphanRepair(repair) shouldBe true
+
+        transactionDao.findById(stranded.id) shouldBe stranded
+        tagAssociationDao.findAll() shouldBe emptyList()
+
+        val again = useCase.resolveOrphanTransfers(useCase.findOrphanTransfers(), OrphanTransferChoice.DELETE, null)!!
+        transactionDao.save(stranded) // the user restored it from a backup meanwhile
+        useCase.undoOrphanRepair(again) shouldBe false
+    }
 
     @Test
     fun `Undo refuses, changing nothing, when a repaired row was edited since`() = runTest {
@@ -628,6 +654,18 @@ class BackupRestoreIdentityTest {
     }
 
     private val day = Instant.parse("2026-02-01T10:00:00Z")
+
+    private val workTag = TagEntity(
+        id = UUID(7, 7),
+        name = "Work",
+        description = null,
+        color = 0,
+        icon = null,
+        orderNum = 0.0,
+        dateTime = Instant.EPOCH,
+        isDeleted = false,
+        lastSyncedTime = Instant.EPOCH,
+    )
 
     private fun tag(transaction: UUID) = TagAssociationEntity(
         tagId = UUID(7, 7),

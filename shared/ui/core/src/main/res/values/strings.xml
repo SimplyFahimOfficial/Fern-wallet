@@ -936,6 +936,7 @@
     <string name="account_delete_transfers_title">Transfers with other accounts</string>
     <string name="account_delete_transfers_message">%1$d transfers move money between %2$s and other accounts. What should happen to them?</string>
     <string name="account_delete_transfer_title">Transfer with %1$s</string>
+    <string name="account_delete_preview_failed">Couldn\'t check what this deletes. Nothing was changed. Try again, or close this dialog.</string>
     <string name="account_delete_stale">The data changed while you were deciding. Nothing was deleted; please try again.</string>
     <string name="orphan_recovery_notice">Data needs attention</string>
     <string name="orphan_recovery_notice_description">Some transfers point at an account that was deleted. Tap to choose what happens to them.</string>

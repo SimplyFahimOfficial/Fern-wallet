@@ -3,7 +3,9 @@ package com.ivy.transactions
 import com.ivy.data.model.AccountId
 import com.ivy.data.transfer.OrphanTransfers
 import com.ivy.domain.account.AccountDeletionPreview
+import com.ivy.ui.transfers.OrphanTransfersSummary
 import io.kotest.matchers.shouldBe
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import java.util.UUID
 
@@ -19,6 +21,48 @@ class AccountDeletionSessionsTest {
         transfers = OrphanTransfers(emptyList(), emptyList(), emptySet(), emptyList()),
     )
 
+    private fun ready(account: UUID) = AccountDeletionSessions.Load.Ready(preview(account))
+
+    private fun ui(session: AccountDeletionSessions.Session, transfers: Boolean = false, failed: Boolean = false) =
+        AccountDeletionUi(
+            session = session.id,
+            counts = null,
+            transfers = OrphanTransfersSummary(1, 0, 0, persistentListOf()).takeIf { transfers },
+            loadFailed = failed,
+        )
+
+    @Test
+    fun `a credit card is ready without a preview and is never asked about transfers`() {
+        val session = sessions.open(a)!!
+        sessions.loaded(session, AccountDeletionSessions.Load.Ready(null))
+
+        deleteStep(isAccount = true, deletion = ui(session)) shouldBe DeleteStep.CONFIRM_NAME
+        sessions.take(session.id, a) shouldBe AccountDeletionSessions.Load.Ready(null)
+    }
+
+    @Test
+    fun `a failed load can't be deleted from, but a new opening can retry`() {
+        val first = sessions.open(a)!!
+        sessions.loaded(first, AccountDeletionSessions.Load.Failed)
+
+        deleteStep(isAccount = true, deletion = ui(first, failed = true)) shouldBe DeleteStep.FAILED
+        sessions.take(first.id, a) shouldBe null
+
+        val retry = sessions.open(a)!!
+        sessions.loaded(retry, ready(a))
+        sessions.take(retry.id, a) shouldBe ready(a)
+    }
+
+    @Test
+    fun `confirmation is disabled until loaded, then asks about transfers only when there are some`() {
+        val session = sessions.open(a)!!
+
+        deleteStep(isAccount = true, deletion = null) shouldBe DeleteStep.LOADING
+        deleteStep(isAccount = true, deletion = ui(session, transfers = true)) shouldBe DeleteStep.ASK_TRANSFERS
+        deleteStep(isAccount = true, deletion = ui(session)) shouldBe DeleteStep.CONFIRM_NAME
+        deleteStep(isAccount = false, deletion = null) shouldBe DeleteStep.CONFIRM_NAME // categories
+    }
+
     @Test
     fun `nothing can be deleted before the preview loaded`() {
         val session = sessions.open(a)!!
@@ -31,7 +75,7 @@ class AccountDeletionSessionsTest {
         val first = sessions.open(a)!!
         val second = sessions.open(a)!!
 
-        sessions.loaded(first, preview(a))
+        sessions.loaded(first, ready(a))
 
         sessions.current shouldBe second
         sessions.take(first.id, a) shouldBe null
@@ -40,24 +84,24 @@ class AccountDeletionSessionsTest {
     @Test
     fun `an answer is used once, only for its own session and account`() {
         val session = sessions.open(a)!!
-        sessions.loaded(session, preview(a))
+        sessions.loaded(session, ready(a))
 
         sessions.take(session.id + 1, a) shouldBe null
         sessions.take(session.id, b) shouldBe null
-        sessions.take(session.id, a) shouldBe preview(a)
+        sessions.take(session.id, a) shouldBe ready(a)
         sessions.take(session.id, a) shouldBe null // duplicate submission
     }
 
     @Test
     fun `no second deletion starts while one runs`() {
         val first = sessions.open(a)!!
-        sessions.loaded(first, preview(a))
+        sessions.loaded(first, ready(a))
         sessions.take(first.id, a)
         val second = sessions.open(b)!!
-        sessions.loaded(second, preview(b))
+        sessions.loaded(second, ready(b))
 
         sessions.take(second.id, b) shouldBe null
         sessions.finished()
-        sessions.take(second.id, b) shouldBe preview(b)
+        sessions.take(second.id, b) shouldBe ready(b)
     }
 }
