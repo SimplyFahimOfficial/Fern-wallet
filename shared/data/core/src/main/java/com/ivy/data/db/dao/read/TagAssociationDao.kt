@@ -17,6 +17,9 @@ interface TagAssociationDao {
     @Query("SELECT * FROM tags_association WHERE associatedId = :associatedId")
     suspend fun findByAssociatedId(associatedId: UUID): TagAssociationEntity?
 
+    @Query("SELECT * FROM tags_association WHERE associatedId IN (:associatedIds)")
+    suspend fun findAllByAssociatedIds(associatedIds: List<UUID>): List<TagAssociationEntity>
+
     @Suppress(
         "ArgumentListWrapping",
         "ParameterListWrapping",

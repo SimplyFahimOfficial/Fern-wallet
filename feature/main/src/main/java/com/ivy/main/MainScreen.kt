@@ -17,6 +17,7 @@ import com.ivy.home.HomeTab
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.ivyWalletCtx
+import com.ivy.legacy.ui.component.OrphanTransfersRecovery
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
@@ -58,6 +59,8 @@ fun BoxWithConstraintsScope.MainScreen(screen: MainScreen) {
         fabExtended = viewModel.fabLabelVisible,
         onFabLabelSeen = viewModel::onFabLabelSeen,
     )
+    // Transfers left pointing at accounts that older versions deleted: ask once, never fix silently.
+    OrphanTransfersRecovery(autoOpen = true, showNotice = false)
 }
 
 @ExperimentalAnimationApi

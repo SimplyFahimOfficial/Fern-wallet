@@ -8,15 +8,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
 import arrow.core.toOption
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
+import com.ivy.base.resource.ResourceProvider
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.AccountDao
-import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
@@ -27,9 +28,11 @@ import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TagRepository
-import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.design.l0_system.RedLight
+import com.ivy.domain.account.AccountDeletionPreview
+import com.ivy.domain.account.DeleteAccountUseCase
 import com.ivy.domain.creditcard.DeleteCreditCardUseCase
 import com.ivy.frp.then
 import com.ivy.legacy.IvyWalletCtx
@@ -42,6 +45,7 @@ import com.ivy.legacy.utils.computationThread
 import com.ivy.legacy.utils.dateNowUTC
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.selectEndTextFieldValue
+import com.ivy.legacy.utils.toSummary
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.ui.ComposeViewModel
@@ -66,11 +70,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.util.UUID
 import javax.inject.Inject
 import com.ivy.legacy.datamodel.Account as LegacyAccount
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
+import timber.log.Timber
 
 @Stable
 @HiltViewModel
@@ -94,8 +100,6 @@ class TransactionsViewModel @Inject constructor(
     private val calcAccIncomeExpenseAct: CalcAccIncomeExpenseAct,
     private val calcTrnsIncomeExpenseAct: LegacyCalcTrnsIncomeExpenseAct,
     private val exchangeAct: ExchangeAct,
-    private val transactionRepository: TransactionRepository,
-    private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
     private val transactionMapper: TransactionMapper,
     private val tagRepository: TagRepository,
     private val timeProvider: TimeProvider,
@@ -103,6 +107,9 @@ class TransactionsViewModel @Inject constructor(
     private val creditCardRepository: CreditCardRepository,
     private val creditCardNotifications: CreditCardNotifications,
     private val deleteCreditCardUseCase: DeleteCreditCardUseCase,
+    private val deleteAccountUseCase: DeleteAccountUseCase,
+    private val toaster: Toaster,
+    private val resourceProvider: ResourceProvider,
     private val dataObserver: DataObserver,
 ) : ComposeViewModel<TransactionsState, TransactionsEvent>() {
     init {
@@ -111,6 +118,15 @@ class TransactionsViewModel @Inject constructor(
             dataObserver.writeEvents.collect { event ->
                 val screen = startedFor
                 if (event is DataWriteEvent.TransactionsChanged && screen != null) {
+                    // This screen's account or category may be what was just deleted (the event arrives
+                    // before navigation leaves): reloading it would fail. Home reloads on its own.
+                    val exists = screenStillExists(screen)
+                    // A newer screen took over while this check ran: it is not ours to clear or reload.
+                    if (startedFor != screen) return@collect
+                    if (!exists) {
+                        startedFor = null
+                        return@collect
+                    }
                     start(screen = screen, timePeriod = period.value, reset = false)
                 }
             }
@@ -118,6 +134,15 @@ class TransactionsViewModel @Inject constructor(
     }
 
     private val period = mutableStateOf(ivyContext.selectedPeriod)
+
+    private suspend fun screenStillExists(screen: TransactionsScreen): Boolean = ioThread {
+        screenExistsOrAssume(
+            accountId = screen.accountId,
+            categoryId = screen.categoryId,
+            accountExists = { accountDao.findById(it) != null },
+            categoryExists = { categoryRepository.findById(CategoryId(it)) != null },
+        )
+    }
 
     // The screen [start] last loaded, to reload it when its transactions change elsewhere.
     private var startedFor: TransactionsScreen? = null
@@ -154,6 +179,8 @@ class TransactionsViewModel @Inject constructor(
     private val enableDeletionButton = mutableStateOf(false)
     private val skipAllModalVisible = mutableStateOf(false)
     private val deleteModal1Visible = mutableStateOf(false)
+
+    private val deletion = AccountDeletionSessions()
     private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
 
     @Composable
@@ -185,6 +212,23 @@ class TransactionsViewModel @Inject constructor(
             skipAllModalVisible = getSkipAllModalVisible(),
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
+            accountDeletion = deletion.current?.let { session ->
+                val load = session.load
+                if (load is AccountDeletionSessions.Load.Loading) {
+                    null
+                } else {
+                    val preview = (load as? AccountDeletionSessions.Load.Ready)?.preview
+                    AccountDeletionUi(
+                        session = session.id,
+                        counts = preview?.let { DeletionCounts(it.transactions, it.plannedPaymentRules) },
+                        // Stranded rows (no other account) are already counted in transactions.
+                        transfers = preview?.transfers?.takeIf { t -> t.transfers.isNotEmpty() }?.toSummary()?.copy(
+                            stranded = 0
+                        ),
+                        loadFailed = load is AccountDeletionSessions.Load.Failed,
+                    )
+                }
+            },
         )
     }
 
@@ -320,7 +364,7 @@ class TransactionsViewModel @Inject constructor(
 
     override fun onEvent(event: TransactionsEvent) {
         when (event) {
-            is TransactionsEvent.Delete -> delete(event.screen)
+            is TransactionsEvent.Delete -> delete(event.screen, event.keepTransfers, event.session)
             is TransactionsEvent.EditAccount -> editAccount(
                 event.screen,
                 event.account,
@@ -355,12 +399,12 @@ class TransactionsViewModel @Inject constructor(
     @Suppress("LongMethod")
     private suspend fun initForAccount(accountId: UUID) {
         val initialAccount = ioThread {
-            accountDao.findById(accountId)?.toLegacyDomain() ?: error("account not found")
-        }
+            accountDao.findById(accountId)?.toLegacyDomain()
+        } ?: return // deleted meanwhile: nothing to show, and the screen is being left
         val range = period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
         val accountCurrency = initialAccount.currency?.takeIf { it.isNotBlank() } ?: currency.value
 
-        val account = accountRepository.findById(AccountId(accountId)) ?: error("account not found")
+        val account = accountRepository.findById(AccountId(accountId)) ?: return
 
         val balanceValue = calcAccBalanceAct(
             CalcAccBalanceAct.Input(
@@ -458,8 +502,8 @@ class TransactionsViewModel @Inject constructor(
     private suspend fun initForCategory(categoryId: UUID, accountFilterList: List<UUID>) {
         val accountFilterSet = accountFilterList.toSet()
         val initialCategory = ioThread {
-            categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
-        }
+            categoryRepository.findById(CategoryId(categoryId))
+        } ?: return // deleted meanwhile: the screen is being left
         category.value = initialCategory
         val range = period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
@@ -527,8 +571,8 @@ class TransactionsViewModel @Inject constructor(
 
             val accountFilterSet = accountFilterList.toSet()
             val initialCategory = ioThread {
-                categoryRepository.findById(CategoryId(categoryId)) ?: error("category not found")
-            }
+                categoryRepository.findById(CategoryId(categoryId))
+            } ?: return@computationThread // deleted meanwhile: the screen is being left
             category.value = initialCategory
             val range =
                 period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
@@ -741,21 +785,31 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private fun delete(screen: TransactionsScreen) {
-        viewModelScope.launch {
-            when {
-                screen.accountId != null -> {
-                    deleteAccount(screen.accountId!!)
-                }
-
-                screen.categoryId != null -> {
-                    deleteCategory(screen.categoryId!!)
+    private fun delete(screen: TransactionsScreen, keepTransfers: Boolean?, session: Long?) {
+        val accountId = screen.accountId
+        if (accountId != null) {
+            // Synchronously: the dialog closes (and ends the session) right after sending this event.
+            val ready = deletion.take(session, accountId) ?: return
+            viewModelScope.launch {
+                try {
+                    deleteAccount(accountId, ready.preview, keepTransfers)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Account deletion failed; nothing was changed")
+                    toaster.show(R.string.orphan_recovery_failed)
+                } finally {
+                    deletion.finished()
                 }
             }
+            return
+        }
+        viewModelScope.launch {
+            screen.categoryId?.let { deleteCategory(it) }
         }
     }
 
-    private suspend fun deleteAccount(accountId: UUID) {
+    private suspend fun deleteAccount(accountId: UUID, preview: AccountDeletionPreview?, keepTransfers: Boolean?) {
         ioThread {
             val id = AccountId(accountId)
             if (creditCardRepository.findByAccountId(id) != null) {
@@ -763,9 +817,21 @@ class TransactionsViewModel @Inject constructor(
                 creditCardNotifications.cancelForCard(accountId)
                 deleteCreditCardUseCase.delete(id, fallbackTitle = null)
             } else {
-                transactionRepository.deleteAllByAccountId(accountId = id)
-                plannedPaymentRuleWriter.deletedByAccountId(accountId = accountId)
-                accountRepository.deleteById(id)
+                preview ?: return@ioThread // an account's session is only ready with its preview
+                val deleted = deleteAccountUseCase.delete(
+                    preview = preview,
+                    choice = keepTransfers?.let {
+                        if (it) OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS else OrphanTransferChoice.DELETE
+                    },
+                    fallbackTitle = account.value?.takeIf { it.id == accountId }?.name?.let {
+                        resourceProvider.getString(R.string.account_delete_transfer_title, it)
+                    },
+                )
+                if (!deleted) {
+                    // The preview the user answered is out of date: nothing was deleted.
+                    toaster.show(R.string.account_delete_stale)
+                    return@ioThread
+                }
             }
 
             nav.back()
@@ -782,6 +848,30 @@ class TransactionsViewModel @Inject constructor(
 
     private fun setDeleteModal1Visible(delete: Boolean) {
         deleteModal1Visible.value = delete
+        val session = deletion.open(startedFor?.accountId?.takeIf { delete })
+        if (session != null) {
+            viewModelScope.launch {
+                val load = try {
+                    ioThread {
+                        val id = AccountId(session.account)
+                        // A card keeps its own rule (payments stay in the paying accounts): no question.
+                        val preview = if (creditCardRepository.findByAccountId(id) != null) {
+                            null
+                        } else {
+                            deleteAccountUseCase.preview(id)
+                        }
+                        AccountDeletionSessions.Load.Ready(preview)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.e(e, "Couldn't load the account deletion preview")
+                    AccountDeletionSessions.Load.Failed
+                }
+                // A late result for an older session or another account must not replace this one.
+                deletion.loaded(session, load)
+            }
+        }
     }
 
     private fun setChoosePeriodModalData(data: ChoosePeriodModalData?) {

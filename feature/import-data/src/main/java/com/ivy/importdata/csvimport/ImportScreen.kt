@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.importdata.csvimport.flow.ImportFrom
@@ -16,6 +17,8 @@ import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.navigation.ImportScreen
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
 import com.ivy.data.backup.ImportResult
+import com.ivy.ui.R
+import com.ivy.ui.transfers.OrphanTransfersDialog
 
 @OptIn(ExperimentalStdlibApi::class)
 @ExperimentalFoundationApi
@@ -27,6 +30,7 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
     val importType by viewModel.importType.observeAsState()
     val importProgressPercent by viewModel.importProgressPercent.observeAsState(0)
     val importResult by viewModel.importResult.observeAsState()
+    val orphanQuestion by viewModel.orphanQuestion.observeAsState()
 
     val onboardingViewModel: OnboardingViewModel = viewModel()
 
@@ -63,6 +67,21 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
             )
         },
     )
+
+    orphanQuestion?.summary?.let { summary ->
+        OrphanTransfersDialog(
+            title = stringResource(R.string.import_orphans_title),
+            message = stringResource(
+                R.string.import_orphans_message,
+                summary.settled + summary.planned + summary.stranded
+            ),
+            summary = summary,
+            confirmText = stringResource(R.string.orphan_transfers_continue),
+            dismissText = stringResource(R.string.cc_cancel),
+            onConfirm = viewModel::answerOrphanTransfers,
+            onDismiss = { viewModel.answerOrphanTransfers(null) },
+        )
+    }
 }
 
 @ExperimentalFoundationApi

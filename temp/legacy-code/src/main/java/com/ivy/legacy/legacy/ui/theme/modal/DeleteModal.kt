@@ -41,6 +41,7 @@ fun BoxWithConstraintsScope.DeleteModal(
     id: UUID = UUID.randomUUID(),
     buttonText: String = stringResource(R.string.delete),
     iconStart: Int = R.drawable.ic_delete,
+    enabled: Boolean = true,
     onDelete: () -> Unit,
 ) {
     IvyModal(
@@ -50,7 +51,8 @@ fun BoxWithConstraintsScope.DeleteModal(
         PrimaryAction = {
             ModalNegativeButton(
                 text = buttonText,
-                iconStart = iconStart
+                iconStart = iconStart,
+                enabled = enabled,
             ) {
                 onDelete()
             }

@@ -59,6 +59,10 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         }.sortedByDescending { it.dateTime }
     }
 
+    // The fake knows no accounts: every transfer is a candidate, OrphanTransfers.find decides.
+    override suspend fun findAllTransfersWithMissingAccount(type: TransactionType): List<TransactionEntity> =
+        items.filter { it.type == type && !it.isDeleted }
+
     override suspend fun findAllTransfersToAccountBetween(
         toAccountId: UUID,
         startDate: Instant,

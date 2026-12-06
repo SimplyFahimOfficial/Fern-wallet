@@ -58,6 +58,7 @@ import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
+import com.ivy.wallet.domain.pure.exchange.ExchangeMathContext
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -423,7 +424,8 @@ class EditTransactionViewModel @Inject constructor(
         customExchangeRateState = if (transaction.toAccountId == null) {
             CustomExchangeRateState()
         } else {
-            val exchangeRate = transaction.toAmount / transaction.amount
+            // Not `/`: it keeps toAmount's scale, so 1956.0 / 1000.0 was 2.0 and the rate drifted on edit.
+            val exchangeRate = transaction.toAmount.divide(transaction.amount, ExchangeMathContext)
             val toAccountCurrency =
                 accounts.find { acc -> acc.id == transaction.toAccountId }?.currency
             CustomExchangeRateState(

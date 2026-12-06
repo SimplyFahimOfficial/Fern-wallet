@@ -7,6 +7,38 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Money and backup integrity (master plan PR-01)
+- **Currency conversion is exact enough for every currency.** Converted amounts used to be rounded
+  to the decimals the original amount happened to have, so 25,000,000 VND in a USD wallet counted as
+  0 and 100 EUR became 195.6 BGN instead of 195.58. Conversions now keep 34 significant digits and
+  round only when shown. **Balances, income, expenses and day totals converted this way change for
+  multi-currency wallets: they become correct.** Rates that are zero, negative, NaN or infinite are
+  ignored there. (Planned-payment, category and account-list amounts still use the older converter,
+  which treats a missing rate as 1:1; that is a separate fix.)
+- Editing a transfer between currencies no longer rounds its exchange rate (1.956 showed as 2.0).
+- **Deleting an account asks what to do with its transfers** with other accounts: keep them in those
+  accounts (balances stay the same, and the amounts count as their expenses and income) or delete
+  them too (the dialog lists how each balance changes). Nothing is preselected and cancelling
+  changes nothing. The delete dialog also counts the transactions and planned payments it removes,
+  and can't be confirmed before those numbers have loaded. If loading fails, it says so and offers
+  Try again; closing the dialog changes nothing. Credit cards keep their own rule and are never
+  asked about transfers. The deletion runs as one database transaction (tags of removed
+  transactions go too, the account's images only once it committed) and refuses to run if the
+  data changed meanwhile.
+- **Backups with transfers to a deleted account import again.** Older versions refused them as
+  corrupted. The import now asks the same question before writing anything; cancelling imports
+  nothing, and so does a change to your data while you decide. The result says how many transfers
+  were kept and how many were left out. Backups whose transactions have no account of their own, or
+  transfers with no destination at all, are still refused. Imports run one at a time.
+- **Existing data:** if earlier deletions left transfers pointing at a deleted account, Fern asks at
+  start-up (**Later** waits a day or until the next start) and keeps a *Data needs attention*
+  notice in Settings until you answer. The notice refreshes after relevant changes. Transfers
+  with no account left at all are listed and removed with either answer. **Undo** puts back
+  exactly the transactions and tags that were changed, and refuses (changing nothing) if you
+  edited them since; nothing else in your wallet is touched.
+- Developers: unfinished domain use cases (`TODO()` bodies) are marked `@UnfinishedDomainApi`, so
+  calling one is a compile error instead of a crash.
+
 ### Help & Support
 - **Settings → Help & Support** replaces the separate Support entry and the About section's
   "Report a bug" and "Request a feature" rows. It groups the Telegram community, bug reports

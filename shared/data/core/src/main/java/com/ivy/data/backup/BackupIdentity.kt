@@ -125,14 +125,19 @@ private fun String?.remapIdList(map: Map<UUID, UUID>): String? {
 }
 
 /**
- * The first transaction that points at an account the wallet won't have after the restore, or
- * null if every reference resolves. Deleted transactions are never shown, so they don't count.
+ * The first transaction whose own (source) account the wallet won't have after the restore, or a
+ * transfer without any destination, or null if there is none: such a row can't be attributed, so the
+ * restore is refused. A transfer whose destination account is missing is not refused here; the user
+ * decides what happens to it (see `OrphanTransfers`). Deleted transactions are never shown, so they
+ * don't count.
+ *
+ * Deliberately stricter than the wallet's own recovery, which also keeps a transfer with a null
+ * destination whose source survives: a backup is outside input and keeps the validation it had before
+ * (such a row also can't be shown by the repository), while rows already in the wallet must not stay
+ * unrestorable. Loosening import is a separate decision.
  * [accountIds] are all accounts that exist after the restore.
  */
 internal fun IvyWalletCompleteData.firstUnresolvedTransaction(accountIds: Set<UUID>): UUID? =
     transactions.firstOrNull {
-        !it.isDeleted && (
-            it.accountId !in accountIds ||
-                (it.type == TransactionType.TRANSFER && it.toAccountId !in accountIds)
-            )
+        !it.isDeleted && (it.accountId !in accountIds || it.type == TransactionType.TRANSFER && it.toAccountId == null)
     }?.id

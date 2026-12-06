@@ -45,6 +45,7 @@ import com.ivy.design.utils.thenIf
 import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.rootScreen
+import com.ivy.legacy.ui.component.OrphanTransfersRecovery
 import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.navigation.AttributionsScreen
 import com.ivy.navigation.ContributorsScreen
@@ -135,7 +136,8 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         },
         onSwitchLanguage = {
             viewModel.onEvent(SettingsEvent.SwitchLanguage)
-        }
+        },
+        attentionNotice = { OrphanTransfersRecovery(autoOpen = false, showNotice = true) },
     )
 }
 
@@ -167,7 +169,8 @@ private fun BoxWithConstraintsScope.UI(
     onSetStartDateOfMonth: (Int) -> Unit = {},
     onDeleteAllUserData: () -> Unit = {},
     onDeleteCloudUserData: () -> Unit = {},
-    onSwitchLanguage: () -> Unit = {}
+    onSwitchLanguage: () -> Unit = {},
+    attentionNotice: @Composable () -> Unit = {},
 ) {
     var currencyModalVisible by remember { mutableStateOf(false) }
     var nameModalVisible by remember { mutableStateOf(false) }
@@ -234,6 +237,10 @@ private fun BoxWithConstraintsScope.UI(
 
 //            Spacer(Modifier.height(20.dp))
 //            Premium()
+        }
+
+        item {
+            attentionNotice()
         }
 
         item {
