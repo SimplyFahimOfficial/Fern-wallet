@@ -66,3 +66,18 @@ internal suspend fun screenExists(
     accountExists: suspend (UUID) -> Boolean,
     categoryExists: suspend (UUID) -> Boolean,
 ): Boolean = accountId?.let { accountExists(it) } ?: categoryId?.let { categoryExists(it) } ?: true
+
+/** [screenExists], but a failing lookup counts as "exists" (the reload then copes); cancellation is rethrown. */
+internal suspend fun screenExistsOrAssume(
+    accountId: UUID?,
+    categoryId: UUID?,
+    accountExists: suspend (UUID) -> Boolean,
+    categoryExists: suspend (UUID) -> Boolean,
+): Boolean = try {
+    screenExists(accountId, categoryId, accountExists, categoryExists)
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    timber.log.Timber.e(e, "Couldn't check that the screen's account still exists")
+    true
+}

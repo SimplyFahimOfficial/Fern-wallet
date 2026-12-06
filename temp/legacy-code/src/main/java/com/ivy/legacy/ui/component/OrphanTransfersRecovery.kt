@@ -235,11 +235,15 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
 
         /** Counts time the device sleeps too (unlike System.nanoTime); tests replace it. */
         @Volatile
-        var elapsedRealtimeMs: () -> Long = { SystemClock.elapsedRealtime() }
+        var elapsedRealtimeMs: () -> Long = ::systemElapsedRealtimeMs
         const val POSTPONE_MS = 24 * 60 * 60 * 1000L
 
-        internal fun resetPostponement() {
+        private fun systemElapsedRealtimeMs(): Long = SystemClock.elapsedRealtime()
+
+        /** Puts the process-wide postponement and clock back (tests). */
+        internal fun resetForTests() {
             postponedAt = null
+            elapsedRealtimeMs = ::systemElapsedRealtimeMs
         }
 
         fun postponed(): Boolean = postponedAt?.let { elapsedRealtimeMs() - it < POSTPONE_MS } == true

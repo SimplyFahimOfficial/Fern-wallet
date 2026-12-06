@@ -35,12 +35,15 @@ class OrphanTransfersRecoveryViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        OrphanTransfersRecoveryViewModel.resetPostponement() // process-wide state
+        OrphanTransfersRecoveryViewModel.resetForTests() // process-wide state
         OrphanTransfersRecoveryViewModel.elapsedRealtimeMs = { now }
     }
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        Dispatchers.resetMain()
+        OrphanTransfersRecoveryViewModel.resetForTests() // leave no clock or postponement behind
+    }
 
     private fun viewModel() = OrphanTransfersRecoveryViewModel(
         useCase,

@@ -120,7 +120,10 @@ class TransactionsViewModel @Inject constructor(
                 if (event is DataWriteEvent.TransactionsChanged && screen != null) {
                     // This screen's account or category may be what was just deleted (the event arrives
                     // before navigation leaves): reloading it would fail. Home reloads on its own.
-                    if (!screenStillExists(screen)) {
+                    val exists = screenStillExists(screen)
+                    // A newer screen took over while this check ran: it is not ours to clear or reload.
+                    if (startedFor != screen) return@collect
+                    if (!exists) {
                         startedFor = null
                         return@collect
                     }
@@ -133,7 +136,7 @@ class TransactionsViewModel @Inject constructor(
     private val period = mutableStateOf(ivyContext.selectedPeriod)
 
     private suspend fun screenStillExists(screen: TransactionsScreen): Boolean = ioThread {
-        screenExists(
+        screenExistsOrAssume(
             accountId = screen.accountId,
             categoryId = screen.categoryId,
             accountExists = { accountDao.findById(it) != null },
@@ -396,12 +399,12 @@ class TransactionsViewModel @Inject constructor(
     @Suppress("LongMethod")
     private suspend fun initForAccount(accountId: UUID) {
         val initialAccount = ioThread {
-            accountDao.findById(accountId)?.toLegacyDomain() ?: error("account not found")
-        }
+            accountDao.findById(accountId)?.toLegacyDomain()
+        } ?: return // deleted meanwhile: nothing to show, and the screen is being left
         val range = period.value.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
         val accountCurrency = initialAccount.currency?.takeIf { it.isNotBlank() } ?: currency.value
 
-        val account = accountRepository.findById(AccountId(accountId)) ?: error("account not found")
+        val account = accountRepository.findById(AccountId(accountId)) ?: return
 
         val balanceValue = calcAccBalanceAct(
             CalcAccBalanceAct.Input(

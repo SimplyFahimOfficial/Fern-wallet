@@ -112,4 +112,20 @@ class AccountDeletionSessionsTest {
         screenExists(a, null, accountExists = { true }, categoryExists = { false }) shouldBe true
         screenExists(null, null, accountExists = { false }, categoryExists = { false }) shouldBe true
     }
+
+    @Test
+    fun `a failing existence check assumes the screen exists, and cancellation still propagates`() =
+        kotlinx.coroutines.test.runTest {
+            screenExistsOrAssume(a, null, accountExists = { error("db busy") }, categoryExists = { true }) shouldBe true
+
+            val cancelled = runCatching {
+                screenExistsOrAssume(
+                    a,
+                    null,
+                    accountExists = { throw kotlinx.coroutines.CancellationException("left") },
+                    categoryExists = { true },
+                )
+            }
+            (cancelled.exceptionOrNull() is kotlinx.coroutines.CancellationException) shouldBe true
+        }
 }
