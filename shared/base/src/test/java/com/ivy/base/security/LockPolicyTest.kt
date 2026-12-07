@@ -75,6 +75,34 @@ class LockPolicyTest {
     }
 
     @Test
+    fun `turning the lock on after authenticating in the open app does not lock again`() {
+        policy.onAuthenticated(fromUnlockedApp = true)
+        policy.shouldLockOnLockSettingChange(lockEnabled = true) shouldBe false
+    }
+
+    @Test
+    fun `the authorization covers one change only`() {
+        policy.onAuthenticated(fromUnlockedApp = true)
+        policy.shouldLockOnLockSettingChange(lockEnabled = false) // turned off
+        policy.shouldLockOnLockSettingChange(lockEnabled = true) shouldBe true // then a backup turns it on
+    }
+
+    @Test
+    fun `leaving the app drops an unused authorization`() {
+        policy.onAuthenticated(fromUnlockedApp = true)
+        policy.onLeft()
+        policy.shouldLockOnLockSettingChange(lockEnabled = true) shouldBe true
+    }
+
+    @Test
+    fun `the lock turned on without authenticating locks, and unlocking at the lock screen doesn't authorize`() {
+        policy.shouldLockOnLockSettingChange(lockEnabled = true) shouldBe true
+        policy.onAuthenticated()
+        policy.shouldLockOnLockSettingChange(lockEnabled = true) shouldBe true
+        policy.shouldLockOnLockSettingChange(lockEnabled = false) shouldBe false
+    }
+
+    @Test
     fun `a clock that went backwards locks`() {
         policy.onLeft()
         clock -= 1

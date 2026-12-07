@@ -204,10 +204,6 @@ class RootViewModel @Inject constructor(
     // Kept here, not in the Activity, so a result that arrives after recreation still applies it.
     private var afterAuthentication: (() -> Unit)? = null
 
-    // An authenticated change from the open app (Settings), not the lock screen: its write of the
-    // lock setting is expected and must not lock the app again. Used up by the next such write.
-    private var authorizedLockChange = false
-
     fun onAuthenticationStarted(after: () -> Unit) {
         afterAuthentication = after
         lockPolicy.onAuthenticationStarted()
@@ -215,8 +211,8 @@ class RootViewModel @Inject constructor(
 
     /** Only after a successful authentication. */
     fun onAuthenticated() {
-        lockPolicy.onAuthenticated()
-        authorizedLockChange = _appLocked.value == false && afterAuthentication != null
+        // From the open app (Settings), not the lock screen: its lock-setting write is expected.
+        lockPolicy.onAuthenticated(fromUnlockedApp = _appLocked.value == false && afterAuthentication != null)
         _appLocked.value = false
         afterAuthentication?.also { afterAuthentication = null }?.invoke()
     }
@@ -234,18 +230,15 @@ class RootViewModel @Inject constructor(
      */
     fun onPreferenceChanged(key: String?) {
         if (key != SharedPrefs.APP_LOCK_ENABLED) return
-        val authorized = authorizedLockChange
-        authorizedLockChange = false
-        if (!isAppLockEnabled()) return
-        cardNotifications.redactPosted()
-        if (!authorized) lockApp()
+        // The lock decision first: nothing after it may skip it.
+        if (lockPolicy.shouldLockOnLockSettingChange(isAppLockEnabled())) lockApp()
+        if (isAppLockEnabled()) cardNotifications.redactPosted()
     }
 
     /** The Activity stopped; a configuration change isn't leaving the app. */
     fun onLeft(changingConfigurations: Boolean) {
         if (changingConfigurations) return
         lockPolicy.onLeft()
-        authorizedLockChange = false
     }
 
     /** The Activity is in front again: lock if it was away for the chosen time. */

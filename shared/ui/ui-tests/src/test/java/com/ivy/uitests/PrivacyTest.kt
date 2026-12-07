@@ -58,9 +58,11 @@ class PrivacyTest {
     fun turningTheLockOn_redactsCardRemindersAlreadyShown() {
         val manager = context.getSystemService(NotificationManager::class.java)
         val cardId = UUID.randomUUID()
-        val cards = CreditCardNotifications(context)
+        prefs.removeAll()
+        val cards = CreditCardNotifications(context, prefs)
         cards.canPost() // creates the channel
-        cards.post(cardId, LocalDate.of(2027, 1, 5), reminder(appLocked = false))
+        cards.post(cardId, LocalDate.of(2027, 1, 5), ::reminder)
+        manager.activeNotifications.single().notification.text shouldBe details
 
         cards.redactPosted()
 
@@ -69,6 +71,20 @@ class PrivacyTest {
         shown.notification.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString() shouldBe
             context.getString(R.string.cc_reminder_redacted)
         shown.tag shouldBe "cc_$cardId" // replaced in place, not added
+    }
+
+    @Test
+    fun aReminderPostedWhileTheLockIsOn_isBuiltRedacted() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        prefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, true) // turned on while the worker ran
+        val cards = CreditCardNotifications(context, prefs)
+        cards.canPost()
+
+        cards.post(UUID.randomUUID(), LocalDate.of(2027, 1, 5), ::reminder)
+
+        manager.activeNotifications.single().notification.text shouldBe
+            context.getString(R.string.cc_reminder_redacted)
+        prefs.removeAll()
     }
 
     @Test

@@ -96,19 +96,15 @@ class CreditCardReminderWorker @AssistedInject constructor(
             CardReminder.Kind.BEFORE_DUE ->
                 applicationContext.getString(R.string.cc_reminder_due_on, cardName, amount, date)
         }
-        val notification = cardReminderNotification(
-            context = applicationContext,
-            notificationService = notificationService,
-            text = text,
-            appLocked = sharedPrefs.appLockEnabled(),
-            contentIntent = PendingIntent.getActivity(
-                applicationContext,
-                cardNotifications.requestCode(cardId, reminder.dueDate),
-                appStarter.getRootIntent(),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            ),
+        val contentIntent = PendingIntent.getActivity(
+            applicationContext,
+            cardNotifications.requestCode(cardId, reminder.dueDate),
+            appStarter.getRootIntent(),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return cardNotifications.post(cardId, reminder.dueDate, notification)
+        return cardNotifications.post(cardId, reminder.dueDate) { appLocked ->
+            cardReminderNotification(applicationContext, notificationService, text, appLocked, contentIntent)
+        }
     }
 }
 

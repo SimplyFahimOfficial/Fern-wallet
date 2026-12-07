@@ -13,9 +13,14 @@ class LockPolicy(private val now: () -> Long) {
     private var authenticating = false
     private var returnedWhileAuthenticating = false
 
+    // A successful prompt opened from the unlocked app (the Settings toggle): its write of the lock
+    // setting is expected. Used up by the next lock-setting change, cleared when the app is left.
+    private var authorizedLockChange = false
+
     /** The app went out of sight. Not for configuration changes: the user never left. */
     fun onLeft() {
         leftAt = now()
+        authorizedLockChange = false
     }
 
     /**
@@ -28,7 +33,8 @@ class LockPolicy(private val now: () -> Long) {
     }
 
     /** A successful authentication starts a fresh session. */
-    fun onAuthenticated() {
+    fun onAuthenticated(fromUnlockedApp: Boolean = false) {
+        authorizedLockChange = fromUnlockedApp
         leftAt = null
         authenticating = false
         returnedWhileAuthenticating = false
@@ -40,6 +46,16 @@ class LockPolicy(private val now: () -> Long) {
         val returned = returnedWhileAuthenticating
         returnedWhileAuthenticating = false
         return returned && shouldLockOnReturn(lockEnabled, timeoutMillis)
+    }
+
+    /**
+     * The lock setting changed. True if the app must lock now: the lock was turned on by something
+     * other than the authenticated change from the open app (a backup import).
+     */
+    fun shouldLockOnLockSettingChange(lockEnabled: Boolean): Boolean {
+        val authorized = authorizedLockChange
+        authorizedLockChange = false
+        return lockEnabled && !authorized
     }
 
     /** The app is back in front. True if it must show the lock screen now. */

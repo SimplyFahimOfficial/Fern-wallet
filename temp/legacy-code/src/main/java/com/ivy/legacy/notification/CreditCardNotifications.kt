@@ -2,6 +2,7 @@
 
 package com.ivy.wallet.domain.deprecated.logic.notification
 
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.ui.R
 import androidx.core.app.NotificationCompat
 import android.app.Notification
@@ -24,6 +25,7 @@ import timber.log.Timber
  */
 class CreditCardNotifications @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val sharedPrefs: SharedPrefs,
 ) {
     private val manager: NotificationManager?
         get() = context.getSystemService(NotificationManager::class.java)
@@ -43,9 +45,18 @@ class CreditCardNotifications @Inject constructor(
         return current != null && current.importance != NotificationManager.IMPORTANCE_NONE && !groupBlocked
     }
 
-    /** Returns true only when the system accepted the notification. */
-    fun post(cardId: UUID, dueDate: LocalDate, notification: Notification): Boolean {
+    /**
+     * Builds the reminder for the app lock's current state and posts it, both while holding the
+     * same lock as [redactPosted]: a reminder built just before the lock turned on is redacted right
+     * after, never left readable. Returns true only when the system accepted it.
+     */
+    fun post(
+        cardId: UUID,
+        dueDate: LocalDate,
+        build: (appLocked: Boolean) -> Notification,
+    ): Boolean = synchronized(Posting) {
         val m = manager ?: return false
+        val notification = build(sharedPrefs.appLockEnabled())
         return try {
             m.notify(tag(cardId), id(dueDate), notification)
             true
@@ -95,7 +106,7 @@ class CreditCardNotifications @Inject constructor(
      * The app lock was turned on: card reminders already in the shade lose their name, amount and
      * date (SEC-04). Replaced in place, so a reminder isn't lost; new ones are built redacted.
      */
-    fun redactPosted() {
+    fun redactPosted(): Unit = synchronized(Posting) {
         val m = manager ?: return
         val redacted = context.getString(R.string.cc_reminder_redacted)
         m.activeNotifications
@@ -111,6 +122,9 @@ class CreditCardNotifications @Inject constructor(
                 } catch (e: SecurityException) {
                     Timber.w(e, "Couldn't redact a card reminder")
                     m.cancel(it.tag, it.id) // if it can't be redacted, it mustn't stay readable
+                } catch (e: IllegalArgumentException) {
+                    Timber.w(e, "Couldn't redact a card reminder")
+                    m.cancel(it.tag, it.id)
                 }
             }
     }
@@ -124,5 +138,6 @@ class CreditCardNotifications @Inject constructor(
 
     companion object {
         private const val TAG_PREFIX = "cc_"
+        private val Posting = Any()
     }
 }
