@@ -1,6 +1,7 @@
 package com.ivy.uitests
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
@@ -8,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.ui.R
 import com.ivy.wallet.android.notification.NotificationService
+import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import com.ivy.wallet.domain.deprecated.logic.notification.cardReminderNotification
 import com.ivy.widget.balance.widgetHidesAmounts
 import io.kotest.matchers.shouldBe
@@ -19,6 +21,8 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.util.UUID
 
 /** SEC-04 card reminders, SEC-09 widget, and preferences that must apply at once (SEC-01, SEC-03). */
 @RunWith(AndroidJUnit4::class)
@@ -51,6 +55,23 @@ class PrivacyTest {
     }
 
     @Test
+    fun turningTheLockOn_redactsCardRemindersAlreadyShown() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val cardId = UUID.randomUUID()
+        val cards = CreditCardNotifications(context)
+        cards.canPost() // creates the channel
+        cards.post(cardId, LocalDate.of(2027, 1, 5), reminder(appLocked = false))
+
+        cards.redactPosted()
+
+        val shown = manager.activeNotifications.single()
+        shown.notification.text shouldBe context.getString(R.string.cc_reminder_redacted)
+        shown.notification.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT).toString() shouldBe
+            context.getString(R.string.cc_reminder_redacted)
+        shown.tag shouldBe "cc_$cardId" // replaced in place, not added
+    }
+
+    @Test
     fun widget_hidesAmountsForTheLockOrHideBalance() {
         prefs.removeAll()
         widgetHidesAmounts(prefs) shouldBe false
@@ -73,6 +94,7 @@ class PrivacyTest {
 
     @Test
     fun preferenceChanges_areObserved(): Unit = runBlocking {
+        prefs.removeAll() // a write of an unchanged value emits nothing
         val changes = async { withTimeout(5_000) { prefs.changes().take(2).toList() } }
         repeat(10) { yield() } // lets the listener register
         prefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, true)

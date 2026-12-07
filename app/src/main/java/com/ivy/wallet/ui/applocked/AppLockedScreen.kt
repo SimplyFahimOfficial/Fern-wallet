@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
@@ -50,6 +51,10 @@ fun BoxWithConstraintsScope.AppLockedScreen(
     val context = LocalContext.current
     // Rechecked on every tap: the user may have just set a screen lock in system settings.
     var deviceSecure by remember { mutableStateOf(hasLockScreen(context)) }
+    LifecycleResumeEffect(Unit) {
+        deviceSecure = hasLockScreen(context) // back from system settings with a new screen lock
+        onPauseOrDispose {}
+    }
     val latestOnShowOSBiometricsModal by rememberUpdatedState(onShowOSBiometricsModal)
     val latestOnOpenSecuritySettings by rememberUpdatedState(onOpenSecuritySettings)
     Column(

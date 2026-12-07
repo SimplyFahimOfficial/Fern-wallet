@@ -123,6 +123,11 @@ class RootViewModel @Inject constructor(
                         nav.navigateTo(DisclaimerScreen)
                     }
                 }
+                startupNavigated = true
+                pendingIntent?.let {
+                    pendingIntent = null
+                    onNewIntent(it)
+                }
             }
 
             TestIdlingResource.decrement()
@@ -167,10 +172,20 @@ class RootViewModel @Inject constructor(
      * the lock screen, if up, stays on top, and nothing opens before onboarding or a wipe finished.
      */
     fun onNewIntent(intent: Intent) {
-        if (initialNavigationDone && isOnboardingCompleted() && logoutLogic.state.value == null) {
-            handleSpecialStart(intent)
+        // Arrived while the first start is still navigating: handled once it's done, or reset away.
+        if (!startupNavigated) {
+            pendingIntent = intent
+            return
+        }
+        viewModelScope.launch {
+            val gatesPassed = isOnboardingCompleted() && legalRepo.isDisclaimerAccepted() &&
+                logoutLogic.state.value == null
+            if (gatesPassed) handleSpecialStart(intent)
         }
     }
+
+    private var startupNavigated = false
+    private var pendingIntent: Intent? = null
 
     private fun isOnboardingCompleted(): Boolean {
         return sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)
@@ -180,19 +195,39 @@ class RootViewModel @Inject constructor(
     /** Read live, so turning the lock on or off in Settings applies without a restart. */
     fun isAppLockEnabled(): Boolean = sharedPrefs.appLockEnabled()
 
-    fun isAppLocked(): Boolean {
-        // by default we assume that the app is locked
-        return appLocked.value ?: true
-    }
-
     fun lockApp() {
         _appLocked.value = true
+    }
+
+    // Kept here, not in the Activity, so a result that arrives after recreation still applies it.
+    private var afterAuthentication: (() -> Unit)? = null
+    private var authenticatedThisSession = false
+
+    fun onAuthenticationStarted(after: () -> Unit) {
+        afterAuthentication = after
+        lockPolicy.onAuthenticationStarted()
     }
 
     /** Only after a successful authentication. */
     fun onAuthenticated() {
         lockPolicy.onAuthenticated()
+        authenticatedThisSession = true
         _appLocked.value = false
+        afterAuthentication?.also { afterAuthentication = null }?.invoke()
+    }
+
+    /** Cancelled, locked out or failed for good: nothing changes, unless the app was away too long meanwhile. */
+    fun onAuthenticationFailed() {
+        afterAuthentication = null
+        if (lockPolicy.onAuthenticationEnded(isAppLockEnabled(), timeoutMillis())) lockApp()
+    }
+
+    /**
+     * The lock was turned on by something other than an authenticated Settings change (a backup
+     * import): lock now, instead of leaving this session open until the app is left.
+     */
+    fun onPreferenceChanged(key: String?) {
+        if (key == SharedPrefs.APP_LOCK_ENABLED && isAppLockEnabled() && !authenticatedThisSession) lockApp()
     }
 
     /** The Activity stopped; a configuration change isn't leaving the app. */
@@ -201,8 +236,12 @@ class RootViewModel @Inject constructor(
     }
 
     /** The Activity is in front again: lock if it was away for the chosen time. */
-    fun onReturned() {
-        val timeout = sharedPrefs.getInt(SharedPrefs.APP_LOCK_TIMEOUT_SECONDS, LockPolicy.DefaultTimeoutSeconds)
-        if (lockPolicy.shouldLockOnReturn(isAppLockEnabled(), timeout * MILLIS_PER_SECOND)) lockApp()
+    fun onReturned(deviceSecure: Boolean) {
+        val timedOut = lockPolicy.shouldLockOnReturn(isAppLockEnabled(), timeoutMillis())
+        // The screen lock was removed while Fern was open: fail closed (the lock screen explains why).
+        if (timedOut || isAppLockEnabled() && !deviceSecure) lockApp()
     }
+
+    private fun timeoutMillis(): Long =
+        sharedPrefs.getInt(SharedPrefs.APP_LOCK_TIMEOUT_SECONDS, LockPolicy.DefaultTimeoutSeconds) * MILLIS_PER_SECOND
 }

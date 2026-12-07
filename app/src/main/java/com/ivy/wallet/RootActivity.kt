@@ -136,7 +136,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     // Built in onCreate so a result that arrives after the Activity was recreated is still delivered.
     private lateinit var biometricPrompt: BiometricPrompt
-    private var afterAuthentication: (() -> Unit)? = null
 
     private lateinit var createFileLauncher: ActivityResultLauncher<String>
     private lateinit var onFileCreated: (fileUri: Uri) -> Unit
@@ -392,7 +391,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         ) == 0f
         // In onResume, not onStart: the device-credential screen's result arrives in between, and it
         // must count as a fresh authentication. Compose draws nothing before this state is read.
-        viewModel.onReturned()
+        viewModel.onReturned(deviceSecure = hasLockScreen(this))
     }
 
     override fun onStop() {
@@ -412,20 +411,23 @@ class RootActivity : AppCompatActivity(), RootScreen {
             this,
             ContextCompat.getMainExecutor(this),
             object : BiometricPrompt.AuthenticationCallback() {
+                // No CryptoObject: there is no secret to release, the lock only gates the UI (section 19).
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     viewModel.onAuthenticated()
-                    afterAuthentication?.invoke()
-                    afterAuthentication = null
                 }
 
-                // Cancelled, locked out or failed for good: nothing changes, the app stays as it was.
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    afterAuthentication = null
+                    viewModel.onAuthenticationFailed()
                 }
             }
         )
         applyWindowPrivacy()
-        lifecycleScope.launch { sharedPrefs.changes().collect { applyWindowPrivacy() } }
+        lifecycleScope.launch {
+            sharedPrefs.changes().collect {
+                applyWindowPrivacy()
+                viewModel.onPreferenceChanged(it)
+            }
+        }
     }
 
     /**
@@ -452,7 +454,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             openSecuritySettings()
             return
         }
-        afterAuthentication = onAuthenticated
+        viewModel.onAuthenticationStarted(onAuthenticated)
         biometricPrompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
                 .setTitle(getString(R.string.authentication_required))

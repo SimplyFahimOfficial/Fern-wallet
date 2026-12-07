@@ -10,20 +10,45 @@ package com.ivy.base.security
  */
 class LockPolicy(private val now: () -> Long) {
     private var leftAt: Long? = null
+    private var authenticating = false
+    private var returnedWhileAuthenticating = false
 
     /** The app went out of sight. Not for configuration changes: the user never left. */
     fun onLeft() {
         leftAt = now()
     }
 
-    /** A successful authentication starts a fresh session (the device-credential screen counts as leaving). */
+    /**
+     * The authentication prompt opened. Its device-credential screen is another Activity, so the app
+     * "leaves" and "returns" around it, and the result may arrive before or after the return: the
+     * return check waits for the result instead of guessing ([onAuthenticated], [onAuthenticationEnded]).
+     */
+    fun onAuthenticationStarted() {
+        authenticating = true
+    }
+
+    /** A successful authentication starts a fresh session. */
     fun onAuthenticated() {
         leftAt = null
+        authenticating = false
+        returnedWhileAuthenticating = false
+    }
+
+    /** Cancelled or failed. True if the app must lock now: it came back meanwhile after the timeout. */
+    fun onAuthenticationEnded(lockEnabled: Boolean, timeoutMillis: Long): Boolean {
+        authenticating = false
+        val returned = returnedWhileAuthenticating
+        returnedWhileAuthenticating = false
+        return returned && shouldLockOnReturn(lockEnabled, timeoutMillis)
     }
 
     /** The app is back in front. True if it must show the lock screen now. */
     fun shouldLockOnReturn(lockEnabled: Boolean, timeoutMillis: Long): Boolean {
-        val left = leftAt ?: return false
+        val left = leftAt
+        if (authenticating || left == null) {
+            returnedWhileAuthenticating = authenticating && left != null
+            return false
+        }
         leftAt = null
         // A clock that went backwards can't happen with elapsedRealtime; if it ever does, lock.
         val away = now() - left

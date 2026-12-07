@@ -52,16 +52,18 @@ fun rememberNotificationPermissionRequest(onResult: () -> Unit = {}): () -> Unit
     if (LocalActivityResultRegistryOwner.current == null) {
         return remember(context) { { openNotificationSettings(context) } }
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onResult() }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Recorded on an answer only: a prompt dismissed without one may be shown again.
+        SharedPrefs(context.applicationContext).putBoolean(SharedPrefs.NOTIFICATION_PERMISSION_ASKED, true)
+        onResult()
+    }
     return remember(context, launcher) {
         {
             val prefs = SharedPrefs(context.applicationContext)
             when {
                 notificationsAllowed(context) -> Unit
-                canShowPrompt(context, prefs.getBoolean(SharedPrefs.NOTIFICATION_PERMISSION_ASKED, false)) -> {
-                    prefs.putBoolean(SharedPrefs.NOTIFICATION_PERMISSION_ASKED, true)
+                canShowPrompt(context, prefs.getBoolean(SharedPrefs.NOTIFICATION_PERMISSION_ASKED, false)) ->
                     launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
                 else -> openNotificationSettings(context)
             }
         }

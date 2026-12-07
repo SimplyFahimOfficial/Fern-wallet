@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.security.LockPolicy
+import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.data.backup.BackupDataUseCase
@@ -63,6 +64,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
     private val toaster: Toaster,
+    private val cardNotifications: CreditCardNotifications,
     @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
 
@@ -348,8 +350,9 @@ class SettingsViewModel @Inject constructor(
         lockApp.value = lock
         sharedPrefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, lock)
         hideInRecents.value = sharedPrefs.hideInRecents() // its default follows the lock
-        // The widget and card reminders hide amounts while the lock is on.
+        // The widget and card reminders hide amounts while the lock is on, including those already shown.
         refreshWidget(WalletBalanceWidgetReceiver::class.java)
+        if (lock) cardNotifications.redactPosted()
     }
 
     private fun setShowNotifications(notificationsShow: Boolean) {

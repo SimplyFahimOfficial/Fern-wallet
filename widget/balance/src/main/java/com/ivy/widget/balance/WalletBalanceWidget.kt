@@ -197,12 +197,14 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
 
         // Under the wipe lock: a wipe that started or finished since [since] means these numbers are old.
         logoutLogic.unlessWiping(since) {
+            // Read again: hiding may have been turned on while the amounts were calculated.
+            val hiddenNow = com.ivy.legacy.utils.ioThread { widgetHidesAmounts(sharedPrefs) }
             glanceIds.forEach {
                 updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
                     pref.toMutablePreferences().apply {
                         clear()
-                        this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = hidden
-                        amounts?.let {
+                        this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = hidden || hiddenNow
+                        amounts?.takeUnless { hiddenNow }?.let {
                             this[stringPreferencesKey(PrefsKey.CURRENCY)] = it.currency
                             this[doublePreferencesKey(PrefsKey.BALANCE)] = it.balance
                             this[doublePreferencesKey(PrefsKey.INCOME)] = it.income

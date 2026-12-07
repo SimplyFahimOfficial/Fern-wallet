@@ -2,6 +2,8 @@
 
 package com.ivy.wallet.domain.deprecated.logic.notification
 
+import com.ivy.ui.R
+import androidx.core.app.NotificationCompat
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -87,6 +89,24 @@ class CreditCardNotifications @Inject constructor(
         m.activeNotifications
             .filter { n -> n.tag?.let(matches) == true }
             .forEach { n -> m.cancel(n.tag, n.id) }
+    }
+
+    /**
+     * The app lock was turned on: card reminders already in the shade lose their name, amount and
+     * date (SEC-04). Replaced in place, so a reminder isn't lost; new ones are built redacted.
+     */
+    fun redactPosted() {
+        val m = manager ?: return
+        val redacted = context.getString(R.string.cc_reminder_redacted)
+        m.activeNotifications
+            .filter { it.tag?.startsWith(TAG_PREFIX) == true }
+            .forEach {
+                val notification = NotificationCompat.Builder(context, it.notification)
+                    .setContentText(redacted)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(redacted))
+                    .build()
+                m.notify(it.tag, it.id, notification)
+            }
     }
 
     /** Stable PendingIntent request code for a card's notification. */
