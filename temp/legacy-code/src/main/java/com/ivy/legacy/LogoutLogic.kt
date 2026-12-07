@@ -63,14 +63,24 @@ class LogoutLogic @Inject constructor(
 
     suspend fun logout() {
         wipe()
-        navigation.resetBackStack()
-        navigation.navigateTo(OnboardingScreen)
+        showOnboarding()
+    }
+
+    /** Lifts the wipe gate only once the old screens are gone from the back stack. */
+    private fun showOnboarding() {
+        try {
+            navigation.resetBackStack()
+            navigation.navigateTo(OnboardingScreen)
+        } finally {
+            wipeState.value = null
+        }
     }
 
     /** Finishes a wipe that didn't complete (app killed, or a step failed). Returns true if there was one. */
     suspend fun finishInterruptedWipe(): Boolean {
         if (!marker(context).exists()) return false
         wipe()
+        showOnboarding()
         return true
     }
 
@@ -108,7 +118,6 @@ class LogoutLogic @Inject constructor(
                 dataStore.edit { it.clear() }
                 sharedPrefs.removeAll()
                 check(marker.delete()) { "Couldn't remove the wipe marker" }
-                wipeState.value = null
             } catch (e: Exception) {
                 wipeState.value = WipeState.UNFINISHED // the wallet rows are gone; the rest is redone
                 throw e

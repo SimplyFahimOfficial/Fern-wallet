@@ -1,5 +1,6 @@
 package com.ivy.legacy.domain.deprecated.logic
 
+import com.ivy.legacy.LogoutLogic
 import androidx.compose.ui.graphics.toArgb
 import arrow.core.raise.either
 import com.ivy.data.db.dao.read.AccountDao
@@ -24,12 +25,15 @@ class AccountCreator @Inject constructor(
     private val accountDao: AccountDao,
     private val accountRepository: AccountRepository,
     private val currencyRepository: CurrencyRepository,
+    private val logoutLogic: LogoutLogic,
 ) {
 
     suspend fun createAccount(
         data: CreateAccountData,
         onRefreshUI: suspend () -> Unit
     ) {
+        // Writes requested before "Delete all data" ran are dropped: they'd restore erased data.
+        val since = LogoutLogic.wipeCount.get()
         ioThread {
             val account = either {
                 Account(
@@ -43,26 +47,30 @@ class AccountCreator @Inject constructor(
                     appearance = data.appearance,
                 )
             }.getOrNull() ?: return@ioThread
-            accountRepository.save(account)
-
-            val legacyAccount = LegacyAccount(
-                name = data.name,
-                currency = data.currency,
-                color = data.color.toArgb(),
-                icon = data.icon,
-                includeInBalance = data.includeBalance,
-                orderNum = accountDao.findMaxOrderNum().nextOrderNum(),
-                isSynced = false,
-                id = account.id.value
-            )
-            accountLogic.adjustBalance(
-                account = legacyAccount,
-                actualBalance = 0.0,
-                newBalance = data.balance
-            )
+            logoutLogic.unlessWiping(since) { create(account, data) }
         }
 
         onRefreshUI()
+    }
+
+    private suspend fun create(account: Account, data: CreateAccountData) {
+        accountRepository.save(account)
+
+        val legacyAccount = LegacyAccount(
+            name = data.name,
+            currency = data.currency,
+            color = data.color.toArgb(),
+            icon = data.icon,
+            includeInBalance = data.includeBalance,
+            orderNum = accountDao.findMaxOrderNum().nextOrderNum(),
+            isSynced = false,
+            id = account.id.value
+        )
+        accountLogic.adjustBalance(
+            account = legacyAccount,
+            actualBalance = 0.0,
+            newBalance = data.balance
+        )
     }
 
     suspend fun editAccount(
@@ -73,16 +81,19 @@ class AccountCreator @Inject constructor(
         val updatedLegacyAccount = legacyAccount.copy(
             isSynced = false
         )
+        val since = LogoutLogic.wipeCount.get()
         ioThread {
             val account = legacyAccount.toDomainAccount(currencyRepository).getOrNull()
                 ?: return@ioThread
-            accountRepository.save(account)
+            logoutLogic.unlessWiping(since) {
+                accountRepository.save(account)
 
-            accountLogic.adjustBalance(
-                account = updatedLegacyAccount,
-                actualBalance = accountLogic.calculateAccountBalance(updatedLegacyAccount),
-                newBalance = newBalance
-            )
+                accountLogic.adjustBalance(
+                    account = updatedLegacyAccount,
+                    actualBalance = accountLogic.calculateAccountBalance(updatedLegacyAccount),
+                    newBalance = newBalance
+                )
+            }
         }
 
         onRefreshUI()

@@ -1,5 +1,6 @@
 package com.ivy.wallet.domain.deprecated.logic
 
+import com.ivy.legacy.LogoutLogic
 import androidx.compose.ui.graphics.toArgb
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.write.WriteLoanDao
@@ -13,6 +14,7 @@ import javax.inject.Inject
 class LoanCreator @Inject constructor(
     private val dao: LoanDao,
     private val loanWriter: WriteLoanDao,
+    private val logoutLogic: LogoutLogic,
 ) {
     suspend fun create(
         data: CreateLoanData,
@@ -24,6 +26,8 @@ class LoanCreator @Inject constructor(
 
         var loanId: UUID? = null
 
+        // Writes requested before "Delete all data" ran are dropped: they'd restore erased data.
+        val since = LogoutLogic.wipeCount.get()
         try {
             val newItem = ioThread {
                 val item = Loan(
@@ -38,12 +42,14 @@ class LoanCreator @Inject constructor(
                     accountId = data.account?.id,
                     dateTime = data.dateTime
                 )
-                loanId = item.id
-                loanWriter.save(item.toEntity())
-                item
+                logoutLogic.unlessWiping(since) {
+                    loanWriter.save(item.toEntity())
+                    loanId = item.id
+                    item
+                }
             }
 
-            onRefreshUI(newItem)
+            newItem?.let { onRefreshUI(it) }
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -58,16 +64,15 @@ class LoanCreator @Inject constructor(
         if (updatedItem.name.isBlank()) return
         if (updatedItem.amount <= 0.0) return
 
+        val since = LogoutLogic.wipeCount.get()
         try {
-            ioThread {
-                loanWriter.save(
-                    updatedItem.toEntity().copy(
-                        isSynced = false
-                    )
-                )
+            val saved = ioThread {
+                logoutLogic.unlessWiping(since) {
+                    loanWriter.save(updatedItem.toEntity().copy(isSynced = false))
+                }
             }
 
-            onRefreshUI(updatedItem)
+            if (saved != null) onRefreshUI(updatedItem)
         } catch (e: Exception) {
             e.printStackTrace()
         }

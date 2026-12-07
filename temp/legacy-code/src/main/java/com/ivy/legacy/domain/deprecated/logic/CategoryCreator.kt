@@ -1,5 +1,6 @@
 package com.ivy.wallet.domain.deprecated.logic
 
+import com.ivy.legacy.LogoutLogic
 import androidx.compose.ui.graphics.toArgb
 import arrow.core.raise.either
 import com.ivy.data.model.Category
@@ -16,6 +17,7 @@ import javax.inject.Inject
 
 class CategoryCreator @Inject constructor(
     private val categoryRepository: CategoryRepository,
+    private val logoutLogic: LogoutLogic,
 ) {
     suspend fun createCategory(
         data: CreateCategoryData,
@@ -24,6 +26,8 @@ class CategoryCreator @Inject constructor(
         val name = data.name
         if (name.isBlank()) return
 
+        // Writes requested before "Delete all data" ran are dropped: they'd restore erased data.
+        val since = LogoutLogic.wipeCount.get()
         try {
             val newCategory = ioThread {
                 val newCategory: Category? = either {
@@ -36,10 +40,7 @@ class CategoryCreator @Inject constructor(
                     )
                 }.getOrNull()
 
-                if (newCategory != null) {
-                    categoryRepository.save(newCategory)
-                }
-                newCategory
+                newCategory?.takeIf { logoutLogic.unlessWiping(since) { categoryRepository.save(it) } != null }
             }
 
             newCategory?.let { onRefreshUI(it) }
@@ -54,12 +55,11 @@ class CategoryCreator @Inject constructor(
     ) {
         if (updatedCategory.name.value.isBlank()) return
 
+        val since = LogoutLogic.wipeCount.get()
         try {
-            ioThread {
-                categoryRepository.save(updatedCategory)
-            }
+            val saved = ioThread { logoutLogic.unlessWiping(since) { categoryRepository.save(updatedCategory) } }
 
-            onRefreshUI(updatedCategory)
+            if (saved != null) onRefreshUI(updatedCategory)
         } catch (e: Exception) {
             e.printStackTrace()
         }

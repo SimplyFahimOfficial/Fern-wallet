@@ -1,5 +1,6 @@
 package com.ivy.loans.loandetails
 
+import com.ivy.legacy.LogoutLogic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -81,6 +82,7 @@ class LoanDetailsViewModel @Inject constructor(
     private val dateTimePicker: DateTimePicker,
     private val transactionRunner: DbTransactionRunner,
     private val loanWriter: WriteLoanDao,
+    private val logoutLogic: LogoutLogic,
     private val loanRecordWriter: WriteLoanRecordDao,
     private val toaster: Toaster,
 ) : ComposeViewModel<LoanDetailsScreenState, LoanDetailsScreenEvent>() {
@@ -446,6 +448,7 @@ class LoanDetailsViewModel @Inject constructor(
                 )
             )
 
+            val since = LogoutLogic.wipeCount.get()
             val loanRecordUUID = loanRecordCreator.create(
                 loanId = loanId,
                 data = modifiedData
@@ -454,11 +457,13 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             loanRecordUUID?.let {
-                loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
-                    data = modifiedData,
-                    loan = localLoan,
-                    loanRecordId = it
-                )
+                logoutLogic.unlessWiping(since) {
+                    loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
+                        data = modifiedData,
+                        loan = localLoan,
+                        loanRecordId = it
+                    )
+                }
             }
 
             TestIdlingResource.decrement()

@@ -176,11 +176,17 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
         val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
         // No wallet (all data was deleted, or none set up yet): show zeros, never the last numbers.
         if (com.ivy.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
-            glanceIds.forEach {
-                updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
-                    pref.toMutablePreferences().apply { clear() }
+            // Checked again under the wipe lock: a wallet created since (onboarding) must not be wiped
+            // from the widget by this older update, and a wipe in between makes this one stale.
+            logoutLogic.unlessWiping(since) {
+                if (com.ivy.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
+                    glanceIds.forEach {
+                        updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
+                            pref.toMutablePreferences().apply { clear() }
+                        }
+                        glanceAppWidget.update(context, it)
+                    }
                 }
-                glanceAppWidget.update(context, it)
             }
             return
         }

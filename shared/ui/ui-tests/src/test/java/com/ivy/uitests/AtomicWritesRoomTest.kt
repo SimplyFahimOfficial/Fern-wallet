@@ -13,6 +13,13 @@ import com.ivy.base.Toaster
 import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.TransactionType
+import com.ivy.base.model.LoanRecordType
+import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanRecordData
+import com.ivy.navigation.Navigation
+import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
+import com.ivy.wallet.domain.deprecated.logic.LoanRecordCreator
+import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
+import io.mockk.every
 import com.ivy.base.legacy.Theme
 import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.db.entity.SettingsEntity
@@ -137,6 +144,15 @@ class AtomicWritesRoomTest {
             writeTransactionDao = db.writeTransactionDao,
             dispatchersProvider = TestDispatchersProvider,
             tagRepository = tagRepository,
+        )
+    }
+    private val categoryRepository by lazy {
+        CategoryRepository(
+            mapper = CategoryMapper(),
+            writeCategoryDao = db.writeCategoryDao,
+            categoryDao = db.categoryDao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = fakeRepositoryMemoFactory(),
         )
     }
     private val tagRepository by lazy {
@@ -295,10 +311,14 @@ class AtomicWritesRoomTest {
         preRestoreSnapshots = PreRestoreSnapshots(context),
     )
 
-    private fun logoutLogic(mediaFiles: AccountMediaFiles, userDao: UserDao = db.userDao) = LogoutLogic(
+    private fun logoutLogic(
+        mediaFiles: AccountMediaFiles,
+        userDao: UserDao = db.userDao,
+        navigation: Navigation = mockk(relaxed = true),
+    ) = LogoutLogic(
         context = context,
         sharedPrefs = SharedPrefs(context),
-        navigation = mockk(relaxed = true),
+        navigation = navigation,
         dataStore = dataStore,
         backupDataUseCase = backupDataUseCase(),
         userDao = userDao,
@@ -442,6 +462,50 @@ class AtomicWritesRoomTest {
     }
 
     @Test
+    fun wipeGate_staysUpUntilTheBackStackIsReset(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        var gateWhenNavigating: WipeState? = null
+        lateinit var logic: LogoutLogic
+        val navigation = mockk<Navigation>(relaxed = true) {
+            every { resetBackStack() } answers { gateWhenNavigating = logic.state.value }
+        }
+        logic = logoutLogic(mockk(relaxed = true), navigation = navigation)
+
+        logic.logout()
+
+        gateWhenNavigating shouldBe WipeState.RUNNING
+        logic.state.value shouldBe null
+    }
+
+    @Test
+    fun createsAndEditsDuringAnUnfinishedWipe_writeNothing(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        val failed = logoutLogic(brokenMedia)
+        runCatching { failed.logout() }
+        var refreshed = false
+
+        CategoryCreator(categoryRepository, failed).createCategory(
+            CreateCategoryData("Food", androidx.compose.ui.graphics.Color.Red, null)
+        ) { refreshed = true }
+        val recordId = LoanRecordCreator(db.writeLoanRecordDao, failed).create(
+            loanId = UUID.randomUUID(),
+            data = CreateLoanRecordData(
+                note = null,
+                amount = 5.0,
+                dateTime = Instant.EPOCH,
+                loanRecordType = LoanRecordType.INCREASE,
+            ),
+        ) { refreshed = true }
+
+        db.categoryDao.findAll() shouldBe emptyList()
+        db.loanRecordDao.findAll() shouldBe emptyList()
+        recordId shouldBe null
+        refreshed shouldBe false
+    }
+
+    @Test
     fun undoShownBeforeAWipe_isRefused(): Unit = runBlocking {
         val undo = UndoController()
         var restored = false
@@ -487,13 +551,7 @@ class AtomicWritesRoomTest {
             dateTime = Instant.parse("2026-01-05T10:00:00Z"),
         )
         db.writeTransactionDao.save(original)
-        val categories = CategoryRepository(
-            mapper = CategoryMapper(),
-            writeCategoryDao = db.writeCategoryDao,
-            categoryDao = db.categoryDao,
-            dispatchersProvider = TestDispatchersProvider,
-            memoFactory = fakeRepositoryMemoFactory(),
-        )
+        val categories = categoryRepository
         val csv = ExportCsvUseCase(
             accountRepository = accountRepository,
             categoryRepository = categories,

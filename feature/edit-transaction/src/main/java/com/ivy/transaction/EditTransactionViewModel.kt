@@ -992,12 +992,20 @@ class EditTransactionViewModel @Inject constructor(
     private suspend fun getAllTags(): ImmutableList<Tag> =
         tagRepository.findAll().toImmutableList()
 
+    /** A tag write requested before "Delete all data" ran is dropped: it would restore erased data. */
+    private fun launchTagWrite(write: suspend () -> Unit) {
+        val since = LogoutLogic.wipeCount.get()
+        viewModelScope.launch(Dispatchers.IO) { logoutLogic.unlessWiping(since, write) }
+    }
+
     private fun onTagSaved(name: String) {
+        val since = LogoutLogic.wipeCount.get()
         viewModelScope.launch(Dispatchers.IO) {
             NotBlankTrimmedString.from(name.toLowerCaseLocal())
                 .onRight {
-                    val tag = with(tagMapper) { createNewTag(name = it) }
-                    tagRepository.save(tag)
+                    logoutLogic.unlessWiping(since) {
+                        tagRepository.save(with(tagMapper) { createNewTag(name = it) })
+                    }
                     this@EditTransactionViewModel.tags = getAllTags()
                 }
 
@@ -1006,7 +1014,7 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun associateTagToTransaction(selectedTag: Tag) {
-        viewModelScope.launch(Dispatchers.IO) {
+        launchTagWrite {
             val associatedId = AssociationId(loadedTransaction().id)
             tagRepository.associateTagToEntity(associatedId, selectedTag.id)
             transactionAssociatedTags =
@@ -1015,7 +1023,7 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun associateTagToTransaction(selectedTag: Tag, id: UUID) {
-        viewModelScope.launch(Dispatchers.IO) {
+        launchTagWrite {
             val associatedId = AssociationId(id)
             tagRepository.associateTagToEntity(associatedId, selectedTag.id)
             transactionAssociatedTags =
@@ -1057,7 +1065,7 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     private fun updateTagInformation(newTag: Tag) {
-        viewModelScope.launch(Dispatchers.IO) {
+        launchTagWrite {
             tagRepository.save(newTag)
             tags = tagRepository.findAll().toImmutableList()
         }

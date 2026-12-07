@@ -134,11 +134,7 @@ class RootViewModel @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     private suspend fun finishInterruptedWipe() {
         try {
-            if (logoutLogic.finishInterruptedWipe()) {
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
-                nav.resetBackStack()
-                nav.navigateTo(OnboardingScreen)
-            }
+            if (logoutLogic.finishInterruptedWipe()) refreshWidget(WalletBalanceWidgetReceiver::class.java)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
