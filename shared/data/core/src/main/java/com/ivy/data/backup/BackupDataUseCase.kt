@@ -417,8 +417,14 @@ class BackupDataUseCase @Inject constructor(
      * copy couldn't be deleted. Safe to run again.
      */
     suspend fun deleteAllData(alsoInTransaction: suspend () -> Unit): Boolean = withContext(dispatchersProvider.io) {
-        // An import waiting for the user's answer holds the lock; don't wait for it forever.
-        withTimeoutOrNull(WIPE_WAIT_MS) { walletWrites.lock() } ?: error("An import is still running")
+        // An import waiting for the user's answer holds the lock; don't wait for it forever. The flag,
+        // not the result, says whether the lock was taken: a timeout can drop a completed block's result.
+        var locked = false
+        withTimeoutOrNull(WIPE_WAIT_MS) {
+            walletWrites.lock()
+            locked = true
+        }
+        check(locked) { "An import is still running" }
         try {
             transactionRunner.run {
                 deleteAllWalletData()
@@ -524,7 +530,11 @@ class BackupDataUseCase @Inject constructor(
     private suspend fun importableAccounts(completeData: IvyWalletCompleteData): List<AccountEntity> = with(
         accountMapper
     ) {
-        completeData.accounts.mapNotNull { entity -> entity.toDomain().getOrNull()?.toEntity() }
+        completeData.accounts.mapNotNull { entity ->
+            // A blank name stays blank in the data; only the screens show a label for it.
+            val importable = entity.toDomain().getOrNull()?.toEntity()
+            if (entity.name.isBlank()) importable?.copy(name = entity.name) else importable
+        }
     }
 
     private suspend fun deleteAllWalletData() {

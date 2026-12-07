@@ -741,7 +741,7 @@ class BackupRestoreIdentityTest {
             backup(IvyWalletCompleteData(accounts = listOf(unnamed), transactions = listOf(transaction(unnamed, 4.0))))
         ).failure shouldBe null
 
-        accountDao.findAll().single().name shouldBe AccountMapper.UnnamedAccount.value
+        accountDao.findAll().single().name shouldBe " " // kept as it was; only screens show a label
         balance(accountDao.findAll().single().id) shouldBe -4.0
     }
 

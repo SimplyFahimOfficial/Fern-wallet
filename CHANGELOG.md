@@ -28,9 +28,10 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - Settings lists stored transactions that the app can't show (amount not above zero, no date,
   account missing, transfer to the same account) under *Data needs attention*.
   They are kept unchanged.
-- An account with an empty name shows as *Unnamed account* and keeps its transactions in lists
-  and totals (before, Home could fail and its transactions were left out); backups with such an
-  account restore again.
+- An account with an empty name shows as *Unnamed account* (not yet translated) and keeps its
+  transactions in lists and totals, and it can be edited again (before, Home could fail, its
+  transactions were left out and edits were silently dropped). Backups with such an account
+  restore again, with the name left as it was.
 - **CSV export** keeps backslashes, adds a *Tags* column, keeps every decimal of an amount, and
   stops spreadsheets from running cells that start with `=`, `+`, `-` or `@` as formulas (it adds
   one leading `'`, which Fern's CSV import removes again; older exports import as before). A failed
