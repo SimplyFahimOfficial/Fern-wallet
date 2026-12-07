@@ -479,6 +479,30 @@ class AtomicWritesRoomTest {
     }
 
     @Test
+    fun wipeWhoseCallerIsCancelled_stillLiftsTheGate(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val slowMedia = mockk<AccountMediaFiles> {
+            coEvery { deleteAll() } coAnswers {
+                started.complete(Unit)
+                release.await()
+            }
+        }
+        val logic = logoutLogic(slowMedia)
+
+        val caller = async(Dispatchers.IO) { logic.logout() }
+        started.await()
+        caller.cancel() // the screen that asked is gone
+        release.complete(Unit)
+        runCatching { caller.await() }
+
+        logic.state.value shouldBe null
+        BackupDataUseCase.wipeMarker(context).exists() shouldBe false
+    }
+
+    @Test
     fun createsAndEditsDuringAnUnfinishedWipe_writeNothing(): Unit = runBlocking {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         givenPlannedPayment()

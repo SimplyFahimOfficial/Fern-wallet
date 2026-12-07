@@ -61,7 +61,8 @@ class LogoutLogic @Inject constructor(
     private val wipeState = MutableStateFlow(WipeState.RUNNING.takeIf { marker(context).exists() })
     val state: StateFlow<WipeState?> = wipeState
 
-    suspend fun logout() {
+    // Navigation and the gate are finished even if the caller (a screen) is cancelled meanwhile.
+    suspend fun logout(): Unit = withContext(NonCancellable) {
         wipe()
         showOnboarding()
     }
@@ -77,11 +78,11 @@ class LogoutLogic @Inject constructor(
     }
 
     /** Finishes a wipe that didn't complete (app killed, or a step failed). Returns true if there was one. */
-    suspend fun finishInterruptedWipe(): Boolean {
-        if (!marker(context).exists()) return false
+    suspend fun finishInterruptedWipe(): Boolean = withContext(NonCancellable) {
+        if (!marker(context).exists()) return@withContext false
         wipe()
         showOnboarding()
-        return true
+        true
     }
 
     // Not cancellable: leaving the screen mustn't stop an erase half-way. One wipe at a time.
