@@ -52,9 +52,14 @@ fun rememberNotificationPermissionRequest(onResult: () -> Unit = {}): () -> Unit
     if (LocalActivityResultRegistryOwner.current == null) {
         return remember(context) { { openNotificationSettings(context) } }
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        // Recorded on an answer only: a prompt dismissed without one may be shown again.
-        SharedPrefs(context.applicationContext).putBoolean(SharedPrefs.NOTIFICATION_PERMISSION_ASKED, true)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        // Recorded on an answer only. A dismissed prompt reports "not granted" too, but leaves Android
+        // willing to ask again without a rationale; a real "Don't allow" turns the rationale on.
+        val answered = granted || context.activity()
+            ?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+        if (answered) {
+            SharedPrefs(context.applicationContext).putBoolean(SharedPrefs.NOTIFICATION_PERMISSION_ASKED, true)
+        }
         onResult()
     }
     return remember(context, launcher) {

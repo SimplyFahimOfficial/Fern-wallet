@@ -104,8 +104,14 @@ class CreditCardNotifications @Inject constructor(
                 val notification = NotificationCompat.Builder(context, it.notification)
                     .setContentText(redacted)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(redacted))
+                    .setOnlyAlertOnce(true) // a quiet update, not a new alert
                     .build()
-                m.notify(it.tag, it.id, notification)
+                try {
+                    m.notify(it.tag, it.id, notification)
+                } catch (e: SecurityException) {
+                    Timber.w(e, "Couldn't redact a card reminder")
+                    m.cancel(it.tag, it.id) // if it can't be redacted, it mustn't stay readable
+                }
             }
     }
 

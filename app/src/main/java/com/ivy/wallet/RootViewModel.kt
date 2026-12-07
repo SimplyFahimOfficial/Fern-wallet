@@ -17,6 +17,7 @@ import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.WipeState
+import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.readOnly
 import com.ivy.navigation.DisclaimerScreen
@@ -49,6 +50,7 @@ class RootViewModel @Inject constructor(
     private val creditCardReminderScheduler: CreditCardReminderScheduler,
     private val appearanceDataSource: AppearanceDataSource,
     private val logoutLogic: LogoutLogic,
+    private val cardNotifications: CreditCardNotifications,
 ) : ViewModel() {
 
     companion object {
@@ -201,7 +203,10 @@ class RootViewModel @Inject constructor(
 
     // Kept here, not in the Activity, so a result that arrives after recreation still applies it.
     private var afterAuthentication: (() -> Unit)? = null
-    private var authenticatedThisSession = false
+
+    // An authenticated change from the open app (Settings), not the lock screen: its write of the
+    // lock setting is expected and must not lock the app again. Used up by the next such write.
+    private var authorizedLockChange = false
 
     fun onAuthenticationStarted(after: () -> Unit) {
         afterAuthentication = after
@@ -211,7 +216,7 @@ class RootViewModel @Inject constructor(
     /** Only after a successful authentication. */
     fun onAuthenticated() {
         lockPolicy.onAuthenticated()
-        authenticatedThisSession = true
+        authorizedLockChange = _appLocked.value == false && afterAuthentication != null
         _appLocked.value = false
         afterAuthentication?.also { afterAuthentication = null }?.invoke()
     }
@@ -223,16 +228,24 @@ class RootViewModel @Inject constructor(
     }
 
     /**
-     * The lock was turned on by something other than an authenticated Settings change (a backup
-     * import): lock now, instead of leaving this session open until the app is left.
+     * The lock setting changed. Turned on: card reminders already shown lose their details, and if
+     * it wasn't the authenticated Settings change (a backup import), the app locks now instead of
+     * staying open until it's left.
      */
     fun onPreferenceChanged(key: String?) {
-        if (key == SharedPrefs.APP_LOCK_ENABLED && isAppLockEnabled() && !authenticatedThisSession) lockApp()
+        if (key != SharedPrefs.APP_LOCK_ENABLED) return
+        val authorized = authorizedLockChange
+        authorizedLockChange = false
+        if (!isAppLockEnabled()) return
+        cardNotifications.redactPosted()
+        if (!authorized) lockApp()
     }
 
     /** The Activity stopped; a configuration change isn't leaving the app. */
     fun onLeft(changingConfigurations: Boolean) {
-        if (!changingConfigurations) lockPolicy.onLeft()
+        if (changingConfigurations) return
+        lockPolicy.onLeft()
+        authorizedLockChange = false
     }
 
     /** The Activity is in front again: lock if it was away for the chosen time. */
