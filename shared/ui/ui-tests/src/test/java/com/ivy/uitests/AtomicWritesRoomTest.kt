@@ -14,6 +14,7 @@ import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.TransactionType
 import com.ivy.base.model.LoanRecordType
+import com.ivy.legacy.datamodel.LoanRecord
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanRecordData
 import com.ivy.navigation.Navigation
 import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
@@ -527,6 +528,36 @@ class AtomicWritesRoomTest {
         db.loanRecordDao.findAll() shouldBe emptyList()
         recordId shouldBe null
         refreshed shouldBe false
+    }
+
+    @Test
+    fun loanRecordActionTakenBeforeAWipe_isRefusedAfterIt(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        val record = LoanRecord(
+            loanId = UUID.randomUUID(),
+            amount = 5.0,
+            dateTime = Instant.EPOCH,
+            loanRecordType = LoanRecordType.INCREASE,
+        )
+        val acted = LogoutLogic.wipeCount.get() // the user tapped Save here; the work below runs later
+        val logic = logoutLogic(mockk(relaxed = true))
+        logic.logout()
+        var refreshed = false
+        val creator = LoanRecordCreator(db.writeLoanRecordDao, logic)
+
+        creator.edit(record, acted) { refreshed = true }
+        creator.create(
+            loanId = record.loanId,
+            data = CreateLoanRecordData(null, 5.0, Instant.EPOCH, loanRecordType = LoanRecordType.INCREASE),
+            since = acted,
+        ) { refreshed = true } shouldBe null
+
+        db.loanRecordDao.findAll() shouldBe emptyList()
+        refreshed shouldBe false
+        // The same action taken after the wipe is a new wallet's own action and goes through.
+        creator.edit(record) { refreshed = true }
+        db.loanRecordDao.findAll().size shouldBe 1
     }
 
     @Test

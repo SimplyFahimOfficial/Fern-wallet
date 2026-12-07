@@ -321,11 +321,11 @@ class LoanViewModel @Inject constructor(
     }
 
     private fun createLoan(data: CreateLoanData) {
+        val since = LogoutLogic.wipeCount.get() // when the user acted
         viewModelScope.launch {
             TestIdlingResource.increment()
 
-            val since = LogoutLogic.wipeCount.get()
-            val uuid = loanCreator.create(data) {
+            val uuid = loanCreator.create(data, since) {
                 start()
             }
 

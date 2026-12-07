@@ -377,24 +377,28 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     fun editLoan(loan: Loan, createLoanTransaction: Boolean = false) {
+        // Taken here, when the user acted: every write below is refused if a wipe ran since.
+        val since = LogoutLogic.wipeCount.get()
         viewModelScope.launch {
             TestIdlingResource.increment()
 
-            this@LoanDetailsViewModel.loan.value?.let {
-                loanTransactionsLogic.Loan.recalculateLoanRecords(
-                    oldLoanAccountId = it.accountId,
-                    newLoanAccountId = loan.accountId,
-                    loanId = loan.id
+            logoutLogic.unlessWiping(since) {
+                this@LoanDetailsViewModel.loan.value?.let {
+                    loanTransactionsLogic.Loan.recalculateLoanRecords(
+                        oldLoanAccountId = it.accountId,
+                        newLoanAccountId = loan.accountId,
+                        loanId = loan.id
+                    )
+                }
+
+                loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
+                    loan = loan,
+                    createLoanTransaction = createLoanTransaction,
+                    transaction = associatedTransaction
                 )
             }
 
-            loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
-                loan = loan,
-                createLoanTransaction = createLoanTransaction,
-                transaction = associatedTransaction
-            )
-
-            loanCreator.edit(loan) {
+            loanCreator.edit(loan, since) {
                 load(loanId = it.id)
             }
 
@@ -437,6 +441,7 @@ class LoanDetailsViewModel @Inject constructor(
         if (loan.value == null) return
         val loanId = loan.value?.id ?: return
         val localLoan = loan.value!!
+        val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
 
         viewModelScope.launch {
             TestIdlingResource.increment()
@@ -448,10 +453,10 @@ class LoanDetailsViewModel @Inject constructor(
                 )
             )
 
-            val since = LogoutLogic.wipeCount.get()
             val loanRecordUUID = loanRecordCreator.create(
                 loanId = loanId,
-                data = modifiedData
+                data = modifiedData,
+                since = since,
             ) {
                 load(loanId = loanId)
             }
@@ -471,6 +476,7 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     private fun editLoanRecord(editLoanRecordData: EditLoanRecordData) {
+        val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
         viewModelScope.launch {
             val loanRecord = editLoanRecordData.newLoanRecord
             TestIdlingResource.increment()
@@ -487,13 +493,15 @@ class LoanDetailsViewModel @Inject constructor(
             val modifiedLoanRecord =
                 editLoanRecordData.newLoanRecord.copy(convertedAmount = convertedAmount)
 
-            loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
-                loan = localLoan,
-                createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
-                loanRecord = loanRecord,
-            )
+            logoutLogic.unlessWiping(since) {
+                loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
+                    loan = localLoan,
+                    createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
+                    loanRecord = loanRecord,
+                )
+            }
 
-            loanRecordCreator.edit(modifiedLoanRecord) {
+            loanRecordCreator.edit(modifiedLoanRecord, since) {
                 load(loanId = it.loanId)
             }
 

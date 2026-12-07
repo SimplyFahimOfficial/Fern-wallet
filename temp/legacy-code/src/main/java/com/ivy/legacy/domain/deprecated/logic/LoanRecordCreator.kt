@@ -12,16 +12,17 @@ class LoanRecordCreator @Inject constructor(
     private val loanRecordWriter: WriteLoanRecordDao,
     private val logoutLogic: LogoutLogic,
 ) {
+    @Suppress("ReturnCount") // guard clauses, as before
     suspend fun create(
         loanId: UUID,
         data: CreateLoanRecordData,
+        since: Int = LogoutLogic.wipeCount.get(), // taken when the user's action started
         onRefreshUI: suspend (LoanRecord) -> Unit
     ): UUID? {
         val note = data.note
         if (data.amount <= 0) return null
 
         // Writes requested before "Delete all data" ran are dropped: they'd restore erased data.
-        val since = LogoutLogic.wipeCount.get()
         try {
             val newItem: LoanRecord? = ioThread {
                 val item = LoanRecord(
@@ -52,11 +53,11 @@ class LoanRecordCreator @Inject constructor(
 
     suspend fun edit(
         updatedItem: LoanRecord,
+        since: Int = LogoutLogic.wipeCount.get(),
         onRefreshUI: suspend (LoanRecord) -> Unit
     ) {
         if (updatedItem.amount <= 0.0) return
 
-        val since = LogoutLogic.wipeCount.get()
         try {
             val saved = ioThread {
                 logoutLogic.unlessWiping(since) {

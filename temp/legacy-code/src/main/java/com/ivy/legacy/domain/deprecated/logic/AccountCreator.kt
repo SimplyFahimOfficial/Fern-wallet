@@ -30,10 +30,10 @@ class AccountCreator @Inject constructor(
 
     suspend fun createAccount(
         data: CreateAccountData,
+        since: Int = LogoutLogic.wipeCount.get(), // taken when the user's action started
         onRefreshUI: suspend () -> Unit
     ) {
         // Writes requested before "Delete all data" ran are dropped: they'd restore erased data.
-        val since = LogoutLogic.wipeCount.get()
         ioThread {
             val account = either {
                 Account(
@@ -76,12 +76,12 @@ class AccountCreator @Inject constructor(
     suspend fun editAccount(
         legacyAccount: LegacyAccount,
         newBalance: Double,
+        since: Int = LogoutLogic.wipeCount.get(),
         onRefreshUI: suspend () -> Unit
     ) {
         val updatedLegacyAccount = legacyAccount.copy(
             isSynced = false
         )
-        val since = LogoutLogic.wipeCount.get()
         ioThread {
             val account = legacyAccount.toDomainAccount(currencyRepository).getOrNull()
                 ?: return@ioThread
