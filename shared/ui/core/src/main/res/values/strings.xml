@@ -963,11 +963,12 @@
     <string name="save_enter_amount">Enter an amount</string>
     <string name="save_choose_start_and_interval">Choose a start date and how often it repeats</string>
     <string name="export_failed">Couldn\'t write the export file. Nothing was shared.</string>
-    <string name="delete_all_data_failed">Not everything could be deleted. Fern will finish deleting the next time it starts.</string>
+    <string name="wipe_running">Deleting all data…</string>
+    <string name="wipe_unfinished">Deleting all data didn\'t finish. Some of it may already be gone. Fern can\'t be used until it\'s done.</string>
     <string name="invalid_transactions_notice">Some transactions can\'t be shown</string>
     <string name="invalid_transactions_notice_description">They are kept unchanged and included in backups, but lists and totals may leave them out.</string>
     <string name="invalid_transactions_amount">Amount isn\'t above zero: %d</string>
     <string name="invalid_transactions_date">No date: %d</string>
-    <string name="invalid_transactions_account">Account missing or without a name: %d</string>
+    <string name="invalid_transactions_account">Account no longer exists: %d</string>
     <string name="invalid_transactions_self_transfer">Transfer to the same account: %d</string>
 </resources>

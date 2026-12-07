@@ -401,8 +401,8 @@ class SettingsViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Deleting all data failed")
-                // Either nothing was erased, or the database was and the next start removes the rest.
-                toaster.show(if (logoutLogic.wipePending()) R.string.delete_all_data_failed else R.string.delete_failed)
+                // Unfinished: the wipe screen covers the app and offers Try again. Otherwise nothing was erased.
+                if (logoutLogic.state.value == null) toaster.show(R.string.delete_failed)
             } finally {
                 refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }

@@ -19,6 +19,7 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -129,6 +130,9 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     lateinit var sharedPrefs: SharedPrefs
 
     @Inject
+    lateinit var settingsDao: SettingsDao
+
+    @Inject
     lateinit var timeProvider: TimeProvider
 
     @Inject
@@ -145,6 +149,17 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
 
     private fun updateData(context: Context) {
         coroutineScope.launch {
+            val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
+            // No wallet (all data was deleted, or none set up yet): show zeros, never the last numbers.
+            if (com.ivy.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
+                glanceIds.forEach {
+                    updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
+                        pref.toMutablePreferences().apply { clear() }
+                    }
+                    glanceAppWidget.update(context, it)
+                }
+                return@launch
+            }
             val settings = settingsAct(Unit)
             val appLocked = com.ivy.legacy.utils.ioThread {
                 sharedPrefs.getBoolean(
@@ -169,7 +184,7 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
                 )
             )
 
-            GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
+            glanceIds
                 .forEach {
                     updateAppWidgetState(
                         context,

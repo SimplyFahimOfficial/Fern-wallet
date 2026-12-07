@@ -43,9 +43,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import timber.log.Timber
+import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 import javax.inject.Inject
@@ -154,6 +156,7 @@ class BackupDataUseCase @Inject constructor(
         chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice? = { null },
         onProgress: suspend (progressPercent: Double) -> Unit
     ): ImportResult = withContext(dispatchersProvider.io) {
+        val token = importToken()
         try {
             val jsonString = try {
                 val descriptor = context.contentResolver.openFileDescriptor(backupFileUri, MODE_READ)
@@ -167,7 +170,7 @@ class BackupDataUseCase @Inject constructor(
                 throw BackupImportException(ImportFailure.CORRUPTED, e)
             }
             onProgress(PROGRESS_READ)
-            importJson(jsonString, onProgress, orphanFallbackTitle, chooseOrphanTransfers)
+            importJson(jsonString, onProgress, orphanFallbackTitle, chooseOrphanTransfers, token)
         } catch (e: BackupImportException) {
             Timber.e(e, "Backup import failed: ${e.failure}")
             failedImport(e.failure)
@@ -188,8 +191,26 @@ class BackupDataUseCase @Inject constructor(
         onProgress: suspend (Double) -> Unit = {},
         orphanFallbackTitle: String? = null,
         chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice? = { null },
+        token: Int = importToken(),
     ): ImportResult = withContext(dispatchersProvider.io) {
-        walletWrites.withLock { importLocked(jsonString, onProgress, orphanFallbackTitle, chooseOrphanTransfers) }
+        walletWrites.withLock {
+            if (!importAllowed(token)) return@withLock failedImport(ImportFailure.CANCELLED)
+            importLocked(jsonString, onProgress, orphanFallbackTitle, chooseOrphanTransfers)
+        }
+    }
+
+    /** Taken when an import starts (before its file is read); see [importAllowed]. */
+    fun importToken(): Int = wipes
+
+    /**
+     * Under [walletWrites]: false if "Delete all data" ran since [token] was taken or is unfinished,
+     * so an import that started before a wipe can't refill the erased wallet.
+     */
+    private fun importAllowed(token: Int): Boolean = token == wipes && !wipeMarker(context).exists()
+
+    /** Runs a CSV import one at a time with backup imports and the wipe; null if [importAllowed] refuses. */
+    suspend fun <T> csvImport(token: Int, import: suspend () -> T): T? = withContext(dispatchersProvider.io) {
+        walletWrites.withLock { if (importAllowed(token)) import() else null }
     }
 
     // Each early return is a refusal before anything is written; one pipeline reads better than five.
@@ -389,22 +410,31 @@ class BackupDataUseCase @Inject constructor(
         data.settings.firstOrNull()?.currency ?: settingsDao.findFirstOrNull()?.currency.orEmpty()
 
     /**
-     * Erases the pre-restore copies, then every wallet row in one database transaction (with
-     * [alsoInTransaction] in the same one), so a failure means the wallet rows weren't erased. Waits
-     * for a running import, import undo or orphan repair, so none of them can write erased data back.
-     * Safe to run again after an interruption.
+     * Erases every wallet row in one database transaction (with [alsoInTransaction] in the same one),
+     * then the copies kept for Undo import, which are kept if the transaction fails. Waits for a
+     * running import, import undo or orphan repair (at most [WIPE_WAIT_MS]), so none of them can write
+     * erased data back. Throws only if no row was erased. Returns false if the rows are gone but a
+     * copy couldn't be deleted. Safe to run again.
      */
-    suspend fun deleteAllData(alsoInTransaction: suspend () -> Unit): Unit = withContext(dispatchersProvider.io) {
-        walletWrites.withLock {
+    suspend fun deleteAllData(alsoInTransaction: suspend () -> Unit): Boolean = withContext(dispatchersProvider.io) {
+        // An import waiting for the user's answer holds the lock; don't wait for it forever.
+        withTimeoutOrNull(WIPE_WAIT_MS) { walletWrites.lock() } ?: error("An import is still running")
+        try {
+            transactionRunner.run {
+                deleteAllWalletData()
+                alsoInTransaction()
+            }
+            wipes++
+            dataObserver.post(DataWriteEvent.AllDataChange)
             try {
                 preRestoreSnapshots.deleteAll()
-                transactionRunner.run {
-                    deleteAllWalletData()
-                    alsoInTransaction()
-                }
-            } finally {
-                dataObserver.post(DataWriteEvent.AllDataChange)
+                true
+            } catch (e: Exception) {
+                Timber.e(e, "Couldn't delete the pre-restore copies")
+                false
             }
+        } finally {
+            walletWrites.unlock()
         }
     }
 
@@ -419,7 +449,8 @@ class BackupDataUseCase @Inject constructor(
      * case the current data is unchanged).
      */
     suspend fun undoLastImport(): Boolean = withContext(dispatchersProvider.io) {
-        walletWrites.withLock { undoLastImportLocked() }
+        val token = importToken()
+        walletWrites.withLock { importAllowed(token) && undoLastImportLocked() }
     }
 
     private suspend fun undoLastImportLocked(): Boolean {
@@ -582,15 +613,23 @@ class BackupDataUseCase @Inject constructor(
         failure = failure,
     )
 
-    private companion object {
+    companion object {
+        /** Present while "Delete all data" hasn't finished (written and removed by `LogoutLogic`). */
+        fun wipeMarker(context: Context): File = File(context.filesDir, "wipe-pending")
+
         /** Imports, import undo and orphan repairs are serialized app-wide (this class isn't a singleton). */
-        val walletWrites = Mutex()
-        const val QUERY_CHUNK = 500
-        const val MODE_READ = "r"
-        const val MODE_WRITE = "w"
-        const val PROGRESS_READ = 0.1
-        const val PROGRESS_PARSED = 0.3
-        const val PROGRESS_SNAPSHOT = 0.5
+        private val walletWrites = Mutex()
+
+        /** "Delete all data" runs that committed in this process; guarded by [walletWrites]. */
+        @Volatile
+        private var wipes = 0
+        private const val WIPE_WAIT_MS = 30_000L
+        private const val QUERY_CHUNK = 500
+        private const val MODE_READ = "r"
+        private const val MODE_WRITE = "w"
+        private const val PROGRESS_READ = 0.1
+        private const val PROGRESS_PARSED = 0.3
+        private const val PROGRESS_SNAPSHOT = 0.5
     }
 }
 

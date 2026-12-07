@@ -17,16 +17,20 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   only after the save went through. A missing amount or schedule is pointed out instead of the
   save being silently ignored. Repeated taps on Save, Pay or Skip no longer save or pay twice.
 - **Delete all data erases the wallet and what Fern keeps about it on the device**: all tables in
-  one transaction, the automatic copies kept for *Undo import*, account images, cached files,
-  pending reminders and notifications, and all settings. The home-screen widget is recalculated
-  from the empty wallet. The erase waits for a running backup import to finish first. If it fails
-  before the database is erased, nothing in the wallet changes. If the app is closed part-way after
-  that, the next start removes the remaining files and settings without touching anything you
-  added since. Backup and CSV files you exported elsewhere are not touched.
+  one transaction, then the copies kept for *Undo import*, account images, cached files, pending
+  reminders and notifications, and all settings. The home-screen widget shows zeros afterwards.
+  The erase waits for a running backup import (up to 30 seconds), and an import that was still
+  reading its file is refused afterwards. If the database part fails, nothing is erased and Settings
+  says so. If a later part fails, or the app is closed part-way, the wallet is already gone and Fern
+  shows only a *Deleting all data didn't finish* screen with **Try again** until the rest is done
+  (also at the next start); nothing can be added or imported meanwhile. Backup and CSV files you
+  exported elsewhere are not touched.
 - Settings lists stored transactions that the app can't show (amount not above zero, no date,
-  account missing or without a name, transfer to the same account) under *Data needs attention*.
+  account missing, transfer to the same account) under *Data needs attention*.
   They are kept unchanged.
-- Home and the widget no longer fail on an account with an empty name or currency.
+- An account with an empty name shows as *Unnamed account* and keeps its transactions in lists
+  and totals (before, Home could fail and its transactions were left out); backups with such an
+  account restore again.
 - **CSV export** keeps backslashes, adds a *Tags* column, keeps every decimal of an amount, and
   stops spreadsheets from running cells that start with `=`, `+`, `-` or `@` as formulas (it adds
   one leading `'`, which Fern's CSV import removes again; older exports import as before). A failed

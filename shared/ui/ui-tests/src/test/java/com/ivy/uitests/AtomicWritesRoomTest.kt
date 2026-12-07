@@ -44,6 +44,13 @@ import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.repository.mapper.TagMapper
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.LogoutLogic
+import com.ivy.legacy.WipeState
+import com.ivy.data.backup.ImportFailure
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.yield
+import java.nio.file.Files
 import com.ivy.ui.R
 import com.ivy.ui.undo.UndoController
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
@@ -226,9 +233,9 @@ class AtomicWritesRoomTest {
                 TransactionEntity(wallet.id, TransactionType.INCOME, 3.0),
                 TransactionEntity(gone, TransactionType.EXPENSE, 3.0, dateTime = Instant.EPOCH),
                 TransactionEntity(wallet.id, TransactionType.TRANSFER, 3.0, wallet.id, dateTime = Instant.EPOCH),
+                // Readable (a blank name is only a label), left to orphan recovery, or deleted: not counted.
                 TransactionEntity(unnamed.id, TransactionType.INCOME, 3.0, dateTime = Instant.EPOCH),
                 TransactionEntity(wallet.id, TransactionType.TRANSFER, 3.0, unnamed.id, dateTime = Instant.EPOCH),
-                // Left to orphan recovery, and deleted rows don't count.
                 TransactionEntity(gone, TransactionType.TRANSFER, 3.0, wallet.id, dateTime = Instant.EPOCH),
                 TransactionEntity(wallet.id, TransactionType.EXPENSE, 0.0, isDeleted = true),
             )
@@ -237,7 +244,7 @@ class AtomicWritesRoomTest {
         db.transactionDao.countInvalid() shouldBe InvalidTransactionCounts(
             nonPositiveAmount = 2,
             missingDate = 1,
-            missingAccount = 3,
+            missingAccount = 1,
             selfTransfer = 1,
         )
     }
@@ -300,9 +307,18 @@ class AtomicWritesRoomTest {
         undoController = UndoController(),
     )
 
+    private fun snapshot() = File(context.filesDir, "pre-restore/pre-restore-1.zip").apply {
+        parentFile!!.mkdirs()
+        writeText("x")
+    }
+
+    private val brokenMedia
+        get() = mockk<AccountMediaFiles> { coEvery { deleteAll() } throws IllegalStateException("killed") }
+
     @Test
-    fun wipeFailingInsideTheTransaction_keepsEveryRowAndIsNotResumed(): Unit = runBlocking {
+    fun wipeRollback_keepsRowsAndUndoCopiesAndLeavesNothingPending(): Unit = runBlocking {
         givenPlannedPayment()
+        val undoCopy = snapshot()
         val failing = object : UserDao by db.userDao {
             override suspend fun deleteAll() = error("disk full")
         }
@@ -312,55 +328,134 @@ class AtomicWritesRoomTest {
 
         db.transactionDao.findAll() shouldBe listOf(planned)
         db.accountDao.findAll() shouldBe listOf(wallet)
-        logic.wipePending() shouldBe false
+        undoCopy.exists() shouldBe true
+        logic.state.value shouldBe null
         logic.finishInterruptedWipe() shouldBe false
         db.accountDao.findAll() shouldBe listOf(wallet)
     }
 
     @Test
-    fun wipeInterruptedPartWay_isFinishedOnTheNextStart(): Unit = runBlocking {
+    fun markerThatCantBeWritten_erasesNothing(): Unit = runBlocking {
+        givenPlannedPayment()
+        // A marker path that can't be created, as on a full or broken disk.
+        Files.createSymbolicLink(
+            BackupDataUseCase.wipeMarker(context).toPath(),
+            File("/nonexistent-dir/marker").toPath(),
+        )
+        val logic = logoutLogic(mockk(relaxed = true))
+
+        runCatching { logic.logout() }.isFailure shouldBe true
+
+        db.accountDao.findAll() shouldBe listOf(wallet)
+        logic.state.value shouldBe null
+        BackupDataUseCase.wipeMarker(context).exists() shouldBe false
+    }
+
+    @Test
+    fun committedWipeThatFailsLater_blocksImportsAndRemindersUntilFinished(): Unit = runBlocking {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         givenPlannedPayment()
+        val backup = backupDataUseCase().generateJsonBackup()
         SharedPrefs(context).putBoolean("some_pref", true)
         dataStore.edit { it[key] = "dark" }
         val cached = File(context.cacheDir, "receipt.jpg").apply { writeText("x") }
-        val snapshot = File(context.filesDir, "pre-restore/pre-restore-1.zip").apply {
-            parentFile!!.mkdirs()
-            writeText("x")
-        }
-        val failingMedia = mockk<AccountMediaFiles> { coEvery { deleteAll() } throws IllegalStateException("killed") }
+        val undoCopy = snapshot()
 
-        runCatching { logoutLogic(failingMedia).logout() }.isFailure shouldBe true
-        // The database part committed; the rest waits for the next start.
+        val failed = logoutLogic(brokenMedia)
+        runCatching { failed.logout() }.isFailure shouldBe true
+
+        // The rows are gone; the rest is pending, and nothing may write or remind meanwhile.
+        failed.state.value shouldBe WipeState.UNFINISHED
         db.transactionDao.findAll() shouldBe emptyList()
         db.plannedPaymentRuleDao.findAll() shouldBe emptyList()
         cached.exists() shouldBe true
-        // Added after the failed wipe: the resumed wipe must not erase it.
-        val later = AccountEntity(name = "Later", currency = "USD", color = 0).also { db.writeAccountDao.save(it) }
+        backupDataUseCase().importJson(backup).failure shouldBe ImportFailure.CANCELLED
+        db.accountDao.findAll() shouldBe emptyList()
+        LogoutLogic.unlessWiping(context) { "reminder" } shouldBe null
 
         val resumed = logoutLogic(mockk(relaxed = true))
-        resumed.wipePending() shouldBe true
+        resumed.state.value shouldBe WipeState.RUNNING // shown from the first frame of the next start
         resumed.finishInterruptedWipe() shouldBe true
 
-        db.accountDao.findAll() shouldBe listOf(later)
-        snapshot.exists() shouldBe false
+        resumed.state.value shouldBe null
+        undoCopy.exists() shouldBe false
         cached.exists() shouldBe false
         SharedPrefs(context).has("some_pref") shouldBe false
         dataStore.data.first()[key] shouldBe null
+        LogoutLogic.unlessWiping(context) { "reminder" } shouldBe "reminder"
         resumed.finishInterruptedWipe() shouldBe false
     }
 
     @Test
-    fun explicitWipeAfterAFailedOne_erasesRowsAddedSince(): Unit = runBlocking {
+    fun consecutiveFailedWipes_stayPendingAndTheLastOneErasesEverything(): Unit = runBlocking {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
         givenPlannedPayment()
-        val failingMedia = mockk<AccountMediaFiles> { coEvery { deleteAll() } throws IllegalStateException("killed") }
-        runCatching { logoutLogic(failingMedia).logout() }
+        runCatching { logoutLogic(brokenMedia).logout() }
+        // Even a row written around the wipe screen (it can't be through the app) doesn't survive.
         db.writeAccountDao.save(wallet)
+        val dbFails = object : UserDao by db.userDao {
+            override suspend fun deleteAll() = error("disk full")
+        }
 
-        logoutLogic(mockk(relaxed = true)).logout()
+        val second = logoutLogic(mockk(relaxed = true), userDao = dbFails)
+        runCatching { second.finishInterruptedWipe() }.isFailure shouldBe true
+        second.state.value shouldBe WipeState.UNFINISHED // was pending before, so it stays pending
 
+        logoutLogic(mockk(relaxed = true)).finishInterruptedWipe() shouldBe true
         db.accountDao.findAll() shouldBe emptyList()
+        BackupDataUseCase.wipeMarker(context).exists() shouldBe false
+    }
+
+    @Test
+    fun concurrentWipesAndReminders_runOneAtATime(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        val mediaGate = CompletableDeferred<Unit>()
+        val slowMedia = mockk<AccountMediaFiles> { coEvery { deleteAll() } coAnswers { mediaGate.await() } }
+
+        val first = async(Dispatchers.IO) { logoutLogic(slowMedia).logout() }
+        while (!BackupDataUseCase.wipeMarker(context).exists()) yield()
+        val reminder = async(Dispatchers.IO) { LogoutLogic.unlessWiping(context) { "reminder" } }
+        val second = async(Dispatchers.IO) { logoutLogic(mockk(relaxed = true)).logout() }
+        delay(200)
+        reminder.isCompleted shouldBe false
+        second.isCompleted shouldBe false
+
+        mediaGate.complete(Unit)
+        first.await()
+        second.await()
+        // The reminder waited for the wipe(s) and then found no wipe pending.
+        reminder.await() shouldBe "reminder"
+        db.accountDao.findAll() shouldBe emptyList()
+    }
+
+    @Test
+    fun undoShownBeforeAWipe_isRefused(): Unit = runBlocking {
+        val undo = UndoController()
+        var restored = false
+        undo.show(R.string.transaction_deleted) { restored = true }
+        val message = undo.current!!
+
+        undo.invalidateAll()
+        undo.undo(message)
+
+        restored shouldBe false
+        undo.current shouldBe null
+    }
+
+    @Test
+    fun accountWithABlankName_keepsItsTransactions(): Unit = runBlocking {
+        val unnamed = AccountEntity(name = " ", currency = "USD", color = 0)
+        db.writeAccountDao.save(unnamed)
+        db.writeTransactionDao.saveMany(
+            listOf(
+                TransactionEntity(unnamed.id, TransactionType.INCOME, 10.0, dateTime = Instant.EPOCH),
+                TransactionEntity(unnamed.id, TransactionType.EXPENSE, 3.0, dateTime = Instant.EPOCH),
+            )
+        )
+
+        accountRepository.findAll().single().name shouldBe AccountMapper.UnnamedAccount
+        transactionRepository.findAll().size shouldBe 2
     }
 
     // ---- CSV, through the real importer ----

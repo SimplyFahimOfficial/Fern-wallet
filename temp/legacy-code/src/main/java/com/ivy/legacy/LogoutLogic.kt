@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.work.WorkManager
+import androidx.work.await
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.media.AccountMedia
 import com.ivy.data.backup.BackupDataUseCase
@@ -19,21 +20,32 @@ import com.ivy.ui.undo.UndoController
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Shown instead of the whole app while "Delete all data" runs or hasn't finished. */
+enum class WipeState { RUNNING, UNFINISHED }
 
 /**
  * "Delete all data": erases the wallet and everything the app keeps about it on the device. Exported
  * backup and CSV files the user saved elsewhere are not touched.
  *
- * A marker file is written first and removed last, so a wipe interrupted part-way (app killed) is
- * finished by [finishInterruptedWipe] on the next start. Every step is safe to run again. Once the
- * database part has committed the marker says so, and resuming only removes files and settings:
- * rows the user adds after a failed wipe are never erased by a later start. If the database part
- * fails, the marker is removed and nothing was erased.
+ * A marker file is written (and synced) before anything is erased and removed only when everything
+ * is. While it exists the app shows nothing but the wipe screen ([state]), imports refuse to start
+ * and background work that reads the wallet doesn't run ([unlessWiping]), so nothing new can be
+ * written. That makes every step safe to redo: an interrupted or failed wipe is finished by running
+ * it again, at the next start or from the wipe screen. If the database step fails before a wipe was
+ * pending, nothing was erased and the marker is removed again.
  */
 @Deprecated("Migrate to an UseCase in the domain layer.")
+@Singleton
 class LogoutLogic @Inject constructor(
     @ApplicationContext private val context: Context,
     private val sharedPrefs: SharedPrefs,
@@ -45,65 +57,81 @@ class LogoutLogic @Inject constructor(
     private val mediaFiles: AccountMediaFiles,
     private val undoController: UndoController,
 ) {
+    private val wipeState = MutableStateFlow(WipeState.RUNNING.takeIf { marker(context).exists() })
+    val state: StateFlow<WipeState?> = wipeState
+
     suspend fun logout() {
-        wipe(eraseDatabase = true) // a new request also erases rows added after an earlier failed wipe
+        wipe()
         navigation.resetBackStack()
         navigation.navigateTo(OnboardingScreen)
     }
 
-    /** True while a started wipe hasn't finished (it will finish on the next start). */
-    fun wipePending(): Boolean = marker().exists()
-
-    /** Completes a wipe the app was killed during. Returns true if there was one. */
+    /** Finishes a wipe that didn't complete (app killed, or a step failed). Returns true if there was one. */
     suspend fun finishInterruptedWipe(): Boolean {
-        if (!marker().exists()) return false
-        wipe(eraseDatabase = false)
+        if (!marker(context).exists()) return false
+        wipe()
         return true
     }
 
-    // Not cancellable: leaving the screen mustn't stop an erase half-way.
-    private suspend fun wipe(eraseDatabase: Boolean): Unit = withContext(Dispatchers.IO + NonCancellable) {
-        val marker = marker()
-        val databaseErasedBefore = marker.exists() && marker.readText() == DATABASE_ERASED
-        if (!marker.exists()) check(marker.createNewFile()) { "Couldn't record that a wipe started" }
-        // An Undo still on screen would put a deleted row back.
-        undoController.current?.let(undoController::dismiss)
-        if (eraseDatabase || !databaseErasedBefore) {
-            try {
+    // Not cancellable: leaving the screen mustn't stop an erase half-way. One wipe at a time.
+    private suspend fun wipe(): Unit = withContext(Dispatchers.IO + NonCancellable) {
+        wipeLock.withLock {
+            val marker = marker(context)
+            val wasPending = marker.exists()
+            wipeState.value = WipeState.RUNNING
+            val undoCopiesDeleted = try {
+                if (!wasPending) FileOutputStream(marker).use { it.fd.sync() }
+                // Waits for an Undo that is running and refuses the others: they'd put rows back.
+                undoController.invalidateAll()
                 backupDataUseCase.deleteAllData {
                     userDao.deleteAll()
                     exchangeRatesWriter.deleteAll()
                 }
             } catch (e: Exception) {
-                // Rolled back. Only an earlier wipe's file cleanup, if any, is left to finish.
-                if (!databaseErasedBefore) marker.delete()
+                // The database rolled back or wasn't reached: nothing of this request was erased.
+                if (!wasPending) marker.delete()
+                wipeState.value = WipeState.UNFINISHED.takeIf { marker.exists() }
                 throw e
             }
-            marker.writeText(DATABASE_ERASED)
+            try {
+                check(undoCopiesDeleted) { "Couldn't delete the copies kept for Undo import" }
+                mediaFiles.deleteAll()
+                check(!AccountMedia.dir(context).exists()) { "Couldn't delete account images" }
+                // Images, exports in progress
+                val cacheCleared = context.cacheDir.listFiles().orEmpty().all { it.deleteRecursively() }
+                check(cacheCleared) { "Couldn't clear the cache" }
+                File(context.filesDir, LEGACY_DATASTORE).let { check(it.delete() || !it.exists()) }
+                // Reminder workers can't post meanwhile (they need wipeLock), so this removes the last ones.
+                WorkManager.getInstance(context).cancelAllWork().await()
+                NotificationManagerCompat.from(context).cancelAll()
+                dataStore.edit { it.clear() }
+                sharedPrefs.removeAll()
+                check(marker.delete()) { "Couldn't remove the wipe marker" }
+                wipeState.value = null
+            } catch (e: Exception) {
+                wipeState.value = WipeState.UNFINISHED // the wallet rows are gone; the rest is redone
+                throw e
+            }
         }
-        mediaFiles.deleteAll()
-        check(!AccountMedia.dir(context).exists()) { "Couldn't delete account images" }
-        // Images, exports in progress
-        check(context.cacheDir.listFiles().orEmpty().all { it.deleteRecursively() }) { "Couldn't clear the cache" }
-        File(context.filesDir, LEGACY_DATASTORE).let { check(it.delete() || !it.exists()) }
-        WorkManager.getInstance(context).cancelAllWork()
-        NotificationManagerCompat.from(context).cancelAll()
-        dataStore.edit { it.clear() }
-        sharedPrefs.removeAll()
-        marker.delete()
     }
-
-    private fun marker(): File = File(context.filesDir, WIPE_MARKER)
 
     suspend fun cloudLogout() {
         navigation.navigateTo(MainScreen)
     }
 
-    private companion object {
-        const val WIPE_MARKER = "wipe-pending"
-        const val DATABASE_ERASED = "database-erased"
-
+    companion object {
         // Written by older versions' legacy store, which nothing opens any more.
-        const val LEGACY_DATASTORE = "datastore/ivy_wallet.preferences_pb"
+        private const val LEGACY_DATASTORE = "datastore/ivy_wallet.preferences_pb"
+
+        private val wipeLock = Mutex()
+
+        private fun marker(context: Context): File = BackupDataUseCase.wipeMarker(context)
+
+        /**
+         * For background work that reads the wallet (reminders): never runs alongside a wipe, and
+         * not at all while one is unfinished, so it can't show erased data. Returns null if skipped.
+         */
+        suspend fun <T> unlessWiping(context: Context, block: suspend () -> T): T? =
+            wipeLock.withLock { if (marker(context).exists()) null else block() }
     }
 }

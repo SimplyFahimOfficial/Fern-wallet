@@ -39,6 +39,7 @@ import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.data.transfer.OrphanTransfers
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -52,6 +53,7 @@ import org.junit.rules.TemporaryFolder
 import java.time.Instant
 import java.util.UUID
 
+@Suppress("LargeClass") // one scenario per test, sharing the fixtures above
 class BackupRestoreIdentityTest {
     @get:Rule
     val tempFolder = TemporaryFolder()
@@ -92,7 +94,7 @@ class BackupRestoreIdentityTest {
             loanWriter = loanDao,
             loanRecordWriter = loanRecordDao,
             plannedPaymentRuleWriter = plannedDao,
-            context = mockk(relaxed = true),
+            context = mockk(relaxed = true) { every { filesDir } returns tempFolder.root },
             sharedPrefs = mockk<SharedPrefs>(relaxed = true),
             json = json,
             dispatchersProvider = TestDispatchersProvider,
@@ -568,7 +570,7 @@ class BackupRestoreIdentityTest {
     }
 
     @Test
-    fun `deleting all data waits for a running import, then erases it and the undo copies in one transaction`() =
+    fun `deleting all data waits for a running import, then erases its rows in one transaction and the undo copies`() =
         runTest {
             val answer = CompletableDeferred<OrphanTransferChoice?>()
             var extraWritesInTransaction = false
@@ -579,13 +581,36 @@ class BackupRestoreIdentityTest {
 
             answer.complete(OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS)
             import.await().failure shouldBe null
-            wipe.await()
+            wipe.await() shouldBe true
 
             extraWritesInTransaction shouldBe true
             accountDao.findAll() shouldBe emptyList()
             transactionDao.findAll() shouldBe emptyList()
             useCase.canUndoLastImport() shouldBe false
         }
+
+    @Test
+    fun `a wipe that fails before its commit keeps the undo copies`() = runTest {
+        accountDao.save(account("Cash")) // an import into an empty wallet keeps no copy
+        useCase.importJson(orphanBackup, chooseOrphanTransfers = { OrphanTransferChoice.KEEP_ON_OTHER_ACCOUNTS })
+        useCase.canUndoLastImport() shouldBe true
+
+        runCatching { useCase.deleteAllData { error("disk full") } }.isFailure shouldBe true
+
+        useCase.canUndoLastImport() shouldBe true
+    }
+
+    @Test
+    fun `an import that started before a wipe finished is refused, so it can't refill the wallet`() = runTest {
+        val token = useCase.importToken()
+
+        useCase.deleteAllData {}
+
+        useCase.importJson(orphanBackup, token = token).failure shouldBe ImportFailure.CANCELLED
+        accountDao.findAll() shouldBe emptyList()
+        useCase.csvImport(token) { "imported" } shouldBe null
+        useCase.csvImport(useCase.importToken()) { "imported" } shouldBe "imported"
+    }
 
     @Test
     fun `orphan transfers in the wallet are fixed only on request, and Undo puts back exactly those rows`() =
@@ -698,7 +723,7 @@ class BackupRestoreIdentityTest {
     fun `an account that cannot be imported fails the restore when a transaction depends on it`() = runTest {
         accountDao.save(account("Cash"))
         val before = useCase.generateJsonBackup()
-        val broken = account("")
+        val broken = account("Deleted").copy(isDeleted = true)
 
         val result = useCase.importJson(
             backup(IvyWalletCompleteData(accounts = listOf(broken), transactions = listOf(transaction(broken, 1.0))))
@@ -706,6 +731,18 @@ class BackupRestoreIdentityTest {
 
         result.failure shouldBe ImportFailure.CORRUPTED
         useCase.generateJsonBackup() shouldBe before
+    }
+
+    @Test
+    fun `an account with a blank name imports with its transactions, under a label`() = runTest {
+        val unnamed = account(" ")
+
+        useCase.importJson(
+            backup(IvyWalletCompleteData(accounts = listOf(unnamed), transactions = listOf(transaction(unnamed, 4.0))))
+        ).failure shouldBe null
+
+        accountDao.findAll().single().name shouldBe AccountMapper.UnnamedAccount.value
+        balance(accountDao.findAll().single().id) shouldBe -4.0
     }
 
     @Test
