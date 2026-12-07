@@ -19,6 +19,8 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.legacy.LogoutLogic
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -32,7 +34,9 @@ import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.ivy.widgets.WidgetBase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.abs
 
@@ -129,6 +133,12 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     lateinit var sharedPrefs: SharedPrefs
 
     @Inject
+    lateinit var settingsDao: SettingsDao
+
+    @Inject
+    lateinit var logoutLogic: LogoutLogic
+
+    @Inject
     lateinit var timeProvider: TimeProvider
 
     @Inject
@@ -144,51 +154,87 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 
     private fun updateData(context: Context) {
-        coroutineScope.launch {
-            val settings = settingsAct(Unit)
-            val appLocked = com.ivy.legacy.utils.ioThread {
-                sharedPrefs.getBoolean(
-                    SharedPrefs.APP_LOCK_ENABLED,
-                    false
-                )
-            }
-            val currency = settings.baseCurrency
-            val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
-            val accounts = accountsAct(Unit)
-            val period = ivyContext.selectedPeriod
-            val incomeExpense = calcIncomeExpenseAct(
-                CalcIncomeExpenseAct.Input(
-                    baseCurrency = settings.baseCurrency,
-                    accounts = accounts,
-                    range = period.toRange(
-                        startDateOfMonth = ivyContext.startDayOfMonth,
-                        timeConverter = timeConverter,
-                        timeProvider = timeProvider,
+        // Taken before reading anything: numbers calculated from a wallet that was erased meanwhile
+        // are dropped (publishing runs under the wipe lock, see [publish]); the wipe refreshes again.
+        val since = LogoutLogic.wipeCount.get()
+        coroutineScope.launch { publish(context, since) }
+    }
 
-                        ).toCloseTimeRange()
-                )
-            )
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun publish(context: Context, since: Int) {
+        try {
+            calculateAndPublish(context, since)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Most likely the wallet was erased mid-calculation: keep what the widget shows, don't crash.
+            Timber.w(e, "Couldn't update the balance widget")
+        }
+    }
 
-            GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
-                .forEach {
-                    updateAppWidgetState(
-                        context,
-                        PreferencesGlanceStateDefinition,
-                        it
-                    ) { pref ->
-                        pref.toMutablePreferences().apply {
-                            this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
-                            this[doublePreferencesKey(PrefsKey.BALANCE)] =
-                                balance.toDouble()
-                            this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
-                            this[doublePreferencesKey(PrefsKey.INCOME)] =
-                                incomeExpense.income.toDouble()
-                            this[doublePreferencesKey(PrefsKey.EXPENSE)] =
-                                incomeExpense.expense.toDouble()
+    private suspend fun calculateAndPublish(context: Context, since: Int) {
+        val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
+        // No wallet (all data was deleted, or none set up yet): show zeros, never the last numbers.
+        if (com.ivy.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
+            // Checked again under the wipe lock: a wallet created since (onboarding) must not be wiped
+            // from the widget by this older update, and a wipe in between makes this one stale.
+            logoutLogic.unlessWiping(since) {
+                if (com.ivy.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
+                    glanceIds.forEach {
+                        updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
+                            pref.toMutablePreferences().apply { clear() }
                         }
+                        glanceAppWidget.update(context, it)
                     }
-                    glanceAppWidget.update(context, it)
                 }
+            }
+            return
+        }
+        val settings = settingsAct(Unit)
+        val appLocked = com.ivy.legacy.utils.ioThread {
+            sharedPrefs.getBoolean(
+                SharedPrefs.APP_LOCK_ENABLED,
+                false
+            )
+        }
+        val currency = settings.baseCurrency
+        val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
+        val accounts = accountsAct(Unit)
+        val period = ivyContext.selectedPeriod
+        val incomeExpense = calcIncomeExpenseAct(
+            CalcIncomeExpenseAct.Input(
+                baseCurrency = settings.baseCurrency,
+                accounts = accounts,
+                range = period.toRange(
+                    startDateOfMonth = ivyContext.startDayOfMonth,
+                    timeConverter = timeConverter,
+                    timeProvider = timeProvider,
+
+                    ).toCloseTimeRange()
+            )
+        )
+
+        // Under the wipe lock: a wipe that started or finished since [since] means these numbers are old.
+        logoutLogic.unlessWiping(since) {
+            glanceIds.forEach {
+                updateAppWidgetState(
+                    context,
+                    PreferencesGlanceStateDefinition,
+                    it
+                ) { pref ->
+                    pref.toMutablePreferences().apply {
+                        this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
+                        this[doublePreferencesKey(PrefsKey.BALANCE)] =
+                            balance.toDouble()
+                        this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
+                        this[doublePreferencesKey(PrefsKey.INCOME)] =
+                            incomeExpense.income.toDouble()
+                        this[doublePreferencesKey(PrefsKey.EXPENSE)] =
+                            incomeExpense.expense.toDouble()
+                    }
+                }
+                glanceAppWidget.update(context, it)
+            }
         }
     }
 }

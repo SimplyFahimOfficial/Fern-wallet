@@ -35,6 +35,7 @@ dependencies {
     testImplementation(libs.bundles.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.bundles.room) // Room on Robolectric for rollback tests
+    testImplementation(libs.androidx.work.testing) // "Delete all data" cancels pending work
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext)
     debugImplementation(libs.compose.ui.test.manifest)

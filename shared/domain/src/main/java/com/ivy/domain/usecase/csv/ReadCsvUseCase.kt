@@ -1,6 +1,7 @@
 package com.ivy.domain.usecase.csv
 
 import com.opencsv.CSVReaderBuilder
+import com.opencsv.RFC4180Parser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
 import java.io.StringReader
@@ -10,6 +11,7 @@ class ReadCsvUseCase @Inject constructor() {
 
     fun readCsv(csv: String): List<List<String>> {
         val csvReader = CSVReaderBuilder(StringReader(csv))
+            .withCSVParser(RFC4180Parser())
             .withLineValidator(object : LineValidator {
                 override fun isValid(line: String?): Boolean {
                     return true

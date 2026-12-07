@@ -1,5 +1,6 @@
 package com.ivy.wallet.domain.deprecated.logic.notification
 
+import com.ivy.legacy.LogoutLogic
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
@@ -37,7 +38,12 @@ class TransactionReminderWorker @AssistedInject constructor(
         const val MINIMUM_TRANSACTIONS_PER_DAY = 1
     }
 
-    override suspend fun doWork() = withContext(Dispatchers.IO) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        // Never alongside "Delete all data", and not while one is unfinished: no reminder of erased data.
+        LogoutLogic.unlessWiping(applicationContext) { remind() } ?: Result.success()
+    }
+
+    private suspend fun remind(): Result {
         val transactionsToday = with(timeConverter) {
             transactionDao.findAllBetween(
                 startDate = timeProvider.localDateNow().atStartOfDay().toUTC(),
@@ -71,7 +77,7 @@ class TransactionReminderWorker @AssistedInject constructor(
             notificationService.showNotification(notification, 1)
         }
 
-        return@withContext Result.success()
+        return Result.success()
     }
 
     private fun randomText(): String =

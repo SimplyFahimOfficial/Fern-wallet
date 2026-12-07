@@ -99,15 +99,15 @@ class AccountMapperTest {
     }
 
     @Test
-    fun `maps entity to domain - name missing`() = runTest {
+    fun `maps entity to domain - name missing keeps the account, labelled`() = runTest {
         // given
-        val corruptedEntity = ValidEntity.copy(name = "")
+        val corruptedEntity = ValidEntity.copy(name = " ")
 
         // when
         val result = with(mapper) { corruptedEntity.toDomain() }
 
-        // then
-        result.shouldBeLeft()
+        // then: its money must stay in totals, so only the label is replaced
+        result.shouldBeRight().name shouldBe AccountMapper.UnnamedAccount
     }
 
     @Test

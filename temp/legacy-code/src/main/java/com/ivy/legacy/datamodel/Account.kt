@@ -1,5 +1,6 @@
 package com.ivy.legacy.datamodel
 
+import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.model.AccountAppearance
 import com.ivy.data.repository.mapper.withAppearance
 import androidx.compose.runtime.Immutable
@@ -55,7 +56,8 @@ data class Account(
         return either {
             Account(
                 id = AccountId(id),
-                name = NotBlankTrimmedString.from(name).bind(),
+                // Same rule as AccountMapper: a blank stored name only loses its label.
+                name = NotBlankTrimmedString.from(name).getOrNull() ?: AccountMapper.UnnamedAccount,
                 asset = currency?.let(AssetCode::from)?.bind()
                     ?: currencyRepository.getBaseCurrency(),
                 color = ColorInt(color),

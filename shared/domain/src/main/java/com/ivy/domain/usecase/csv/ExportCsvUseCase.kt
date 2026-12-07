@@ -11,6 +11,8 @@ import com.ivy.data.model.AccountId
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
+import com.ivy.data.model.Tag
+import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.Income
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
@@ -18,7 +20,9 @@ import com.ivy.data.model.primitive.NonNegativeDouble
 import com.ivy.data.model.primitive.toNonNegative
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import org.apache.commons.text.StringEscapeUtils
 import java.text.DecimalFormat
@@ -35,7 +39,8 @@ class ExportCsvUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val dispatchers: DispatchersProvider,
     private val fileSystem: FileSystem,
-    private val timeConverter: TimeConverter
+    private val timeConverter: TimeConverter,
+    private val tagRepository: TagRepository,
 ) {
 
     suspend fun exportToFile(
@@ -44,28 +49,49 @@ class ExportCsvUseCase @Inject constructor(
             transactionRepository.findAll()
         }
     ): Either<FileSystem.Failure, Unit> = withContext(dispatchers.io) {
-        val csv = exportCsv(exportScope)
-        fileSystem.writeToFile(outputFile, csv)
+        val writeCsv = try {
+            csvWriter(exportScope)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return@withContext Either.Left(FileSystem.Failure.IO(e))
+        }
+        fileSystem.writeToFile(outputFile) { writeCsv(it) }
     }
 
     suspend fun exportCsv(
         exportScope: suspend TransactionRepository.() -> List<Transaction>
     ): String = withContext(dispatchers.io) {
+        val writeCsv = csvWriter(exportScope)
+        buildString { writeCsv(this) }
+    }
+
+    /** Loads everything the export needs, then writes it row by row, so no file-sized String is built. */
+    private suspend fun csvWriter(
+        exportScope: suspend TransactionRepository.() -> List<Transaction>
+    ): (Appendable) -> Unit {
         val transactions = transactionRepository.exportScope()
         val accountsMap = accountRepository.findAll().associateBy(Account::id)
         val categoriesMap = categoryRepository.findAll().associateBy(Category::id)
+        val tagsMap = tagRepository.findAll().associateBy(Tag::id)
+        val tagAssociations = tagRepository.findByAllTagsForAssociations()
 
-        buildString {
-            append(IvyCsvRow.Columns.joinToString(separator = CSV_SEPARATOR))
-            append(NEWLINE)
+        return { out ->
+            out.append(IvyCsvRow.Columns.joinToString(separator = CSV_SEPARATOR))
+            out.append(NEWLINE)
             for (trn in transactions) {
-                append(
+                val tags = tagAssociations[AssociationId(trn.id.value)].orEmpty()
+                    .mapNotNull { tagsMap[it.id]?.name?.value }
+                    .takeIf { it.isNotEmpty() }
+                    ?.joinToString(TAG_SEPARATOR)
+                out.append(
                     trn.toIvyCsvRow().toCsvString(
                         accountsMap = accountsMap,
-                        categoriesMap = categoriesMap
+                        categoriesMap = categoriesMap,
+                        tags = tags,
                     )
                 )
-                append(NEWLINE)
+                out.append(NEWLINE)
             }
         }
     }
@@ -73,6 +99,7 @@ class ExportCsvUseCase @Inject constructor(
     private fun IvyCsvRow.toCsvString(
         accountsMap: Map<AccountId, Account>,
         categoriesMap: Map<CategoryId, Category>,
+        tags: String?,
     ): String = csvRow {
         // Date
         csvAppend(date?.csvFormat(timeConverter))
@@ -104,6 +131,8 @@ class ExportCsvUseCase @Inject constructor(
         csvAppend(dueData?.csvFormat(timeConverter))
         // ID
         csvAppend(id.value.toString())
+        // Tags
+        csvAppend(tags)
     }
 
     @OptIn(ExperimentalTypeInference::class)
@@ -111,20 +140,22 @@ class ExportCsvUseCase @Inject constructor(
         val columns = mutableListOf<String>()
         val rowScope = object : CsvRowScope {
             override fun csvAppend(value: String?) {
-                columns.add(value?.escapeCsvString() ?: "")
+                columns.add(value?.spreadsheetSafe()?.escapeCsvString() ?: "")
             }
         }
         rowScope.build()
         return columns.joinToString(separator = CSV_SEPARATOR)
     }
 
-    private fun String.escapeCsvString(): String = try {
-        StringEscapeUtils.escapeCsv(this).escapeSpecialChars()
-    } catch (e: Exception) {
-        escapeSpecialChars()
-    }
+    // RFC 4180 quoting; backslashes are ordinary characters and are kept.
+    private fun String.escapeCsvString(): String = StringEscapeUtils.escapeCsv(this)
 
-    private fun String.escapeSpecialChars(): String = replace("\\", "")
+    /**
+     * Stops spreadsheets from running a cell as a formula (OWASP CSV injection): a cell that would
+     * start with a formula character, after any apostrophes, gets one more apostrophe in front.
+     * [unescapeSpreadsheetSafe] removes exactly that one, so a Fern import gets the value back.
+     */
+    private fun String.spreadsheetSafe(): String = if (FORMULA_ESCAPED.matches(this)) "'$this" else this
 
     private fun Transaction.toIvyCsvRow(): IvyCsvRow = when (this) {
         is Expense -> expenseCsvRow()
@@ -196,6 +227,8 @@ class ExportCsvUseCase @Inject constructor(
 
     private fun Double.csvFormat(): String = DecimalFormat(NUMBER_FORMAT).apply {
         decimalFormatSymbols = DecimalFormatSymbols.getInstance(Locale.ENGLISH)
+        // Every digit a Double has, so amounts aren't rounded to cents on the way out.
+        maximumFractionDigits = MAX_FRACTION_DIGITS
     }.format(this)
 
     interface CsvRowScope {
@@ -206,5 +239,12 @@ class ExportCsvUseCase @Inject constructor(
         private const val CSV_SEPARATOR = ","
         private const val NEWLINE = "\n"
         private const val NUMBER_FORMAT = "#,##0.00"
+        private const val MAX_FRACTION_DIGITS = 340
+        private const val TAG_SEPARATOR = ", "
+        private val FORMULA_ESCAPED = Regex("^'*[=+\\-@\t\r\n].*", RegexOption.DOT_MATCHES_ALL)
+
+        /** Undoes [spreadsheetSafe] for a cell of a Fern CSV export. */
+        fun unescapeSpreadsheetSafe(cell: String): String =
+            if (cell.startsWith("'") && FORMULA_ESCAPED.matches(cell)) cell.substring(1) else cell
     }
 }

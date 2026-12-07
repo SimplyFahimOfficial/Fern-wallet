@@ -2,6 +2,7 @@
 
 package com.ivy.wallet.domain.deprecated.logic.notification
 
+import com.ivy.legacy.LogoutLogic
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
@@ -51,13 +52,18 @@ class CreditCardReminderWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        // Never alongside "Delete all data", and not while one is unfinished: no reminder of erased data.
+        LogoutLogic.unlessWiping(applicationContext) { remind() } ?: Result.success()
+    }
+
+    private suspend fun remind(): Result {
         val notificationsOn = sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
         val today = timeProvider.localDateNow()
         val items = overviewUseCase.loadAll()
         // Deleted cards have no row left to clean up from, so sweep their notifications here too.
         cardNotifications.cancelOrphans(items.map { it.account.id.value }.toSet())
         items.forEach { item -> process(item, today, notificationsOn) }
-        Result.success()
+        return Result.success()
     }
 
     private fun process(item: CreditCardWithOverview, today: LocalDate, notificationsOn: Boolean) {

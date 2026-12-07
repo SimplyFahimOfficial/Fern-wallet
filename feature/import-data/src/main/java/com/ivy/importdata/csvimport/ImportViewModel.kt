@@ -127,6 +127,14 @@ class ImportViewModel @Inject constructor(
     @ExperimentalStdlibApi
     private suspend fun restoreCSVFile(fileUri: Uri, importType: ImportType): ImportResult {
         return com.ivy.legacy.utils.ioThread {
+            val token = backupDataUseCase.importToken()
+            val nothingImported = ImportResult(
+                rowsFound = 0,
+                transactionsImported = 0,
+                accountsImported = 0,
+                categoriesImported = 0,
+                failedRows = persistentListOf()
+            )
             val rawCSV = fileReader.read(
                 uri = fileUri,
                 charset = when (importType) {
@@ -134,15 +142,7 @@ class ImportViewModel @Inject constructor(
                     else -> Charsets.UTF_8
                 }
             ).getOrNull()
-            if (rawCSV.isNullOrBlank()) {
-                return@ioThread ImportResult(
-                    rowsFound = 0,
-                    transactionsImported = 0,
-                    accountsImported = 0,
-                    categoriesImported = 0,
-                    failedRows = persistentListOf()
-                )
-            }
+            if (rawCSV.isNullOrBlank()) return@ioThread nothingImported
 
             val normalizedCSV = csvNormalizer.normalize(
                 rawCSV = rawCSV,
@@ -155,16 +155,19 @@ class ImportViewModel @Inject constructor(
             )
 
             return@ioThread try {
-                val result = csvImporter.import(
-                    csv = normalizedCSV,
-                    rowMapping = mapping,
-                    onProgress = { progressPercent ->
-                        com.ivy.legacy.utils.uiThread {
-                            _importProgressPercent.value =
-                                (progressPercent * 100).roundToInt()
+                // Refused if "Delete all data" ran while the file was read: it would refill the erased wallet.
+                val result = backupDataUseCase.csvImport(token) {
+                    csvImporter.import(
+                        csv = normalizedCSV,
+                        rowMapping = mapping,
+                        onProgress = { progressPercent ->
+                            com.ivy.legacy.utils.uiThread {
+                                _importProgressPercent.value =
+                                    (progressPercent * 100).roundToInt()
+                            }
                         }
-                    }
-                )
+                    )
+                } ?: return@ioThread nothingImported
 
                 if (result.failedRows.isNotEmpty()) {
                     Timber.e("Import failed rows: ${result.failedRows}")

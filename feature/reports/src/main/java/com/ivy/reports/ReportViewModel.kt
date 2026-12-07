@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.LegacyTransaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.legacy.stringRes
@@ -89,6 +90,7 @@ class ReportViewModel @Inject constructor(
     private val exportCsvUseCase: ExportCsvUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val toaster: Toaster,
 ) : ComposeViewModel<ReportScreenState, ReportScreenEvent>() {
     private val unSpecifiedCategory =
         Category(
@@ -537,10 +539,9 @@ class ReportViewModel @Inject constructor(
                             filter = filter
                         )
                     }
-                )
-
-                (context as RootScreen).shareCSVFile(
-                    fileUri = fileUri
+                ).fold(
+                    ifLeft = { toaster.show(R.string.export_failed) },
+                    ifRight = { (context as RootScreen).shareCSVFile(fileUri = fileUri) },
                 )
 
                 loading = false
