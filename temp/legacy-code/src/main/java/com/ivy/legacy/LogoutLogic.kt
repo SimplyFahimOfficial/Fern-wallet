@@ -27,6 +27,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -86,7 +87,7 @@ class LogoutLogic @Inject constructor(
                 backupDataUseCase.deleteAllData {
                     userDao.deleteAll()
                     exchangeRatesWriter.deleteAll()
-                }
+                }.also { wipeCount.incrementAndGet() }
             } catch (e: Exception) {
                 // The database rolled back or wasn't reached: nothing of this request was erased.
                 if (!wasPending) marker.delete()
@@ -115,6 +116,8 @@ class LogoutLogic @Inject constructor(
         }
     }
 
+    suspend fun <T> unlessWiping(since: Int, block: suspend () -> T): T? = unlessWiping(context, since, block)
+
     suspend fun cloudLogout() {
         navigation.navigateTo(MainScreen)
     }
@@ -125,13 +128,21 @@ class LogoutLogic @Inject constructor(
 
         private val wipeLock = Mutex()
 
+        /** Wipes whose rows were erased in this process. Take it when an action starts; see [unlessWiping]. */
+        val wipeCount = AtomicInteger()
+
         private fun marker(context: Context): File = BackupDataUseCase.wipeMarker(context)
 
         /**
-         * For background work that reads the wallet (reminders): never runs alongside a wipe, and
-         * not at all while one is unfinished, so it can't show erased data. Returns null if skipped.
+         * For work that reads or writes the wallet and may outlive the screen that started it (reminders,
+         * widget, saves): never runs alongside a wipe, not while one is unfinished, and not if one
+         * erased the wallet after [since] (a [wipeCount] taken when the work was requested), so it
+         * can't show or restore erased data. Returns null if skipped.
          */
-        suspend fun <T> unlessWiping(context: Context, block: suspend () -> T): T? =
-            wipeLock.withLock { if (marker(context).exists()) null else block() }
+        suspend fun <T> unlessWiping(context: Context, since: Int? = null, block: suspend () -> T): T? =
+            wipeLock.withLock {
+                // Without [since] only a wipe in progress or unfinished matters.
+                if (marker(context).exists() || since != null && wipeCount.get() != since) null else block()
+            }
     }
 }

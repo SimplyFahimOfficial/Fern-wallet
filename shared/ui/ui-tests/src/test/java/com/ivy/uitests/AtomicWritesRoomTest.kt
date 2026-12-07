@@ -430,6 +430,18 @@ class AtomicWritesRoomTest {
     }
 
     @Test
+    fun workRequestedBeforeAWipe_isRefusedAfterIt(): Unit = runBlocking {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        givenPlannedPayment()
+        val requested = LogoutLogic.wipeCount.get() // a save or widget update that was already under way
+
+        logoutLogic(mockk(relaxed = true)).logout()
+
+        LogoutLogic.unlessWiping(context, requested) { "stale write" } shouldBe null
+        LogoutLogic.unlessWiping(context, LogoutLogic.wipeCount.get()) { "new write" } shouldBe "new write"
+    }
+
+    @Test
     fun undoShownBeforeAWipe_isRefused(): Unit = runBlocking {
         val undo = UndoController()
         var restored = false

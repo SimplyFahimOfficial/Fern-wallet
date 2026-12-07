@@ -82,6 +82,7 @@ import javax.inject.Inject
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.db.DbTransactionRunner
+import com.ivy.legacy.LogoutLogic
 import com.ivy.ui.undo.UndoController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -122,6 +123,7 @@ class EditTransactionViewModel @Inject constructor(
     private val undoController: UndoController,
     private val dataObserver: DataObserver,
     private val transactionRunner: DbTransactionRunner,
+    private val logoutLogic: LogoutLogic,
 ) : ComposeViewModel<EditTransactionViewState, EditTransactionViewEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.EXPENSE)
@@ -679,9 +681,10 @@ class EditTransactionViewModel @Inject constructor(
     private fun duplicate() {
         if (closing) return
         closing = true
+        val since = LogoutLogic.wipeCount.get()
         viewModelScope.launch {
             // The copy and its tags are saved together, or neither is.
-            val saved = savedOrReported {
+            val saved = savedOrReported(since) {
                 val id = UUID.randomUUID()
                 val copy = loadedTransaction()
                     .copy(id = id, dateTime = timeProvider.utcNow())
@@ -701,9 +704,10 @@ class EditTransactionViewModel @Inject constructor(
      * Runs a save on the IO thread. Returns true only if it committed; otherwise says so (the form
      * stays as it is, so the user can retry). Cancellation is not a failure and is rethrown.
      */
-    private suspend fun savedOrReported(save: suspend () -> Boolean): Boolean {
+    private suspend fun savedOrReported(since: Int, save: suspend () -> Boolean): Boolean {
         val saved = try {
-            ioThread { save() }
+            // Refused (not saved) if "Delete all data" ran, or is running, since the user asked to save.
+            ioThread { logoutLogic.unlessWiping(since, save) ?: false }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -769,9 +773,10 @@ class EditTransactionViewModel @Inject constructor(
             return
         }
         if (closeScreen) closing = true
+        val since = LogoutLogic.wipeCount.get()
 
         viewModelScope.launch {
-            val saved = saveLock.withLock { saveInternal() }
+            val saved = saveLock.withLock { saveInternal(since) }
             when {
                 saved && closeScreen -> closeScreen()
                 !saved && closeScreen -> closing = false
@@ -780,7 +785,7 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     /** The transaction and its loan's changes are written in one database transaction. */
-    private suspend fun saveInternal(): Boolean = savedOrReported {
+    private suspend fun saveInternal(since: Int): Boolean = savedOrReported(since) {
         val amount = amount.toBigDecimal()
 
         loadedTransaction = loadedTransaction().copy(

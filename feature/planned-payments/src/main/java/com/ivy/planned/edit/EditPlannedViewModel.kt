@@ -21,6 +21,7 @@ import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
+import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
@@ -69,6 +70,7 @@ class EditPlannedViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val timeConverter: TimeConverter,
     private val transactionRunner: DbTransactionRunner,
+    private val logoutLogic: LogoutLogic,
     private val toaster: Toaster,
 ) : ComposeViewModel<EditPlannedScreenState, EditPlannedScreenEvent>() {
 
@@ -436,11 +438,14 @@ class EditPlannedViewModel @Inject constructor(
             return
         }
         if (closeScreen) closing = true
+        val since = LogoutLogic.wipeCount.get()
 
         viewModelScope.launch {
             val saved = try {
-                saveLock.withLock { ioThread { saveInternal() } }
-                true
+                // Refused if "Delete all data" ran, or is running, since the user asked to save.
+                saveLock.withLock { ioThread { saveInternal(since) } }.also {
+                    if (!it) toaster.show(R.string.save_failed)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -456,7 +461,7 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     /** The rule and its generated planned transactions are written in one database transaction. */
-    private suspend fun saveInternal() {
+    private suspend fun saveInternal(since: Int): Boolean {
         loadedRule = loadedRule().copy(
             type = transactionType ?: error("no transaction type"),
             startDate = with(timeConverter) { startDate?.toUTC() }
@@ -473,10 +478,12 @@ class EditPlannedViewModel @Inject constructor(
         )
 
         val rule = loadedRule()
-        transactionRunner.run {
-            plannedPaymentRuleWriter.save(rule.toEntity())
-            plannedPaymentsGenerator.generate(rule)
-        }
+        return logoutLogic.unlessWiping(since) {
+            transactionRunner.run {
+                plannedPaymentRuleWriter.save(rule.toEntity())
+                plannedPaymentsGenerator.generate(rule)
+            }
+        } != null
     }
 
     private fun validate(): Boolean {

@@ -420,12 +420,12 @@ class BackupDataUseCase @Inject constructor(
         // An import waiting for the user's answer holds the lock; don't wait for it forever. The flag,
         // not the result, says whether the lock was taken: a timeout can drop a completed block's result.
         var locked = false
-        withTimeoutOrNull(WIPE_WAIT_MS) {
-            walletWrites.lock()
-            locked = true
-        }
-        check(locked) { "An import is still running" }
         try {
+            withTimeoutOrNull(WIPE_WAIT_MS) {
+                walletWrites.lock()
+                locked = true
+            }
+            check(locked) { "An import is still running" }
             transactionRunner.run {
                 deleteAllWalletData()
                 alsoInTransaction()
@@ -440,7 +440,7 @@ class BackupDataUseCase @Inject constructor(
                 false
             }
         } finally {
-            walletWrites.unlock()
+            if (locked) walletWrites.unlock()
         }
     }
 

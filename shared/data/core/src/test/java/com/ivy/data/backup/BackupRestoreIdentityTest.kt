@@ -598,6 +598,7 @@ class BackupRestoreIdentityTest {
         runCatching { useCase.deleteAllData { error("disk full") } }.isFailure shouldBe true
 
         useCase.canUndoLastImport() shouldBe true
+        useCase.deleteAllData {} shouldBe true // the import lock was released by the failed wipe
     }
 
     @Test
