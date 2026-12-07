@@ -80,7 +80,7 @@ Rewriting public history would break every fork and clone and wouldn't revoke an
   `com.github.Ivy-Apps` (the detekt rule set) and that group only from JitPack (`exclusiveContent`).
 - **Licenses**: Fern Wallet is GPL-3.0. Dependency review reports licenses of new dependencies but can't enforce an
   allowlist (Android/Play SDK licenses aren't SPDX). Check new dependencies by hand. Known item: the Google Play
-  review/app-update libraries are proprietary (Play Core terms); decide whether that is acceptable for your
+  review library is proprietary (Play Core terms); decide whether that is acceptable for your
   distribution channel (e.g. F-Droid would not accept it).
 
 ## Android application security review
@@ -91,21 +91,21 @@ to the change; open items are tracked here until fixed.
 | ID | Severity | Finding | Status |
 |---|---|---|---|
 | F1 | **High** | **Zip Slip in backup import**: `ZipUtils.unzip` wrote entries to `destination + entryName` without checking for `../`. A crafted "backup" could overwrite the database or `shared_prefs` (e.g. disable the app lock) on Android 9–13; Android 14+ blocks `..` entries itself. | **Fixed**: absolute entry names are rejected and every entry must resolve inside the destination (`resolveZipEntry`); regression tests in `shared/base/.../ZipUtilsTest.kt`. |
-| F2 | Medium | App lock unlocks without a prompt when the device has no secure lock screen (`AppLockedScreen.kt`, `hasLockScreen()` → `onContinueWithoutAuthentication`). | Open. Refuse to enable the lock without a device credential; never auto-unlock. |
-| F3 | Medium | Re-lock timeout counts 1-second coroutine ticks (`RootViewModel.startUserInactiveTimeCounter`); time while the process is frozen isn't counted, so the app can resume unlocked long after 60 s. | Open. Compare `SystemClock.elapsedRealtime()` between `onStop` and `onStart`. |
+| F2 | Medium | App lock unlocks without a prompt when the device has no secure lock screen (`AppLockedScreen.kt`, `hasLockScreen()` → `onContinueWithoutAuthentication`). | Fixed in PR-03 (SEC-01): no unauthenticated unlock; the lock needs a credential to turn on or off; without one the app stays locked with recovery guidance. |
+| F3 | Medium | Re-lock timeout counts 1-second coroutine ticks (`RootViewModel.startUserInactiveTimeCounter`); time while the process is frozen isn't counted, so the app can resume unlocked long after 60 s. | Fixed in PR-03 (SEC-01): `LockPolicy` on `elapsedRealtime`, checked on return; choice of immediately, 1 or 5 minutes. |
 | F4 | Low | The lock is UI-only (`BIOMETRIC_WEAK`, no `CryptoObject`); Room DB and preferences are not encrypted. | Open / design decision. |
-| F5 | Low | `FLAG_SECURE` only on focus loss and only with the lock on; screenshots/recording allowed while in use. | Open. |
-| F6 | Low | Exported widget receivers act on custom actions from any app (relaunch with `CLEAR_TASK`). | Open. |
-| F7 | Low | `RootViewModel` calls `getSerializableExtra` on extras from the exported activity; only `IllegalArgumentException` is caught, so another app can crash it. | Open. Use a string extra with an enum whitelist. |
-| F8 | Low | Credit-card reminders show card name and amount due; no redacted lock-screen version; posted even when the app is locked. | Open. |
-| F9 | Low | `androidx.compose.ui.tooling.PreviewActivity` ships exported in release because `ui-tooling` is an `implementation` dependency. It refuses to run in non-debuggable apps. | Open (allowlisted in `apk-policy.json` with this note). Move `ui-tooling` to `debugImplementation` and add `ui-tooling-preview` as `implementation`. |
-| F10 | Low | `allowBackup=false`, but no `dataExtractionRules`, so Android 12+ device-to-device transfer can still copy app data. | Open. Decide the policy, then add `dataExtractionRules`. |
-| F11 | Low | Release logcat isn't stripped (`Log.w`, many `printStackTrace()`); no user data seen in them. | Open. |
+| F5 | Low | `FLAG_SECURE` only on focus loss and only with the lock on; screenshots/recording allowed while in use. | Fixed in PR-03 (SEC-03): "Hide in recent apps" and "Block screenshots" settings. |
+| F6 | Low | Exported widget receivers act on custom actions from any app (relaunch with `CLEAR_TASK`). | Accepted after PR-03: the receivers only open Add transaction, which the exported activity's own intent filter allows anyway; the app lock applies, and `CLEAR_TASK` is no longer used. |
+| F7 | Low | `RootViewModel` calls `getSerializableExtra` on extras from the exported activity; only `IllegalArgumentException` is caught, so another app can crash it. | Fixed in PR-03 (SEC-05): string extra only; any unparcelling error counts as no extra. |
+| F8 | Low | Credit-card reminders show card name and amount due; no redacted lock-screen version; posted even when the app is locked. | Fixed in PR-03 (SEC-04): private visibility with a redacted public version; redacted everywhere while the app lock is on. |
+| F9 | Low | `androidx.compose.ui.tooling.PreviewActivity` ships exported in release because `ui-tooling` is an `implementation` dependency. It refuses to run in non-debuggable apps. | Fixed in PR-03 (SEC-07): `ui-tooling` is debug-only; allowlist entry removed. |
+| F10 | Low | `allowBackup=false`, but no `dataExtractionRules`, so Android 12+ device-to-device transfer can still copy app data. | Fixed in PR-03 (SEC-07): `dataExtractionRules` exclude cloud backup and device transfer. |
+| F11 | Low | Release logcat isn't stripped (`Log.w`, many `printStackTrace()`); no user data seen in them. | Fixed in PR-03 (SEC-07): Timber only (no tree in release); R8 strips `Log.v/d/i`. |
 | F12 | Low | Exchange rates come from an unpinned `@latest` CDN path, with no timeouts and no sanity checks on values. | Open. |
 | F13 | Low | Backup/CSV import reads whole files, decodes JSON twice, has no size limits and disables CSV validators. | Open. |
 | F14 | Info | `debug.jks` and its password are public; `demo` builds are signed with it. | Accepted (documented). |
 | F15 | Info | Default `taskAffinity` on minSdk 28 (task-hijacking class issues on Android 9/10). | Open. |
-| F16 | Info | `androidx.security:security-crypto` and `com.google.android.play:app-update` are declared but unused. | Open. Remove. |
+| F16 | Info | `androidx.security:security-crypto` and `com.google.android.play:app-update` are declared but unused. | Fixed in PR-03 (SEC-07): both removed. |
 
 Checked and fine: no WebView; no custom TLS/TrustManager/HostnameVerifier; cleartext disabled; every
 `PendingIntent` is `FLAG_IMMUTABLE` with an explicit intent; no FileProvider; no deep links; release builds are

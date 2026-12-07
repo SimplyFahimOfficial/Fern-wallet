@@ -190,51 +190,57 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
             }
             return
         }
-        val settings = settingsAct(Unit)
-        val appLocked = com.ivy.legacy.utils.ioThread {
-            sharedPrefs.getBoolean(
-                SharedPrefs.APP_LOCK_ENABLED,
-                false
-            )
-        }
-        val currency = settings.baseCurrency
-        val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
-        val accounts = accountsAct(Unit)
-        val period = ivyContext.selectedPeriod
-        val incomeExpense = calcIncomeExpenseAct(
-            CalcIncomeExpenseAct.Input(
-                baseCurrency = settings.baseCurrency,
-                accounts = accounts,
-                range = period.toRange(
-                    startDateOfMonth = ivyContext.startDayOfMonth,
-                    timeConverter = timeConverter,
-                    timeProvider = timeProvider,
-
-                    ).toCloseTimeRange()
-            )
-        )
+        // SEC-09: hidden while the app lock or "Hide balance" is on. Then no amount is calculated or
+        // stored, so nothing old can show if the setting changes later.
+        val hidden = com.ivy.legacy.utils.ioThread { widgetHidesAmounts(sharedPrefs) }
+        val amounts = if (hidden) null else calculateAmounts()
 
         // Under the wipe lock: a wipe that started or finished since [since] means these numbers are old.
         logoutLogic.unlessWiping(since) {
             glanceIds.forEach {
-                updateAppWidgetState(
-                    context,
-                    PreferencesGlanceStateDefinition,
-                    it
-                ) { pref ->
+                updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
                     pref.toMutablePreferences().apply {
-                        this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = appLocked
-                        this[doublePreferencesKey(PrefsKey.BALANCE)] =
-                            balance.toDouble()
-                        this[stringPreferencesKey(PrefsKey.CURRENCY)] = currency
-                        this[doublePreferencesKey(PrefsKey.INCOME)] =
-                            incomeExpense.income.toDouble()
-                        this[doublePreferencesKey(PrefsKey.EXPENSE)] =
-                            incomeExpense.expense.toDouble()
+                        clear()
+                        this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = hidden
+                        amounts?.let {
+                            this[stringPreferencesKey(PrefsKey.CURRENCY)] = it.currency
+                            this[doublePreferencesKey(PrefsKey.BALANCE)] = it.balance
+                            this[doublePreferencesKey(PrefsKey.INCOME)] = it.income
+                            this[doublePreferencesKey(PrefsKey.EXPENSE)] = it.expense
+                        }
                     }
                 }
                 glanceAppWidget.update(context, it)
             }
         }
     }
+
+    private suspend fun calculateAmounts(): WidgetAmounts {
+        val settings = settingsAct(Unit)
+        val currency = settings.baseCurrency
+        val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
+        val incomeExpense = calcIncomeExpenseAct(
+            CalcIncomeExpenseAct.Input(
+                baseCurrency = currency,
+                accounts = accountsAct(Unit),
+                range = ivyContext.selectedPeriod.toRange(
+                    startDateOfMonth = ivyContext.startDayOfMonth,
+                    timeConverter = timeConverter,
+                    timeProvider = timeProvider,
+                ).toCloseTimeRange()
+            )
+        )
+        return WidgetAmounts(
+            currency,
+            balance.toDouble(),
+            incomeExpense.income.toDouble(),
+            incomeExpense.expense.toDouble(),
+        )
+    }
 }
+
+private data class WidgetAmounts(val currency: String, val balance: Double, val income: Double, val expense: Double)
+
+/** The balance widget shows no amounts while the app lock or "Hide balance" is on (SEC-09). */
+fun widgetHidesAmounts(prefs: SharedPrefs): Boolean =
+    prefs.appLockEnabled() || prefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)

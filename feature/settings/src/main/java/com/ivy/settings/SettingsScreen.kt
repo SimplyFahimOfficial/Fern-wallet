@@ -1,5 +1,9 @@
 package com.ivy.settings
 
+import android.os.Build
+import com.ivy.base.security.LockPolicy
+import com.ivy.ui.notifications.NotificationsOffNotice
+import com.ivy.ui.notifications.rememberNotificationPermissionRequest
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -82,6 +86,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
     val viewModel: SettingsViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
     val rootScreen = rootScreen()
+    val requestNotifications = rememberNotificationPermissionRequest()
 
     UI(
         currencyCode = uiState.currencyCode,
@@ -90,6 +95,12 @@ fun BoxWithConstraintsScope.SettingsScreen() {
             viewModel.onEvent(SettingsEvent.SwitchTheme)
         },
         lockApp = uiState.lockApp,
+        lockTimeoutSeconds = uiState.lockTimeoutSeconds,
+        hideInRecents = uiState.hideInRecents,
+        blockScreenshots = uiState.blockScreenshots,
+        onSetLockTimeout = { viewModel.onEvent(SettingsEvent.SetLockTimeout(it)) },
+        onSetHideInRecents = { viewModel.onEvent(SettingsEvent.SetHideInRecents(it)) },
+        onSetBlockScreenshots = { viewModel.onEvent(SettingsEvent.SetBlockScreenshots(it)) },
         showNotifications = uiState.showNotifications,
         hideCurrentBalance = uiState.hideCurrentBalance,
         hideIncome = uiState.hideIncome,
@@ -110,11 +121,13 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         onExportToCSV = {
             viewModel.onEvent(SettingsEvent.ExportToCsv(rootScreen))
         },
-        onSetLockApp = {
-            viewModel.onEvent(SettingsEvent.SetLockApp(it))
+        // Turning the lock on or off needs the device credential (SEC-01); without one, nothing changes.
+        onSetLockApp = { lock ->
+            rootScreen.authenticate { viewModel.onEvent(SettingsEvent.SetLockApp(lock)) }
         },
         onSetShowNotifications = {
             viewModel.onEvent(SettingsEvent.SetShowNotifications(it))
+            if (it) requestNotifications()
         },
         onSetHideCurrentBalance = {
             viewModel.onEvent(SettingsEvent.SetHideCurrentBalance(it))
@@ -138,6 +151,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
             viewModel.onEvent(SettingsEvent.SwitchLanguage)
         },
         attentionNotice = { OrphanTransfersRecovery(autoOpen = false, showNotice = true) },
+        notificationsNotice = { NotificationsOffNotice() },
     )
 }
 
@@ -152,6 +166,12 @@ private fun BoxWithConstraintsScope.UI(
     nameLocalAccount: String?,
     languageOptionVisible: Boolean,
     onSetCurrency: (String) -> Unit,
+    lockTimeoutSeconds: Int = LockPolicy.DefaultTimeoutSeconds,
+    hideInRecents: Boolean = false,
+    blockScreenshots: Boolean = false,
+    onSetLockTimeout: (Int) -> Unit = {},
+    onSetHideInRecents: (Boolean) -> Unit = {},
+    onSetBlockScreenshots: (Boolean) -> Unit = {},
     startDateOfMonth: Int = 1,
     showNotifications: Boolean = true,
     hideCurrentBalance: Boolean = false,
@@ -171,6 +191,7 @@ private fun BoxWithConstraintsScope.UI(
     onDeleteCloudUserData: () -> Unit = {},
     onSwitchLanguage: () -> Unit = {},
     attentionNotice: @Composable () -> Unit = {},
+    notificationsNotice: @Composable () -> Unit = {},
 ) {
     var currencyModalVisible by remember { mutableStateOf(false) }
     var nameModalVisible by remember { mutableStateOf(false) }
@@ -364,6 +385,44 @@ private fun BoxWithConstraintsScope.UI(
                 icon = R.drawable.ic_custom_fingerprint_m
             )
 
+            if (lockApp) {
+                Spacer(Modifier.height(12.dp))
+                SettingsDefaultButton(
+                    icon = R.drawable.ic_custom_fingerprint_m,
+                    text = stringResource(R.string.lock_after),
+                    description = stringResource(lockTimeoutLabel(lockTimeoutSeconds)),
+                ) {
+                    val options = LockPolicy.TimeoutOptions
+                    onSetLockTimeout(options[(options.indexOf(lockTimeoutSeconds) + 1) % options.size])
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            AppSwitch(
+                lockApp = hideInRecents,
+                onSetLockApp = onSetHideInRecents,
+                text = stringResource(R.string.hide_in_recents),
+                description = stringResource(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        R.string.hide_in_recents_description
+                    } else {
+                        R.string.hide_in_recents_description_legacy
+                    }
+                ),
+                icon = R.drawable.ic_hide_m
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            AppSwitch(
+                lockApp = blockScreenshots,
+                onSetLockApp = onSetBlockScreenshots,
+                text = stringResource(R.string.block_screenshots),
+                description = stringResource(R.string.block_screenshots_description),
+                icon = R.drawable.ic_hide_m
+            )
+
             Spacer(Modifier.height(12.dp))
 
             AppSwitch(
@@ -372,6 +431,7 @@ private fun BoxWithConstraintsScope.UI(
                 text = stringResource(R.string.show_notifications),
                 icon = R.drawable.ic_notification_m
             )
+            if (showNotifications) notificationsNotice()
 
             Spacer(Modifier.height(12.dp))
 
@@ -705,6 +765,12 @@ private fun AppThemeButton(
         description = stringResource(R.string.tap_to_switch_theme),
         onClick = onClick
     )
+}
+
+private fun lockTimeoutLabel(seconds: Int): Int = when (seconds) {
+    0 -> R.string.lock_after_immediately
+    LockPolicy.DefaultTimeoutSeconds -> R.string.lock_after_1_minute
+    else -> R.string.lock_after_5_minutes
 }
 
 @Composable

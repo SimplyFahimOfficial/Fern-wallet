@@ -7,6 +7,7 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanRecordData
 import java.util.UUID
 import javax.inject.Inject
+import timber.log.Timber
 
 class LoanRecordCreator @Inject constructor(
     private val loanRecordWriter: WriteLoanRecordDao,
@@ -46,7 +47,7 @@ class LoanRecordCreator @Inject constructor(
             newItem?.let { onRefreshUI(it) }
             return newItem?.id
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
         return null
     }
@@ -67,7 +68,7 @@ class LoanRecordCreator @Inject constructor(
 
             if (saved != null) onRefreshUI(updatedItem)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 
@@ -82,7 +83,7 @@ class LoanRecordCreator @Inject constructor(
 
             onRefreshUI()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 }

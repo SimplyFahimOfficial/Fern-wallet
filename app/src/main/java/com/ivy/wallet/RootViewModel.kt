@@ -1,13 +1,13 @@
 package com.ivy.wallet
 
 import android.content.Intent
-import androidx.biometric.BiometricPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.legacy.Theme
-import com.ivy.base.legacy.stringRes
+import com.ivy.base.security.LockPolicy
+import android.os.SystemClock
 import com.ivy.base.model.TransactionType
 import com.ivy.data.datasource.AppearanceDataSource
 import com.ivy.data.db.dao.read.SettingsDao
@@ -24,22 +24,16 @@ import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
-import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.wallet.migrations.MigrationsManager
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 @HiltViewModel
@@ -59,11 +53,23 @@ class RootViewModel @Inject constructor(
 
     companion object {
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
+        private const val MILLIS_PER_SECOND = 1000L
 
-        const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
+        /**
+         * The transaction type an exported entry point asked for, or null. Read as a string only, so a
+         * crafted intent can't make the app deserialize objects, and any extras that fail to unparcel
+         * count as none (an exported activity must not crash on another app's input).
+         */
+        @Suppress("TooGenericExceptionCaught", "SwallowedException")
+        fun requestedTransactionType(intent: Intent?): TransactionType? = try {
+            intent?.getStringExtra(EXTRA_ADD_TRANSACTION_TYPE)
+                ?.let { type -> TransactionType.entries.firstOrNull { it.name == type } }
+        } catch (e: RuntimeException) {
+            null
+        }
     }
 
-    private var appLockEnabled = false
+    private val lockPolicy = LockPolicy(SystemClock::elapsedRealtime)
 
     private val _appLocked = MutableStateFlow<Boolean?>(null)
     val appLocked = _appLocked.readOnly()
@@ -102,9 +108,8 @@ class RootViewModel @Inject constructor(
 
             if (firstStart) {
                 ioThread {
-                    appLockEnabled = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
-                    // initial app locked state
-                    _appLocked.value = appLockEnabled
+                    // A new process or Activity starts locked: nothing it showed before can be trusted.
+                    _appLocked.value = sharedPrefs.appLockEnabled()
 
                     // A new Activity starts a fresh back stack. Navigation is an app singleton, so
                     // screens of a previous (finished) Activity could otherwise still be on it.
@@ -151,46 +156,19 @@ class RootViewModel @Inject constructor(
         }
     }
 
-    @Suppress("SwallowedException")
     private fun handleSpecialStart(intent: Intent): Boolean {
-        val addTrnType: TransactionType? = try {
-            intent.getSerializableExtra(EXTRA_ADD_TRANSACTION_TYPE) as? TransactionType
-                ?: TransactionType.valueOf(intent.getStringExtra(EXTRA_ADD_TRANSACTION_TYPE) ?: "")
-        } catch (e: IllegalArgumentException) {
-            null
-        }
-
-        if (addTrnType != null) {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = addTrnType
-                )
-            )
-
-            return true
-        }
-
-        return false
+        val addTrnType = requestedTransactionType(intent) ?: return false
+        nav.navigateTo(EditTransactionScreen(initialTransactionId = null, type = addTrnType))
+        return true
     }
 
-    @Suppress("EmptyFunctionBlock")
-    fun handleBiometricAuthResult(
-        onAuthSuccess: () -> Unit = {}
-    ): BiometricPrompt.AuthenticationCallback {
-        return object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                Timber.d(stringRes(R.string.authentication_succeeded))
-                unlockApp()
-                onAuthSuccess()
-            }
-
-            override fun onAuthenticationFailed() {
-                Timber.d(stringRes(R.string.authentication_failed))
-            }
-
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-            }
+    /**
+     * A widget, shortcut or the tile reached the running Activity (singleTask). It only navigates:
+     * the lock screen, if up, stays on top, and nothing opens before onboarding or a wipe finished.
+     */
+    fun onNewIntent(intent: Intent) {
+        if (initialNavigationDone && isOnboardingCompleted() && logoutLogic.state.value == null) {
+            handleSpecialStart(intent)
         }
     }
 
@@ -198,10 +176,9 @@ class RootViewModel @Inject constructor(
         return sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)
     }
 
-    // App Lock & UserInactivity --------------------------------------------------------------------
-    fun isAppLockEnabled(): Boolean {
-        return appLockEnabled
-    }
+    // App lock (SEC-01) ---------------------------------------------------------------------------
+    /** Read live, so turning the lock on or off in Settings applies without a restart. */
+    fun isAppLockEnabled(): Boolean = sharedPrefs.appLockEnabled()
 
     fun isAppLocked(): Boolean {
         // by default we assume that the app is locked
@@ -212,43 +189,20 @@ class RootViewModel @Inject constructor(
         _appLocked.value = true
     }
 
-    fun unlockApp() {
+    /** Only after a successful authentication. */
+    fun onAuthenticated() {
+        lockPolicy.onAuthenticated()
         _appLocked.value = false
     }
 
-    private val userInactiveTime = AtomicLong(0)
-    private var userInactiveJob: Job? = null
-
-    @Suppress("MagicNumber")
-    fun startUserInactiveTimeCounter() {
-        if (userInactiveJob != null && userInactiveJob!!.isActive) return
-
-        userInactiveJob = viewModelScope.launch(Dispatchers.IO) {
-            while (userInactiveTime.get() < USER_INACTIVITY_TIME_LIMIT &&
-                userInactiveJob != null && !userInactiveJob?.isCancelled!!
-            ) {
-                delay(1000)
-                userInactiveTime.incrementAndGet()
-            }
-
-            if (!isAppLocked()) {
-                lockApp()
-            }
-
-            cancel()
-        }
+    /** The Activity stopped; a configuration change isn't leaving the app. */
+    fun onLeft(changingConfigurations: Boolean) {
+        if (!changingConfigurations) lockPolicy.onLeft()
     }
 
-    fun checkUserInactiveTimeStatus() {
-        if (userInactiveTime.get() < USER_INACTIVITY_TIME_LIMIT) {
-            if (userInactiveJob != null && userInactiveJob?.isCancelled == false) {
-                userInactiveJob?.cancel()
-                resetUserInactiveTimer()
-            }
-        }
-    }
-
-    fun resetUserInactiveTimer() {
-        userInactiveTime.set(0)
+    /** The Activity is in front again: lock if it was away for the chosen time. */
+    fun onReturned() {
+        val timeout = sharedPrefs.getInt(SharedPrefs.APP_LOCK_TIMEOUT_SECONDS, LockPolicy.DefaultTimeoutSeconds)
+        if (lockPolicy.shouldLockOnReturn(isAppLockEnabled(), timeout * MILLIS_PER_SECOND)) lockApp()
     }
 }

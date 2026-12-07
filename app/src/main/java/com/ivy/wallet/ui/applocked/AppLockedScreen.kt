@@ -1,7 +1,6 @@
 package com.ivy.wallet.ui.applocked
 
 import android.annotation.SuppressLint
-import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -17,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +45,13 @@ import com.ivy.wallet.ui.theme.components.IvyButton
 @Suppress("LongMethod", "FunctionNaming")
 fun BoxWithConstraintsScope.AppLockedScreen(
     onShowOSBiometricsModal: () -> Unit,
-    onContinueWithoutAuthentication: () -> Unit
+    onOpenSecuritySettings: () -> Unit,
 ) {
+    val context = LocalContext.current
+    // Rechecked on every tap: the user may have just set a screen lock in system settings.
+    var deviceSecure by remember { mutableStateOf(hasLockScreen(context)) }
+    val latestOnShowOSBiometricsModal by rememberUpdatedState(onShowOSBiometricsModal)
+    val latestOnOpenSecuritySettings by rememberUpdatedState(onOpenSecuritySettings)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -78,7 +85,10 @@ fun BoxWithConstraintsScope.AppLockedScreen(
         Spacer(Modifier.weight(1f))
 
         Text(
-            text = stringResource(R.string.authenticate_text),
+            modifier = Modifier.padding(horizontal = 24.dp),
+            // No screen lock left (removed after the app lock was turned on): stay locked and say how to fix it.
+            text = stringResource(if (deviceSecure) R.string.authenticate_text else R.string.app_lock_no_screen_lock),
+            textAlign = TextAlign.Center,
             style = UI.typo.b2.style(
                 fontWeight = FontWeight.SemiBold,
                 color = Gray
@@ -87,17 +97,11 @@ fun BoxWithConstraintsScope.AppLockedScreen(
 
         Spacer(Modifier.height(24.dp))
 
-        val latestOnContinueWithoutAuthentication by rememberUpdatedState(
-            newValue = onContinueWithoutAuthentication
-        )
-        val latestOnShowOSBiometricsModal by rememberUpdatedState(onShowOSBiometricsModal)
-
-        val context = LocalContext.current
         IvyButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            text = stringResource(R.string.unlock),
+            text = stringResource(if (deviceSecure) R.string.unlock else R.string.open_security_settings),
             textStyle = UI.typo.b2.style(
                 color = White,
                 fontWeight = FontWeight.Bold,
@@ -105,34 +109,15 @@ fun BoxWithConstraintsScope.AppLockedScreen(
             ),
             wrapContentMode = false
         ) {
-            osAuthentication(
-                context = context,
-                onShowOSBiometricsModal = latestOnShowOSBiometricsModal,
-                onContinueWithoutAuthentication = latestOnContinueWithoutAuthentication
-            )
+            deviceSecure = hasLockScreen(context)
+            if (deviceSecure) latestOnShowOSBiometricsModal() else latestOnOpenSecuritySettings()
         }
         Spacer(Modifier.height(24.dp))
 
         // To automatically launch the biometric screen on load of this composable
         LaunchedEffect(true) {
-            osAuthentication(
-                context = context,
-                onShowOSBiometricsModal = latestOnShowOSBiometricsModal,
-                onContinueWithoutAuthentication = latestOnContinueWithoutAuthentication
-            )
+            if (deviceSecure) latestOnShowOSBiometricsModal()
         }
-    }
-}
-
-private fun osAuthentication(
-    context: Context,
-    onShowOSBiometricsModal: () -> Unit,
-    onContinueWithoutAuthentication: () -> Unit
-) {
-    if (hasLockScreen(context)) {
-        onShowOSBiometricsModal()
-    } else {
-        onContinueWithoutAuthentication()
     }
 }
 
@@ -142,8 +127,8 @@ private fun osAuthentication(
 private fun Preview_Locked() {
     IvyWalletPreview {
         AppLockedScreen(
-            onContinueWithoutAuthentication = {},
-            onShowOSBiometricsModal = {}
+            onShowOSBiometricsModal = {},
+            onOpenSecuritySettings = {},
         )
     }
 }

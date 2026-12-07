@@ -1,6 +1,6 @@
 # Fern Wallet: modernization, design and improvement master plan
 
-Status: **PR-01 and PR-02 are implemented** (PR-01: `FIN-01`, `FIN-02`, the PR-01 part of `TST-01`, the `ARCH-01` compile-time guard; PR-02: `FIN-05`, `FIN-06`, `INT-01`, `INT-04` save guards, `SEC-02`, `REL-02` step 1, `FIN-10`); see the status notes in those records and in section 21. Everything else is still plan only.
+Status: **PR-01, PR-02 and PR-03 are implemented** (PR-01: `FIN-01`, `FIN-02`, the PR-01 part of `TST-01`, the `ARCH-01` compile-time guard; PR-02: `FIN-05`, `FIN-06`, `INT-01`, `INT-04` save guards, `SEC-02`, `REL-02` step 1, `FIN-10`; PR-03: `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-07`, `SEC-09` reduced, `REL-01`); see the status notes in those records and in section 21. Everything else is still plan only.
 Written from a read of the repository at commit `954c1f0e` (see section 2).
 Owner decisions recorded on 2026-12-05: Google Play is a future release channel, and account deletion asks the user what to do with transfers. Section 24.4 lists them and what they changed.
 
@@ -992,6 +992,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 ### 12.3 Security and privacy
 
 #### SEC-01 App lock: no bypass by timing, configuration or settings
+- **Status**: **Implemented in PR-03.** No unauthenticated path: the lock screen never unlocks without a successful prompt, and a device whose screen lock was removed stays locked and explains how to set one (button to security settings). Turning the lock on or off asks for the credential first; without one, a message explains it and nothing changes. The timeout is `LockPolicy` (shared/base) on `SystemClock.elapsedRealtime()`: recorded in `onStop` (not for configuration changes), checked in `onResume` (after the device-credential screen's result, which counts as a fresh authentication), with "Lock after" Immediately, 1 minute (default, as before) or 5 minutes. A new process or Activity starts locked. The setting is read live and window privacy follows preference changes at once (`SharedPrefs.changes()`). `BiometricPrompt` is built in `onCreate`, so a result after recreation still arrives; errors leave the app as it was. Deviations: biometric was updated from 1.4.0-rc01 to 1.4.0 (verified on Google Maven) but the classic `BiometricPrompt` API is kept instead of `registerForAuthenticationResult` (same behaviour, less churn; the plan's reason for the launcher, surviving recreation, is met by building the prompt in `onCreate`). Not done: a Robolectric test of the Settings flow (the policy, extras and preference observation are unit- and Robolectric-tested; the prompt itself needs a device).
 - **Priority / Category / Evidence**: P1 / Authentication / Verified (code). Carries `docs/SECURITY.md` F2, F3 and part of F4.
 - **Where**:
   - `app/.../ui/applocked/AppLockedScreen.kt:127-137`: if `hasLockScreen(context)` is false, `onContinueWithoutAuthentication()` unlocks (`RootActivity.kt:158-160`).
@@ -1026,6 +1027,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related**: `FIN-05`.
 
 #### SEC-03 Screen privacy that the user controls
+- **Status**: **Implemented in PR-03.** Settings has "Hide in recent apps" (on by default while the app lock is on) and "Block screenshots". Hide uses `setRecentsScreenshotEnabled(false)` on API 33+ and `FLAG_SECURE` below (the setting says that it also blocks screenshots there); block is `FLAG_SECURE` for the whole session. The focus-loss toggling is removed. Compose dialogs and sheets inherit the flag (`SecureFlagPolicy.Inherit`); the Material date and time pickers are separate windows that show only dates. Verification is manual (checklist in the PR).
 - **Priority / Category / Evidence**: P2 / Privacy / Verified (code). Carries F5.
 - **Where**: `RootActivity.onWindowFocusChanged` (`:359-369`) sets `FLAG_SECURE` only when the lock is enabled and the window has lost focus, and clears it otherwise.
 - **Problem**: Toggling the flag on focus loss is timing-dependent (the recents thumbnail may be captured before the flag applies), and users without the app lock get no protection in recents.
@@ -1033,12 +1035,14 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Complexity**: S. **Acceptance criteria**: With "hide in recents" on, the recents card shows no financial content on API 28, 33 and current. **Verification**: manual on three API levels; cannot be checked in CI.
 
 #### SEC-04 Notifications that do not leak on the lock screen
+- **Status**: **Implemented in PR-03.** Card reminders are `VISIBILITY_PRIVATE` with a public version "A card payment is due" (no name, amount or date); while the app lock is on, that text is used everywhere. Tested on the built `Notification` (Robolectric). The daily transaction reminder shows only generic text and is unchanged. Planned-payment reminders (`NEW-02`) don't exist yet.
 - **Priority / Category / Evidence**: P2 / Privacy / Verified (code). Carries F8.
 - **Where**: `CreditCardReminderWorker.show` builds a notification with card name, amount and due date and no visibility setting or public version.
 - **Proposal**: `setVisibility(VISIBILITY_PRIVATE)` with a public version that says "A card payment is due" (no name, no amount). When the app lock is enabled, use the redacted text everywhere. Same rule for the planned-payment reminders in `NEW-02`.
 - **Complexity**: S. **Tests**: unit test on the built `Notification` (visibility and public version text).
 
 #### SEC-05 Exported components and intent input
+- **Status**: **Implemented in PR-03.** The add-transaction extra is read as a string through `TransactionType.entries`; `getSerializableExtra` is gone, and any exception while reading extras counts as no extra (unit-tested with a malformed intent). `RootActivity` is `singleTask` and handles `onNewIntent`; widgets, shortcuts and the tile reuse the running instance (widgets no longer use `CLEAR_TASK`), and `onNewIntent` only navigates, so the lock screen stays on top and nothing opens before onboarding or an unfinished wipe. The tile opens Add expense. `taskAffinity` is unchanged (F15: no need shown). Not done: the `dumpsys activity` smoke-test step (needs an emulator; in the PR checklist).
 - **Priority / Category / Evidence**: P2 / Platform interaction / Verified (code); second item Inferred. Carries F6, F7, F15.
 - **Where**: `RootViewModel.handleSpecialStart` (`:128-134`) calls `intent.getSerializableExtra(...)` on an exported activity and catches only `IllegalArgumentException`. `PaymentTileService.startRootActivity` starts `RootActivity` with `FLAG_ACTIVITY_NEW_TASK` only, while launcher aliases are the task roots.
 - **Problem**: Another app can send an intent whose extras fail to unparcel and crash the app (a nuisance, not a data leak). The tile may stack a second `RootActivity` on the existing task; both instances would share the singleton `Navigation`, and the new one calls `resetBackStack()`. This second point was not tested.
@@ -1054,6 +1058,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Complexity**: S to M. **Acceptance criteria**: With offline mode on, an instrumented test with a failing-on-use network engine passes through launch, Home and Settings.
 
 #### SEC-07 Platform configuration clean-up
+- **Status**: **Implemented in PR-03.** `dataExtractionRules` exclude everything from cloud backup and device transfer (Fern's own backup is unaffected). `ui-tooling` is `debugImplementation` (`ui-tooling-preview` stays), so `PreviewActivity` left the release APK and `apk-policy.json`. `security-crypto` and `play:app-update` are removed (no references). All 25 `printStackTrace()` calls and the 3 `android.util.Log` calls use Timber (no tree in release); R8 strips `Log.v/d/i`. The file creator uses `application/zip` for backups and `text/csv` for exports and no longer passes a file path as `EXTRA_INITIAL_URI` (it expects a document URI).
 - **Priority / Category / Evidence**: P2 / Configuration / Verified (code). Carries F9, F10, F11, F16.
 - **Items**:
   - Add `android:dataExtractionRules` excluding everything from cloud backup and from device-to-device transfer, or deliberately allow device transfer; today `allowBackup="false"` leaves device-to-device behaviour to the manufacturer on Android 12+. Decide and document. The safer default for a finance app with its own backup feature is to exclude both.
@@ -1074,6 +1079,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related**: `FIN-09`, `NEW-01`.
 
 #### SEC-09 Widget privacy
+- **Status**: **Implemented in PR-03, reduced.** The balance widget shows no amounts while the app lock or "Hide balance" is on, and then doesn't calculate or store any (so nothing stale can reappear); its add buttons stay. It refreshes when either setting changes, and publishing still runs under PR-02's wipe guard. Rejected: a separate "show amounts on widget" option at placement (needs a widget configuration activity; "Hide balance" already is the switch).
 - **Priority / Category / Evidence**: P3 / Privacy / Verified (code)
 - **Where**: `WalletBalanceWidget.kt`: the balance is hidden only when the app lock is enabled. The "Hide balance" setting is ignored.
 - **Proposal**: The widget follows "Hide balance" too, and offers its own "show amounts on widget" option at placement. **Complexity**: S.
@@ -1347,6 +1353,7 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 ### 17.2 Gaps, by risk
 
 #### REL-01 Notifications are never permitted on Android 13 and later
+- **Status**: **Implemented in PR-03.** Asked in context only: turning on "Show notifications" or card reminders, or tapping a *Notifications are off for Fern Wallet* notice shown under those switches while notifications are blocked. The system prompt is used while Android offers it; once refused for good (or switched off in system settings) the notice opens the app's notification settings. Never at launch. Deviation: no separate explanation screen before the prompt; the switch or notice the user tapped is the explanation. Not done: the instrumented `GrantPermissionRule` worker test (needs an emulator).
 - **Priority / Category / Evidence**: P1 / Feature reliability / Verified (code)
 - **Where**: `POST_NOTIFICATIONS` is declared in the manifest. No code requests it: there is no `ActivityResultContracts.RequestPermission`, no `requestPermissions` and no link to notification settings anywhere in the Kotlin sources. The "Show notifications" switch only writes a preference.
 - **Problem**: On Android 13+ a newly installed app targeting API 33 or higher cannot post notifications until the user grants the permission. Daily reminders and credit-card due reminders therefore never appear for new users unless they find the system setting themselves. `CreditCardNotifications.canPost()` correctly detects this and stays silent, so nothing looks broken.
@@ -1506,6 +1513,9 @@ Rule: prefer what the platform and AndroidX already provide. Every row is either
 | Fix or delete actions for invalid rows (`FIN-06`) | Deferred from PR-02 | Deleting financial rows needs its own decision and an Undo; the notice reports them only. |
 | "Safe for spreadsheets" switch for CSV export (`FIN-10`) | Rejected in PR-02 | The prefix is always on and lossless for Fern import; a switch adds UI nobody asked for. |
 | Moving PR-02's multi-step writes into `shared/domain` use cases (`FIN-05`) | Deferred to `ARCH-02` | The transaction boundary is what fixes the defect; the move would double the diff without changing behaviour. |
+| `registerForAuthenticationResult` launcher API (`SEC-01` step 7) | Rejected in PR-03 | Biometric is updated to 1.4.0, but the classic `BiometricPrompt` built in `onCreate` already survives recreation; switching APIs changes no behaviour. |
+| Separate "show amounts on widget" option at placement (`SEC-09`) | Rejected in PR-03 | Needs a widget configuration activity; the widget follows "Hide balance" and the app lock instead. |
+| Explanation screen before the notification prompt (`REL-01`) | Rejected in PR-03 | The prompt only appears after the user turned on a notifying feature or tapped the notice that explains it. |
 
 ---
 
@@ -1580,6 +1590,7 @@ Each blueprint is meant to be handed to an engineer or coding agent together wit
 - **Capability**: A, high effort.
 
 ### PR-03 App lock, notification permission, privacy
+- **Status**: **Implemented** (pull request "PR-03: app lock, notification permission, privacy"). Verified: JVM unit tests of all modules (`LockPolicyTest`, `RequestedTransactionTypeTest`), Robolectric `PrivacyTest` (card reminder visibility and redaction, widget rule, hide-in-recents default, preference observation), Paparazzi verification of settings, credit cards, transactions and main, `detekt`, `lintRelease` with the lint gate, compose stability, and the release APK policy check on a locally signed release build. Not verified: anything on a device (checklist in the PR).
 - **Objective**: The lock cannot be bypassed by time or configuration; reminders can actually appear; sensitive content is not shown where it should not be.
 - **Findings**: `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-07`, `SEC-09`, `REL-01`.
 - **Modules and files**: `app` (`RootActivity`, `RootViewModel`, `AppLockedScreen`, manifest, new `data_extraction_rules.xml`), `feature/settings`, `feature/credit-cards` (reminder toggle), `temp/legacy-code/notification/*`, `widget/balance`, `gradle/libs.versions.toml`, `.github/apk-policy.json`.

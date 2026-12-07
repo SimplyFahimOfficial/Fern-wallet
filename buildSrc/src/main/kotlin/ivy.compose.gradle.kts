@@ -30,6 +30,7 @@ composeCompiler {
 
 dependencies {
     implementation(libs.bundles.compose)
+    debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release
 
     lintChecks(libs.slack.lint.compose)
 }

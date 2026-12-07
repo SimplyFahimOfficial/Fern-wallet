@@ -5,13 +5,13 @@ package com.ivy.wallet.domain.deprecated.logic.notification
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
-import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import com.ivy.wallet.android.notification.IvyNotificationChannel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * Posts and removes credit-card bill notifications.
@@ -48,10 +48,10 @@ class CreditCardNotifications @Inject constructor(
             m.notify(tag(cardId), id(dueDate), notification)
             true
         } catch (e: SecurityException) {
-            Log.w(LOG_TAG, "Couldn't post card reminder", e)
+            Timber.w(e, "Couldn't post card reminder")
             false
         } catch (e: IllegalArgumentException) {
-            Log.w(LOG_TAG, "Couldn't post card reminder", e)
+            Timber.w(e, "Couldn't post card reminder")
             false
         }
     }
@@ -98,6 +98,5 @@ class CreditCardNotifications @Inject constructor(
 
     companion object {
         private const val TAG_PREFIX = "cc_"
-        private const val LOG_TAG = "CardReminders"
     }
 }

@@ -1,5 +1,9 @@
 package com.ivy.wallet
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.ivy.base.legacy.SharedPrefs
+import com.ivy.legacy.utils.hasLockScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -26,8 +30,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
-import android.provider.DocumentsContract
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
@@ -129,6 +131,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
     @Inject
     lateinit var features: Features
 
+    @Inject
+    lateinit var sharedPrefs: SharedPrefs
+
+    // Built in onCreate so a result that arrives after the Activity was recreated is still delivered.
+    private lateinit var biometricPrompt: BiometricPrompt
+    private var afterAuthentication: (() -> Unit)? = null
+
     private lateinit var createFileLauncher: ActivityResultLauncher<String>
     private lateinit var onFileCreated: (fileUri: Uri) -> Unit
 
@@ -142,6 +151,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setupApp()
+        setupAppLock()
         setContent {
             // `viewModel` is the Activity's instance, the one onResume/onPause use too.
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -160,14 +170,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
                         timeFormatter = timeFormatter,
                     ) {
                         AppLockedScreen(
-                            onShowOSBiometricsModal = {
-                                authenticateWithOSBiometricsModal(
-                                    biometricPromptCallback = viewModel.handleBiometricAuthResult()
-                                )
-                            },
-                            onContinueWithoutAuthentication = {
-                                viewModel.unlockApp()
-                            }
+                            onShowOSBiometricsModal = { authenticate {} },
+                            onOpenSecuritySettings = ::openSecuritySettings,
                         )
                     }
                 }
@@ -340,16 +344,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
             createIntent = { _, fileName ->
                 Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/csv"
+                    // Backups are ZIP files, exports CSV. No initial folder: the picker opens where
+                    // the user last saved (EXTRA_INITIAL_URI takes a document URI, not a file path).
+                    type = if (fileName.endsWith(".zip", ignoreCase = true)) "application/zip" else "text/csv"
                     putExtra(Intent.EXTRA_TITLE, fileName)
-
-                    // Optionally, specify a URI for the directory that should be opened in
-                    // the system file picker before your app creates the document.
-                    putExtra(
-                        DocumentsContract.EXTRA_INITIAL_URI,
-                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                            .toURI()
-                    )
                 }
             }
         ) { _, intent ->
@@ -384,18 +382,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
         }
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (viewModel.isAppLockEnabled() && !hasFocus) {
-            window.setFlags(
-                WindowManager.LayoutParams.FLAG_SECURE,
-                WindowManager.LayoutParams.FLAG_SECURE
-            )
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         // Respect "Remove animations" (animator duration scale = 0) in the legacy springs.
@@ -404,43 +390,89 @@ class RootActivity : AppCompatActivity(), RootScreen {
             Settings.Global.ANIMATOR_DURATION_SCALE,
             1f
         ) == 0f
-        if (viewModel.isAppLockEnabled()) {
-            viewModel.checkUserInactiveTimeStatus()
-        }
+        // In onResume, not onStart: the device-credential screen's result arrives in between, and it
+        // must count as a fresh authentication. Compose draws nothing before this state is read.
+        viewModel.onReturned()
     }
 
-    override fun onPause() {
-        super.onPause()
-        if (viewModel.isAppLockEnabled()) {
-            viewModel.startUserInactiveTimeCounter()
-        }
+    override fun onStop() {
+        super.onStop()
+        viewModel.onLeft(changingConfigurations = isChangingConfigurations)
     }
 
-    private fun authenticateWithOSBiometricsModal(
-        biometricPromptCallback: BiometricPrompt.AuthenticationCallback
-    ) {
-        val executor = ContextCompat.getMainExecutor(this)
-        val biometricPrompt = BiometricPrompt(
+    // singleTask: widgets, shortcuts and the tile reach this instance instead of stacking another.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        viewModel.onNewIntent(intent)
+    }
+
+    private fun setupAppLock() {
+        biometricPrompt = BiometricPrompt(
             this,
-            executor,
-            biometricPromptCallback
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    viewModel.onAuthenticated()
+                    afterAuthentication?.invoke()
+                    afterAuthentication = null
+                }
+
+                // Cancelled, locked out or failed for good: nothing changes, the app stays as it was.
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    afterAuthentication = null
+                }
+            }
         )
+        applyWindowPrivacy()
+        lifecycleScope.launch { sharedPrefs.changes().collect { applyWindowPrivacy() } }
+    }
 
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(
-                getString(R.string.authentication_required)
-            )
-            .setSubtitle(
-                getString(R.string.authentication_required_description)
-            )
-            .setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+    /**
+     * SEC-03. "Hide in recent apps" uses the API 33 switch, which leaves screenshots alone; older
+     * versions have only FLAG_SECURE, which also blocks screenshots. "Block screenshots" is
+     * FLAG_SECURE. Compose dialogs and sheets inherit the flag (SecureFlagPolicy.Inherit).
+     */
+    private fun applyWindowPrivacy() {
+        val hideInRecents = sharedPrefs.hideInRecents()
+        val secure = sharedPrefs.getBoolean(SharedPrefs.BLOCK_SCREENSHOTS, false) ||
+            hideInRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        if (secure) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!hideInRecents)
+    }
+
+    override fun authenticate(onAuthenticated: () -> Unit) {
+        // Fail closed: without a screen lock there is nothing to check, so nothing is unlocked or changed.
+        if (!hasLockScreen(this)) {
+            Toast.makeText(this, R.string.app_lock_needs_screen_lock, Toast.LENGTH_LONG).show()
+            openSecuritySettings()
+            return
+        }
+        afterAuthentication = onAuthenticated
+        biometricPrompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(getString(R.string.authentication_required))
+                .setSubtitle(getString(R.string.authentication_required_description))
+                // Weak biometrics or the screen lock: with no secret to release, a CryptoObject adds nothing.
+                .setAllowedAuthenticators(
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
                         BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-            .setConfirmationRequired(false)
-            .build()
+                )
+                .setConfirmationRequired(false)
+                .build()
+        )
+    }
 
-        biometricPrompt.authenticate(promptInfo)
+    private fun openSecuritySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+        } catch (e: ActivityNotFoundException) {
+            Timber.w(e, "No security settings screen")
+        }
     }
 
     // Back that a screen declined with nowhere left to go: leave the app like the system would

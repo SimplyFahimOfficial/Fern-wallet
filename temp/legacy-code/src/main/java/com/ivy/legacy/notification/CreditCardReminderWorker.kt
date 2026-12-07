@@ -3,6 +3,7 @@
 package com.ivy.wallet.domain.deprecated.logic.notification
 
 import com.ivy.legacy.LogoutLogic
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
@@ -95,25 +96,48 @@ class CreditCardReminderWorker @AssistedInject constructor(
             CardReminder.Kind.BEFORE_DUE ->
                 applicationContext.getString(R.string.cc_reminder_due_on, cardName, amount, date)
         }
-        val notification = notificationService
-            .defaultIvyNotification(
-                channel = IvyNotificationChannel.CREDIT_CARD_DUE,
-                priority = NotificationCompat.PRIORITY_HIGH
-            )
-            .setContentTitle(applicationContext.getString(R.string.cc_reminder_title))
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    applicationContext,
-                    cardNotifications.requestCode(cardId, reminder.dueDate),
-                    appStarter.getRootIntent(),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            )
-            .build()
+        val notification = cardReminderNotification(
+            context = applicationContext,
+            notificationService = notificationService,
+            text = text,
+            appLocked = sharedPrefs.appLockEnabled(),
+            contentIntent = PendingIntent.getActivity(
+                applicationContext,
+                cardNotifications.requestCode(cardId, reminder.dueDate),
+                appStarter.getRootIntent(),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            ),
+        )
         return cardNotifications.post(cardId, reminder.dueDate, notification)
     }
+}
+
+/**
+ * SEC-04: the lock screen shows only "A card payment is due" (no card name, amount or date). While
+ * the app lock is on, that redacted text is used everywhere, so the shade doesn't reveal what the
+ * lock hides.
+ */
+fun cardReminderNotification(
+    context: Context,
+    notificationService: NotificationService,
+    text: String,
+    appLocked: Boolean,
+    contentIntent: PendingIntent?,
+): Notification {
+    fun builder(body: String) = notificationService
+        .defaultIvyNotification(
+            channel = IvyNotificationChannel.CREDIT_CARD_DUE,
+            priority = NotificationCompat.PRIORITY_HIGH,
+        )
+        .setContentTitle(context.getString(R.string.cc_reminder_title))
+        .setContentText(body)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+        .setContentIntent(contentIntent)
+    val redacted = context.getString(R.string.cc_reminder_redacted)
+    return builder(if (appLocked) redacted else text)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setPublicVersion(builder(redacted).build())
+        .build()
 }
 
 class CreditCardReminderScheduler @Inject constructor(

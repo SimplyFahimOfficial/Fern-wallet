@@ -1,5 +1,6 @@
 package com.ivy.wallet
 
+import com.ivy.base.model.TransactionType
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
@@ -36,11 +37,18 @@ class PaymentTileService : TileService() {
 
     @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun startRootActivity() {
+        // Opens "Add expense", like the launcher shortcut; singleTask reuses a running instance.
         val intent = Intent(applicationContext, RootActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            putExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE, TransactionType.EXPENSE.name)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+            val pi = PendingIntent.getActivity(
+                this,
+                0,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
             startActivityAndCollapse(pi)
         } else {
             startActivityAndCollapse(intent)

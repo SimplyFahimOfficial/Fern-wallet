@@ -24,6 +24,7 @@ dependencies {
 
     testImplementation(projects.feature.home)
     testImplementation(projects.feature.main)
+    testImplementation(projects.widget.balance)
     testImplementation(projects.shared.base)
     testImplementation(projects.shared.data.core)
     testImplementation(projects.shared.domain)
