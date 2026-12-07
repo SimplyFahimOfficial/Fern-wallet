@@ -7,8 +7,10 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
+import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
 import com.ivy.data.db.dao.read.SettingsDao
@@ -19,6 +21,7 @@ import com.ivy.data.model.IntervalType
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
+import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
@@ -26,6 +29,7 @@ import com.ivy.legacy.domain.deprecated.logic.AccountCreator
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.Navigation
+import com.ivy.ui.R
 import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.account.selectable
@@ -40,7 +44,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import timber.log.Timber
 import java.time.LocalDateTime
 import java.util.UUID
 import javax.inject.Inject
@@ -61,6 +69,9 @@ class EditPlannedViewModel @Inject constructor(
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
     private val transactionRepository: TransactionRepository,
     private val timeConverter: TimeConverter,
+    private val transactionRunner: DbTransactionRunner,
+    private val logoutLogic: LogoutLogic,
+    private val toaster: Toaster,
 ) : ComposeViewModel<EditPlannedScreenState, EditPlannedScreenEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.INCOME)
@@ -270,6 +281,7 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     fun start(screen: EditPlannedScreen) {
+        closing = false // the ViewModel outlives a closed screen
         viewModelScope.launch {
             transactionType = screen.type
             editMode = screen.plannedPaymentRuleId != null
@@ -417,40 +429,61 @@ class EditPlannedViewModel @Inject constructor(
         }
     }
 
+    // Saves run one at a time; one that closes the screen also blocks further taps until it's done.
+    private val saveLock = Mutex()
+    private var closing = false
+
     private fun save(closeScreen: Boolean = true) {
-        if (!validate()) {
+        if (closing || !validate()) {
             return
         }
+        if (closeScreen) closing = true
+        val since = LogoutLogic.wipeCount.get()
 
         viewModelScope.launch {
-            try {
-                ioThread {
-                    loadedRule = loadedRule().copy(
-                        type = transactionType ?: error("no transaction type"),
-                        startDate = with(timeConverter) { startDate?.toUTC() }
-                            ?: error("no startDate"),
-                        intervalN = intervalN ?: error("no intervalN"),
-                        intervalType = intervalType ?: error("no intervalType"),
-                        categoryId = category?.id?.value,
-                        accountId = account?.id ?: error("no accountId"),
-                        title = title?.trim(),
-                        description = description?.trim(),
-                        amount = amount ?: error("no amount"),
-
-                        isSynced = false
-                    )
-
-                    plannedPaymentRuleWriter.save(loadedRule().toEntity())
-                    plannedPaymentsGenerator.generate(loadedRule())
+            val saved = try {
+                // Refused if "Delete all data" ran, or is running, since the user asked to save.
+                saveLock.withLock { ioThread { saveInternal(since) } }.also {
+                    if (!it) toaster.show(R.string.save_failed)
                 }
-
-                if (closeScreen) {
-                    nav.back()
-                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                e.printStackTrace()
+                Timber.e(e, "Saving the planned payment failed; nothing was changed")
+                toaster.show(R.string.save_failed)
+                false
+            }
+            when {
+                saved && closeScreen -> nav.back()
+                !saved && closeScreen -> closing = false
             }
         }
+    }
+
+    /** The rule and its generated planned transactions are written in one database transaction. */
+    private suspend fun saveInternal(since: Int): Boolean {
+        loadedRule = loadedRule().copy(
+            type = transactionType ?: error("no transaction type"),
+            startDate = with(timeConverter) { startDate?.toUTC() }
+                ?: error("no startDate"),
+            intervalN = intervalN ?: error("no intervalN"),
+            intervalType = intervalType ?: error("no intervalType"),
+            categoryId = category?.id?.value,
+            accountId = account?.id ?: error("no accountId"),
+            title = title?.trim(),
+            description = description?.trim(),
+            amount = amount ?: error("no amount"),
+
+            isSynced = false
+        )
+
+        val rule = loadedRule()
+        return logoutLogic.unlessWiping(since) {
+            transactionRunner.run {
+                plannedPaymentRuleWriter.save(rule.toEntity())
+                plannedPaymentsGenerator.generate(rule)
+            }
+        } != null
     }
 
     private fun validate(): Boolean {
@@ -459,10 +492,13 @@ class EditPlannedViewModel @Inject constructor(
         }
 
         if (amount == 0.0) {
+            viewModelScope.launch { toaster.show(R.string.save_enter_amount) }
             return false
         }
 
-        return if (oneTime) validateOneTime() else validateRecurring()
+        val valid = if (oneTime) validateOneTime() else validateRecurring()
+        if (!valid) viewModelScope.launch { toaster.show(R.string.save_choose_start_and_interval) }
+        return valid
     }
 
     private fun validateOneTime(): Boolean {
@@ -479,14 +515,23 @@ class EditPlannedViewModel @Inject constructor(
     private fun delete() {
         viewModelScope.launch {
             deleteTransactionModalVisible = false
-            ioThread {
-                loadedRule?.let {
-                    plannedPaymentRuleWriter.deleteById(it.id)
-                    transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
-                        recurringRuleId = it.id
-                    )
+            try {
+                ioThread {
+                    loadedRule?.let {
+                        transactionRunner.run {
+                            plannedPaymentRuleWriter.deleteById(it.id)
+                            transactionRepository.deletedByRecurringRuleIdAndNoDateTime(
+                                recurringRuleId = it.id
+                            )
+                        }
+                    }
                 }
                 nav.back()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Deleting the planned payment failed; nothing was changed")
+                toaster.show(R.string.delete_failed)
             }
         }
     }

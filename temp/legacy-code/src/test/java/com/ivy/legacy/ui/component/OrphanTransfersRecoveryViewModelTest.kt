@@ -4,6 +4,7 @@ import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.data.backup.OrphanRepair
+import com.ivy.data.db.dao.fake.FakeTransactionDao
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.transfer.OrphanTransfers
 import com.ivy.base.model.TransactionType
@@ -27,6 +28,7 @@ import java.util.UUID
 class OrphanTransfersRecoveryViewModelTest {
     private var now = 0L
     private val useCase = mockk<BackupDataUseCase>()
+    private val transactionDao = FakeTransactionDao()
     private val observer = DataObserver()
     private val row = TransactionEntity(UUID(1, 1), TransactionType.TRANSFER, 1.0, UUID(1, 2))
     private val found = OrphanTransfers(listOf(row), emptyList(), setOf(UUID(1, 2)), emptyList())
@@ -51,6 +53,7 @@ class OrphanTransfersRecoveryViewModelTest {
         mockk(relaxed = true),
         mockk(relaxed = true),
         observer,
+        transactionDao,
     )
 
     @Test

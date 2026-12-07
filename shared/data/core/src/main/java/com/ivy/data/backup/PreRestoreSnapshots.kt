@@ -42,6 +42,11 @@ class PreRestoreSnapshots internal constructor(
         snapshot.delete()
     }
 
+    /** Removes every copy, including a half-written one (erasing all data). */
+    fun deleteAll() {
+        check(directory().deleteRecursively()) { "Couldn't delete the pre-restore copies" }
+    }
+
     private fun all(): List<File> = directory()
         .listFiles { file -> file.isFile && file.name.startsWith(PREFIX) && file.name.endsWith(".zip") }
         .orEmpty()

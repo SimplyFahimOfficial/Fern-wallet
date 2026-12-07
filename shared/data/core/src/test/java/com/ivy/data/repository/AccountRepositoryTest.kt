@@ -102,14 +102,14 @@ class AccountRepositoryTest {
         // given
         val accountId = AccountId(UUID.randomUUID())
         coEvery { accountDao.findById(accountId.value) } returns AccountEntity(
-            name = " ",
+            name = "Old",
             currency = "BGN",
             color = 1,
             icon = null,
             orderNum = 2.0,
             includeInBalance = true,
             isSynced = true,
-            isDeleted = false,
+            isDeleted = true,
             id = accountId.value
         )
 
@@ -206,14 +206,14 @@ class AccountRepositoryTest {
                 id = account1Id.value
             ),
             AccountEntity(
-                name = "  ",
+                name = "Old",
                 currency = "BGN",
                 color = 2,
                 icon = null,
                 orderNum = 2.0,
                 includeInBalance = true,
                 isSynced = true,
-                isDeleted = false,
+                isDeleted = true,
                 id = account2Id.value
             )
         )

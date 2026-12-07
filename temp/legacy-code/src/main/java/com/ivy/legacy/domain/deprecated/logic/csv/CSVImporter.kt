@@ -30,7 +30,9 @@ import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.csv.model.RowMapping
 import com.ivy.wallet.domain.pure.util.nextOrderNum
+import com.ivy.domain.usecase.csv.ExportCsvUseCase
 import com.opencsv.CSVReaderBuilder
+import com.opencsv.RFC4180Parser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
 import kotlinx.collections.immutable.persistentListOf
@@ -67,6 +69,8 @@ class CSVImporter @Inject constructor(
         onProgress: suspend (progressPercent: Double) -> Unit,
     ): ImportResult {
         val csvReader = CSVReaderBuilder(StringReader(csv))
+            // Fern exports are RFC 4180: a backslash is an ordinary character, not an escape.
+            .apply { if (rowMapping.fernExport) withCSVParser(RFC4180Parser()) }
             .withSkipLines(1)
             .withLineValidator(object : LineValidator {
                 override fun isValid(line: String?): Boolean {
@@ -89,7 +93,9 @@ class CSVImporter @Inject constructor(
             .build()
 
         val rows = csvReader.readAll()
-            .map { it.toList() }
+            .map { row ->
+                if (rowMapping.fernExport) row.map(ExportCsvUseCase::unescapeSpreadsheetSafe) else row.toList()
+            }
         val rowsCount = rows.size
 
         newCategoryColorIndex = 0

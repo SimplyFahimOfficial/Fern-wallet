@@ -103,7 +103,7 @@ fun UndoSnackbarHost(
                     onTimeout = { controller.dismiss(message) },
                     onSwipedAway = { controller.dismiss(message) },
                     onUndo = {
-                        hostScope.launch { message.onUndo() }
+                        hostScope.launch { controller.undo(message) }
                         controller.dismiss(message)
                     },
                 )

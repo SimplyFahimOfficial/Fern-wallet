@@ -1,6 +1,7 @@
 package com.ivy.data.db.dao.fake
 
 import com.ivy.base.model.TransactionType
+import com.ivy.data.db.dao.read.InvalidTransactionCounts
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.TransactionEntity
@@ -57,6 +58,16 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         return items.filter {
             it.type == TransactionType.TRANSFER && it.toAccountId == toAccountId && !it.isDeleted
         }.sortedByDescending { it.dateTime }
+    }
+
+    // The fake knows no accounts, so a missing account is never counted.
+    override suspend fun countInvalid(): InvalidTransactionCounts = items.filter { !it.isDeleted }.let { rows ->
+        InvalidTransactionCounts(
+            nonPositiveAmount = rows.count { !(it.amount > 0 && it.amount.isFinite()) },
+            missingDate = rows.count { it.dateTime == null && it.dueDate == null },
+            missingAccount = 0,
+            selfTransfer = rows.count { it.type == TransactionType.TRANSFER && it.toAccountId == it.accountId },
+        )
     }
 
     // The fake knows no accounts: every transfer is a candidate, OrphanTransfers.find decides.

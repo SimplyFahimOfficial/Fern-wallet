@@ -17,12 +17,17 @@ import javax.inject.Inject
 class AccountMapper @Inject constructor(
     private val currencyRepository: CurrencyRepository
 ) {
+    companion object {
+        val UnnamedAccount: NotBlankTrimmedString = NotBlankTrimmedString.unsafe("Unnamed account")
+    }
+
     suspend fun AccountEntity.toDomain(): Either<String, Account> = either {
         ensure(!isDeleted) { "Account is deleted" }
 
         Account(
             id = AccountId(id),
-            name = NotBlankTrimmedString.from(name).bind(),
+            // A blank name only loses its label: the account and its money stay in every list and total.
+            name = NotBlankTrimmedString.from(name).getOrNull() ?: UnnamedAccount,
             asset = currency?.let(AssetCode::from)?.getOrNull()
                 ?: currencyRepository.getBaseCurrency(),
             color = ColorInt(color),

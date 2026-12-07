@@ -1,5 +1,6 @@
 package com.ivy.wallet.domain.action.wallet
 
+import com.ivy.data.repository.mapper.AccountMapper
 import arrow.core.toOption
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
@@ -36,10 +37,11 @@ class CalcWalletBalanceAct @Inject constructor(
                 CalcAccBalanceAct.Input(
                     account = Account(
                         id = AccountId(account.id),
-                        name = NotBlankTrimmedString.from(account.name).getOrNull()
-                            ?: error("account name cannot be blank"),
-                        asset = AssetCode.from(account.currency ?: baseCurrency).getOrNull()
-                            ?: error("account currency cannot be blank"),
+                        // Same rules as AccountMapper, which reads its transactions: a blank name
+                        // keeps the money in the total, and no currency means the base currency.
+                        name = NotBlankTrimmedString.from(account.name).getOrNull() ?: AccountMapper.UnnamedAccount,
+                        asset = account.currency?.let(AssetCode::from)?.getOrNull()
+                            ?: AssetCode.from(baseCurrency).getOrNull() ?: error("no base currency"),
                         color = ColorInt(account.color),
                         icon = account.icon?.let { IconAsset.from(it).getOrNull() },
                         includeInBalance = account.includeInBalance,

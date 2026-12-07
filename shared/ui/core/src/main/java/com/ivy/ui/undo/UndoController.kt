@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ivy.ui.R
 import javax.inject.Inject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Singleton
 
 /**
@@ -32,6 +34,22 @@ class UndoController @Inject constructor() {
         onUndo: suspend () -> Unit,
     ) {
         current = UndoMessage(id = nextId++, text = text, actionLabel = actionLabel, onUndo = onUndo)
+    }
+
+    private val undoing = Mutex()
+    private var oldestValidId = 0L
+
+    /** Runs [message]'s Undo, unless [invalidateAll] was called after it was shown. */
+    suspend fun undo(message: UndoMessage) {
+        undoing.withLock { if (message.id >= oldestValidId) message.onUndo() }
+    }
+
+    /** Hides any message, waits for an Undo that is running and refuses the earlier ones (all data is erased). */
+    suspend fun invalidateAll() {
+        undoing.withLock {
+            oldestValidId = nextId
+            current = null
+        }
     }
 
     /** Hides [message] if it's still the one shown (it may have been replaced meanwhile). */

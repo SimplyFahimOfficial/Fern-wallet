@@ -1,5 +1,6 @@
 package com.ivy.loans.loan
 
+import com.ivy.legacy.LogoutLogic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -51,6 +52,7 @@ class LoanViewModel @Inject constructor(
     private val loanRecordDao: LoanRecordDao,
     private val settingsDao: SettingsDao,
     private val loanCreator: LoanCreator,
+    private val logoutLogic: LogoutLogic,
     private val sharedPrefs: SharedPrefs,
     private val accountCreator: AccountCreator,
     private val loanTransactionsLogic: LoanTransactionsLogic,
@@ -319,15 +321,18 @@ class LoanViewModel @Inject constructor(
     }
 
     private fun createLoan(data: CreateLoanData) {
+        val since = LogoutLogic.wipeCount.get() // when the user acted
         viewModelScope.launch {
             TestIdlingResource.increment()
 
-            val uuid = loanCreator.create(data) {
+            val uuid = loanCreator.create(data, since) {
                 start()
             }
 
             uuid?.let {
-                loanTransactionsLogic.Loan.createAssociatedLoanTransaction(data = data, loanId = it)
+                logoutLogic.unlessWiping(since) {
+                    loanTransactionsLogic.Loan.createAssociatedLoanTransaction(data = data, loanId = it)
+                }
             }
 
             TestIdlingResource.decrement()

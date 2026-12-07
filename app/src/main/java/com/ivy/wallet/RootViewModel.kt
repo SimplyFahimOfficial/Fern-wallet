@@ -5,6 +5,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
@@ -14,6 +15,8 @@ import com.ivy.design.system.appearance.decodeAppearance
 import com.ivy.data.repository.LegalRepository
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.LogoutLogic
+import com.ivy.legacy.WipeState
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.readOnly
 import com.ivy.navigation.DisclaimerScreen
@@ -25,12 +28,15 @@ import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.wallet.migrations.MigrationsManager
+import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicLong
@@ -48,6 +54,7 @@ class RootViewModel @Inject constructor(
     private val legalRepo: LegalRepository,
     private val creditCardReminderScheduler: CreditCardReminderScheduler,
     private val appearanceDataSource: AppearanceDataSource,
+    private val logoutLogic: LogoutLogic,
 ) : ViewModel() {
 
     companion object {
@@ -74,6 +81,13 @@ class RootViewModel @Inject constructor(
 
         viewModelScope.launch {
             TestIdlingResource.increment()
+
+            // "Delete all data" was interrupted: finish it before reading any setting it erases.
+            if (firstStart) finishInterruptedWipe()
+            // Migrations write data, so they wait for the wipe and don't run while one is unfinished.
+            if (firstStart && logoutLogic.state.value == null) {
+                launch { migrationsManager.executeMigrations() }
+            }
 
             // The theme is loaded before the first screen is shown, so the app doesn't render in
             // the default (light) theme first and then flash into the user's theme.
@@ -108,11 +122,24 @@ class RootViewModel @Inject constructor(
 
             TestIdlingResource.decrement()
         }
+    }
 
-        if (firstStart) {
-            viewModelScope.launch {
-                migrationsManager.executeMigrations()
-            }
+    /** While non-null the app shows only the wipe screen (no financial data, no writes). */
+    val wipe: StateFlow<WipeState?> = logoutLogic.state
+
+    fun retryWipe() {
+        viewModelScope.launch { finishInterruptedWipe() }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun finishInterruptedWipe() {
+        try {
+            if (logoutLogic.finishInterruptedWipe()) refreshWidget(WalletBalanceWidgetReceiver::class.java)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The wipe screen stays up with Try again; the app opens nothing else meanwhile.
+            Timber.e(e, "Couldn't finish an interrupted wipe")
         }
     }
 

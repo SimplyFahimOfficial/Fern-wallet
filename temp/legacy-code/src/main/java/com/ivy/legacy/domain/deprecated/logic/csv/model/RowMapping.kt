@@ -37,6 +37,10 @@ data class RowMapping(
     val description: Int? = null,
     val id: Int? = null,
 
+    /** A Fern (Ivy v2) export: RFC 4180 quoting and spreadsheet-safe cells, see ExportCsvUseCase. */
+    @Suppress("DataClassDefaultValues")
+    val fernExport: Boolean = false,
+
     /**
      * @param transaction - the final mapped transaction
      * @param category - category object because Transaction#categoryId but no Category

@@ -46,6 +46,7 @@ data class IvyCsvRow(
             "Description",
             "Due Date",
             "ID",
+            "Tags",
         )
     }
 }

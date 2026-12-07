@@ -16,8 +16,10 @@ import io.kotest.property.arbitrary.uuid
 
 fun Arb.Companion.invalidAccountEntity(): Arb<AccountEntity> = arbitrary {
     val validEntity = validAccountEntity().bind()
+    // A blank name is only a label (it reads as "Unnamed account"); a deleted row is what's refused.
     validEntity.copy(
-        name = Arb.of("", " ", "  ").bind()
+        name = Arb.of("", " ", "  ", "Cash").bind(),
+        isDeleted = true,
     )
 }
 

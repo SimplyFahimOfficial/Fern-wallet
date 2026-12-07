@@ -1,5 +1,16 @@
 package com.ivy.wallet
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.ivy.legacy.WipeState
 import com.ivy.domain.features.Features
 import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
 import androidx.compose.runtime.CompositionLocalProvider
@@ -135,11 +146,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
             // `viewModel` is the Activity's instance, the one onResume/onPause use too.
             val isSystemInDarkTheme = isSystemInDarkTheme()
 
-            LaunchedEffect(isSystemInDarkTheme) {
-                viewModel.start(isSystemInDarkTheme, intent)
-            }
+            LaunchedEffect(isSystemInDarkTheme) { viewModel.start(isSystemInDarkTheme, intent) }
 
             val appLocked by viewModel.appLocked.collectAsState()
+            if (wipeGate(locked = appLocked == true, isSystemInDarkTheme)) return@setContent
             when (appLocked) {
                 null -> Unit // display nothing
                 true -> {
@@ -191,6 +201,24 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 if (appLocked == false) UndoOverlay(undoController)
             }
         }
+    }
+
+    /**
+     * An unfinished "Delete all data" hides the whole app (after the lock screen), so no erased data
+     * is shown and nothing new is written until it's done. Returns true while it does.
+     */
+    @Composable
+    private fun wipeGate(locked: Boolean, systemDark: Boolean): Boolean {
+        val wipe = viewModel.wipe.collectAsState().value
+        if (wipe == null || locked) return false
+        IvyMaterial3Theme(
+            dark = isDarkThemeEnabled(appDesign(ivyContext), systemDark),
+            isTrueBlack = false,
+            palette = rootPalette(systemDark),
+        ) {
+            WipeScreen(unfinished = wipe == WipeState.UNFINISHED, onRetry = viewModel::retryWipe)
+        }
+        return true
     }
 
     @Suppress("FunctionNaming") // a composable
@@ -614,6 +642,26 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val appWidgetManager: AppWidgetManager = this.getSystemService(AppWidgetManager::class.java)
         val addTransactionWidget = ComponentName(this, widget)
         appWidgetManager.requestPinAppWidget(addTransactionWidget, null, null)
+    }
+}
+
+@Composable
+@Suppress("FunctionNaming") // composable
+private fun WipeScreen(unfinished: Boolean, onRetry: () -> Unit) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.padding(32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (unfinished) {
+                Text(stringResource(R.string.wipe_unfinished), textAlign = TextAlign.Center)
+                Button(onClick = onRetry) { Text(stringResource(R.string.try_again)) }
+            } else {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.wipe_running))
+            }
+        }
     }
 }
 

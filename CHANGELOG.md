@@ -7,6 +7,36 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Atomic writes, visible failures, complete wipe (master plan PR-02)
+- **Saves either happen completely or not at all.** Saving a transaction with its loan changes,
+  duplicating one with its tags, saving or deleting a planned payment with its scheduled
+  transactions, paying or skipping a planned payment, and deleting a loan with its records and
+  transactions each run as one database transaction. Paying uses the planned payment as currently
+  stored, so an edit made meanwhile isn't overwritten.
+- **A failed save says so.** The form stays as it was so you can try again, and the screen closes
+  only after the save went through. A missing amount or schedule is pointed out instead of the
+  save being silently ignored. Repeated taps on Save, Pay or Skip no longer save or pay twice.
+- **Delete all data erases the wallet and what Fern keeps about it on the device**: all tables in
+  one transaction, then the copies kept for *Undo import*, account images, cached files, pending
+  reminders and notifications, and all settings. The home-screen widget shows zeros afterwards.
+  The erase waits for a running backup import (up to 30 seconds), and an import that was still
+  reading its file is refused afterwards. If the database part fails, nothing is erased and Settings
+  says so. If a later part fails, or the app is closed part-way, the wallet is already gone and Fern
+  shows only a *Deleting all data didn't finish* screen with **Try again** until the rest is done
+  (also at the next start); nothing can be added or imported meanwhile. Backup and CSV files you
+  exported elsewhere are not touched.
+- Settings lists stored transactions that the app can't show (amount not above zero, no date,
+  account missing, transfer to the same account) under *Data needs attention*.
+  They are kept unchanged.
+- An account with an empty name shows as *Unnamed account* (not yet translated) and keeps its
+  transactions in lists and totals, and it can be edited again (before, Home could fail, its
+  transactions were left out and edits were silently dropped). Backups with such an account
+  restore again, with the name left as it was.
+- **CSV export** keeps backslashes, adds a *Tags* column, keeps every decimal of an amount, and
+  stops spreadsheets from running cells that start with `=`, `+`, `-` or `@` as formulas (it adds
+  one leading `'`, which Fern's CSV import removes again; older exports import as before). A failed
+  export is reported instead of sharing an empty file.
+
 ### Money and backup integrity (master plan PR-01)
 - **Currency conversion is exact enough for every currency.** Converted amounts used to be rounded
   to the decimals the original amount happened to have, so 25,000,000 VND in a USD wallet counted as

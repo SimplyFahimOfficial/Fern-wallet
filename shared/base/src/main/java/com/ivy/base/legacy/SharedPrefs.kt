@@ -112,7 +112,8 @@ class SharedPrefs @Inject constructor(
         preferences.edit().remove(key).apply()
     }
 
+    /** Synchronous, so a wipe only counts as done once the file is cleared. Call off the main thread. */
     fun removeAll() {
-        preferences.edit().clear().apply()
+        check(preferences.edit().clear().commit()) { "Couldn't clear preferences" }
     }
 }

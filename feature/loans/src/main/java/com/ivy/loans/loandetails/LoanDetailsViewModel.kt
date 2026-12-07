@@ -1,17 +1,22 @@
 package com.ivy.loans.loandetails
 
+import com.ivy.legacy.LogoutLogic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.Toaster
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.LoanRecordType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.write.WriteLoanDao
+import com.ivy.data.db.dao.write.WriteLoanRecordDao
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
@@ -32,6 +37,7 @@ import com.ivy.loans.loandetails.events.LoanRecordModalEvent
 import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.Navigation
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.ui.time.impl.DateTimePicker
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.account.selectable
@@ -48,7 +54,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -72,6 +80,11 @@ class LoanDetailsViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
     private val dateTimePicker: DateTimePicker,
+    private val transactionRunner: DbTransactionRunner,
+    private val loanWriter: WriteLoanDao,
+    private val logoutLogic: LogoutLogic,
+    private val loanRecordWriter: WriteLoanRecordDao,
+    private val toaster: Toaster,
 ) : ComposeViewModel<LoanDetailsScreenState, LoanDetailsScreenEvent>() {
 
     private val baseCurrency = mutableStateOf("")
@@ -253,6 +266,7 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     private fun start() {
+        deleting = false // the ViewModel outlives a deleted loan's screen
         load(loanId = screen.loanId)
     }
 
@@ -363,24 +377,28 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     fun editLoan(loan: Loan, createLoanTransaction: Boolean = false) {
+        // Taken here, when the user acted: every write below is refused if a wipe ran since.
+        val since = LogoutLogic.wipeCount.get()
         viewModelScope.launch {
             TestIdlingResource.increment()
 
-            this@LoanDetailsViewModel.loan.value?.let {
-                loanTransactionsLogic.Loan.recalculateLoanRecords(
-                    oldLoanAccountId = it.accountId,
-                    newLoanAccountId = loan.accountId,
-                    loanId = loan.id
+            logoutLogic.unlessWiping(since) {
+                this@LoanDetailsViewModel.loan.value?.let {
+                    loanTransactionsLogic.Loan.recalculateLoanRecords(
+                        oldLoanAccountId = it.accountId,
+                        newLoanAccountId = loan.accountId,
+                        loanId = loan.id
+                    )
+                }
+
+                loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
+                    loan = loan,
+                    createLoanTransaction = createLoanTransaction,
+                    transaction = associatedTransaction
                 )
             }
 
-            loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
-                loan = loan,
-                createLoanTransaction = createLoanTransaction,
-                transaction = associatedTransaction
-            )
-
-            loanCreator.edit(loan) {
+            loanCreator.edit(loan, since) {
                 load(loanId = it.id)
             }
 
@@ -388,20 +406,34 @@ class LoanDetailsViewModel @Inject constructor(
         }
     }
 
+    private var deleting = false
+
     private fun deleteLoan() {
         val loan = loan.value ?: return
+        if (deleting) return
+        deleting = true
 
         viewModelScope.launch {
             TestIdlingResource.increment()
-
-            loanTransactionsLogic.Loan.deleteAssociatedLoanTransactions(loan.id)
-
-            loanCreator.delete(loan) {
-                // close screen
+            try {
+                // The loan, its records and its transactions are deleted together, or none of them is.
+                ioThread {
+                    transactionRunner.run {
+                        loanTransactionsLogic.Loan.deleteAssociatedLoanTransactions(loan.id)
+                        loanRecordDao.findAllByLoanId(loan.id).forEach { loanRecordWriter.deleteById(it.id) }
+                        loanWriter.deleteById(loan.id)
+                    }
+                }
                 nav.back()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Deleting the loan failed; nothing was changed")
+                deleting = false
+                toaster.show(R.string.delete_failed)
+            } finally {
+                TestIdlingResource.decrement()
             }
-
-            TestIdlingResource.decrement()
         }
     }
 
@@ -409,6 +441,7 @@ class LoanDetailsViewModel @Inject constructor(
         if (loan.value == null) return
         val loanId = loan.value?.id ?: return
         val localLoan = loan.value!!
+        val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
 
         viewModelScope.launch {
             TestIdlingResource.increment()
@@ -422,17 +455,20 @@ class LoanDetailsViewModel @Inject constructor(
 
             val loanRecordUUID = loanRecordCreator.create(
                 loanId = loanId,
-                data = modifiedData
+                data = modifiedData,
+                since = since,
             ) {
                 load(loanId = loanId)
             }
 
             loanRecordUUID?.let {
-                loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
-                    data = modifiedData,
-                    loan = localLoan,
-                    loanRecordId = it
-                )
+                logoutLogic.unlessWiping(since) {
+                    loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
+                        data = modifiedData,
+                        loan = localLoan,
+                        loanRecordId = it
+                    )
+                }
             }
 
             TestIdlingResource.decrement()
@@ -440,6 +476,7 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     private fun editLoanRecord(editLoanRecordData: EditLoanRecordData) {
+        val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
         viewModelScope.launch {
             val loanRecord = editLoanRecordData.newLoanRecord
             TestIdlingResource.increment()
@@ -456,13 +493,15 @@ class LoanDetailsViewModel @Inject constructor(
             val modifiedLoanRecord =
                 editLoanRecordData.newLoanRecord.copy(convertedAmount = convertedAmount)
 
-            loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
-                loan = localLoan,
-                createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
-                loanRecord = loanRecord,
-            )
+            logoutLogic.unlessWiping(since) {
+                loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
+                    loan = localLoan,
+                    createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
+                    loanRecord = loanRecord,
+                )
+            }
 
-            loanRecordCreator.edit(modifiedLoanRecord) {
+            loanRecordCreator.edit(modifiedLoanRecord, since) {
                 load(loanId = it.loanId)
             }
 

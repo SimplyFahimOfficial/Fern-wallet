@@ -17,15 +17,14 @@ class FileSystem @Inject constructor(
     @ApplicationContext
     private val appContext: Context
 ) {
-    fun writeToFile(uri: Uri, content: String): Either<Failure, Unit> = try {
+    /** Writes through a buffer. A missing descriptor is a failure, never a silent success. */
+    fun writeToFile(uri: Uri, write: (Appendable) -> Unit): Either<Failure, Unit> = try {
         val contentResolver = appContext.contentResolver
 
-        contentResolver.openFileDescriptor(uri, "w")?.use {
-            FileOutputStream(it.fileDescriptor).use { fOut ->
-                val writer = fOut.writer(charset = Charsets.UTF_16)
-                writer.write(content)
-                writer.close()
-            }
+        val descriptor = contentResolver.openFileDescriptor(uri, "w")
+            ?: throw FileNotFoundException("No file descriptor for $uri")
+        descriptor.use {
+            FileOutputStream(it.fileDescriptor).bufferedWriter(Charsets.UTF_16).use(write)
         }
         Either.Right(Unit)
     } catch (e: FileNotFoundException) {
