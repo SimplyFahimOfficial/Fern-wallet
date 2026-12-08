@@ -204,6 +204,10 @@ virtualisation, no attached device). So, honestly:
   selectors (text, content descriptions, "scrollable") may need a fix on the first run; each failure
   names the element it could not find.
 - The splash screen was not seen on a device or emulator.
+- Nothing in the repository asserts that Home's `isLoaded` (the input of `timeToFullDisplayMs`) is
+  set after a reload, including an empty wallet: `HomeViewModel` has too many dependencies for a
+  unit test without a larger refactor, and the benchmark is not run in CI. The first startup
+  benchmark run on a device shows it (`timeToFullDisplayMs` present).
 - `HiltWorker` injection after the manifest change was checked in the merged manifest (no
   `WorkManagerInitializer`, `IvyAndroidApp` is the `Configuration.Provider`) but not by running a
   worker. The release smoke test and the emulator test jobs in CI exercise the app start; run a

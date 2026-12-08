@@ -35,6 +35,7 @@ object Journeys {
     private const val MAX_BACKS = 2
     private const val BACK_WAIT_MS = 2_000L
     private const val POLL_MS = 250L
+    private const val EDIT_TEXT = "android.widget.EditText"
     private const val GESTURE_MARGIN_DIVISOR = 5
 
     // BenchmarkSeed.WALLET_NAME: Home greets the seeded wallet's name.
@@ -64,8 +65,10 @@ object Journeys {
         // The wallet's dates are relative to the day it was seeded; an older one isn't the reference
         // wallet. The day is taken once, so a campaign that runs past midnight keeps its wallet.
         check(seededOn == campaignDay) {
-            "The wallet was seeded on $seededOn, not on $campaignDay (provider said: ${output.trim()}). " +
-                "Uninstall the benchmark app ($packageName) so the run starts from the reference wallet."
+            // The shell's error output isn't forwarded, so an empty answer is the usual sign of a missing provider.
+            "The wallet was seeded on $seededOn, not on $campaignDay (provider said: '${output.trim()}'). " +
+                "If that is empty, the benchmark build ($packageName) isn't installed. Otherwise uninstall it " +
+                "so the run starts from the reference wallet."
         }
     }
 
@@ -110,19 +113,27 @@ object Journeys {
         // The hub's chevron is "Quick access" while closed; it may still be open from the last run.
         device.findObject(By.desc("Quick access"))?.click()
         find(By.text("Search transactions..."), "the search entry").click()
-        find(By.clazz("android.widget.EditText"), "the search field").text = SEARCH_WORD
+        find(By.clazz(EDIT_TEXT), "the search field").text = SEARCH_WORD
         waitForSearchResult()
         backToHome()
     }
 
-    // A result row is a Compose node with the row's merged text, so match part of the text, and not
-    // the field, which holds the word too. The search has finished when one is on screen.
+    // The search has finished when the rows on screen are all matches. A row is a clickable Compose
+    // node with the row's merged text (an icon button has none), so this isn't satisfied by the field,
+    // by the empty-state message (not clickable), or by the unfiltered list shown before the query
+    // applies (it has other titles on its first screen).
     private fun MacrobenchmarkScope.waitForSearchResult() {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
-        while (device.findObjects(By.textContains(SEARCH_WORD)).none { it.className != "android.widget.EditText" }) {
-            check(SystemClock.uptimeMillis() < deadline) { "No search result for '$SEARCH_WORD'" }
-            device.waitForIdle(POLL_MS)
+        while (!onlyMatchesShown()) {
+            check(SystemClock.uptimeMillis() < deadline) { "The search for '$SEARCH_WORD' never showed only matches" }
+            // Not waitForIdle: it returns at once and would spin inside the measured block.
+            SystemClock.sleep(POLL_MS)
         }
+    }
+
+    private fun MacrobenchmarkScope.onlyMatchesShown(): Boolean {
+        val rows = device.findObjects(By.clickable(true)).filter { it.text != null && it.className != EDIT_TEXT }
+        return rows.isNotEmpty() && rows.all { it.text.contains(SEARCH_WORD) }
     }
 
     // The first Back may only close the keyboard that the search field opened.
