@@ -15,7 +15,7 @@ it was measured under. Everything else is listed under [Not measured](#not-measu
 | Seed entry point (`BenchmarkSeedProvider`) | `app/src/benchmark` | **No**: only `benchmarkRelease` and `nonMinifiedRelease` |
 | Frame jank logging (`JankLogging`, JankStats) | `app/src/debug` | **No**: debug builds only |
 | Trace sections `FernHomeReload`, `FernSearch`, `FernSaveTransaction` | `traceAsync` in `shared/base` | Yes, free when no trace is recording; nothing is recorded or sent |
-| `ReportDrawnWhen` on the Home list | `HomeTab` | Yes, a platform call that marks "Home is drawn" |
+| `ReportDrawnWhen` on Home's first load | `HomeTab` | Yes, a platform call that marks "Home is drawn" (also for an empty wallet) |
 | Startup provider restored, WorkManager's initializer removed | `AndroidManifest.xml` | Yes |
 | Splash screen (`core-splashscreen`) | `RootActivity`, `Theme.Fern.Starting` | Yes |
 | Compose stability configuration | `compose_compiler_config.conf` | Build time only |
@@ -71,8 +71,14 @@ and ids derived from names: the same `today` gives the same wallet on every run,
 
 - Macrobenchmarks seed the installed benchmark build through `BenchmarkSeedProvider` (it imports the
   wallet with the app's own backup import, marks onboarding and the disclaimer done, and refuses to
-  touch a wallet that already has accounts) with `today` = the device's current UTC date.
-- Microbenchmarks use a fixed date (2026-12-01), so their data is identical on every day.
+  touch a wallet that already has accounts) with `today` = the device's current UTC date. Seeding is
+  part of each test's setup block, after the compilation reset (which reinstalls the app, and so
+  empties it, on unrooted devices below Android 14). The dates are relative to the seeding day, so
+  `Journeys.seed()` fails with a message if the wallet was seeded on an earlier day: uninstall the
+  benchmark app (`adb uninstall com.fernwallet.app.benchmark`) to start from the reference wallet.
+  The save journey adds a few rows per run, so uninstall between campaigns you want to compare.
+- Microbenchmarks use a fixed date (2026-12-31, the last day of the month queried), so their data is
+  identical on every day.
 
 ## Running the benchmarks
 
@@ -80,8 +86,9 @@ Device requirements:
 
 - A physical device. Emulators run (`androidx.benchmark.suppressErrors=EMULATOR`) but their timings
   are not comparable and CI does not use them for numbers.
-- Android 10 (API 29) or newer for the trace-section metrics; Android 13 or newer, or a rooted
-  device, to generate a baseline profile.
+- Android 10 (API 29) or newer for the trace-section metrics (on Android 9 the journeys run with
+  frame and startup timing only); Android 13 or newer, or a rooted device, to generate a baseline
+  profile.
 - Reference devices from the master plan: one low-end phone (about 2019 to 2020, 3 to 4 GB RAM,
   Android 10 or 11) and one current mid-range phone at 120 Hz.
 - Screen on and unlocked, charging, battery saver off, no other app running, same device and same
@@ -106,12 +113,12 @@ Journeys and metrics:
 
 | Test | Metric | Notes |
 |---|---|---|
-| `StartupBenchmark.coldWithoutProfile` / `coldWithProfile` | `timeToInitialDisplayMs`, `timeToFullDisplayMs`, `FernHomeReload` | Full display is `ReportDrawnWhen` on the first Home history. 10 iterations. |
+| `StartupBenchmark.coldWithoutProfile` / `coldWithProfile` / `coldAsInstalled` | `timeToInitialDisplayMs`, `timeToFullDisplayMs`, `FernHomeReload` | Full display is `ReportDrawnWhen` once Home's first reload has finished. 10 iterations. |
 | `JourneyBenchmarks.scrollHome` | frame duration and overrun | 3 flings down, 3 up |
 | `JourneyBenchmarks.openAccount` | frame timing | Accounts tab, account card, back (container transform) |
 | `JourneyBenchmarks.search` | frame timing, `FernSearch` | opens the hub, types "Coffee" |
 | `JourneyBenchmarks.saveTransaction` | frame timing, `FernSaveTransaction` | through the ADD_TRANSACTION intent, keypad "12", Skip, Add |
-| `LedgerAndDaoBenchmarks` | ns per operation | month query, one account all time, title search, count, save one row, `foldTransactions` for one account and for the whole wallet |
+| `LedgerAndDaoBenchmarks` | ns per operation | a full month, one account's transactions and the transfers into it (all time), title search, count, save one row, `foldTransactions` for that account and for the whole wallet. The suspend calls go through `runBlocking`: compare a benchmark only with itself. |
 
 Budgets to compare against are in the master plan, section 11.1. They are starting points, not
 claims about the current app.
@@ -220,11 +227,12 @@ commit, iteration count and the median plus spread.
   `ProcessLifecycleInitializer` and OkHttp's `PlatformInitializer`.
 - **Splash (`MOT-07`).** `RootActivity` starts with `Theme.Fern.Starting`
   (`Theme.SplashScreen`, window background colour as before, the Fern icon) and calls
-  `installSplashScreen()` before `super.onCreate`. The splash stays until the first composition that
-  knows the lock state (`appLocked != null`). `RootViewModel.start` sets that only after finishing an
-  interrupted wipe and loading the theme, so the splash covers the window until the lock screen, the
-  wipe screen or Home is what comes next, and no wallet content is composed before. The condition is
-  released from a `SideEffect`, so the splash is removed in the frame that already holds the content.
+  `installSplashScreen()` before `super.onCreate`. The splash stays until a composition that has
+  something to show: the lock screen (`appLocked == true`), or, once the app is known to be unlocked,
+  the wipe screen or a first navigation entry. `RootViewModel.start` publishes the lock state only
+  after finishing an interrupted wipe and loading the theme, so no wallet content is composed before.
+  The condition is released from a `SideEffect`, so the splash is removed in the frame that already
+  holds the content.
   A 3-second cap releases it if start never completes; the window then shows the blank background it
   showed before this change.
   Limit: the splash background follows the *system* dark mode (resources `values` and

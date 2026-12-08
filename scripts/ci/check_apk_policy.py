@@ -213,7 +213,10 @@ def check_startup(manifest: Element, policy: dict, report: Report) -> None:
     """The startup provider runs the initializers: it must stay, with exactly the allowed ones."""
     if not policy:
         return
-    name = policy["provider"]
+    name = policy.get("provider")
+    if not name:
+        report.errors.append("the startup policy has no 'provider'")
+        return
     provider = next((e for e in find_element(manifest, "application").walk()
                      if e.tag == "provider" and e.attrs.get("name") == name), None)
     if provider is None:

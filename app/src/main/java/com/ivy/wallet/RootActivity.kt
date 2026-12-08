@@ -158,11 +158,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         installSplashScreen().setKeepOnScreenCondition { !contentShown && !splashTimedOut }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch {
-            // A stuck start must not hold the splash for ever; the window then shows what it did before.
-            delay(SPLASH_MAX_MILLIS)
-            splashTimedOut = true
-        }
+        releaseSplashAfterTimeout()
         setupApp()
         setupAppLock()
         setContent {
@@ -172,9 +168,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
             LaunchedEffect(isSystemInDarkTheme) { viewModel.start(isSystemInDarkTheme, intent) }
 
             val appLocked by viewModel.appLocked.collectAsState()
+            // Something to show: the lock screen, an unfinished wipe, or a first screen. A known lock
+            // state alone isn't enough: it is published before RootViewModel has navigated.
+            val wiping = viewModel.wipe.collectAsState().value != null
+            val hasContent = appLocked == true || appLocked == false && (wiping || navigation.currentScreen != null)
             // Runs after this composition is applied and before the frame is drawn, so the splash
             // is only removed in the frame that already shows what replaces it.
-            SideEffect { if (appLocked != null) contentShown = true }
+            SideEffect { if (hasContent) contentShown = true }
             if (wipeGate(locked = appLocked == true, isSystemInDarkTheme)) return@setContent
             when (appLocked) {
                 null -> Unit // display nothing
@@ -273,6 +273,14 @@ class RootActivity : AppCompatActivity(), RootScreen {
     // Both only touched on the main thread (composition, the splash's pre-draw check, lifecycleScope).
     private var contentShown = false
     private var splashTimedOut = false
+
+    // A stuck start must not hold the splash for ever; the window then shows what it did before.
+    private fun releaseSplashAfterTimeout() {
+        lifecycleScope.launch {
+            delay(SPLASH_MAX_MILLIS)
+            splashTimedOut = true
+        }
+    }
 
     private fun setupDatePicker() {
         ivyContext.onShowDatePicker = { minDate,

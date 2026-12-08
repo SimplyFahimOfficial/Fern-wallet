@@ -165,6 +165,11 @@ class StartupInitializersTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("ProfileInstallerInitializer is missing", errors[0])
 
+    def test_startup_policy_without_provider_is_reported_not_a_crash(self):
+        policy = {**POLICY, "startup": {"required_initializers": [self.PROFILE]}}
+        report, _, _ = evaluate(manifest(components=default_components()), policy=policy)
+        self.assertEqual(report.errors, ["the startup policy has no 'provider'"])
+
     def test_workmanager_initializer_fails(self):
         errors = self.errors(self.PROFILE, "androidx.work.WorkManagerInitializer")
         self.assertEqual(len(errors), 1)

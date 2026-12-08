@@ -37,17 +37,20 @@ import java.time.ZoneOffset
 /**
  * The queries Home, the account screen and search run on every reload, and the balance fold, on the
  * reference wallet (20,000 transactions, no indexes: the schema as shipped). The anchor date is
- * fixed, so every run, device and commit measures the identical data.
+ * fixed, so every run, device and commit measures the identical data. The suspend DAO calls are
+ * driven with `runBlocking`: that bridge costs the same in every run, so compare a benchmark only
+ * with itself.
  */
 @RunWith(AndroidJUnit4::class)
 class LedgerAndDaoBenchmarks {
     @get:Rule
     val benchmark = BenchmarkRule()
 
-    private val today = LocalDate.of(2026, 12, 1)
+    // The last day of a month, so the month below is complete in the seeded history.
+    private val today = LocalDate.of(2026, 12, 31)
     private val wallet = BenchmarkSeed.generate(today)
     private lateinit var db: IvyRoomDatabase
-    private val busiestAccount = wallet.data.accounts.first().id
+    private val firstAccount = wallet.data.accounts.first().id
 
     @Before
     fun fillDatabase() {
@@ -65,7 +68,7 @@ class LedgerAndDaoBenchmarks {
     fun close(): Unit = db.close()
 
     private val monthStart = today.withDayOfMonth(1).atStartOfDay().toInstant(ZoneOffset.UTC)
-    private val monthEnd = monthStart.plusSeconds(MONTH_SECONDS)
+    private val monthEnd = today.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC)
     private val allTimeStart =
         today.minusYears(BenchmarkSeed.HISTORY_YEARS + 1).atStartOfDay().toInstant(ZoneOffset.UTC)
 
@@ -78,10 +81,16 @@ class LedgerAndDaoBenchmarks {
     /** The all-time balance of one account loads its whole history, once per account per reload. */
     @Test
     fun findAllByAccountAllTime(): Unit = benchmark.measureRepeated {
-        runBlocking { db.transactionDao.findAllByAccountAndBetween(busiestAccount, allTimeStart, monthEnd) }
+        runBlocking { db.transactionDao.findAllByAccountAndBetween(firstAccount, allTimeStart, monthEnd) }
     }
 
     /** Search by title (the screen filters in memory today; this is the DAO equivalent). */
+    /** ...and the transfers into it, which the balance adds. */
+    @Test
+    fun findAllToAccountAllTime(): Unit = benchmark.measureRepeated {
+        runBlocking { db.transactionDao.findAllToAccountAndBetween(firstAccount, allTimeStart, monthEnd) }
+    }
+
     @Test
     fun findByTitle(): Unit = benchmark.measureRepeated {
         runBlocking { db.transactionDao.findAllByTitleMatchingPattern("%${BenchmarkSeed.SEARCH_WORD}%") }
@@ -102,7 +111,11 @@ class LedgerAndDaoBenchmarks {
     /** `foldTransactions` over one account's history: the legacy balance calculation. */
     @Test
     fun foldOneAccount() {
-        val history = model(wallet.data.transactions.filter { it.accountId == busiestAccount && it.dateTime != null })
+        val history = model(
+            wallet.data.transactions.filter {
+                (it.accountId == firstAccount || it.toAccountId == firstAccount) && it.dateTime != null
+            }
+        )
         benchmark.measureRepeated { fold(history) }
     }
 
@@ -114,7 +127,7 @@ class LedgerAndDaoBenchmarks {
     }
 
     private fun fold(history: List<Transaction>): NonEmptyList<BigDecimal> =
-        foldTransactions(history, nonEmptyListOf(AccountValueFunctions::balance), busiestAccount)
+        foldTransactions(history, nonEmptyListOf(AccountValueFunctions::balance), firstAccount)
 
     private fun model(rows: List<TransactionEntity>): List<Transaction> {
         val currencies = wallet.data.accounts.associate { it.id to AssetCode.from(it.currency!!).getOrNull()!! }
@@ -142,9 +155,5 @@ class LedgerAndDaoBenchmarks {
                 }
             }
         }
-    }
-
-    private companion object {
-        const val MONTH_SECONDS = 31L * 24 * 3600
     }
 }

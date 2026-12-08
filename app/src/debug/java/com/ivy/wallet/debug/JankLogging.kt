@@ -12,7 +12,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import timber.log.Timber
-import java.util.WeakHashMap
 
 /**
  * Logs every janky frame with the screen it happened on, so a developer sees jank while using the
@@ -30,14 +29,15 @@ class JankLogging : Initializer<Unit> {
 
     override fun create(context: Context) {
         val app = context.applicationContext as Application
-        val tracked = WeakHashMap<Activity, JankStats>()
+        val tracked = HashMap<Activity, JankStats>()
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 tracked.getOrPut(activity) {
                     JankStats.createAndTrack(activity.window) { frame ->
                         if (frame.isJank) {
+                            // The class name only: screens carry transactions and amounts.
                             val screen = EntryPointAccessors.fromApplication(app, Deps::class.java)
-                                .navigation().currentScreen
+                                .navigation().currentScreen?.let { it::class.simpleName }
                             val uiMs = frame.frameDurationUiNanos / NANOS_PER_MS
                             Timber.tag(TAG).w("Janky frame on %s: UI %d ms", screen, uiMs)
                         }
@@ -53,7 +53,10 @@ class JankLogging : Initializer<Unit> {
             override fun onActivityStarted(activity: Activity): Unit = Unit
             override fun onActivityStopped(activity: Activity): Unit = Unit
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle): Unit = Unit
-            override fun onActivityDestroyed(activity: Activity): Unit = Unit
+            override fun onActivityDestroyed(activity: Activity) {
+                // The tracker holds the window, which holds the activity: drop it or it leaks.
+                tracked.remove(activity)?.isTrackingEnabled = false
+            }
         })
     }
 

@@ -15,7 +15,6 @@ import com.ivy.benchmark.macro.Journeys.openAccount
 import com.ivy.benchmark.macro.Journeys.saveTransaction
 import com.ivy.benchmark.macro.Journeys.scrollHome
 import com.ivy.benchmark.macro.Journeys.search
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,9 +26,6 @@ class JourneyBenchmarks {
     @get:Rule
     val rule = MacrobenchmarkRule()
 
-    @Before
-    fun seed(): Unit = Journeys.seed()
-
     @Test
     fun scrollHome(): Unit = journey(listOf(FrameTimingMetric())) { scrollHome() }
 
@@ -37,13 +33,13 @@ class JourneyBenchmarks {
     fun openAccount(): Unit = journey(listOf(FrameTimingMetric())) { openAccount() }
 
     @Test
-    fun search(): Unit = journey(listOf(FrameTimingMetric(), section("FernSearch"))) { search() }
+    fun search(): Unit = journey(listOf(FrameTimingMetric()) + sections("FernSearch")) { search() }
 
     @Test
     fun saveTransaction(): Unit =
-        journey(listOf(FrameTimingMetric(), section("FernSaveTransaction"))) { saveTransaction() }
+        journey(listOf(FrameTimingMetric()) + sections("FernSaveTransaction")) { saveTransaction() }
 
-    private fun section(name: String): Metric = TraceSectionMetric(name, TraceSectionMetric.Mode.Sum)
+    private fun sections(vararg names: String): List<Metric> = Journeys.sections(TraceSectionMetric.Mode.Sum, *names)
 
     private fun journey(metrics: List<Metric>, block: MacrobenchmarkScope.() -> Unit): Unit = rule.measureRepeated(
         packageName = Journeys.packageName,
@@ -51,7 +47,10 @@ class JourneyBenchmarks {
         compilationMode = CompilationMode.Partial(BaselineProfileMode.Require),
         startupMode = StartupMode.WARM,
         iterations = ITERATIONS,
-        setupBlock = { launchHome() },
+        setupBlock = {
+            Journeys.seed() // after the compilation reset, which can empty the app
+            launchHome()
+        },
         measureBlock = block,
     )
 

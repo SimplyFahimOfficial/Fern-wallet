@@ -30,8 +30,8 @@ class ReportTest(ScriptTestCase):
         old = self.write("old.apk", apk({"classes.dex": 2000, "res/a.png": 1000}))
         code, out = self.run_main(apk_size_report.main, [new, "--compare", old])
         self.assertEqual(code, 0)
-        self.assertIn("| code (dex) |", out)
-        self.assertIn("(+1,000 B)", out)
+        self.assertIn("| code (dex) | 2.9 KiB (+1,000 B) |", out)
+        self.assertIn("| resources (res/) | 1.0 KiB (+0 B) |", out)
         self.assertEqual(out, self.summary() + "\n")
 
     def test_missing_apk_is_a_tool_error(self):

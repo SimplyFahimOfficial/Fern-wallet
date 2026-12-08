@@ -7,7 +7,6 @@ import com.ivy.benchmark.macro.Journeys.openAccount
 import com.ivy.benchmark.macro.Journeys.saveTransaction
 import com.ivy.benchmark.macro.Journeys.scrollHome
 import com.ivy.benchmark.macro.Journeys.search
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,11 +17,9 @@ class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
 
-    @Before
-    fun seed(): Unit = Journeys.seed()
-
     @Test
     fun generate(): Unit = rule.collect(packageName = Journeys.packageName, includeInStartupProfile = true) {
+        Journeys.seed() // after the compilation reset, which can empty the app
         launchHome()
         scrollHome()
         openAccount()

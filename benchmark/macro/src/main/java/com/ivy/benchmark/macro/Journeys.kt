@@ -2,12 +2,18 @@ package com.ivy.benchmark.macro
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.benchmark.macro.Metric
+import androidx.benchmark.macro.TraceSectionMetric
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiObject2
+import java.time.LocalDate
+import java.time.ZoneOffset
 import androidx.test.uiautomator.Until
 
 /**
@@ -18,12 +24,15 @@ import androidx.test.uiautomator.Until
  * selector stops matching, the failure names it. The strings are those of the English resources
  * and of `BenchmarkSeed` (`BenchmarkSeedTest` pins them).
  */
+@OptIn(ExperimentalMetricApi::class)
 object Journeys {
     private const val TIMEOUT_MS = 15_000L
     private const val SEED_AUTHORITY = "content://com.ivy.benchmark.seed"
     private const val ADD_TRANSACTION = "com.fernwallet.app.intent.action.ADD_TRANSACTION"
     private const val TYPE_EXTRA = "add_transaction_type_extra"
     private const val FLINGS = 3
+    private const val MAX_BACKS = 2
+    private const val BACK_WAIT_MS = 2_000L
     private const val GESTURE_MARGIN_DIVISOR = 5
 
     // BenchmarkSeed.WALLET_NAME: Home greets the seeded wallet's name.
@@ -39,16 +48,28 @@ object Journeys {
             ?: error("Run through Gradle (targetAppId is set by the baselineprofile plugin)")
 
     /**
-     * Fills the freshly installed benchmark build with the reference wallet (once; it refuses to
-     * touch a wallet that has accounts). Call before the measurement starts, not inside it: this
-     * starts the app's process.
+     * Fills the benchmark build with the reference wallet (once; it refuses to touch a wallet that
+     * has accounts) and checks that it is today's. Call it from the setup block, not the measured
+     * one: it starts the app's process, and it must run after the compilation reset, which
+     * reinstalls the app (and so empties it) on unrooted devices below Android 14.
      */
     fun seed() {
         val resolver = InstrumentationRegistry.getInstrumentation().context.contentResolver
-        checkNotNull(resolver.call(Uri.parse(SEED_AUTHORITY), "seed", null, null)) {
+        val result = checkNotNull(resolver.call(Uri.parse(SEED_AUTHORITY), "seed", null, null)) {
             "No seed provider: is this the benchmark build of the app?"
         }
+        // The wallet's dates are relative to the day it was seeded; an older one isn't the reference wallet.
+        val today = LocalDate.now(ZoneOffset.UTC).toString()
+        val seededOn = result.getString("benchmark_seeded_on")
+        check(seededOn == today) {
+            "The wallet was seeded on $seededOn, not today ($today). Uninstall the benchmark app " +
+                "($packageName) so the run starts from the reference wallet."
+        }
     }
+
+    /** Trace-section metrics; the sections are recorded from Android 10, so older devices get none. */
+    fun sections(mode: TraceSectionMetric.Mode, vararg names: String): List<Metric> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) names.map { TraceSectionMetric(it, mode) } else emptyList()
 
     fun MacrobenchmarkScope.launchHome() {
         pressHome()
@@ -86,11 +107,19 @@ object Journeys {
         device.findObject(By.desc("Quick access"))?.click()
         find(By.text("Search transactions..."), "the search entry").click()
         find(By.clazz("android.widget.EditText"), "the search field").text = SEARCH_WORD
+        // A result row (not the field, which also holds the word): the search has finished.
+        find(By.text(SEARCH_WORD).clazz("android.widget.TextView"), "a search result")
         device.waitForIdle()
-        device.pressBack()
-        check(device.wait(Until.hasObject(By.text(HOME_GREETING)), TIMEOUT_MS)) {
-            "Back from the search didn't return to Home"
+        backToHome()
+    }
+
+    // The first Back may only close the keyboard that the search field opened.
+    private fun MacrobenchmarkScope.backToHome() {
+        repeat(MAX_BACKS) {
+            device.pressBack()
+            if (device.wait(Until.hasObject(By.text(HOME_GREETING)), BACK_WAIT_MS)) return
         }
+        error("Back didn't return to Home")
     }
 
     /** Adds one expense: amount 12, no category, through the app's own "add transaction" entry point. */
