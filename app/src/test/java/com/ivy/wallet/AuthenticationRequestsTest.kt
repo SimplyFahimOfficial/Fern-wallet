@@ -69,6 +69,22 @@ class AuthenticationRequestsTest {
     }
 
     @Test
+    fun `a lost request's closed prompt can't authorize the next request`() {
+        val ran = mutableListOf<String>()
+        viewModel.onAuthenticationStarted { ran += "lost" } shouldBe true
+        viewModel.endLostRequest() // grace timer: result never came, prompt closed
+
+        viewModel.onAuthenticationStarted { ran += "next" } shouldBe false // waits for the old prompt to report back
+        viewModel.onAuthenticated() // the old prompt's late success
+        ran shouldBe emptyList()
+
+        viewModel.onCancelAcknowledged() shouldBe true // its cancel error arrives: ignored by the Activity
+        viewModel.onAuthenticationStarted { ran += "next" } shouldBe true
+        viewModel.onAuthenticated()
+        ran shouldBe listOf("next")
+    }
+
+    @Test
     fun `a finished request makes room for the next`() {
         viewModel.onAuthenticationStarted {} shouldBe true
         viewModel.onAuthenticated()

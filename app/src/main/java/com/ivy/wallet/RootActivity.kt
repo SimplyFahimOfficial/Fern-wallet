@@ -137,7 +137,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     // Built in onCreate so a result that arrives after the Activity was recreated is still delivered.
     private lateinit var biometricPrompt: BiometricPrompt
-    private var ignoreCancelError = false
 
     private lateinit var createFileLauncher: ActivityResultLauncher<String>
     private lateinit var onFileCreated: (fileUri: Uri) -> Unit
@@ -425,18 +424,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     // The cancel we asked for (see cancelPrompt) must not end a newer request.
-                    if (errorCode == BiometricPrompt.ERROR_CANCELED && ignoreCancelError) {
-                        ignoreCancelError = false
-                        return
-                    }
+                    if (errorCode == BiometricPrompt.ERROR_CANCELED && viewModel.onCancelAcknowledged()) return
                     viewModel.onAuthenticationFailed()
                 }
             }
         )
-        viewModel.cancelPrompt = {
-            ignoreCancelError = true
-            biometricPrompt.cancelAuthentication()
-        }
+        viewModel.cancelPrompt = { biometricPrompt.cancelAuthentication() }
         applyWindowPrivacy()
         lifecycleScope.launch {
             sharedPrefs.changes().collect {

@@ -16,6 +16,7 @@ class LockPolicy(private val now: () -> Long) {
     private var authStartedAt: Long? = null
     private var returnedWhileAuthenticating = false
     private var requestId = 0
+    private var cancelUntil = 0L
 
     /** The app came back while a prompt was open and its result hasn't arrived yet. */
     val awaitingResult: Boolean get() = returnedWhileAuthenticating
@@ -49,9 +50,24 @@ class LockPolicy(private val now: () -> Long) {
      * after the request ended or went stale (lost, timed out, replaced) must not unlock anything.
      */
     fun resultAccepted(): Boolean {
-        val started = authStartedAt ?: return false
-        return now() - started in 0 until MAX_PENDING_MILLIS
+        val started = authStartedAt
+        // While the prompt we closed may still deliver a result, nothing counts.
+        return !cancelInFlight && started != null && now() - started in 0 until MAX_PENDING_MILLIS
     }
+
+    /**
+     * We closed the prompt of a lost request. Until it acknowledges (with an error), or a short time
+     * passes, nothing it delivers counts and no new request starts, so an earlier prompt's late
+     * result can never authorize a newer request.
+     */
+    fun onPromptCancelled() {
+        cancelUntil = now() + CANCEL_ACK_MILLIS
+    }
+
+    val cancelInFlight: Boolean get() = now() < cancelUntil
+
+    /** The closed prompt reported back. True if that was the acknowledgement we were waiting for. */
+    fun onCancelAcknowledged(): Boolean = cancelInFlight.also { cancelUntil = 0L }
 
     /** A successful authentication starts a fresh session. */
     fun onAuthenticated(fromUnlockedApp: Boolean = false) {
@@ -102,5 +118,8 @@ class LockPolicy(private val now: () -> Long) {
 
         /** Longest a prompt (including typing a PIN on the device-credential screen) is waited for. */
         const val MAX_PENDING_MILLIS = 5 * 60_000L
+
+        /** How long a closed prompt may take to report back before it is considered gone. */
+        const val CANCEL_ACK_MILLIS = 2_000L
     }
 }

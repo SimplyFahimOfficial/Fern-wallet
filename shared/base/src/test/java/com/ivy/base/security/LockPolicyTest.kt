@@ -115,6 +115,27 @@ class LockPolicyTest {
     }
 
     @Test
+    fun `a closed prompt's late result counts for nothing until it has acknowledged`() {
+        policy.onAuthenticationStarted()
+        policy.onAuthenticationEnded(true, 60_000) // the lost request ends...
+        policy.onPromptCancelled() // ...and its prompt is closed
+        policy.onAuthenticationStarted()
+
+        policy.resultAccepted() shouldBe false // the old prompt's late success can't authorize the new request
+        policy.onCancelAcknowledged() shouldBe true
+        policy.resultAccepted() shouldBe true
+        policy.onCancelAcknowledged() shouldBe false // a later, genuine error is not swallowed
+    }
+
+    @Test
+    fun `a prompt that never acknowledges its cancel stops blocking after a moment`() {
+        policy.onPromptCancelled()
+        policy.cancelInFlight shouldBe true
+        clock += LockPolicy.CANCEL_ACK_MILLIS
+        policy.cancelInFlight shouldBe false
+    }
+
+    @Test
     fun `a timer for an earlier request can't end a newer one`() {
         val first = policy.onAuthenticationStarted()
         policy.onAuthenticationEnded(true, 0)

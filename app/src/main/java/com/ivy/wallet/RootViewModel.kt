@@ -216,7 +216,7 @@ class RootViewModel @Inject constructor(
      * the lock screen's automatic prompt appearing while a Settings request is pending.
      */
     fun onAuthenticationStarted(after: () -> Unit): Boolean {
-        if (lockPolicy.resultAccepted()) return false
+        if (lockPolicy.resultAccepted() || lockPolicy.cancelInFlight) return false
         afterAuthentication = after
         graceTimer?.cancel()
         requestId = lockPolicy.onAuthenticationStarted()
@@ -224,6 +224,16 @@ class RootViewModel @Inject constructor(
     }
 
     private var requestId = 0
+
+    /** The result never came: end the request and close its prompt, whose late result is stale now. */
+    internal fun endLostRequest() {
+        onAuthenticationFailed()
+        lockPolicy.onPromptCancelled()
+        cancelPrompt?.invoke()
+    }
+
+    /** The prompt we closed reported back (as an error). True if the Activity should ignore it. */
+    fun onCancelAcknowledged(): Boolean = lockPolicy.onCancelAcknowledged()
 
     /** Only after a successful authentication. */
     fun onAuthenticated() {
@@ -282,10 +292,7 @@ class RootViewModel @Inject constructor(
             val request = requestId
             graceTimer = viewModelScope.launch {
                 delay(RESULT_GRACE_MILLIS)
-                if (lockPolicy.isPending(request)) {
-                    onAuthenticationFailed()
-                    cancelPrompt?.invoke() // the prompt may still be on screen; its result is stale now
-                }
+                if (lockPolicy.isPending(request)) endLostRequest()
             }
         }
     }
