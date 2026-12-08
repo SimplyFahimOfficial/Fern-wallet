@@ -231,14 +231,15 @@ class RootViewModel @Inject constructor(
      * staying open until it's left.
      */
     fun onPreferenceChanged(key: String?) {
+        if (key == SharedPrefs.APP_LOCK_ENABLED) {
+            // The lock decision first: nothing after it may skip it.
+            if (lockPolicy.shouldLockOnLockSettingChange(isAppLockEnabled())) lockApp()
+            if (isAppLockEnabled()) cardNotifications.redactPosted()
+        }
         // Settings, Home and backup imports all change these; the widget follows (SEC-09).
         if (key == SharedPrefs.APP_LOCK_ENABLED || key == SharedPrefs.HIDE_CURRENT_BALANCE) {
             refreshWidget(WalletBalanceWidgetReceiver::class.java)
         }
-        if (key != SharedPrefs.APP_LOCK_ENABLED) return
-        // The lock decision first: nothing after it may skip it.
-        if (lockPolicy.shouldLockOnLockSettingChange(isAppLockEnabled())) lockApp()
-        if (isAppLockEnabled()) cardNotifications.redactPosted()
     }
 
     /** The Activity stopped; a configuration change isn't leaving the app. */
