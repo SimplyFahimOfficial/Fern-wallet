@@ -30,9 +30,11 @@ it was measured under. Everything else is listed under [Not measured](#not-measu
 - `release.yml` builds `:app:assembleRelease :app:bundleRelease` only, and both release checks run
   `scripts/ci/check_apk_policy.py`, which fails on an exported component that is not allowlisted (the
   seed provider is exported) and on a package other than `com.fernwallet.app`.
-- The seed provider is exported so the benchmark APK can reach it, but it answers only that APK and
-  the shell, and it only fills a wallet that has no accounts. It writes the exchange rates and the
-  onboarding flags first and the accounts last, so a failed attempt can be retried.
+- The seed provider is exported so that `content call` can reach it, but it answers only the shell
+  (and root) and the app itself, checked by UID, which an app can't fake. The macrobenchmarks call
+  it through UiAutomation's shell. It only fills a wallet that has no accounts, and it writes the
+  seeding day, exchange rates and onboarding flags before the accounts, so a failed attempt can be
+  retried.
 - The data set is invented (`Benchmark Account 01`, generic titles, round exchange rates). No real
   financial data is used or needed.
 - Checked on the release APK built for this PR: no class from `com.ivy.benchmark`,
@@ -124,8 +126,10 @@ Budgets to compare against are in the master plan, section 11.1. They are starti
 claims about the current app.
 
 To measure whether the startup provider fix matters on a sideload, compare two builds on the same
-device: this branch, and this branch with the old manifest block
-(`git checkout 2908614f4 -- app/src/main/AndroidManifest.xml`). `CompilationMode.Partial` installs the
+device: this branch, and this branch with the old provider block in `app/src/main/AndroidManifest.xml`
+(replace the `<provider android:name="androidx.startup.InitializationProvider" ...>` element, with
+its `<meta-data>`, by the one from `2908614f4`: the same element with
+`tools:node="remove"` and no children). `CompilationMode.Partial` installs the
 profile through the profile installer's broadcast, which works in both, so use
 `CompilationMode.Ignore` for that comparison (install, start once, wait for idle dexopt, then start
 cold) and check the result with `adb shell dumpsys package dexopt`: the package should report
@@ -147,7 +151,11 @@ generated one has been produced, validated and measured:
 4. Only if it is not worse: delete `app/src/main/baseline-prof.txt` in the same pull request.
 
 The workflow never runs on pull requests or pushes. Emulator profiles are good enough to cover the
-code paths; they say nothing about timing.
+code paths; they say nothing about timing. The seeding (backup import, Room writes) runs inside the
+first recorded iteration, because on unrooted devices below Android 14 the data would not survive
+the compilation reset otherwise; the profile filter excludes the benchmark packages, but the import
+code of the app itself can still appear in the profile. Look at the rule count and the packages
+before committing a generated profile.
 
 ## Results
 

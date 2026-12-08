@@ -177,6 +177,11 @@ baselineProfile {
     automaticGenerationDuringBuild = false
     saveInSrc = true
     mergeIntoMain = true
+    // Benchmark-only code that the journeys run (the seeding) is not part of a release.
+    filter {
+        exclude("com.ivy.benchmark.**")
+        exclude("com.ivy.wallet.benchmark.**")
+    }
 }
 
 composeCompiler {

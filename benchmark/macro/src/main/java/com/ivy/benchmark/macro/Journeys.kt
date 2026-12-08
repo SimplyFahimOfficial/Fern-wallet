@@ -1,8 +1,8 @@
 package com.ivy.benchmark.macro
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.Metric
@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -27,12 +28,13 @@ import androidx.test.uiautomator.Until
 @OptIn(ExperimentalMetricApi::class)
 object Journeys {
     private const val TIMEOUT_MS = 15_000L
-    private const val SEED_AUTHORITY = "content://com.ivy.benchmark.seed"
+    private const val SEED_URI = "content://com.ivy.benchmark.seed"
     private const val ADD_TRANSACTION = "com.fernwallet.app.intent.action.ADD_TRANSACTION"
     private const val TYPE_EXTRA = "add_transaction_type_extra"
     private const val FLINGS = 3
     private const val MAX_BACKS = 2
     private const val BACK_WAIT_MS = 2_000L
+    private const val POLL_MS = 250L
     private const val GESTURE_MARGIN_DIVISOR = 5
 
     // BenchmarkSeed.WALLET_NAME: Home greets the seeded wallet's name.
@@ -54,18 +56,20 @@ object Journeys {
      * reinstalls the app (and so empties it) on unrooted devices below Android 14.
      */
     fun seed() {
-        val resolver = InstrumentationRegistry.getInstrumentation().context.contentResolver
-        val result = checkNotNull(resolver.call(Uri.parse(SEED_AUTHORITY), "seed", null, null)) {
-            "No seed provider: is this the benchmark build of the app?"
-        }
-        // The wallet's dates are relative to the day it was seeded; an older one isn't the reference wallet.
-        val today = LocalDate.now(ZoneOffset.UTC).toString()
-        val seededOn = result.getString("benchmark_seeded_on")
-        check(seededOn == today) {
-            "The wallet was seeded on $seededOn, not today ($today). Uninstall the benchmark app " +
-                "($packageName) so the run starts from the reference wallet."
+        // As the shell: the provider answers nobody else. Prints "Result: Bundle[{benchmark_seeded_on=2026-12-08}]".
+        val output = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            .executeShellCommand("content call --uri $SEED_URI --method seed")
+        // BenchmarkSeedProvider.SEEDED_ON
+        val seededOn = Regex("benchmark_seeded_on=([0-9-]+)").find(output)?.groupValues?.get(1)
+        // The wallet's dates are relative to the day it was seeded; an older one isn't the reference
+        // wallet. The day is taken once, so a campaign that runs past midnight keeps its wallet.
+        check(seededOn == campaignDay) {
+            "The wallet was seeded on $seededOn, not on $campaignDay (provider said: ${output.trim()}). " +
+                "Uninstall the benchmark app ($packageName) so the run starts from the reference wallet."
         }
     }
+
+    private val campaignDay: String by lazy { LocalDate.now(ZoneOffset.UTC).toString() }
 
     /** Trace-section metrics; the sections are recorded from Android 10, so older devices get none. */
     fun sections(mode: TraceSectionMetric.Mode, vararg names: String): List<Metric> =
@@ -107,10 +111,18 @@ object Journeys {
         device.findObject(By.desc("Quick access"))?.click()
         find(By.text("Search transactions..."), "the search entry").click()
         find(By.clazz("android.widget.EditText"), "the search field").text = SEARCH_WORD
-        // A result row (not the field, which also holds the word): the search has finished.
-        find(By.text(SEARCH_WORD).clazz("android.widget.TextView"), "a search result")
-        device.waitForIdle()
+        waitForSearchResult()
         backToHome()
+    }
+
+    // A result row is a Compose node with the row's merged text, so match part of the text, and not
+    // the field, which holds the word too. The search has finished when one is on screen.
+    private fun MacrobenchmarkScope.waitForSearchResult() {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+        while (device.findObjects(By.textContains(SEARCH_WORD)).none { it.className != "android.widget.EditText" }) {
+            check(SystemClock.uptimeMillis() < deadline) { "No search result for '$SEARCH_WORD'" }
+            device.waitForIdle(POLL_MS)
+        }
     }
 
     // The first Back may only close the keyboard that the search field opened.

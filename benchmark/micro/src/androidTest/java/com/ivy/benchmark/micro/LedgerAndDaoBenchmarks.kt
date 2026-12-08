@@ -84,13 +84,13 @@ class LedgerAndDaoBenchmarks {
         runBlocking { db.transactionDao.findAllByAccountAndBetween(firstAccount, allTimeStart, monthEnd) }
     }
 
-    /** Search by title (the screen filters in memory today; this is the DAO equivalent). */
     /** ...and the transfers into it, which the balance adds. */
     @Test
     fun findAllToAccountAllTime(): Unit = benchmark.measureRepeated {
         runBlocking { db.transactionDao.findAllToAccountAndBetween(firstAccount, allTimeStart, monthEnd) }
     }
 
+    /** Search by title (the screen filters in memory today; this is the DAO equivalent). */
     @Test
     fun findByTitle(): Unit = benchmark.measureRepeated {
         runBlocking { db.transactionDao.findAllByTitleMatchingPattern("%${BenchmarkSeed.SEARCH_WORD}%") }

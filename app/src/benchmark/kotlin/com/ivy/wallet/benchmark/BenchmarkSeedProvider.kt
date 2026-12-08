@@ -4,7 +4,9 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
+import android.os.Binder
 import android.os.Bundle
+import android.os.Process
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.benchmark.seed.BenchmarkSeed
 import com.ivy.data.backup.BackupDataUseCase
@@ -43,10 +45,11 @@ class BenchmarkSeedProvider : ContentProvider() {
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         if (method != SEED) return null
-        // Exported so the benchmark APK (another app) can reach it; nobody else may. The caller is
-        // checked by package name only: this build holds nothing but invented data, and it only
-        // fills a wallet that is empty. The shell is how a developer calls it by hand.
-        if (callingPackage !in ALLOWED_CALLERS) throw SecurityException("Not allowed: $callingPackage")
+        // Exported only so that `content call` (the shell, which the macrobenchmarks use through
+        // UiAutomation) can reach it. The UID can't be faked, unlike a package name, and an app has
+        // no way to be the shell.
+        val uid = Binder.getCallingUid()
+        if (uid != SHELL_UID && uid != ROOT_UID && uid != Process.myUid()) throw SecurityException("Not allowed: $uid")
         val deps = EntryPointAccessors.fromApplication(requireNotNull(context).applicationContext, Deps::class.java)
         return Bundle().apply { putString(SEEDED_ON, runBlocking { seed(deps) }) }
     }
@@ -65,9 +68,11 @@ class BenchmarkSeedProvider : ContentProvider() {
         deps.rates().saveMany(wallet.exchangeRates)
         deps.prefs().putBoolean(SharedPrefs.ONBOARDING_COMPLETED, true)
         deps.legal().setDisclaimerAccepted(true)
+        // Before the import, so a process that dies in between leaves an empty wallet the next call
+        // seeds again, never a wallet with accounts and no day.
+        deps.prefs().putString(SEEDED_ON, today.toString())
         val result = deps.backup().importJson(deps.json().encodeToString(wallet.data))
         check(result.failure == null) { "Seeding failed: ${result.failure}" }
-        deps.prefs().putString(SEEDED_ON, today.toString())
         return today.toString()
     }
 
@@ -86,7 +91,7 @@ class BenchmarkSeedProvider : ContentProvider() {
         const val SEED = "seed"
         const val SEEDED_ON = "benchmark_seeded_on"
 
-        // The macrobenchmark test APK (benchmark/macro) and `adb shell content call`.
-        private val ALLOWED_CALLERS = setOf("com.ivy.benchmark.macro", "com.android.shell")
+        private const val SHELL_UID = 2000
+        private const val ROOT_UID = 0
     }
 }
