@@ -15,6 +15,7 @@ class LockPolicy(private val now: () -> Long) {
     // so a prompt that never showed or never answered can't keep the lock off.
     private var authStartedAt: Long? = null
     private var returnedWhileAuthenticating = false
+    private var requestId = 0
 
     /** The app came back while a prompt was open and its result hasn't arrived yet. */
     val awaitingResult: Boolean get() = returnedWhileAuthenticating
@@ -34,9 +35,22 @@ class LockPolicy(private val now: () -> Long) {
      * "leaves" and "returns" around it, and the result may arrive before or after the return: the
      * return check waits for the result instead of guessing ([onAuthenticated], [onAuthenticationEnded]).
      */
-    fun onAuthenticationStarted() {
+    fun onAuthenticationStarted(): Int {
         authStartedAt = now()
         returnedWhileAuthenticating = false
+        return ++requestId
+    }
+
+    /** Whether request [id] is still the one waiting for a result (a newer one, or its end, replaces it). */
+    fun isPending(id: Int): Boolean = id == requestId && authStartedAt != null
+
+    /**
+     * Whether a result that just arrived belongs to a request still waiting for it. One that arrives
+     * after the request ended or went stale (lost, timed out, replaced) must not unlock anything.
+     */
+    fun resultAccepted(): Boolean {
+        val started = authStartedAt ?: return false
+        return now() - started in 0 until MAX_PENDING_MILLIS
     }
 
     /** A successful authentication starts a fresh session. */
@@ -71,14 +85,14 @@ class LockPolicy(private val now: () -> Long) {
         val started = authStartedAt
         val authenticating = started != null && now() - started in 0 until MAX_PENDING_MILLIS
         if (!authenticating) authStartedAt = null // stale: treated as never answered
-        if (authenticating || left == null) {
-            returnedWhileAuthenticating = authenticating && left != null
-            return false
-        }
-        leftAt = null
+        returnedWhileAuthenticating = authenticating && left != null
+        // Back from the credential screen with the result not here yet: the time away still counts,
+        // so an expired session locks at once instead of showing content until the result comes. The
+        // departure is kept then; a genuine success still clears it and unlocks.
+        if (left != null && !authenticating) leftAt = null
         // A clock that went backwards can't happen with elapsedRealtime; if it ever does, lock.
-        val away = now() - left
-        return lockEnabled && (away >= timeoutMillis || away < 0)
+        val away = left?.let { now() - it }
+        return lockEnabled && away != null && (away >= timeoutMillis || away < 0)
     }
 
     companion object {

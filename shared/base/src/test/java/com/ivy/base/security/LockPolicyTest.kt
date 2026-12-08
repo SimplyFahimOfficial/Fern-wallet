@@ -54,8 +54,9 @@ class LockPolicyTest {
         policy.onAuthenticationStarted()
         policy.onLeft()
         clock += 120_000
-        policy.shouldLockOnReturn(true, 0) shouldBe false // waits for the result
-        policy.onAuthenticated()
+        policy.shouldLockOnReturn(true, 0) shouldBe true // expired: locked now, not after a grace period
+        policy.resultAccepted() shouldBe true
+        policy.onAuthenticated() // a genuine late success still unlocks
         policy.shouldLockOnReturn(true, 0) shouldBe false
     }
 
@@ -64,7 +65,7 @@ class LockPolicyTest {
         policy.onAuthenticationStarted()
         policy.onLeft()
         clock += 61_000
-        policy.shouldLockOnReturn(true, 60_000) shouldBe false
+        policy.shouldLockOnReturn(true, 60_000) shouldBe true
         policy.onAuthenticationEnded(true, 60_000) shouldBe true
     }
 
@@ -88,10 +89,38 @@ class LockPolicyTest {
         policy.onAuthenticationStarted()
         policy.onLeft()
         clock += 61_000
-        policy.shouldLockOnReturn(true, 60_000) shouldBe false
+        policy.shouldLockOnReturn(true, 60_000) shouldBe true
         policy.awaitingResult shouldBe true
         policy.onAuthenticationEnded(true, 60_000) shouldBe true // what the grace timer does
         policy.awaitingResult shouldBe false
+    }
+
+    @Test
+    fun `a pending prompt within the timeout does not lock on return`() {
+        policy.onAuthenticationStarted()
+        policy.onLeft()
+        clock += 5_000
+        policy.shouldLockOnReturn(true, 60_000) shouldBe false
+    }
+
+    @Test
+    fun `a result after its request ended is rejected`() {
+        policy.onAuthenticationStarted()
+        policy.resultAccepted() shouldBe true
+        policy.onAuthenticationEnded(true, 60_000) // the grace timer gave up
+        policy.resultAccepted() shouldBe false
+        policy.onAuthenticationStarted()
+        clock += LockPolicy.MAX_PENDING_MILLIS
+        policy.resultAccepted() shouldBe false // stale
+    }
+
+    @Test
+    fun `a timer for an earlier request can't end a newer one`() {
+        val first = policy.onAuthenticationStarted()
+        policy.onAuthenticationEnded(true, 0)
+        val second = policy.onAuthenticationStarted()
+        policy.isPending(first) shouldBe false
+        policy.isPending(second) shouldBe true
     }
 
     @Test

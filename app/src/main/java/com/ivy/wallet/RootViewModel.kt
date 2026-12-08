@@ -33,6 +33,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -208,12 +209,19 @@ class RootViewModel @Inject constructor(
 
     fun onAuthenticationStarted(after: () -> Unit) {
         afterAuthentication = after
+        graceTimer?.cancel()
         lockPolicy.onAuthenticationStarted()
     }
 
     /** Only after a successful authentication. */
     fun onAuthenticated() {
+        // A result for a request that already ended or went stale unlocks nothing.
+        if (!lockPolicy.resultAccepted()) {
+            afterAuthentication = null
+            return
+        }
         // From the open app (Settings), not the lock screen: its lock-setting write is expected.
+        graceTimer?.cancel()
         lockPolicy.onAuthenticated(fromUnlockedApp = _appLocked.value == false && afterAuthentication != null)
         _appLocked.value = false
         afterAuthentication?.also { afterAuthentication = null }?.invoke()
@@ -221,6 +229,7 @@ class RootViewModel @Inject constructor(
 
     /** Cancelled, locked out or failed for good: nothing changes, unless the app was away too long meanwhile. */
     fun onAuthenticationFailed() {
+        graceTimer?.cancel()
         afterAuthentication = null
         if (lockPolicy.onAuthenticationEnded(isAppLockEnabled(), timeoutMillis())) lockApp()
     }
@@ -256,12 +265,17 @@ class RootViewModel @Inject constructor(
         // The prompt's result normally arrives around onResume. If it never does, don't wait for ever:
         // end it as failed (dropping its pending action) and apply the timeout.
         if (lockPolicy.awaitingResult) {
-            viewModelScope.launch {
+            graceTimer?.cancel()
+            graceTimer = viewModelScope.launch {
                 delay(RESULT_GRACE_MILLIS)
                 if (lockPolicy.awaitingResult) onAuthenticationFailed()
             }
         }
     }
+
+    // Ends the waiting for a lost result. Cancelled with every new request and result, so a timer
+    // can never end a later request.
+    private var graceTimer: Job? = null
 
     private fun timeoutMillis(): Long =
         sharedPrefs.getInt(SharedPrefs.APP_LOCK_TIMEOUT_SECONDS, LockPolicy.DefaultTimeoutSeconds) * MILLIS_PER_SECOND
