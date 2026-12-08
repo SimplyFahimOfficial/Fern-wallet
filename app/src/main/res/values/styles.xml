@@ -11,4 +11,15 @@
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 
+    <!--
+      Launch theme of RootActivity (androidx.core:core-splashscreen). Same background as the window
+      before the first frame, so the splash, the window and the first screen never disagree in
+      light or dark. Switches to AppTheme once the splash is dismissed.
+    -->
+    <style name="Theme.Fern.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/fern_icon_default_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
+
 </resources>

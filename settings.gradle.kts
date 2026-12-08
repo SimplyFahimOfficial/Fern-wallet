@@ -17,6 +17,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "FernWallet"
 include(":app")
+include(":benchmark:macro")
+include(":benchmark:micro")
+include(":benchmark:seed")
 include(":ci-actions:base")
 include(":ci-actions:compose-stability")
 include(":ci-actions:issue-assign")

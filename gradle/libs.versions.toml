@@ -13,6 +13,7 @@ room = "2.8.5"
 androidx-work = "2.12.0"
 kotlinx-collections = "0.5.2"
 paparazzi = "2.0.0-alpha05.1"
+androidx-benchmark = "1.5.0"
 
 # Android
 min-sdk = "28"
@@ -127,6 +128,17 @@ appcompat-activity = { module = "androidx.appcompat:appcompat", version = "1.8.0
 androidx-work = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "androidx-work" }
 androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version = "1.4.0" }
+# Startup and performance (PERF-01, MOT-07, PERF-07). Explicit so they don't depend on a transitive version.
+androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version = "1.4.1" }
+androidx-splashscreen = { module = "androidx.core:core-splashscreen", version = "1.2.0" }
+# Debug-only frame-jank logging; never in release (no telemetry).
+androidx-metrics-performance = { module = "androidx.metrics:metrics-performance", version = "1.0.0" }
+# Benchmarks (test modules only; never shipped). 1.5.0 is the first stable line that works with AGP 9's DSL.
+androidx-benchmark-macro = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark" }
+# Gradle plugins for them: on the buildSrc classpath next to AGP, so they load in the same class loader.
+androidx-baselineprofile-plugin = { module = "androidx.baselineprofile:androidx.baselineprofile.gradle.plugin", version.ref = "androidx-benchmark" }
+androidx-benchmark-plugin = { module = "androidx.benchmark:androidx.benchmark.gradle.plugin", version.ref = "androidx-benchmark" }
+androidx-benchmark-micro = { module = "androidx.benchmark:benchmark-junit4", version.ref = "androidx-benchmark" }
 
 # QR codes: encoder only (pure Java, Apache-2.0, no network, no permissions). Used for the
 # on-device UPI QR code on the Support screen.

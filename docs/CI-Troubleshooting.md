@@ -101,6 +101,11 @@ manifest that actually ships, after all library manifests are merged, against
 - **"exported … is not in the allowlist"**: a component became reachable by other apps. Set
   `android:exported="false"` (or `tools:node="remove"` for an unwanted library component), or review it and add it
   to `exported_components` with the permission that guards it.
+- **"InitializationProvider is missing" / "startup initializer … is missing" or "must not run"**: the manifest must
+  keep `androidx.startup.InitializationProvider` (it installs the baseline profile) and remove only
+  `androidx.work.WorkManagerInitializer` through a `<meta-data … tools:node="remove">` inside it, as
+  `app/src/main/AndroidManifest.xml` does (`startup` in `apk-policy.json`). A debug-only initializer in a release
+  APK means a `src/debug` manifest entry leaked.
 - **debuggable / cleartext / allowBackup**: release builds must keep `isDebuggable = false`,
   `usesCleartextTraffic="false"` and `allowBackup="false"`.
 - **"not signed with the key from SIGNING_STORE_FILE"**: `signingConfigs.release` in `app/build.gradle.kts` no longer

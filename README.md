@@ -80,6 +80,7 @@ cd Fern-wallet
 | `debug` | `com.fernwallet.app.debug` | public debug key | development |
 | `demo` | `com.fernwallet.app.demo` | public debug key | minified test build, never distribute |
 | `release` | `com.fernwallet.app` | `SIGNING_*` environment variables | published builds |
+| `benchmarkRelease`, `nonMinifiedRelease` | `com.fernwallet.app.benchmark` | public debug key | benchmarks and baseline profile generation ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); they contain a data-seeding entry point, never distribute |
 
 Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_CD.md](docs/CI_CD.md) and [docs/CI-Troubleshooting.md](docs/CI-Troubleshooting.md). Contributions are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/Guidelines.md](docs/Guidelines.md).
 

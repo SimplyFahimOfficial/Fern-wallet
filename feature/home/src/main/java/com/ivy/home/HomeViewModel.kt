@@ -1,5 +1,6 @@
 package com.ivy.home
 
+import com.ivy.base.trace.traceAsync
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -312,7 +313,11 @@ class HomeViewModel @Inject constructor(
     // -----------------------------------------------------------------------------------
     private suspend fun reload(
         timePeriod: TimePeriod = ivyContext.selectedPeriod
-    ) = suspend {
+    ) = traceAsync("FernHomeReload") { reloadPipeline(timePeriod) }
+
+    private suspend fun reloadPipeline(
+        timePeriod: TimePeriod
+    ): Unit = suspend {
         val settings = settingsAct(Unit)
         val hideBalance = shouldHideBalanceAct(Unit)
         val hideIncome = shouldHideIncomeAct(Unit)

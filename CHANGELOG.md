@@ -7,6 +7,30 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Startup and performance tooling (master plan PR-04)
+- **Start-up screen.** Fern now starts behind the system splash screen, which stays until the lock
+  screen, the "finish deleting" screen or Home is ready to replace it, so there is no blank frame
+  while the lock state and theme load. If start-up ever stalls, the splash is released after
+  3 seconds instead of hanging.
+- **Baseline profile installs on every kind of install.** The manifest no longer removes Android's
+  start-up provider, only WorkManager's own initializer (the app still starts WorkManager itself, so
+  reminders keep their injected dependencies). Without the provider, installs that don't come from
+  Google Play (GitHub releases, sideloads) never installed the profile that makes the first launches
+  faster. Emoji, lifecycle and OkHttp's start-up hooks run again as a side effect.
+- Compose treats `UUID`, `Instant`, `LocalDate`, `LocalTime` and `LocalDateTime` as stable (they are
+  immutable); 66 composables are no longer in the unstable baseline of the CI stability check.
+- The release APK is about 65 KiB larger (+0.56 %) because of the added libraries.
+- Developers: `docs/PERFORMANCE.md` explains how to measure. New modules `benchmark/seed` (a
+  deterministic wallet of 20,000 transactions, 10 accounts, 30 categories, 3 currencies and 20
+  planned payment rules), `benchmark/macro` (startup, Home scroll, open account, search, save
+  transaction, baseline profile generator) and `benchmark/micro` (database and balance hot paths).
+  The benchmark build types and the seed entry point exist only in `benchmarkRelease` and
+  `nonMinifiedRelease` (own application ID, debug key); debug builds log janky frames; trace
+  sections name Home reload, search and save. A manual **Baseline profile** workflow generates a
+  profile on an emulator and uploads it; CI reports the release APK size in its summary and the APK
+  policy check now requires the profile installer and forbids WorkManager's initializer. No numbers
+  were measured on a device yet; the handwritten profile stays until a generated one is adopted.
+
 ### App lock, notifications and privacy (master plan PR-03)
 - **The app lock can't be skipped.** It no longer opens without authentication on a device that
   has no screen lock: Fern stays locked and explains how to set one. Turning the lock on or off
