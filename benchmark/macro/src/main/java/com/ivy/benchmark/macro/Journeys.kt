@@ -11,6 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import java.time.LocalDate
@@ -35,6 +36,7 @@ object Journeys {
     private const val MAX_BACKS = 2
     private const val BACK_WAIT_MS = 2_000L
     private const val POLL_MS = 250L
+    private const val STABLE_POLLS = 3
     private const val EDIT_TEXT = "android.widget.EditText"
     private const val GESTURE_MARGIN_DIVISOR = 5
 
@@ -82,6 +84,8 @@ object Journeys {
         pressHome()
         startActivityAndWait()
         waitForHome()
+        // The greeting shows before Home has loaded its list; wait until the screen stops changing.
+        waitUntilStable()
     }
 
     private fun MacrobenchmarkScope.waitForHome() {
@@ -113,27 +117,50 @@ object Journeys {
         // The hub's chevron is "Quick access" while closed; it may still be open from the last run.
         device.findObject(By.desc("Quick access"))?.click()
         find(By.text("Search transactions..."), "the search entry").click()
+        val before = waitUntilStable() // the unfiltered list, once it has loaded
         find(By.clazz(EDIT_TEXT), "the search field").text = SEARCH_WORD
-        waitForSearchResult()
+        waitForSearchResult(before)
         backToHome()
     }
 
-    // The search has finished when the rows on screen are all matches. A row is a clickable Compose
-    // node with the row's merged text (an icon button has none), so this isn't satisfied by the field,
-    // by the empty-state message (not clickable), or by the unfiltered list shown before the query
-    // applies (it has other titles on its first screen).
-    private fun MacrobenchmarkScope.waitForSearchResult() {
+    // The search has finished when what is clickable in the app has changed from the unfiltered list,
+    // has stopped changing, and shows a match. The empty-state message isn't clickable, so it doesn't
+    // count; the keyboard is another package; the field and any badges in a row don't matter.
+    private fun MacrobenchmarkScope.waitForSearchResult(before: List<String>) {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
-        while (!onlyMatchesShown()) {
-            check(SystemClock.uptimeMillis() < deadline) { "The search for '$SEARCH_WORD' never showed only matches" }
+        var previous: List<String>? = null
+        while (true) {
+            val now = clickableTexts()
+            if (now != before && now == previous && now.any { it.contains(SEARCH_WORD) }) return
+            check(SystemClock.uptimeMillis() < deadline) { "The search for '$SEARCH_WORD' never showed a result" }
+            previous = now
             // Not waitForIdle: it returns at once and would spin inside the measured block.
             SystemClock.sleep(POLL_MS)
         }
     }
 
-    private fun MacrobenchmarkScope.onlyMatchesShown(): Boolean {
-        val rows = device.findObjects(By.clickable(true)).filter { it.text != null && it.className != EDIT_TEXT }
-        return rows.isNotEmpty() && rows.all { it.text.contains(SEARCH_WORD) }
+    // The text of everything clickable in the app: a cheap fingerprint of what is on screen.
+    private fun MacrobenchmarkScope.clickableTexts(): List<String> = try {
+        device.findObjects(By.pkg(packageName).clickable(true))
+            .filter { it.className != EDIT_TEXT }
+            .mapNotNull { it.text }
+    } catch (e: StaleObjectException) {
+        emptyList() // the list scrolled or reloaded while it was read: try again at the next poll
+    }
+
+    /** Returns when the fingerprint has been the same for [STABLE_POLLS] polls, and that fingerprint. */
+    private fun MacrobenchmarkScope.waitUntilStable(): List<String> {
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+        var latest = clickableTexts()
+        var same = 0
+        while (same < STABLE_POLLS) {
+            check(SystemClock.uptimeMillis() < deadline) { "The screen never stopped changing" }
+            SystemClock.sleep(POLL_MS)
+            val now = clickableTexts()
+            same = if (now == latest) same + 1 else 0
+            latest = now
+        }
+        return latest
     }
 
     // The first Back may only close the keyboard that the search field opened.
