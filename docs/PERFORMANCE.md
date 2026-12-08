@@ -30,6 +30,9 @@ it was measured under. Everything else is listed under [Not measured](#not-measu
 - `release.yml` builds `:app:assembleRelease :app:bundleRelease` only, and both release checks run
   `scripts/ci/check_apk_policy.py`, which fails on an exported component that is not allowlisted (the
   seed provider is exported) and on a package other than `com.fernwallet.app`.
+- The seed provider is exported so the benchmark APK can reach it, but it answers only that APK and
+  the shell, and it only fills a wallet that has no accounts. It writes the exchange rates and the
+  onboarding flags first and the accounts last, so a failed attempt can be retried.
 - The data set is invented (`Benchmark Account 01`, generic titles, round exchange rates). No real
   financial data is used or needed.
 - Checked on the release APK built for this PR: no class from `com.ivy.benchmark`,

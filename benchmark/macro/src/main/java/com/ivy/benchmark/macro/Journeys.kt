@@ -75,7 +75,9 @@ object Journeys {
         find(By.textContains(FIRST_ACCOUNT), "the account card '$FIRST_ACCOUNT'").click()
         device.waitForIdle()
         device.pressBack()
-        device.wait(Until.hasObject(By.textContains(FIRST_ACCOUNT)), TIMEOUT_MS)
+        check(device.wait(Until.hasObject(By.textContains(FIRST_ACCOUNT)), TIMEOUT_MS)) {
+            "Back from the account didn't return to the Accounts tab"
+        }
         device.findObject(By.desc("Home"))?.click()
     }
 
@@ -86,7 +88,9 @@ object Journeys {
         find(By.clazz("android.widget.EditText"), "the search field").text = SEARCH_WORD
         device.waitForIdle()
         device.pressBack()
-        device.wait(Until.hasObject(By.text(HOME_GREETING)), TIMEOUT_MS)
+        check(device.wait(Until.hasObject(By.text(HOME_GREETING)), TIMEOUT_MS)) {
+            "Back from the search didn't return to Home"
+        }
     }
 
     /** Adds one expense: amount 12, no category, through the app's own "add transaction" entry point. */

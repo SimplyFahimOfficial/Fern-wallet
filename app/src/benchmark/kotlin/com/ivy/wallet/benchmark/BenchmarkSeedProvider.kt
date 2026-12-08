@@ -43,6 +43,9 @@ class BenchmarkSeedProvider : ContentProvider() {
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         if (method != SEED) return null
+        // Exported so the benchmark APK (another app) can reach it; nobody else may. A package name
+        // can't be claimed by another app, and the shell is how a developer calls it by hand.
+        if (callingPackage !in ALLOWED_CALLERS) throw SecurityException("Not allowed: $callingPackage")
         val deps = EntryPointAccessors.fromApplication(requireNotNull(context).applicationContext, Deps::class.java)
         return Bundle().apply { putBoolean(SEEDED, runBlocking { seed(deps) }) }
     }
@@ -51,11 +54,13 @@ class BenchmarkSeedProvider : ContentProvider() {
     private suspend fun seed(deps: Deps): Boolean {
         if (deps.accounts().findAll().isNotEmpty()) return false
         val wallet = BenchmarkSeed.generate(LocalDate.now(ZoneOffset.UTC))
-        val result = deps.backup().importJson(deps.json().encodeToString(wallet.data))
-        check(result.failure == null) { "Seeding failed: ${result.failure}" }
+        // The accounts are what "already seeded" means (above), so they are written last: a failure
+        // before that leaves a wallet that a retry seeds again.
         deps.rates().saveMany(wallet.exchangeRates)
         deps.prefs().putBoolean(SharedPrefs.ONBOARDING_COMPLETED, true)
         deps.legal().setDisclaimerAccepted(true)
+        val result = deps.backup().importJson(deps.json().encodeToString(wallet.data))
+        check(result.failure == null) { "Seeding failed: ${result.failure}" }
         return true
     }
 
@@ -73,5 +78,8 @@ class BenchmarkSeedProvider : ContentProvider() {
     companion object {
         const val SEED = "seed"
         const val SEEDED = "seeded"
+
+        // The macrobenchmark test APK (benchmark/macro) and `adb shell content call`.
+        private val ALLOWED_CALLERS = setOf("com.ivy.benchmark.macro", "com.android.shell")
     }
 }
