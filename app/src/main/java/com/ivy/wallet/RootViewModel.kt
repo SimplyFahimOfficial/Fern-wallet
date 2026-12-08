@@ -207,11 +207,23 @@ class RootViewModel @Inject constructor(
     // Kept here, not in the Activity, so a result that arrives after recreation still applies it.
     private var afterAuthentication: (() -> Unit)? = null
 
-    fun onAuthenticationStarted(after: () -> Unit) {
+    /** Closes the prompt that is on screen; set by the Activity, which owns it. */
+    var cancelPrompt: (() -> Unit)? = null
+
+    /**
+     * A new request. Refused (false) while another is still waiting for its result: a prompt is
+     * already on screen, and its result must only ever run the action it was opened for. That covers
+     * the lock screen's automatic prompt appearing while a Settings request is pending.
+     */
+    fun onAuthenticationStarted(after: () -> Unit): Boolean {
+        if (lockPolicy.resultAccepted()) return false
         afterAuthentication = after
         graceTimer?.cancel()
-        lockPolicy.onAuthenticationStarted()
+        requestId = lockPolicy.onAuthenticationStarted()
+        return true
     }
+
+    private var requestId = 0
 
     /** Only after a successful authentication. */
     fun onAuthenticated() {
@@ -231,6 +243,7 @@ class RootViewModel @Inject constructor(
     fun onAuthenticationFailed() {
         graceTimer?.cancel()
         afterAuthentication = null
+        if (!lockPolicy.resultAccepted()) return // nothing pending: a late error changes nothing
         if (lockPolicy.onAuthenticationEnded(isAppLockEnabled(), timeoutMillis())) lockApp()
     }
 
@@ -266,9 +279,13 @@ class RootViewModel @Inject constructor(
         // end it as failed (dropping its pending action) and apply the timeout.
         if (lockPolicy.awaitingResult) {
             graceTimer?.cancel()
+            val request = requestId
             graceTimer = viewModelScope.launch {
                 delay(RESULT_GRACE_MILLIS)
-                if (lockPolicy.awaitingResult) onAuthenticationFailed()
+                if (lockPolicy.isPending(request)) {
+                    onAuthenticationFailed()
+                    cancelPrompt?.invoke() // the prompt may still be on screen; its result is stale now
+                }
             }
         }
     }

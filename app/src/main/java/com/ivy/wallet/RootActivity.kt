@@ -137,6 +137,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     // Built in onCreate so a result that arrives after the Activity was recreated is still delivered.
     private lateinit var biometricPrompt: BiometricPrompt
+    private var ignoreCancelError = false
 
     private lateinit var createFileLauncher: ActivityResultLauncher<String>
     private lateinit var onFileCreated: (fileUri: Uri) -> Unit
@@ -395,6 +396,11 @@ class RootActivity : AppCompatActivity(), RootScreen {
         viewModel.onReturned(deviceSecure = hasLockScreen(this))
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        viewModel.cancelPrompt = null // it holds this Activity
+    }
+
     override fun onStop() {
         super.onStop()
         viewModel.onLeft(changingConfigurations = isChangingConfigurations)
@@ -418,10 +424,19 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    // The cancel we asked for (see cancelPrompt) must not end a newer request.
+                    if (errorCode == BiometricPrompt.ERROR_CANCELED && ignoreCancelError) {
+                        ignoreCancelError = false
+                        return
+                    }
                     viewModel.onAuthenticationFailed()
                 }
             }
         )
+        viewModel.cancelPrompt = {
+            ignoreCancelError = true
+            biometricPrompt.cancelAuthentication()
+        }
         applyWindowPrivacy()
         lifecycleScope.launch {
             sharedPrefs.changes().collect {
@@ -458,9 +473,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
             openSecuritySettings()
             return
         }
-        // A prompt can't show from a stopped or finishing Activity; then nothing is marked pending.
-        if (isFinishing || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        viewModel.onAuthenticationStarted(onAuthenticated)
+        // A prompt can't show from a stopped or finishing Activity, and only one request runs at a
+        // time; then nothing is marked pending.
+        val canShow = !isFinishing && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        if (!canShow || !viewModel.onAuthenticationStarted(onAuthenticated)) return
         try {
             showPrompt(authenticators)
         } catch (e: IllegalStateException) {
