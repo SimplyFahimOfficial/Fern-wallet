@@ -74,6 +74,16 @@ class BenchmarkSeedTest {
         assertEquals("Benchmark Account 01", data.accounts.first().name)
     }
 
+    // The macro APK deliberately doesn't depend on this module (it would carry the app's data layer),
+    // so Journeys keeps its own copies of the strings. This fails if they drift apart.
+    @Test
+    fun `journeys use the same strings as the seed`() {
+        val journeys = java.io.File("../macro/src/main/java/com/ivy/benchmark/macro/Journeys.kt").readText()
+        assertTrue(journeys.contains("HOME_GREETING = \"Hi ${BenchmarkSeed.WALLET_NAME}\""))
+        assertTrue(journeys.contains("FIRST_ACCOUNT = \"${BenchmarkSeed.accountName(0)}\""))
+        assertTrue(journeys.contains("SEARCH_WORD = \"${BenchmarkSeed.SEARCH_WORD}\""))
+    }
+
     @Test
     fun `survives the backup format`() {
         val json = Json { ignoreUnknownKeys = true }

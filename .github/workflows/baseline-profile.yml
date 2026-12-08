@@ -50,23 +50,30 @@ jobs:
           PROFILE="$(find app/src -path '*generated*' -name 'baseline-prof.txt' | head -1)"
           [ -n "$PROFILE" ] || { echo "::error::No generated baseline-prof.txt found"; exit 1; }
           RULES="$(grep -c '^[HSP]*L' "$PROFILE" || true)"
-          echo "$PROFILE: $RULES rules"
+          STARTUP="$(dirname "$PROFILE")/startup-prof.txt"
+          [ -s "$STARTUP" ] || { echo "::error::No startup-prof.txt next to the profile: the startup collection did not run"; exit 1; }
+          echo "$PROFILE: $RULES rules; $STARTUP: $(grep -c '^[HSP]*L' "$STARTUP" || true) rules"
           [ "$RULES" -ge 500 ] || { echo "::error::Only $RULES rules; the journeys probably did not run"; exit 1; }
           for prefix in 'Lcom/ivy/wallet/RootActivity;' 'Lcom/ivy/home/' 'Lcom/ivy/accounts/' 'Lcom/ivy/transactions/' 'Lcom/ivy/search/' 'Lcom/ivy/transaction/'; do
             grep -q -- "$prefix" "$PROFILE" || { echo "::error::No rule for $prefix: its journey did not run"; exit 1; }
           done
+          grep -q -- 'Lcom/ivy/wallet/RootActivity;' "$STARTUP" || { echo "::error::The startup profile has no rule for RootActivity"; exit 1; }
+          # Launch only: a rule from a later journey means the two collections were mixed up.
+          ! grep -q -- 'Lcom/ivy/search/' "$STARTUP" || { echo "::error::The startup profile contains search rules"; exit 1; }
           {
             echo "### Baseline profile generated"
             echo
             echo "$RULES rules. Download the artifact, then follow docs/PERFORMANCE.md (Baseline profile) to adopt it."
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "PROFILE=$PROFILE" >> "$GITHUB_ENV"
+          echo "PROFILE_DIR=$(dirname "$PROFILE")" >> "$GITHUB_ENV"
 
       - name: Upload the profile
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: baseline-prof
-          path: ${{ env.PROFILE }}
+          path: |
+            ${{ env.PROFILE_DIR }}/baseline-prof.txt
+            ${{ env.PROFILE_DIR }}/startup-prof.txt
           retention-days: 30
 
       - name: Upload logs on failure

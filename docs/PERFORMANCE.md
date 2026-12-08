@@ -89,7 +89,7 @@ Device requirements:
 - A physical device. Emulators run (`androidx.benchmark.suppressErrors=EMULATOR`) but their timings
   are not comparable and CI does not use them for numbers.
 - Android 10 (API 29) or newer for the trace-section metrics (on Android 9 the journeys run with
-  frame and startup timing only); Android 13 or newer, or a rooted device, to generate a baseline
+  frame and startup timing only); Android 14 or newer, or a rooted device, to generate a baseline
   profile.
 - Reference devices from the master plan: one low-end phone (about 2019 to 2020, 3 to 4 GB RAM,
   Android 10 or 11) and one current mid-range phone at 120 Hz.
@@ -143,19 +143,23 @@ generated one has been produced, validated and measured:
 1. Run the manual workflow **Baseline profile** (Actions, "Run workflow"). It builds the
    `nonMinifiedRelease` variant, drives the journeys on an API 34 emulator, refuses a profile with
    fewer than 500 rules or without rules for `RootActivity`, Home, Accounts, account transactions,
-   Search and the editor, and uploads `baseline-prof` as an artifact. (Or, on a device:
-   `./gradlew :app:generateBaselineProfile`.)
-2. Commit the file as `app/src/main/generated/baselineProfiles/baseline-prof.txt`.
+   Search and the editor, requires a `startup-prof.txt` that has `RootActivity` and no Search rules,
+   and uploads both files as the `baseline-prof` artifact. (Or, on a device with Android 14 or newer,
+   or a rooted one: `./gradlew :app:generateBaselineProfile`.) As AndroidX recommends there are two
+   collections (`BaselineProfileGenerator`): `startup` records launch only and also feeds the
+   startup profile; `journeys` records scroll, account, search and save and goes only into the
+   baseline profile.
+2. Commit both files in `app/src/main/generated/baselineProfiles/` (`baseline-prof.txt` and
+   `startup-prof.txt`).
 3. Build the release APK, run `StartupBenchmark` before and after on a device, and record both in
    the table below.
 4. Only if it is not worse: delete `app/src/main/baseline-prof.txt` in the same pull request.
 
 The workflow never runs on pull requests or pushes. Emulator profiles are good enough to cover the
-code paths; they say nothing about timing. The seeding (backup import, Room writes) runs inside the
-first recorded iteration, because on unrooted devices below Android 14 the data would not survive
-the compilation reset otherwise; the profile filter excludes the benchmark packages, but the import
-code of the app itself can still appear in the profile. Look at the rule count and the packages
-before committing a generated profile.
+code paths; they say nothing about timing. The wallet is seeded before each collection, so the import
+isn't recorded; that is why generation needs Android 14 or newer or a rooted device (below that the
+collection reinstalls the app and empties it). The profile filter also excludes the benchmark
+packages. None of this has run yet: the workflow is untested until someone dispatches it.
 
 ## Results
 
