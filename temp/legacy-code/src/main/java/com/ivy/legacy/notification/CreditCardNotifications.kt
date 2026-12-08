@@ -154,6 +154,7 @@ class CreditCardNotifications @Inject constructor(
 
         // Readable reminders posted in this process, by tag and id, with when (elapsedRealtime). Guarded by Posting.
         private val unredacted = mutableMapOf<Pair<String, Int>, Pair<Notification, Long>>()
+
         // Android lists a submission within milliseconds. Kept short so a reminder the user dismissed
         // isn't shown again (redacted) when the lock turns on right after: a redacted copy is the
         // trade-off for never leaving a readable one.
