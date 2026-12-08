@@ -200,10 +200,10 @@ dependencies {
     implementation(libs.bundles.ktor)
     implementation(libs.bundles.arrow)
     implementation(libs.bundles.compose)
+    debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release
     implementation(libs.bundles.activity)
     implementation(libs.bundles.google)
     implementation(libs.datastore)
-    implementation(libs.androidx.security)
     implementation(libs.androidx.biometrics)
 
     implementation(libs.bundles.hilt)

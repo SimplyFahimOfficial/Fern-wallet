@@ -27,13 +27,15 @@ class IvyAppStarter @Inject constructor(
     override fun addTransactionStart(type: TransactionType) {
         context.startActivity(
             getRootIntent().apply {
-                putExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE, type)
+                putExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE, type.name) // a string, like the shortcuts
                 applyWidgetStartFlags()
             }
         )
     }
 
+    // RootActivity is singleTask: a running app gets onNewIntent (keeping its lock state) instead of
+    // being torn down; a new one starts locked.
     private fun Intent.applyWidgetStartFlags() {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK
     }
 }

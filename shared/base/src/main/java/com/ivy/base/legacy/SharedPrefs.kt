@@ -1,6 +1,10 @@
 package com.ivy.base.legacy
 
 import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -22,6 +26,12 @@ class SharedPrefs @Inject constructor(
 
         // ----------------------------- App Settings -----------------------------------------------
         const val APP_LOCK_ENABLED = "lock_app"
+        const val APP_LOCK_TIMEOUT_SECONDS = "lock_app_timeout_seconds"
+
+        /** Defaults to the app lock's state when never set (see [hideInRecents]). */
+        const val HIDE_IN_RECENTS = "hide_in_recents"
+        const val BLOCK_SCREENSHOTS = "block_screenshots"
+        const val NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         const val START_DATE_OF_MONTH = "start_date_of_month"
         const val SHOW_NOTIFICATIONS = "show_notifications"
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
@@ -39,6 +49,19 @@ class SharedPrefs @Inject constructor(
     }
 
     private val preferences = appContext.getSharedPreferences(PREFS_FILENAME, Context.MODE_PRIVATE)
+
+    /** Every change, as its key, for settings that must apply at once (the lock and privacy flags). */
+    fun changes(): Flow<String?> = callbackFlow {
+        // Preferences hold listeners weakly; this flow keeps the reference while it's collected.
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> trySend(key) }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    fun appLockEnabled(): Boolean = getBoolean(APP_LOCK_ENABLED, false)
+
+    /** On by default while the app lock is on. */
+    fun hideInRecents(): Boolean = getBoolean(HIDE_IN_RECENTS, appLockEnabled())
 
     fun has(key: String): Boolean {
         return preferences.contains(key)

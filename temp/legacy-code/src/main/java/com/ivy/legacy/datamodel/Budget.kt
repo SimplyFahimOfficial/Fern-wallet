@@ -3,6 +3,7 @@ package com.ivy.legacy.datamodel
 import androidx.compose.runtime.Immutable
 import com.ivy.data.db.entity.BudgetEntity
 import java.util.UUID
+import timber.log.Timber
 
 @Deprecated("Legacy data model. Will be deleted")
 @Immutable
@@ -52,7 +53,7 @@ data class Budget(
                 .split(",")
                 .map { UUID.fromString(it) }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
             emptyList()
         }
     }

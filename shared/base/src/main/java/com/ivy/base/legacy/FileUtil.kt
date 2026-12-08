@@ -8,6 +8,7 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import timber.log.Timber
 
 fun writeToFile(context: Context, uri: Uri, content: String) {
     try {
@@ -21,9 +22,9 @@ fun writeToFile(context: Context, uri: Uri, content: String) {
             }
         }
     } catch (e: FileNotFoundException) {
-        e.printStackTrace()
+        Timber.e(e)
     } catch (e: IOException) {
-        e.printStackTrace()
+        Timber.e(e)
     }
 }
 

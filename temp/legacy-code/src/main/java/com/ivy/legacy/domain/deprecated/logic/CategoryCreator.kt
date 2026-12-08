@@ -14,6 +14,7 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.domain.pure.util.nextOrderNum
 import java.util.UUID
 import javax.inject.Inject
+import timber.log.Timber
 
 class CategoryCreator @Inject constructor(
     private val categoryRepository: CategoryRepository,
@@ -45,7 +46,7 @@ class CategoryCreator @Inject constructor(
 
             newCategory?.let { onRefreshUI(it) }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 
@@ -61,7 +62,7 @@ class CategoryCreator @Inject constructor(
 
             if (saved != null) onRefreshUI(updatedCategory)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 }

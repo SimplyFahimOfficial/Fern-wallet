@@ -56,13 +56,15 @@ fun WalletBalanceWidgetContent(
             if (appLocked) {
                 Text(
                     modifier = GlanceModifier.padding(8.dp),
-                    text = resources.getString(R.string.app_locked),
+                    // Also for "Hide balance"; adding transactions still works (it opens the app, behind its lock).
+                    text = resources.getString(R.string.widget_balance_hidden),
                     style = TextStyle(
-                        fontSize = 25.sp,
+                        fontSize = 18.sp, // leaves room for the add buttons at the 120 dp minimum height
                         color = ColorProvider(Color.White),
                         textAlign = TextAlign.Center
                     )
                 )
+                ButtonsSection(onIncomeClick, onExpenseClick, onTransferClick)
             } else {
                 BalanceSection(balance, currency)
                 IncomeExpenseSection(income, expense, currency)

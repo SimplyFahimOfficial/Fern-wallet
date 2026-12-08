@@ -47,9 +47,6 @@
     "androidx.profileinstaller.ProfileInstallReceiver": {
       "permission": "android.permission.DUMP",
       "reason": "baseline profiles (library); DUMP is a system/shell permission"
-    },
-    "androidx.compose.ui.tooling.PreviewActivity": {
-      "reason": "KNOWN ISSUE: ui-tooling is an `implementation` dependency, so this Compose preview activity ships in release. It finishes immediately when the app is not debuggable. Fix tracked in docs/SECURITY.md (move ui-tooling to debugImplementation), then delete this entry."
     }
   }
 }

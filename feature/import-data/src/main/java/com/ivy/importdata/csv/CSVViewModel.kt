@@ -463,7 +463,7 @@ class CSVViewModel @Inject constructor(
         csv = processFile(uri, normalizeCSV = normalizeCSV)?.toImmutableList()
         columns = csv?.firstOrNull()
     } catch (e: Exception) {
-        e.printStackTrace()
+        Timber.e(e)
     }
 
     private fun processFile(

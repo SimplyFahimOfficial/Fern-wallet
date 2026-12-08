@@ -5,7 +5,6 @@ import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.InputType
-import android.util.Log
 import android.util.TypedValue
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -109,8 +108,8 @@ fun InputField(
                 }
             }
 
-            // Log focus.triggerRecomposition so recomposition can be triggered
-            Log.d("ivyInputField", "Triggering recomposition: ${focus?.triggerRecomposition}")
+            // Read so that a change re-runs this block (it used to be read by a debug log line).
+            focus?.triggerRecomposition
             if (focus?.consumeFocus() == true) {
                 it.requestFocus()
                 it.selectTextEnd()

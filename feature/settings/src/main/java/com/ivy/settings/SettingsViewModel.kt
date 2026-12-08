@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.security.LockPolicy
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.data.backup.BackupDataUseCase
@@ -69,6 +70,9 @@ class SettingsViewModel @Inject constructor(
     private val name = mutableStateOf("")
     private val currentTheme = mutableStateOf<Theme>(Theme.AUTO)
     private val lockApp = mutableStateOf(false)
+    private val lockTimeoutSeconds = mutableIntStateOf(LockPolicy.DefaultTimeoutSeconds)
+    private val hideInRecents = mutableStateOf(false)
+    private val blockScreenshots = mutableStateOf(false)
     private val showNotifications = mutableStateOf(true)
     private val hideCurrentBalance = mutableStateOf(false)
     private val hideIncome = mutableStateOf(false)
@@ -87,6 +91,9 @@ class SettingsViewModel @Inject constructor(
             name = getName(),
             currentTheme = getCurrentTheme(),
             lockApp = getLockApp(),
+            lockTimeoutSeconds = lockTimeoutSeconds.intValue,
+            hideInRecents = hideInRecents.value,
+            blockScreenshots = blockScreenshots.value,
             showNotifications = getShowNotifications(),
             hideCurrentBalance = getHideCurrentBalance(),
             treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
@@ -130,7 +137,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun initializeLockApp() {
-        lockApp.value = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
+        lockApp.value = sharedPrefs.appLockEnabled()
+        lockTimeoutSeconds.intValue =
+            sharedPrefs.getInt(SharedPrefs.APP_LOCK_TIMEOUT_SECONDS, LockPolicy.DefaultTimeoutSeconds)
+        hideInRecents.value = sharedPrefs.hideInRecents()
+        blockScreenshots.value = sharedPrefs.getBoolean(SharedPrefs.BLOCK_SCREENSHOTS, false)
     }
 
     private fun initializeShowNotifications() {
@@ -220,6 +231,18 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
             SettingsEvent.SwitchTheme -> switchTheme()
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
+            is SettingsEvent.SetLockTimeout -> {
+                lockTimeoutSeconds.intValue = event.seconds
+                sharedPrefs.putInt(SharedPrefs.APP_LOCK_TIMEOUT_SECONDS, event.seconds)
+            }
+            is SettingsEvent.SetHideInRecents -> {
+                hideInRecents.value = event.hide
+                sharedPrefs.putBoolean(SharedPrefs.HIDE_IN_RECENTS, event.hide)
+            }
+            is SettingsEvent.SetBlockScreenshots -> {
+                blockScreenshots.value = event.block
+                sharedPrefs.putBoolean(SharedPrefs.BLOCK_SCREENSHOTS, event.block)
+            }
             is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
             is SettingsEvent.SetHideCurrentBalance -> setHideCurrentBalance(
                 event.hideCurrentBalance
@@ -320,13 +343,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Only called after the user authenticated (see SettingsScreen). */
     private fun setLockApp(lock: Boolean) {
         lockApp.value = lock
-
-        viewModelScope.launch {
-            sharedPrefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, lock)
-            refreshWidget(WalletBalanceWidgetReceiver::class.java)
-        }
+        sharedPrefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, lock)
+        hideInRecents.value = sharedPrefs.hideInRecents() // its default follows the lock
+        // The widget hides amounts while the lock is on (shown card reminders: see RootViewModel).
+        refreshWidget(WalletBalanceWidgetReceiver::class.java)
     }
 
     private fun setShowNotifications(notificationsShow: Boolean) {
@@ -342,6 +365,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, hideBalance)
+            refreshWidget(WalletBalanceWidgetReceiver::class.java) // the widget follows "Hide balance"
         }
     }
 

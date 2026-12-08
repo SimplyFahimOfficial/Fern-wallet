@@ -1,5 +1,7 @@
 package com.ivy.creditcards.edit
 
+import com.ivy.ui.notifications.NotificationsOffNotice
+import com.ivy.ui.notifications.rememberNotificationPermissionRequest
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,11 +80,22 @@ import java.time.ZoneOffset
 fun EditCreditCardScreenImpl(screen: EditCreditCardScreen) {
     val viewModel: EditCreditCardViewModel = viewModel()
     LaunchedEffect(screen) { viewModel.start(screen) }
-    EditCreditCardUi(state = viewModel.uiState(), onEvent = viewModel::onEvent)
+    val requestNotifications = rememberNotificationPermissionRequest()
+    EditCreditCardUi(
+        state = viewModel.uiState(),
+        onEvent = viewModel::onEvent,
+        onRemindersTurnedOn = requestNotifications, // REL-01: asked when the user wants reminders
+        notificationsNotice = { NotificationsOffNotice() },
+    )
 }
 
 @Composable
-internal fun EditCreditCardUi(state: EditCardState, onEvent: (EditCardEvent) -> Unit) {
+internal fun EditCreditCardUi(
+    state: EditCardState,
+    onEvent: (EditCardEvent) -> Unit,
+    onRemindersTurnedOn: () -> Unit = {},
+    notificationsNotice: @Composable () -> Unit = {},
+) {
     val nav = navigation()
     CardScreen(
         title = stringResource(if (state.isEdit) R.string.cc_edit_card else R.string.cc_add_card),
@@ -127,7 +140,7 @@ internal fun EditCreditCardUi(state: EditCardState, onEvent: (EditCardEvent) -> 
             BillingSection(state, onEvent)
             OpeningSection(state, onEvent)
             AppearanceSection(form.appearance) { a -> onEvent(EditCardEvent.Update { it.copy(appearance = a) }) }
-            PreferencesSection(state, onEvent)
+            PreferencesSection(state, onEvent, onRemindersTurnedOn, notificationsNotice)
             VerticalSpace(24.dp)
         }
     }
@@ -451,7 +464,12 @@ private fun AppearanceSection(selected: CardAppearance, onSelect: (CardAppearanc
 }
 
 @Composable
-private fun PreferencesSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit) {
+private fun PreferencesSection(
+    state: EditCardState,
+    onEvent: (EditCardEvent) -> Unit,
+    onRemindersTurnedOn: () -> Unit,
+    notificationsNotice: @Composable () -> Unit,
+) {
     Column(Modifier.fillMaxWidth()) {
         val form = state.form
         SectionTitle(stringResource(R.string.cc_preferences))
@@ -465,9 +483,13 @@ private fun PreferencesSection(state: EditCardState, onEvent: (EditCardEvent) ->
             text = stringResource(R.string.cc_reminders),
             description = stringResource(R.string.cc_reminders_hint),
             checked = form.remindersEnabled,
-            onChange = { c -> update(onEvent) { it.copy(remindersEnabled = c) } },
+            onChange = { c ->
+                update(onEvent) { it.copy(remindersEnabled = c) }
+                if (c) onRemindersTurnedOn()
+            },
         )
         if (form.remindersEnabled) {
+            notificationsNotice()
             Text(
                 modifier = Modifier.padding(start = 24.dp, top = 4.dp, bottom = 4.dp),
                 text = stringResource(R.string.cc_remind_days_before),

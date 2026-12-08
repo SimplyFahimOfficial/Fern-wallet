@@ -958,6 +958,22 @@
     <string name="backup_error_changed">Your data changed while you were deciding. Nothing was imported; please try again.</string>
     <string name="backup_error_cancelled">Import cancelled. Your data wasn\'t changed.</string>
     <!-- Save outcomes, data wipe and unreadable rows (PR-02) -->
+    <string name="app_lock_needs_screen_lock">Set a screen lock (PIN, pattern or password) first. The app lock uses it.</string>
+    <string name="app_lock_no_screen_lock">This device no longer has a screen lock, so Fern Wallet stays locked. Set a PIN, pattern or password in system settings, then come back to unlock.</string>
+    <string name="open_security_settings">Open security settings</string>
+    <string name="lock_after">Lock after</string>
+    <string name="lock_after_immediately">Immediately</string>
+    <string name="lock_after_1_minute">1 minute in the background</string>
+    <string name="lock_after_5_minutes">5 minutes in the background</string>
+    <string name="hide_in_recents">Hide in recent apps</string>
+    <string name="hide_in_recents_description">Shows a blank card instead of your data in the app switcher.</string>
+    <string name="hide_in_recents_description_legacy">Shows a blank card instead of your data in the app switcher. On this Android version this also blocks screenshots.</string>
+    <string name="block_screenshots">Block screenshots</string>
+    <string name="block_screenshots_description">Screenshots and screen recordings of Fern Wallet show a black screen.</string>
+    <string name="notifications_off">Notifications are off for Fern Wallet</string>
+    <string name="notifications_off_description">Reminders can\'t appear. Tap to allow notifications.</string>
+    <string name="widget_balance_hidden">Balance hidden</string>
+    <string name="cc_reminder_redacted">A card payment is due</string>
     <string name="save_failed">Couldn\'t save. Nothing was changed; please try again.</string>
     <string name="delete_failed">Couldn\'t delete. Nothing was changed; please try again.</string>
     <string name="save_enter_amount">Enter an amount</string>

@@ -7,6 +7,7 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.ivy.wallet.domain.pure.util.nextOrderNum
 import javax.inject.Inject
+import timber.log.Timber
 
 class BudgetCreator @Inject constructor(
     private val budgetDao: BudgetDao,
@@ -37,7 +38,7 @@ class BudgetCreator @Inject constructor(
 
             onRefreshUI(newBudget)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 
@@ -59,7 +60,7 @@ class BudgetCreator @Inject constructor(
 
             onRefreshUI(updatedBudget)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 
@@ -74,7 +75,7 @@ class BudgetCreator @Inject constructor(
 
             onRefreshUI()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 }

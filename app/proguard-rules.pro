@@ -21,3 +21,10 @@
 # R8 full mode strips generic signatures from return types if not kept.
 -if interface * { @retrofit2.http.* public *** *(...); }
 -keep,allowoptimization,allowshrinking,allowobfuscation class <3>
+# SEC-07: release logcat stays quiet even if a library or legacy code calls android.util.Log directly
+# (Timber has no tree in release). Warnings and errors are kept for platform crash dumps.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

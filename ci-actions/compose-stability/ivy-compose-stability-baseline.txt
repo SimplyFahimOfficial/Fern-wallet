@@ -126,3 +126,4 @@ com.ivy.legacy.ui.component.transaction.untitledText
 com.ivy.main.rememberTouchExplorationEnabled
 com.ivy.navigation.recedeBehindNewer
 com.ivy.navigation.screenEnterSettled
+com.ivy.ui.notifications.rememberNotificationPermissionRequest

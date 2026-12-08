@@ -7,6 +7,30 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### App lock, notifications and privacy (master plan PR-03)
+- **The app lock can't be skipped.** It no longer opens without authentication on a device that
+  has no screen lock: Fern stays locked and explains how to set one. Turning the lock on or off
+  asks for your fingerprint, face or screen lock first.
+- **Lock after** in Settings: immediately, after 1 minute (as before) or after 5 minutes in the
+  background. The time is measured with the system clock, so the app also locks when it was
+  frozen or closed by Android in the meantime. Rotating or switching dark mode doesn't lock it.
+- **Hide in recent apps** (on by default while the app lock is on) shows a blank card in the app
+  switcher; on Android 12 and older this also blocks screenshots. **Block screenshots** blocks
+  screenshots and screen recordings.
+- **Notifications on Android 13 and later.** Fern asks for permission when you turn on
+  notifications or card reminders, never at start. If notifications are off, Settings and the card
+  editor say so, and tapping the notice opens the system prompt or the notification settings.
+- Card payment reminders show only "A card payment is due" on the lock screen, and everywhere
+  while the app lock is on.
+- The balance widget hides amounts while the app lock or *Hide balance* is on; its add buttons
+  keep working.
+- Widgets, shortcuts and the quick-settings tile reuse the open app instead of restarting it; the
+  tile now opens *Add expense*. Malformed requests from other apps are ignored instead of crashing.
+- Android's automatic backup and device-to-device transfer no longer copy Fern's data (use
+  Settings > Backup). Backups are offered as ZIP files and exports as CSV in the file picker.
+- Developers: debug logging and the Compose preview tooling are left out of release builds;
+  two unused libraries were removed.
+
 ### Atomic writes, visible failures, complete wipe (master plan PR-02)
 - **Saves either happen completely or not at all.** Saving a transaction with its loan changes,
   duplicating one with its tags, saving or deleting a planned payment with its scheduled
