@@ -148,12 +148,12 @@ object Journeys {
         emptyList() // the list scrolled or reloaded while it was read: try again at the next poll
     }
 
-    /** Returns when the fingerprint has been the same for [STABLE_POLLS] polls, and that fingerprint. */
+    /** Returns when a non-empty fingerprint has been the same for [STABLE_POLLS] polls, and that fingerprint. */
     private fun MacrobenchmarkScope.waitUntilStable(): List<String> {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
         var latest = clickableTexts()
         var same = 0
-        while (same < STABLE_POLLS) {
+        while (same < STABLE_POLLS || latest.isEmpty()) { // empty: nothing has loaded yet
             check(SystemClock.uptimeMillis() < deadline) { "The screen never stopped changing" }
             SystemClock.sleep(POLL_MS)
             val now = clickableTexts()
