@@ -59,6 +59,7 @@ import com.ivy.wallet.ui.theme.modal.modalPreviewActionRowHeight
 import dagger.hilt.android.EntryPointAccessors
 import java.util.UUID
 import kotlin.math.truncate
+import timber.log.Timber
 
 @SuppressLint("ComposeModifierMissing")
 @Suppress("ParameterNaming")
@@ -121,7 +122,7 @@ fun BoxWithConstraintsScope.AmountModal(
                     onAmountChanged(amount.amountToDouble())
                     dismiss()
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Timber.e(e)
                 }
             }
         },

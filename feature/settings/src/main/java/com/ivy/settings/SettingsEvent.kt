@@ -9,6 +9,9 @@ sealed interface SettingsEvent {
     data class BackupData(val rootScreen: RootScreen) : SettingsEvent
     data object SwitchTheme : SettingsEvent
     data class SetLockApp(val lockApp: Boolean) : SettingsEvent
+    data class SetLockTimeout(val seconds: Int) : SettingsEvent
+    data class SetHideInRecents(val hide: Boolean) : SettingsEvent
+    data class SetBlockScreenshots(val block: Boolean) : SettingsEvent
     data class SetShowNotifications(val showNotifications: Boolean) : SettingsEvent
     data class SetHideCurrentBalance(val hideCurrentBalance: Boolean) : SettingsEvent
     data class SetHideIncome(val hideIncome: Boolean) : SettingsEvent

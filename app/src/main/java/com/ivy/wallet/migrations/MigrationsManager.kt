@@ -41,7 +41,7 @@ class MigrationsManager @Inject constructor(
                         migration.migrate()
                     }
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Timber.e(e)
                 }
 
                 // Mark the migration as executed

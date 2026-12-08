@@ -498,6 +498,7 @@ class HomeViewModel @Inject constructor(
     private suspend fun toggleHideBalance() {
         hideBalance = !hideBalance
         ioThread { sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, hideBalance) }
+        refreshWidget(WalletBalanceWidgetReceiver::class.java) // the widget follows "Hide balance"
     }
 
     private suspend fun onHiddenBalanceClick() {

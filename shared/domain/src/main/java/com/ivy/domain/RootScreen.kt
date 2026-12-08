@@ -37,6 +37,12 @@ interface RootScreen {
 
     fun copyToClipboard(label: String, text: String)
 
+    /**
+     * Asks for the device's biometric or screen-lock credential, then runs [onAuthenticated]. If the
+     * device has no screen lock, explains that and opens the system security settings instead.
+     */
+    fun authenticate(onAuthenticated: () -> Unit)
+
     fun shareCSVFile(fileUri: Uri)
 
     fun shareZipFile(fileUri: Uri)

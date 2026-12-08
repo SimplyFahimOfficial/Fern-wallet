@@ -3,6 +3,7 @@ package com.ivy.legacy.datamodel.temp
 import com.ivy.data.db.entity.BudgetEntity
 import com.ivy.legacy.datamodel.Budget
 import java.util.UUID
+import timber.log.Timber
 
 fun BudgetEntity.toLegacyDomain(): Budget = Budget(
     name = name,
@@ -43,7 +44,7 @@ private fun parseIdsString(idsString: String?): List<UUID> {
             .split(",")
             .map { UUID.fromString(it) }
     } catch (e: Exception) {
-        e.printStackTrace()
+        Timber.e(e)
         emptyList()
     }
 }

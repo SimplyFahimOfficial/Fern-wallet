@@ -306,7 +306,7 @@ class CSVImporter @Inject constructor(
             try {
                 return dateString.parseDateOnly(rowMapping.dateOnlyFormat)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Timber.e(e)
             }
         }
 
@@ -314,7 +314,7 @@ class CSVImporter @Inject constructor(
             try {
                 return dateString.parseDateTime(rowMapping.dateTimeFormat)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Timber.e(e)
             }
         }
 

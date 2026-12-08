@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat
 import com.ivy.ui.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import timber.log.Timber
 
 class NotificationService @Inject constructor(
     @ApplicationContext
@@ -43,7 +44,7 @@ class NotificationService @Inject constructor(
             notificationManager.createNotificationChannel(channel)
             notificationManager.notify(notificationId, notification.build())
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 

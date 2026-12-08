@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import kotlin.math.roundToInt
+import timber.log.Timber
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -68,7 +69,7 @@ fun isKeyboardOpen(rootView: View): Boolean {
         WindowInsetsCompat.toWindowInsetsCompat(rootView.rootWindowInsets, rootView)
             .isVisible(WindowInsetsCompat.Type.ime())
     } catch (e: Exception) {
-        e.printStackTrace()
+        Timber.e(e)
         false
     }
 }

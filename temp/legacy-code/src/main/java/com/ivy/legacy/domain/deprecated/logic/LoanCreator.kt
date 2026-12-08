@@ -10,6 +10,7 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
 import com.ivy.wallet.domain.pure.util.nextOrderNum
 import java.util.UUID
 import javax.inject.Inject
+import timber.log.Timber
 
 class LoanCreator @Inject constructor(
     private val dao: LoanDao,
@@ -52,7 +53,7 @@ class LoanCreator @Inject constructor(
 
             newItem?.let { onRefreshUI(it) }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
 
         return loanId
@@ -75,7 +76,7 @@ class LoanCreator @Inject constructor(
 
             if (saved != null) onRefreshUI(updatedItem)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 
@@ -90,7 +91,7 @@ class LoanCreator @Inject constructor(
 
             onRefreshUI()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Timber.e(e)
         }
     }
 }
