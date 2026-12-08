@@ -74,6 +74,29 @@ class PrivacyTest {
     }
 
     @Test
+    fun aReminderNotListedYet_isRedactedToo_andACancelledOneStaysGone() {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        prefs.removeAll()
+        val cards = CreditCardNotifications(context, prefs)
+        cards.canPost()
+        val listed = UUID.randomUUID()
+        val pending = UUID.randomUUID()
+        val due = LocalDate.of(2027, 1, 5)
+        cards.post(listed, due, ::reminder)
+        cards.post(pending, due, ::reminder)
+        cards.cancelForCard(listed) // the user's or the worker's cancel must win over a later redaction
+        // Android may not list a just-submitted reminder yet; simulate that by removing it from the list.
+        manager.cancel("cc_$pending", due.toEpochDay().toInt())
+
+        cards.redactPosted()
+
+        manager.activeNotifications.single().let {
+            it.tag shouldBe "cc_$pending"
+            it.notification.text shouldBe context.getString(R.string.cc_reminder_redacted)
+        }
+    }
+
+    @Test
     fun aReminderPostedWhileTheLockIsOn_isBuiltRedacted() {
         val manager = context.getSystemService(NotificationManager::class.java)
         prefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, true) // turned on while the worker ran

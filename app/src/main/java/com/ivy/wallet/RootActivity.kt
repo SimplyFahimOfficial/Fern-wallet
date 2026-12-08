@@ -1,5 +1,6 @@
 package com.ivy.wallet
 
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.ivy.base.legacy.SharedPrefs
@@ -448,22 +449,33 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     override fun authenticate(onAuthenticated: () -> Unit) {
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
         // Fail closed: without a screen lock there is nothing to check, so nothing is unlocked or changed.
-        if (!hasLockScreen(this)) {
+        val usable = BiometricManager.from(this).canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+        if (!hasLockScreen(this) || !usable) {
             Toast.makeText(this, R.string.app_lock_needs_screen_lock, Toast.LENGTH_LONG).show()
             openSecuritySettings()
             return
         }
+        // A prompt can't show from a stopped or finishing Activity; then nothing is marked pending.
+        if (isFinishing || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         viewModel.onAuthenticationStarted(onAuthenticated)
+        try {
+            showPrompt(authenticators)
+        } catch (e: IllegalStateException) {
+            Timber.w(e, "Couldn't show the authentication prompt")
+            viewModel.onAuthenticationFailed()
+        }
+    }
+
+    private fun showPrompt(authenticators: Int) {
         biometricPrompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
                 .setTitle(getString(R.string.authentication_required))
                 .setSubtitle(getString(R.string.authentication_required_description))
                 // Weak biometrics or the screen lock: with no secret to release, a CryptoObject adds nothing.
-                .setAllowedAuthenticators(
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                )
+                .setAllowedAuthenticators(authenticators)
                 .setConfirmationRequired(false)
                 .build()
         )

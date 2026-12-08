@@ -2,6 +2,7 @@
 
 package com.ivy.wallet.domain.deprecated.logic.notification
 
+import android.os.SystemClock
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.ui.R
 import androidx.core.app.NotificationCompat
@@ -56,9 +57,12 @@ class CreditCardNotifications @Inject constructor(
         build: (appLocked: Boolean) -> Notification,
     ): Boolean = synchronized(Posting) {
         val m = manager ?: return false
-        val notification = build(sharedPrefs.appLockEnabled())
+        val appLocked = sharedPrefs.appLockEnabled()
+        val notification = build(appLocked)
         return try {
             m.notify(tag(cardId), id(dueDate), notification)
+            // Android shows a submission a moment later, so redactPosted may not see it yet.
+            if (!appLocked) unredacted[tag(cardId) to id(dueDate)] = notification to SystemClock.elapsedRealtime()
             true
         } catch (e: SecurityException) {
             Timber.w(e, "Couldn't post card reminder")
@@ -73,32 +77,31 @@ class CreditCardNotifications @Inject constructor(
     fun cancelForCardExcept(cardId: UUID, keepDueDates: Set<LocalDate>) {
         val keepIds = keepDueDates.map(::id).toSet()
         val cardTag = tag(cardId)
-        val m = manager ?: return
-        m.activeNotifications
-            .filter { it.tag == cardTag && it.id !in keepIds }
-            .forEach { m.cancel(it.tag, it.id) }
+        cancelWhere { tag, id -> tag == cardTag && id !in keepIds }
     }
 
     /** Removes every notification of a card; call before deleting it. */
     fun cancelForCard(cardId: UUID) {
-        cancelWhere { it == tag(cardId) }
+        cancelWhere { tag, _ -> tag == tag(cardId) }
     }
 
     /** Removes the notifications of cards that no longer exist (deleted, data wiped, restored backup). */
     fun cancelOrphans(existingCardIds: Set<UUID>) {
         val keep = existingCardIds.map(::tag).toSet()
-        cancelWhere { it.startsWith(TAG_PREFIX) && it !in keep }
+        cancelWhere { tag, _ -> tag.startsWith(TAG_PREFIX) && tag !in keep }
     }
 
     /** Removes all credit-card notifications, e.g. when wallet data is cleared. */
     fun cancelAll() {
-        cancelWhere { it.startsWith(TAG_PREFIX) }
+        cancelWhere { tag, _ -> tag.startsWith(TAG_PREFIX) }
     }
 
-    private fun cancelWhere(matches: (String) -> Boolean) {
+    // Under the same lock as posting and redacting, so a redaction can't bring back a cancelled reminder.
+    private fun cancelWhere(matches: (tag: String, id: Int) -> Boolean): Unit = synchronized(Posting) {
+        unredacted.keys.removeAll { (tag, id) -> matches(tag, id) }
         val m = manager ?: return
         m.activeNotifications
-            .filter { n -> n.tag?.let(matches) == true }
+            .filter { n -> n.tag?.let { matches(it, n.id) } == true }
             .forEach { n -> m.cancel(n.tag, n.id) }
     }
 
@@ -109,24 +112,33 @@ class CreditCardNotifications @Inject constructor(
     fun redactPosted(): Unit = synchronized(Posting) {
         val m = manager ?: return
         val redacted = context.getString(R.string.cc_reminder_redacted)
-        m.activeNotifications
+        val shown = m.activeNotifications
             .filter { it.tag?.startsWith(TAG_PREFIX) == true }
-            .forEach {
-                val notification = NotificationCompat.Builder(context, it.notification)
-                    .setContentText(redacted)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(redacted))
-                    .setOnlyAlertOnce(true) // a quiet update, not a new alert
-                    .build()
-                try {
-                    m.notify(it.tag, it.id, notification)
-                } catch (e: SecurityException) {
-                    Timber.w(e, "Couldn't redact a card reminder")
-                    m.cancel(it.tag, it.id) // if it can't be redacted, it mustn't stay readable
-                } catch (e: IllegalArgumentException) {
-                    Timber.w(e, "Couldn't redact a card reminder")
-                    m.cancel(it.tag, it.id)
-                }
+            .associate { (it.tag to it.id) to it.notification }
+        // Plus readable ones posted just now that Android may not list yet; a later redacted update
+        // with the same tag and id replaces them, since Android applies submissions in order.
+        val now = SystemClock.elapsedRealtime()
+        val pending = unredacted
+            .filterValues { (_, postedAt) -> now - postedAt < PENDING_MILLIS }
+            .mapValues { it.value.first }
+        unredacted.clear()
+        (pending + shown).forEach { (key, original) ->
+            val (tag, id) = key
+            val notification = NotificationCompat.Builder(context, original)
+                .setContentText(redacted)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(redacted))
+                .setOnlyAlertOnce(true) // a quiet update, not a new alert
+                .build()
+            try {
+                m.notify(tag, id, notification)
+            } catch (e: SecurityException) {
+                Timber.w(e, "Couldn't redact a card reminder")
+                m.cancel(tag, id) // if it can't be redacted, it mustn't stay readable
+            } catch (e: IllegalArgumentException) {
+                Timber.w(e, "Couldn't redact a card reminder")
+                m.cancel(tag, id)
             }
+        }
     }
 
     /** Stable PendingIntent request code for a card's notification. */
@@ -139,5 +151,9 @@ class CreditCardNotifications @Inject constructor(
     companion object {
         private const val TAG_PREFIX = "cc_"
         private val Posting = Any()
+
+        // Readable reminders posted in this process, by tag and id, with when (elapsedRealtime). Guarded by Posting.
+        private val unredacted = mutableMapOf<Pair<String, Int>, Pair<Notification, Long>>()
+        private const val PENDING_MILLIS = 10_000L
     }
 }

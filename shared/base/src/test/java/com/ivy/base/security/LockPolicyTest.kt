@@ -69,6 +69,32 @@ class LockPolicyTest {
     }
 
     @Test
+    fun `a prompt whose result never arrives can't keep the lock off`() {
+        policy.onAuthenticationStarted() // shown, then lost: no success, no error
+        policy.onLeft()
+        clock += LockPolicy.MAX_PENDING_MILLIS
+        policy.shouldLockOnReturn(true, 60_000) shouldBe true
+    }
+
+    @Test
+    fun `after a lost result, later trips away lock as usual`() {
+        policy.onAuthenticationStarted()
+        clock += LockPolicy.MAX_PENDING_MILLIS
+        leaveFor(61_000) shouldBe true
+    }
+
+    @Test
+    fun `a return while the result is missing is reported, and ending it applies the timeout`() {
+        policy.onAuthenticationStarted()
+        policy.onLeft()
+        clock += 61_000
+        policy.shouldLockOnReturn(true, 60_000) shouldBe false
+        policy.awaitingResult shouldBe true
+        policy.onAuthenticationEnded(true, 60_000) shouldBe true // what the grace timer does
+        policy.awaitingResult shouldBe false
+    }
+
+    @Test
     fun `cancelling the prompt without leaving does not lock`() {
         policy.onAuthenticationStarted()
         policy.onAuthenticationEnded(true, 0) shouldBe false

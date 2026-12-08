@@ -33,6 +33,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -56,6 +57,7 @@ class RootViewModel @Inject constructor(
     companion object {
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
         private const val MILLIS_PER_SECOND = 1000L
+        private const val RESULT_GRACE_MILLIS = 3_000L
 
         /**
          * The transaction type an exported entry point asked for, or null. Read as a string only, so a
@@ -229,6 +231,10 @@ class RootViewModel @Inject constructor(
      * staying open until it's left.
      */
     fun onPreferenceChanged(key: String?) {
+        // Settings, Home and backup imports all change these; the widget follows (SEC-09).
+        if (key == SharedPrefs.APP_LOCK_ENABLED || key == SharedPrefs.HIDE_CURRENT_BALANCE) {
+            refreshWidget(WalletBalanceWidgetReceiver::class.java)
+        }
         if (key != SharedPrefs.APP_LOCK_ENABLED) return
         // The lock decision first: nothing after it may skip it.
         if (lockPolicy.shouldLockOnLockSettingChange(isAppLockEnabled())) lockApp()
@@ -246,6 +252,14 @@ class RootViewModel @Inject constructor(
         val timedOut = lockPolicy.shouldLockOnReturn(isAppLockEnabled(), timeoutMillis())
         // The screen lock was removed while Fern was open: fail closed (the lock screen explains why).
         if (timedOut || isAppLockEnabled() && !deviceSecure) lockApp()
+        // The prompt's result normally arrives around onResume. If it never does, don't wait for ever:
+        // end it as failed (dropping its pending action) and apply the timeout.
+        if (lockPolicy.awaitingResult) {
+            viewModelScope.launch {
+                delay(RESULT_GRACE_MILLIS)
+                if (lockPolicy.awaitingResult) onAuthenticationFailed()
+            }
+        }
     }
 
     private fun timeoutMillis(): Long =

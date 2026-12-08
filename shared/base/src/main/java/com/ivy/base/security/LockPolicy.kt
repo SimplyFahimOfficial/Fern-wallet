@@ -10,8 +10,14 @@ package com.ivy.base.security
  */
 class LockPolicy(private val now: () -> Long) {
     private var leftAt: Long? = null
-    private var authenticating = false
+
+    // When the prompt opened; null when none is pending. Never trusted for longer than MAX_PENDING_MILLIS,
+    // so a prompt that never showed or never answered can't keep the lock off.
+    private var authStartedAt: Long? = null
     private var returnedWhileAuthenticating = false
+
+    /** The app came back while a prompt was open and its result hasn't arrived yet. */
+    val awaitingResult: Boolean get() = returnedWhileAuthenticating
 
     // A successful prompt opened from the unlocked app (the Settings toggle): its write of the lock
     // setting is expected. Used up by the next lock-setting change, cleared when the app is left.
@@ -29,20 +35,21 @@ class LockPolicy(private val now: () -> Long) {
      * return check waits for the result instead of guessing ([onAuthenticated], [onAuthenticationEnded]).
      */
     fun onAuthenticationStarted() {
-        authenticating = true
+        authStartedAt = now()
+        returnedWhileAuthenticating = false
     }
 
     /** A successful authentication starts a fresh session. */
     fun onAuthenticated(fromUnlockedApp: Boolean = false) {
         authorizedLockChange = fromUnlockedApp
         leftAt = null
-        authenticating = false
+        authStartedAt = null
         returnedWhileAuthenticating = false
     }
 
     /** Cancelled or failed. True if the app must lock now: it came back meanwhile after the timeout. */
     fun onAuthenticationEnded(lockEnabled: Boolean, timeoutMillis: Long): Boolean {
-        authenticating = false
+        authStartedAt = null
         val returned = returnedWhileAuthenticating
         returnedWhileAuthenticating = false
         return returned && shouldLockOnReturn(lockEnabled, timeoutMillis)
@@ -61,6 +68,9 @@ class LockPolicy(private val now: () -> Long) {
     /** The app is back in front. True if it must show the lock screen now. */
     fun shouldLockOnReturn(lockEnabled: Boolean, timeoutMillis: Long): Boolean {
         val left = leftAt
+        val started = authStartedAt
+        val authenticating = started != null && now() - started in 0 until MAX_PENDING_MILLIS
+        if (!authenticating) authStartedAt = null // stale: treated as never answered
         if (authenticating || left == null) {
             returnedWhileAuthenticating = authenticating && left != null
             return false
@@ -75,5 +85,8 @@ class LockPolicy(private val now: () -> Long) {
         /** "Lock after" choices, in seconds: immediately, 1 minute (the old fixed value), 5 minutes. */
         val TimeoutOptions = listOf(0, 60, 300)
         const val DefaultTimeoutSeconds = 60
+
+        /** Longest a prompt (including typing a PIN on the device-credential screen) is waited for. */
+        const val MAX_PENDING_MILLIS = 5 * 60_000L
     }
 }
