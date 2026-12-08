@@ -28,6 +28,10 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        androidTestImplementation(libs.wire.runtime) { because("GHSA-9rm7-3qhh-h2mc in the 6.4.0 that the benchmark libraries bring") }
+    }
+
     // Test-only: nothing of this module is part of any APK.
     androidTestImplementation(projects.benchmark.seed)
     androidTestImplementation(projects.shared.base)
