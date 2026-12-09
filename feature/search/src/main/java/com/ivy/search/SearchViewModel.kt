@@ -1,5 +1,6 @@
 package com.ivy.search
 
+import com.ivy.base.trace.traceAsync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -67,18 +68,20 @@ class SearchViewModel @Inject constructor(
         val normalizedQuery = query.lowercase().trim()
 
         viewModelScope.launch {
-            val queryResult = ioThread {
-                val filteredTransactions = allTrnsAct(Unit)
-                    .filter { transaction ->
-                        transaction.title.matchesQuery(normalizedQuery) ||
-                                transaction.description.matchesQuery(normalizedQuery)
-                    }
-                trnsWithDateDivsAct(
-                    TrnsWithDateDivsAct.Input(
-                        baseCurrency = baseCurrencyAct(Unit),
-                        transactions = filteredTransactions
-                    )
-                ).toImmutableList()
+            val queryResult = traceAsync("FernSearch") {
+                ioThread {
+                    val filteredTransactions = allTrnsAct(Unit)
+                        .filter { transaction ->
+                            transaction.title.matchesQuery(normalizedQuery) ||
+                                    transaction.description.matchesQuery(normalizedQuery)
+                        }
+                    trnsWithDateDivsAct(
+                        TrnsWithDateDivsAct.Input(
+                            baseCurrency = baseCurrencyAct(Unit),
+                            transactions = filteredTransactions
+                        )
+                    ).toImmutableList()
+                }
             }
 
             transactions.value = queryResult

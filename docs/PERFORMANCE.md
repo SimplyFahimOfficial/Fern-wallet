@@ -1,0 +1,284 @@
+# Performance
+
+How Fern Wallet's performance is measured, what was measured so far, and what was not. Written for
+master plan PR-04 (`PERF-07`, `PERF-01`, `MOT-07`, `PERF-08` size reporting, `PERF-06` stability
+configuration). Rule for this file: a number appears only if it was measured, with the conditions
+it was measured under. Everything else is listed under [Not measured](#not-measured).
+
+## What PR-04 added
+
+| Piece | Where | Ships in release? |
+|---|---|---|
+| Reference data set generator | `benchmark/seed` (`BenchmarkSeed`) | No |
+| Macrobenchmarks and the baseline profile generator | `benchmark/macro` | No (test APK) |
+| Microbenchmarks of DAO and ledger hot paths | `benchmark/micro` | No (test APK) |
+| Seed entry point (`BenchmarkSeedProvider`) | `app/src/benchmark` | **No**: only `benchmarkRelease` and `nonMinifiedRelease` |
+| Frame jank logging (`JankLogging`, JankStats) | `app/src/debug` | **No**: debug builds only |
+| Trace sections `FernHomeReload`, `FernSearch`, `FernSaveTransaction` | `traceAsync` in `shared/base` | Yes, free when no trace is recording; nothing is recorded or sent |
+| `ReportDrawnWhen` on Home's first load | `HomeTab` | Yes, a platform call that marks "Home is drawn" (also for an empty wallet) |
+| Startup provider restored, WorkManager's initializer removed | `AndroidManifest.xml` | Yes |
+| Splash screen (`core-splashscreen`) | `RootActivity`, `Theme.Fern.Starting` | Yes |
+| Compose stability configuration | `compose_compiler_config.conf` | Build time only |
+| APK size report, startup check, manual profile workflow | `scripts/ci`, `.github/workflows` | CI only |
+
+### How the benchmark builds stay out of production
+
+- The Baseline Profile plugin adds two copies of `release`: `benchmarkRelease` and `nonMinifiedRelease`.
+  `app/build.gradle.kts` gives both the application ID suffix `.benchmark` (their data never mixes
+  with a real wallet and they can't update a real install), the public debug key (nobody can publish
+  them as a release), and the seed provider with `:benchmark:seed`. No other variant has either.
+- `release.yml` builds `:app:assembleRelease :app:bundleRelease` only, and both release checks run
+  `scripts/ci/check_apk_policy.py`, which fails on an exported component that is not allowlisted (the
+  seed provider is exported) and on a package other than `com.fernwallet.app`.
+- The seed provider is exported so that `content call` can reach it, but it answers only the shell
+  (and root) and the app itself, checked by UID, which an app can't fake. The macrobenchmarks call
+  it through UiAutomation's shell. It only fills a wallet that has no accounts, and it writes the
+  seeding day, exchange rates and onboarding flags before the accounts, so a failed attempt can be
+  retried.
+- The data set is invented (`Benchmark Account 01`, generic titles, round exchange rates). No real
+  financial data is used or needed.
+- Checked on the release APK built for this PR: no class from `com.ivy.benchmark`,
+  `BenchmarkSeed`, `JankLogging` or `androidx.metrics.performance` in any `classes*.dex`.
+
+## Compatibility check
+
+Verified by building, on the toolchain the project uses (AGP 9.5.0, Gradle 9.9.3, Kotlin 2.4.21 with
+AGP's built-in Kotlin, JDK 21):
+
+| Component | Version | Result |
+|---|---|---|
+| `androidx.baselineprofile` Gradle plugin | 1.5.0 | Applied to `:app` (consumer) and `:benchmark:macro` (producer). `:app:assembleBenchmarkRelease`, `:app:assembleNonMinifiedRelease` and `:benchmark:macro:assembleBenchmarkRelease` build; `:app:generateBaselineProfile --dry-run` resolves. 1.5.0 is the first release that doesn't need `android.newDsl=false` on AGP 9 (benchmark release notes, 1.5.0-alpha01). |
+| `androidx.benchmark` plugin and `benchmark-junit4` | 1.5.0 | `:benchmark:micro:assembleAndroidTest` builds. |
+| `benchmark-macro-junit4` (UiAutomator 2.4) | 1.5.0 | Compiles and packages. |
+| `androidx.profileinstaller` | 1.4.1 | Explicit dependency (it was only transitive). |
+| `androidx.core:core-splashscreen` | 1.2.0 | Builds; theme resolves in the release APK. |
+| `androidx.metrics:metrics-performance` (JankStats) | 1.0.0 | `debugImplementation` only. |
+
+What a build cannot show: that the plugin's generate and collect tasks run correctly on a device with
+AGP 9.5. That is the first thing to check when the manual workflow runs (see
+[Limitations](#limitations)).
+
+The Gradle plugins are on the `buildSrc` classpath next to AGP (not in the `plugins {}` block of a
+module) because the project has no plugin repository for AndroidX plugins and they must share AGP's
+class loader.
+
+## Reference data set
+
+`BenchmarkSeed.generate(today)`: 20,000 settled transactions spread over the five years before
+`today` (expenses 80 %, incomes 12 %, transfers 8 %), 10 accounts, 30 categories, three currencies
+(USD base, EUR and INR accounts, fixed made-up rates), 20 planned payment rules (monthly and weekly)
+with three upcoming occurrences each (60 more rows), wallet name "Benchmark". Seeded random numbers
+and ids derived from names: the same `today` gives the same wallet on every run, and
+`BenchmarkSeedTest` pins counts, ranges, references and the strings the journeys look for.
+
+- Macrobenchmarks seed the installed benchmark build through `BenchmarkSeedProvider` (it imports the
+  wallet with the app's own backup import, marks onboarding and the disclaimer done, and refuses to
+  touch a wallet that already has accounts) with `today` = the device's current UTC date. Benchmarks seed in
+  their setup block, after the compilation reset (which reinstalls the app, and so empties it, on
+  unrooted devices below Android 14). The profile generator seeds before `collect`, so the import
+  isn't recorded; it therefore needs Android 14 or newer, or a rooted device. The dates are relative to the seeding day, so
+  `Journeys.seed()` fails with a message if the wallet was seeded on an earlier day: uninstall the
+  benchmark app (`adb uninstall com.fernwallet.app.benchmark`) to start from the reference wallet.
+  The save journey adds a few rows per run, so uninstall between campaigns you want to compare.
+- Microbenchmarks use a fixed date (2026-12-31, the last day of the month queried), so their data is
+  identical on every day.
+
+## Running the benchmarks
+
+Device requirements:
+
+- A physical device. Emulators run (`androidx.benchmark.suppressErrors=EMULATOR`) but their timings
+  are not comparable and CI does not use them for numbers.
+- Android 10 (API 29) or newer for the trace-section metrics (on Android 9 the journeys run with
+  frame and startup timing only); Android 14 or newer, or a rooted device, to generate a baseline
+  profile.
+- Reference devices from the master plan: one low-end phone (about 2019 to 2020, 3 to 4 GB RAM,
+  Android 10 or 11) and one current mid-range phone at 120 Hz.
+- Screen on and unlocked, charging, battery saver off, no other app running, same device and same
+  Android build for every run you compare. Lock clocks when the device allows it
+  (`./gradlew :benchmark:micro:lockClocks`, rooted devices).
+
+```
+# Macrobenchmarks: startup (with and without the profile), Home scroll, open account, search, save
+./gradlew :benchmark:macro:connectedBenchmarkReleaseAndroidTest
+
+# Microbenchmarks: DAO queries and the balance fold on the 20,000-transaction wallet
+./gradlew :benchmark:micro:connectedReleaseAndroidTest
+
+# The seed data set itself (JVM, runs in the normal unit test job)
+./gradlew :benchmark:seed:testDebugUnitTest
+```
+
+Results are written as `*-benchmarkData.json` plus Perfetto traces under
+`benchmark/*/build/outputs/connected_android_test_additional_output/`.
+
+Journeys and metrics:
+
+| Test | Metric | Notes |
+|---|---|---|
+| `StartupBenchmark.coldWithoutProfile` / `coldWithProfile` / `coldAsInstalled` | `timeToInitialDisplayMs`, `timeToFullDisplayMs`, `FernHomeReload` | Full display is `ReportDrawnWhen` once Home's first reload has finished. 10 iterations. |
+| `JourneyBenchmarks.scrollHome` | frame duration and overrun | 3 flings down, 3 up |
+| `JourneyBenchmarks.openAccount` | frame timing | Accounts tab, account card, back (container transform) |
+| `JourneyBenchmarks.search` | frame timing, `FernSearch` | opens the hub, types "Coffee" |
+| `JourneyBenchmarks.saveTransaction` | frame timing, `FernSaveTransaction` | through the ADD_TRANSACTION intent, keypad "12", Skip, Add |
+| `LedgerAndDaoBenchmarks` | ns per operation | a full month, one account's transactions and the transfers into it (all time), title search, count, save one row, `foldTransactions` for that account and for the whole wallet. The suspend calls go through `runBlocking`: compare a benchmark only with itself. |
+
+Budgets to compare against are in the master plan, section 11.1. They are starting points, not
+claims about the current app.
+
+To measure whether the startup provider fix matters on a sideload, compare two builds on the same
+device: this branch, and this branch with the old provider block in `app/src/main/AndroidManifest.xml`
+(replace the `<provider android:name="androidx.startup.InitializationProvider" ...>` element, with
+its `<meta-data>`, by the one from `2908614f4`: the same element with
+`tools:node="remove"` and no children). `CompilationMode.Partial` installs the
+profile through the profile installer's broadcast, which works in both, so use
+`CompilationMode.Ignore` for that comparison (install, start once, wait for idle dexopt, then start
+cold) and check the result with `adb shell dumpsys package dexopt`: the package should report
+`status=speed-profile`.
+
+## Baseline profile
+
+`app/src/main/baseline-prof.txt` is still the **handwritten** profile. It is replaced only after a
+generated one has been produced, validated and measured:
+
+1. Run the manual workflow **Baseline profile** (Actions, "Run workflow"). It builds the
+   `nonMinifiedRelease` variant, drives the journeys on an API 34 emulator, refuses a profile with
+   fewer than 500 rules or without rules for `RootActivity`, Home, Accounts, account transactions,
+   Search and the editor, requires a `startup-prof.txt` that has `RootActivity` and no Search rules,
+   and uploads both files as the `baseline-prof` artifact. (Or, on a device with Android 14 or newer,
+   or a rooted one: `./gradlew :app:generateBaselineProfile`.) As AndroidX recommends there are two
+   collections (`BaselineProfileGenerator`): `startup` records launch only and also feeds the
+   startup profile; `journeys` records scroll, account, search and save and goes only into the
+   baseline profile.
+2. Commit both files in `app/src/main/generated/baselineProfiles/` (`baseline-prof.txt` and
+   `startup-prof.txt`).
+3. Build the release APK, run `StartupBenchmark` before and after on a device, and record both in
+   the table below.
+4. Only if it is not worse: delete `app/src/main/baseline-prof.txt` in the same pull request.
+
+The workflow never runs on pull requests or pushes. Emulator profiles are good enough to cover the
+code paths; they say nothing about timing. The wallet is seeded before each collection, so the import
+isn't recorded; that is why generation needs Android 14 or newer or a rooted device (below that the
+collection reinstalls the app and empties it). The profile filter also excludes the benchmark
+packages. None of this has run yet: the workflow is untested until someone dispatches it.
+
+## Results
+
+### Measured here
+
+Same machine, same toolchain (JDK 21.0.13, AGP 9.5.0, Gradle 9.9.3), clean build of `:app:assembleRelease`
+with a throwaway signing key, minified and resource-shrunk exactly as CI does. Before is `main` at
+`2908614f4` (PR-03 merged), after is this branch.
+
+| | Before | After | Change |
+|---|---|---|---|
+| Release APK, file size | 11,826,338 B | 11,892,768 B | +66,430 B (+0.56 %) |
+| Code (`classes*.dex`), compressed | 6,717.6 KiB | 6,750.1 KiB | +32.5 KiB |
+| Resource table, compressed | 1,885.4 KiB | 1,917.5 KiB | +32.1 KiB |
+| Resources (`res/`), compressed | 2,496.3 KiB | 2,496.7 KiB | +0.4 KiB |
+| `assets/dexopt/baseline.prof` | 15,010 B | 15,098 B | +88 B |
+| Merged release manifest: `androidx.startup.InitializationProvider` | absent | present | `ProfileInstallerInitializer`, `EmojiCompatInitializer`, `ProcessLifecycleInitializer`, OkHttp `PlatformInitializer`; no `WorkManagerInitializer` |
+| `check_apk_policy.py` on the APK | n/a (no startup rule) | passes | the same check **fails** on the "before" APK: "InitializationProvider is missing" |
+| Unstable classes in Compose compiler reports (27 modules) | 175 | 114 | -61 |
+| Stable classes | 519 | 563 | +44 |
+| Unstable fields of type `UUID`, `Instant`, `LocalDate`, `LocalTime`, `LocalDateTime` | 154 | 0 | |
+| Composables in the CI stability baseline (`ivy-compose-stability-baseline.txt`) | 129 | 63 | -66, none added |
+| JVM unit tests (all modules, `testDebugUnitTest`) | | 860 passed, 0 failed | counted with 7 seed tests; the 8th (Journeys consistency) passed on its own |
+
+The increase comes with the new runtime pieces (`core-splashscreen`, the explicit `profileinstaller`,
+the restored startup provider and its initializers, the splash theme). Bytes were not attributed per
+library. No font, asset or existing dependency was removed or changed for size (`PERF-08` here is
+reporting only).
+
+Compose stability: with strong skipping on (the default for this Kotlin version) a composable with an
+unstable parameter is still skippable but compares that parameter by identity. The number of
+skippable composables did not change (246 non-skippable in both). What changed is that equal values
+in different instances now compare equal. The effect on frame time was not measured.
+
+### Not measured
+
+No Android device or emulator was available in the environment this was built in (no hardware
+virtualisation, no attached device). So, honestly:
+
+- No benchmark has been run. There are no startup, scroll, account-open, search, save or
+  microbenchmark numbers, before or after. The speed-up from restoring the startup provider, from the
+  splash screen and from the stability configuration is **unmeasured**.
+- No baseline profile has been generated, so the handwritten one stays and the PR does not claim a
+  better profile.
+- The macrobenchmark journeys were written against the code and its strings, not run. Their
+  selectors (text, content descriptions, "scrollable") may need a fix on the first run; each failure
+  names the element it could not find.
+- The splash screen was not seen on a device or emulator.
+- Nothing in the repository asserts that Home's `isLoaded` (the input of `timeToFullDisplayMs`) is
+  set after a reload, including an empty wallet: `HomeViewModel` has too many dependencies for a
+  unit test without a larger refactor, and the benchmark is not run in CI. The first startup
+  benchmark run on a device shows it (`timeToFullDisplayMs` present).
+- `HiltWorker` injection after the manifest change was checked in the merged manifest (no
+  `WorkManagerInitializer`, `IvyAndroidApp` is the `Configuration.Provider`) but not by running a
+  worker. The release smoke test and the emulator test jobs in CI exercise the app start; run a
+  reminder worker on a device before releasing.
+
+When the numbers exist, put them here, in the same table shape, with the device, Android build,
+commit, iteration count and the median plus spread.
+
+| Metric | Device | Before | After |
+|---|---|---|---|
+| Cold start, time to initial display (median of 10) | | | |
+| Cold start, time to full display (median of 10) | | | |
+| Home scroll, 99th percentile frame time | | | |
+| Open account, frames over budget | | | |
+| `FernSaveTransaction` (median) | | | |
+| `FernSearch` (median) | | | |
+
+## Startup and splash
+
+- **Startup provider (`PERF-01`).** The manifest used to remove the whole `InitializationProvider`
+  to stop WorkManager's default initializer, which also stopped `ProfileInstallerInitializer` (the
+  thing that installs the baseline profile on installs that don't come from Play) and every other
+  AndroidX initializer. Now only `androidx.work.WorkManagerInitializer` is removed from the merged
+  provider, so `IvyAndroidApp` stays the `Configuration.Provider` that gives workers their Hilt
+  factory. `scripts/ci/check_apk_policy.py` fails a release APK without the provider, without
+  `ProfileInstallerInitializer`, or with `WorkManagerInitializer` or the debug-only `JankLogging`.
+  Side effect: the provider now also starts `EmojiCompatInitializer` (background thread, after
+  start; it uses the device's emoji font provider and the app makes no request),
+  `ProcessLifecycleInitializer` and OkHttp's `PlatformInitializer`.
+- **Splash (`MOT-07`).** `RootActivity` starts with `Theme.Fern.Starting`
+  (`Theme.SplashScreen`, window background colour as before, the Fern icon) and calls
+  `installSplashScreen()` before `super.onCreate`. The splash stays until a composition that has
+  something to show: the lock screen (`appLocked == true`), or, once the app is known to be unlocked,
+  the wipe screen or a first navigation entry. `RootViewModel.start` publishes the lock state only
+  after finishing an interrupted wipe and loading the theme, so no wallet content is composed before.
+  The condition is released from a `SideEffect`, so the splash is removed in the frame that already
+  holds the content.
+  A 3-second cap releases it if start never completes; the window then shows the blank background it
+  showed before this change.
+  Limit: the splash background follows the *system* dark mode (resources `values` and
+  `values-night`). If the app's own theme differs from the system's, the splash can still be the
+  other shade for a moment; the content itself is never shown in the wrong theme.
+
+## Trace sections
+
+`traceAsync("FernHomeReload" | "FernSearch" | "FernSaveTransaction") { ... }` wraps Home's reload,
+the search and the transaction save. They are async sections (these spans suspend and resume on
+other threads), recorded on Android 10 and newer, and cost nothing when no trace is running. Open a
+Perfetto trace or use `TraceSectionMetric` to read them. Nothing is logged or sent.
+
+## APK size reporting
+
+CI's "Release build & APK policy" job runs `scripts/ci/apk_size_report.py` on the release APK and
+writes the total, the size by kind of content (code, resource table, resources, assets, native
+libraries, profile) and the ten largest files to the job summary. It never fails the build.
+
+To compare with another build: `python3 scripts/ci/apk_size_report.py new.apk --compare old.apk`
+(for example the APK of the latest `main` run, which CI uploads as `release-apk-ci-signed`).
+
+## Limitations
+
+- Everything under [Not measured](#not-measured).
+- Benchmarks are manual by design: emulator and shared-runner timings are too noisy to gate a pull
+  request. Run them on a device before a release and before and after any change in the areas of
+  `PERF-02`, `PERF-03`, `PERF-04`.
+- The benchmark and baseline-profile modules apply the AndroidX plugins with AGP 9.5.0 in a
+  combination the plugin authors list as supported from 1.5.0, but only the build was exercised.
+- `foldTransactions` (balance) and the database queries are benchmarked as they are today, without
+  indexes. Their numbers are the "before" of the planned changes `PERF-02` and `PERF-03`.

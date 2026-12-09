@@ -1,5 +1,6 @@
 package com.ivy.transaction
 
+import com.ivy.base.trace.traceAsync
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -785,7 +786,9 @@ class EditTransactionViewModel @Inject constructor(
     }
 
     /** The transaction and its loan's changes are written in one database transaction. */
-    private suspend fun saveInternal(since: Int): Boolean = savedOrReported(since) {
+    private suspend fun saveInternal(since: Int): Boolean = traceAsync("FernSaveTransaction") { saveTraced(since) }
+
+    private suspend fun saveTraced(since: Int): Boolean = savedOrReported(since) {
         val amount = amount.toBigDecimal()
 
         loadedTransaction = loadedTransaction().copy(

@@ -126,6 +126,56 @@ class EvaluateTest(unittest.TestCase):
             evaluate(xmltree="N: android=x\n  E: manifest (line=2)\n")
 
 
+STARTUP_POLICY = {
+    **POLICY,
+    "startup": {
+        "provider": "androidx.startup.InitializationProvider",
+        "required_initializers": ["androidx.profileinstaller.ProfileInstallerInitializer"],
+        "forbidden_initializers": ["androidx.work.WorkManagerInitializer"],
+    },
+}
+
+
+def startup_provider(*initializers: str) -> list[list[str]]:
+    provider = element(5, "provider", attr("name", "androidx.startup.InitializationProvider"),
+                       attr("exported", "false", "0x01010010", raw=False))
+    for name in initializers:
+        provider += element(7, "meta-data", attr("name", name), attr("value", "androidx.startup", "0x01010024"))
+    return [provider]
+
+
+class StartupInitializersTest(unittest.TestCase):
+    PROFILE = "androidx.profileinstaller.ProfileInstallerInitializer"
+
+    def errors(self, *initializers: str, provider: bool = True) -> list[str]:
+        components = default_components() + (startup_provider(*initializers) if provider else [])
+        report, _, _ = evaluate(manifest(components=components), policy=STARTUP_POLICY)
+        return report.errors
+
+    def test_profile_installer_without_workmanager_passes(self):
+        self.assertEqual(self.errors(self.PROFILE, "androidx.emoji2.text.EmojiCompatInitializer"), [])
+
+    def test_removed_provider_fails(self):
+        errors = self.errors(provider=False)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("nothing installs the baseline profile", errors[0])
+
+    def test_missing_profile_installer_fails(self):
+        errors = self.errors("androidx.emoji2.text.EmojiCompatInitializer")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("ProfileInstallerInitializer is missing", errors[0])
+
+    def test_startup_policy_without_provider_is_reported_not_a_crash(self):
+        policy = {**POLICY, "startup": {"required_initializers": [self.PROFILE]}}
+        report, _, _ = evaluate(manifest(components=default_components()), policy=policy)
+        self.assertEqual(report.errors, ["the startup policy has no 'provider'"])
+
+    def test_workmanager_initializer_fails(self):
+        errors = self.errors(self.PROFILE, "androidx.work.WorkManagerInitializer")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("WorkManagerInitializer must not run", errors[0])
+
+
 class MainTest(ScriptTestCase):
     def fake_aapt2(self, xmltree: str) -> str:
         """An executable named aapt2 that prints canned `dump xmltree` / `dump badging` output."""

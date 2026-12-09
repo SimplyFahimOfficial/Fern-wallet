@@ -17,6 +17,12 @@
     "android.permission.USE_FINGERPRINT": "optional app lock on older devices (androidx.biometric)",
     "com.fernwallet.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "signature permission AndroidX adds for non-exported runtime receivers"
   },
+  "startup": {
+    "_comment": "InitializationProvider must stay (ProfileInstallerInitializer installs the baseline profile on installs that don't come from Play). WorkManager is initialised by IvyAndroidApp (Hilt worker factory), so its initializer must be gone. JankLogging is debug-only.",
+    "provider": "androidx.startup.InitializationProvider",
+    "required_initializers": ["androidx.profileinstaller.ProfileInstallerInitializer"],
+    "forbidden_initializers": ["androidx.work.WorkManagerInitializer", "com.ivy.wallet.debug.JankLogging"]
+  },
   "exported_components": {
     "com.ivy.wallet.RootActivity": {
       "reason": "main activity; also handles the ADD_TRANSACTION shortcut action (only selects a transaction type)"

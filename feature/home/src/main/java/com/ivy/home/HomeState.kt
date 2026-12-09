@@ -38,4 +38,6 @@ data class HomeState(
     val celebrateSavingsGoal: Boolean,
     /** Which Help & Support / Support My Work cards the more menu shows. */
     val supportCards: SupportCardsUi,
+    /** The first reload has finished (an empty period is a loaded Home too). */
+    val isLoaded: Boolean,
 )

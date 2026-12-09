@@ -1,5 +1,6 @@
 package com.ivy.home
 
+import com.ivy.base.trace.traceAsync
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -166,6 +167,8 @@ class HomeViewModel @Inject constructor(
     private var expanded by mutableStateOf(true)
     private var celebrateSavingsGoal by mutableStateOf(false)
 
+    private var isLoaded by mutableStateOf(false)
+
     /** null until the stored values are read, so a dismissed card never flashes in. */
     private var supportCardsPrefs by mutableStateOf<SupportCardsPrefs?>(null)
 
@@ -196,6 +199,7 @@ class HomeViewModel @Inject constructor(
             hideIncome = getHideIncome(),
             celebrateSavingsGoal = celebrateSavingsGoal,
             supportCards = supportCardsUi(supportCardsPrefs, installStamp),
+            isLoaded = isLoaded,
         )
     }
 
@@ -312,7 +316,11 @@ class HomeViewModel @Inject constructor(
     // -----------------------------------------------------------------------------------
     private suspend fun reload(
         timePeriod: TimePeriod = ivyContext.selectedPeriod
-    ) = suspend {
+    ) = traceAsync("FernHomeReload") { reloadPipeline(timePeriod) }
+
+    private suspend fun reloadPipeline(
+        timePeriod: TimePeriod
+    ): Unit = suspend {
         val settings = settingsAct(Unit)
         val hideBalance = shouldHideBalanceAct(Unit)
         val hideIncome = shouldHideIncomeAct(Unit)
@@ -458,6 +466,7 @@ class HomeViewModel @Inject constructor(
         customerJourneyCards = ioThread {
             customerJourneyLogic.loadCards().toImmutableList()
         }
+        isLoaded = true // the last step of a reload
     }
 // -----------------------------------------------------------------
 

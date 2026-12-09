@@ -46,6 +46,7 @@ Principles:
 | `workflow-audit.yml` | PR, push `main`, weekly, manual | actionlint, zizmor, `scripts/ci` tests, config files parse | merge |
 | `release.yml` | tag `v*` | validated, signed, verified, attested draft release | - |
 | `prepare_release.yml` | manual | version bump PR | - |
+| `baseline-profile.yml` | manual | records the baseline profile on an emulator and uploads it as an artifact; never runs on PRs ([PERFORMANCE.md](PERFORMANCE.md)) | - |
 | `stale.yml` | weekly | close stale issues/PRs (`security`, `bug`, `P0`, `keep` exempt) | - |
 | `upgrade-gradle-wrapper.yml` | weekly | wrapper upgrade PR (overlaps with Dependabot; see below) | - |
 | Dependabot (`.github/dependabot.yml`) | weekly + advisories | Gradle, Actions, Bundler updates with 7-day cooldown | - |
@@ -61,7 +62,7 @@ advisory.
 | Build debug APK | the app compiles; resources and manifests merge; debug identity is right | `./gradlew :app:assembleDebug` |
 | Unit & screenshot tests | all JVM tests, Paparazzi screenshots, CI-tooling tests pass | `./gradlew testDebugUnitTest verifyPaparazziDebug` |
 | Detekt & Android lint | no Detekt findings; no lint Error/Fatal, including the security checks promoted to errors in `app/build.gradle.kts` | `./gradlew detekt lintRelease && python3 scripts/ci/lint_gate.py build/reports/lint/lint.xml` |
-| Release build & APK policy | the R8-minified release build works and is signed through `signingConfigs.release` (with a throwaway key); the shipped manifest matches `.github/apk-policy.json`; Compose stability | see [CI-Troubleshooting.md](CI-Troubleshooting.md#release-build--apk-policy) |
+| Release build & APK policy | the R8-minified release build works and is signed through `signingConfigs.release` (with a throwaway key); the shipped manifest matches `.github/apk-policy.json` (including the start-up provider: profile installer present, WorkManager's initializer gone); the APK size is written to the job summary; Compose stability | see [CI-Troubleshooting.md](CI-Troubleshooting.md#release-build--apk-policy) |
 | Integration tests (emulator) | Room migrations, backup and DB tests on Android 14; fails if a test APK doesn't install or a module reports no tests | `./gradlew :shared:data:core:connectedDebugAndroidTest :shared:domain:connectedDebugAndroidTest` |
 | Release APK smoke test (emulator) | the minified release APK installs, launches and doesn't crash or ANR (catches R8 and DI regressions) | `scripts/ci/smoke_test_apk.sh app/build/outputs/apk/release/app-release.apk com.fernwallet.app` |
 
