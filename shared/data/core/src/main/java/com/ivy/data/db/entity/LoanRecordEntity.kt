@@ -2,6 +2,7 @@ package com.ivy.data.db.entity
 
 import androidx.annotation.Keep
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.ivy.base.kotlinxserilzation.KSerializerInstant
 import com.ivy.base.kotlinxserilzation.KSerializerUUID
@@ -14,7 +15,7 @@ import java.util.UUID
 @Suppress("DataClassDefaultValues")
 @Keep
 @Serializable
-@Entity(tableName = "loan_records")
+@Entity(tableName = "loan_records", indices = [Index("loanId")])
 data class LoanRecordEntity(
     @SerialName("loanId")
     @Serializable(with = KSerializerUUID::class)

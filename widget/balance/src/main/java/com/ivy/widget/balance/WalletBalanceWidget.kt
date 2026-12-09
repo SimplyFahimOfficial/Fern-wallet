@@ -18,6 +18,12 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.legacy.LogoutLogic
@@ -25,6 +31,7 @@ import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.domain.AppStarter
+import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.utils.shortenAmount
 import com.ivy.wallet.domain.action.account.AccountsAct
@@ -32,10 +39,10 @@ import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.wallet.domain.action.wallet.CalcIncomeExpenseAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.ivy.widgets.WidgetBase
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.abs
@@ -109,40 +116,9 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WalletBalanceWidget(
         getAppStarter = { appStarter }
     )
-    private val coroutineScope = MainScope()
 
     @Inject
     lateinit var appStarter: AppStarter
-
-    @Inject
-    lateinit var walletBalanceAct: CalcWalletBalanceAct
-
-    @Inject
-    lateinit var settingsAct: SettingsAct
-
-    @Inject
-    lateinit var accountsAct: AccountsAct
-
-    @Inject
-    lateinit var calcIncomeExpenseAct: CalcIncomeExpenseAct
-
-    @Inject
-    lateinit var ivyContext: com.ivy.legacy.IvyWalletCtx
-
-    @Inject
-    lateinit var sharedPrefs: SharedPrefs
-
-    @Inject
-    lateinit var settingsDao: SettingsDao
-
-    @Inject
-    lateinit var logoutLogic: LogoutLogic
-
-    @Inject
-    lateinit var timeProvider: TimeProvider
-
-    @Inject
-    lateinit var timeConverter: TimeConverter
 
     override fun onUpdate(
         context: Context,
@@ -150,20 +126,56 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
         appWidgetIds: IntArray,
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        updateData(context)
+        // Not in a coroutine of this receiver: Android may kill the process once onUpdate returns.
+        WalletBalanceWidgetWorker.enqueue(context)
+    }
+}
+
+/**
+ * Calculates and publishes the balance widget's numbers (PERF-09). Unique work that replaces any
+ * pending or running update, so a burst of updates (a save, a setting, opening the app) is one run
+ * with the newest data, and it finishes even after the receiver or the app's process has gone.
+ */
+@HiltWorker
+class WalletBalanceWidgetWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted params: WorkerParameters,
+    private val appStarter: AppStarter,
+    private val walletBalanceAct: CalcWalletBalanceAct,
+    private val settingsAct: SettingsAct,
+    private val accountsAct: AccountsAct,
+    private val calcIncomeExpenseAct: CalcIncomeExpenseAct,
+    private val sharedPrefs: SharedPrefs,
+    private val settingsDao: SettingsDao,
+    private val logoutLogic: LogoutLogic,
+    private val timeProvider: TimeProvider,
+    private val timeConverter: TimeConverter,
+) : CoroutineWorker(appContext, params) {
+    companion object {
+        private const val WORK_NAME = "wallet_balance_widget_update"
+
+        fun enqueue(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<WalletBalanceWidgetWorker>().build(),
+            )
+        }
     }
 
-    private fun updateData(context: Context) {
+    private val widget = WalletBalanceWidget(getAppStarter = { appStarter })
+
+    override suspend fun doWork(): Result {
         // Taken before reading anything: numbers calculated from a wallet that was erased meanwhile
         // are dropped (publishing runs under the wipe lock, see [publish]); the wipe refreshes again.
-        val since = LogoutLogic.wipeCount.get()
-        coroutineScope.launch { publish(context, since) }
+        publish(LogoutLogic.wipeCount.get())
+        return Result.success()
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun publish(context: Context, since: Int) {
+    private suspend fun publish(since: Int) {
         try {
-            calculateAndPublish(context, since)
+            calculateAndPublish(since)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -172,7 +184,8 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
         }
     }
 
-    private suspend fun calculateAndPublish(context: Context, since: Int) {
+    private suspend fun calculateAndPublish(since: Int) {
+        val context = applicationContext
         val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
         // No wallet (all data was deleted, or none set up yet): show zeros, never the last numbers.
         if (com.ivy.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
@@ -184,7 +197,7 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
                         updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
                             pref.toMutablePreferences().apply { clear() }
                         }
-                        glanceAppWidget.update(context, it)
+                        widget.update(context, it)
                     }
                 }
             }
@@ -212,12 +225,13 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
                         }
                     }
                 }
-                glanceAppWidget.update(context, it)
+                widget.update(context, it)
             }
         }
     }
 
     private suspend fun calculateAmounts(): WidgetAmounts {
+        val startDay = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1)
         val settings = settingsAct(Unit)
         val currency = settings.baseCurrency
         val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
@@ -225,8 +239,10 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
             CalcIncomeExpenseAct.Input(
                 baseCurrency = currency,
                 accounts = accountsAct(Unit),
-                range = ivyContext.selectedPeriod.toRange(
-                    startDateOfMonth = ivyContext.startDayOfMonth,
+                // From storage, not the in-memory period Home keeps: this also runs in a process
+                // the app UI never started, and the widget always shows this month.
+                range = TimePeriod.currentMonth(startDayOfMonth = startDay).toRange(
+                    startDateOfMonth = startDay,
                     timeConverter = timeConverter,
                     timeProvider = timeProvider,
                 ).toCloseTimeRange()

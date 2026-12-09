@@ -188,6 +188,8 @@ kotlin-android = [
 arrow = [
     "arrowkt-core",
 ]
+# HTTP client for the CI scripts in ci-actions only. The app is offline and must never depend on it
+# (no INTERNET permission; scripts/ci/check_apk_policy.py fails a release that requests it).
 ktor = [
     "kotlinx-serialization-json",
     "ktor-client-okhttp",

@@ -7,6 +7,31 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Fully offline, faster database (master plan PR-05)
+- **Fern Wallet never connects to the internet.** The app no longer has Android's internet permission,
+  so the system blocks any connection. It no longer downloads exchange rates, release notes, the
+  contributor list or contributor photos. Links you tap still open in your browser.
+- **Exchange rates are yours.** Add or edit them in Settings → Exchange rates. Each rate shows when
+  you last changed it, and says *may be outdated* after 30 days. Rates that earlier versions
+  downloaded are kept, under *Saved earlier*, with an unknown date, until you edit or delete them.
+  New rates must use a currency Fern knows and a rate above zero. If you change your base currency,
+  add rates for the new one: Fern no longer fetches them.
+- **What's new** (Settings → Releases) shows the changelog built into the app. Contributors are
+  credited on the Attributions screen, which links to the full list on GitHub.
+- **Faster lists and reports with years of history.** The database gets indexes for account,
+  transfer, category, date, due date, planned payment, loan and tag lookups (database version 133; the
+  upgrade only adds indexes and an empty "updated" date for exchange rates; no data changes).
+- **Search waits for a pause in typing and only reads matching transactions**, instead of loading
+  every transaction on each keystroke. Matching is unchanged (any case, any language), `%` and `_`
+  are searched literally, and an older search can no longer replace the result of a newer one.
+- **The balance widget updates reliably.** Its numbers are calculated by a background job that
+  finishes even if Android closes the app, several updates in a row are merged into one, the
+  income and expense always use this month and your month start day, and it updates after a
+  backup import or its undo.
+- The release APK is about 380 KiB smaller (-3.3 %).
+- Developers: CI fails a release APK or app bundle that requests `INTERNET`. Ktor, the remote
+  exchange-rate source, the sync use case and the contributors module are removed.
+
 ### Startup and performance tooling (master plan PR-04)
 - **Start-up screen.** Fern now starts behind the system splash screen, which stays until the lock
   screen, the "finish deleting" screen or Home is ready to replace it, so there is no blank frame

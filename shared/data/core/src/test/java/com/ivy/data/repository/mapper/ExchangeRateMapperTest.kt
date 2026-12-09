@@ -26,7 +26,8 @@ class ExchangeRateMapperTest {
                 baseCurrency = AssetCode.unsafe("USD"),
                 currency = AssetCode.unsafe("AAVE"),
                 rate = PositiveDouble.unsafe(0.000943049049897979),
-                manualOverride = false,
+                manualOverride = true,
+                updatedAt = java.time.Instant.parse("2026-12-09T10:15:00Z"),
             )
 
         // when
@@ -38,7 +39,8 @@ class ExchangeRateMapperTest {
                     baseCurrency = "USD",
                     currency = "AAVE",
                     rate = 0.000943049049897979,
-                    manualOverride = false,
+                    manualOverride = true,
+                    updatedAt = java.time.Instant.parse("2026-12-09T10:15:00Z"),
                 )
     }
 
@@ -62,6 +64,7 @@ class ExchangeRateMapperTest {
             currency = AssetCode.unsafe("AAVE"),
             rate = PositiveDouble.unsafe(0.000943049049897979),
             manualOverride = false,
+            updatedAt = null, // stored before DB 133: unknown, never invented
         )
     }
 }

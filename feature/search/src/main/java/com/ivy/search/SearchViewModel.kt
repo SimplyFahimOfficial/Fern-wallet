@@ -1,28 +1,31 @@
 package com.ivy.search
 
-import com.ivy.base.trace.traceAsync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.TransactionHistoryItem
-import com.ivy.data.model.primitive.NotBlankTrimmedString
-import com.ivy.ui.ComposeViewModel
+import com.ivy.base.threading.DispatchersProvider
+import com.ivy.base.trace.traceAsync
 import com.ivy.data.model.Category
+import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TransactionRepository
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.utils.getDefaultFIATCurrency
-import com.ivy.legacy.utils.ioThread
+import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.transaction.AllTrnsAct
 import com.ivy.wallet.domain.action.transaction.TrnsWithDateDivsAct
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @Stable
@@ -32,7 +35,8 @@ class SearchViewModel @Inject constructor(
     private val accountsAct: AccountsAct,
     private val categoryRepository: CategoryRepository,
     private val baseCurrencyAct: BaseCurrencyAct,
-    private val allTrnsAct: AllTrnsAct,
+    private val transactionRepository: TransactionRepository,
+    private val dispatchers: DispatchersProvider,
 ) : ComposeViewModel<SearchState, SearchEvent>() {
 
     private val transactions =
@@ -41,6 +45,10 @@ class SearchViewModel @Inject constructor(
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
     private val searchQuery = mutableStateOf("")
+
+    // Only the latest query runs: a newer keystroke cancels it, so an older, slower result can never
+    // replace a newer one.
+    private var searchJob: Job? = null
 
     @Composable
     override fun uiState(): SearchState {
@@ -67,13 +75,16 @@ class SearchViewModel @Inject constructor(
         searchQuery.value = query
         val normalizedQuery = query.lowercase().trim()
 
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(DEBOUNCE_MILLIS) // typing: wait for a pause
             val queryResult = traceAsync("FernSearch") {
-                ioThread {
-                    val filteredTransactions = allTrnsAct(Unit)
+                withContext(dispatchers.io) {
+                    val filteredTransactions = transactionRepository
+                        .findAllByTitleOrDescriptionLike(likePattern(normalizedQuery))
                         .filter { transaction ->
                             transaction.title.matchesQuery(normalizedQuery) ||
-                                    transaction.description.matchesQuery(normalizedQuery)
+                                transaction.description.matchesQuery(normalizedQuery)
                         }
                     trnsWithDateDivsAct(
                         TrnsWithDateDivsAct.Input(
@@ -91,7 +102,33 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    // The exact rule (Unicode-aware, case-insensitive); the SQL pattern only narrows the rows to check.
     private fun NotBlankTrimmedString?.matchesQuery(query: String): Boolean {
         return this?.value?.lowercase()?.contains(query) == true
     }
+
+    private companion object {
+        const val DEBOUNCE_MILLIS = 150L
+    }
 }
+
+/**
+ * The SQL LIKE pattern for a search: `%query%` with `%`, `_` and `\` escaped (by `\`). SQLite's LIKE
+ * ignores case for ASCII letters only, so every other character becomes `_` (any one character), as
+ * do `i` and `k`, which Kotlin also gets from lower-casing `İ` and the Kelvin sign. The pattern then
+ * matches every row the exact Kotlin rule does, and that rule filters the rest.
+ */
+internal fun likePattern(query: String): String = buildString {
+    append('%')
+    query.codePoints().forEach { codePoint ->
+        when {
+            codePoint in LikeSpecial -> append('\\').appendCodePoint(codePoint)
+            codePoint < AsciiLimit && codePoint != 'i'.code && codePoint != 'k'.code -> appendCodePoint(codePoint)
+            else -> append('_')
+        }
+    }
+    append('%')
+}
+
+private const val AsciiLimit = 128
+private val LikeSpecial = setOf('%'.code, '_'.code, '\\'.code)

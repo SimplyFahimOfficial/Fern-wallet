@@ -101,7 +101,7 @@ to the change; open items are tracked here until fixed.
 | F9 | Low | `androidx.compose.ui.tooling.PreviewActivity` ships exported in release because `ui-tooling` is an `implementation` dependency. It refuses to run in non-debuggable apps. | Fixed in PR-03 (SEC-07): `ui-tooling` is debug-only; allowlist entry removed. |
 | F10 | Low | `allowBackup=false`, but no `dataExtractionRules`, so Android 12+ device-to-device transfer can still copy app data. | Fixed in PR-03 (SEC-07): `dataExtractionRules` exclude cloud backup and device transfer. |
 | F11 | Low | Release logcat isn't stripped (`Log.w`, many `printStackTrace()`); no user data seen in them. | Fixed in PR-03 (SEC-07): Timber only (no tree in release); R8 strips `Log.v/d/i`. |
-| F12 | Low | Exchange rates come from an unpinned `@latest` CDN path, with no timeouts and no sanity checks on values. | Open. |
+| F12 | Low | Exchange rates come from an unpinned `@latest` CDN path, with no timeouts and no sanity checks on values. | Fixed (PR-05): Fern is offline, nothing is downloaded; the `INTERNET` permission is removed and forbidden by the APK/AAB policy check. |
 | F13 | Low | Backup/CSV import reads whole files, decodes JSON twice, has no size limits and disables CSV validators. | Open. |
 | F14 | Info | `debug.jks` and its password are public; `demo` builds are signed with it. | Accepted (documented). |
 | F15 | Info | Default `taskAffinity` on minSdk 28 (task-hijacking class issues on Android 9/10). | Open. |
@@ -136,9 +136,9 @@ secrets in the current tree.
 Automated checks don't establish legal compliance. The owner should review:
 
 1. PRIVACY.md against the behaviour described there, after each feature change (the APK policy forces a review
-   when permissions change, nothing forces it for new network calls).
+   when permissions change, and fails any build that requests `INTERNET`, so Fern can't make network calls).
 2. Whether GDPR, India's DPDP Act 2023 or other laws apply to your distribution, and whether you need a contact
    address that isn't a public issue tracker.
 3. GPL-3.0 compatibility of bundled proprietary Google Play libraries for your distribution channels.
-4. Data-safety forms if you publish to Google Play (network calls, on-device storage, no data collection).
+4. Data-safety forms if you publish to Google Play (no network access, on-device storage, no data collection).
 5. Repository settings in [CI_CD.md → Repository settings](CI_CD.md#repository-settings-manual).

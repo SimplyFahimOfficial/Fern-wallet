@@ -40,6 +40,16 @@ class TransactionRepository @Inject constructor(
         )
     }
 
+    /** [findAll], narrowed in SQL to titles or descriptions LIKE [pattern] (see the DAO query). */
+    suspend fun findAllByTitleOrDescriptionLike(pattern: String): List<Transaction> =
+        withContext(dispatchersProvider.io) {
+            val tagMap = async { findAllTagAssociations() }
+            retrieveTrns(
+                dbCall = { transactionDao.findAllByTitleOrDescriptionLike(pattern) },
+                retrieveTags = { tagMap.await()[it.id] ?: emptyList() }
+            )
+        }
+
     suspend fun findAllIncomeByAccount(
         accountId: AccountId
     ): List<Income> = retrieveTrns(

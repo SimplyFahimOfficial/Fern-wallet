@@ -212,7 +212,6 @@ dependencies {
     implementation(projects.feature.balance)
     implementation(projects.feature.budgets)
     implementation(projects.feature.categories)
-    implementation(projects.feature.contributors)
     implementation(projects.feature.creditCards)
     implementation(projects.feature.disclaimer)
     implementation(projects.feature.editTransaction)
@@ -242,7 +241,7 @@ dependencies {
 
     implementation(libs.bundles.kotlin)
     implementation(libs.bundles.kotlin.android)
-    implementation(libs.bundles.ktor)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.bundles.arrow)
     implementation(libs.bundles.compose)
     debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release

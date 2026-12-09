@@ -987,4 +987,14 @@
     <string name="invalid_transactions_date">No date: %d</string>
     <string name="invalid_transactions_account">Account no longer exists: %d</string>
     <string name="invalid_transactions_self_transfer">Transfer to the same account: %d</string>
+    <!-- Exchange rates (offline): Fern never downloads rates -->
+    <string name="exchange_rates_offline_note">Fern Wallet works offline and never downloads exchange rates. Rates change only when you add or edit them.</string>
+    <string name="exchange_rates_set_by_you">Set by you</string>
+    <string name="exchange_rates_saved_earlier">Saved earlier</string>
+    <string name="exchange_rate_updated_on">Updated %1$s</string>
+    <string name="exchange_rate_updated_outdated">Updated %1$s, may be outdated</string>
+    <string name="exchange_rate_updated_unknown">Update date unknown, may be outdated</string>
+    <string name="exchange_rate_invalid_currency">Enter a currency code Fern Wallet knows, such as EUR or USD</string>
+    <string name="exchange_rate_same_currency">A rate needs two different currencies</string>
+    <string name="exchange_rate_invalid_rate">Enter a rate above zero</string>
 </resources>

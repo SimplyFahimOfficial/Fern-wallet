@@ -101,6 +101,9 @@ manifest that actually ships, after all library manifests are merged, against
 - **"exported … is not in the allowlist"**: a component became reachable by other apps. Set
   `android:exported="false"` (or `tools:node="remove"` for an unwanted library component), or review it and add it
   to `exported_components` with the permission that guards it.
+- **"permission android.permission.INTERNET is forbidden"** or **"the app bundle requests …"**: Fern Wallet is
+  permanently offline. Remove the code or library that needs the network. If a library only declares the
+  permission, remove it in `app/src/main/AndroidManifest.xml` with `tools:node="remove"`, as is done for WorkManager's.
 - **"InitializationProvider is missing" / "startup initializer … is missing" or "must not run"**: the manifest must
   keep `androidx.startup.InitializationProvider` (it installs the baseline profile) and remove only
   `androidx.work.WorkManagerInitializer` through a `<meta-data … tools:node="remove">` inside it, as

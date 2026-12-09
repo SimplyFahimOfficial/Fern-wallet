@@ -261,6 +261,14 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         return items.count { it.dateTime != null && !it.isDeleted }.toLong()
     }
 
+    // shortcut: plain substring on the pattern without its % wrapping, not SQL LIKE; Room tests cover LIKE.
+    override suspend fun findAllByTitleOrDescriptionLike(pattern: String): List<TransactionEntity> {
+        val text = pattern.removeSurrounding("%")
+        return items.filter {
+            !it.isDeleted && (it.title?.contains(text, true) == true || it.description?.contains(text, true) == true)
+        }.sortedByDescending { it.dateTime }
+    }
+
     override suspend fun findAllByTitleMatchingPattern(pattern: String): List<TransactionEntity> {
         return items.filter { it.title?.contains(pattern) == true && !it.isDeleted }
             .sortedByDescending { it.dateTime }
