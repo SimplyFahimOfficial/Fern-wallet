@@ -75,6 +75,7 @@ fun WalletBalanceWidgetContent(
                         modifier = GlanceModifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                         text = resources.getString(R.string.widget_missing_exchange_rates, missingRates),
                         style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.White)),
+                        maxLines = 1,
                     )
                 } else {
                     IncomeExpenseSection(income, expense, currency)

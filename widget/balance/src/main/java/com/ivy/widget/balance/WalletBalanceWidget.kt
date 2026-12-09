@@ -64,6 +64,7 @@ object PrefsKey {
 
 class WalletBalanceWidget(
     private val getAppStarter: () -> AppStarter,
+    private val hidesAmounts: () -> Boolean,
 ) : GlanceAppWidget() {
     @Composable
     fun formatBalance(balance: Double): String {
@@ -78,9 +79,12 @@ class WalletBalanceWidget(
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // Read at every render, not taken from the stored state: a render that happens before the worker
+        // publishes (or after the process died mid-update) must still honour the current setting.
+        val hidden = hidesAmounts()
         provideContent {
             val prefs = currentState<Preferences>()
-            val appLocked = prefs[booleanPreferencesKey(PrefsKey.APP_LOCKED)] ?: false
+            val appLocked = hidden || (prefs[booleanPreferencesKey(PrefsKey.APP_LOCKED)] ?: false)
             val balance = prefs[doublePreferencesKey(PrefsKey.BALANCE)] ?: 0.00
             val currency = prefs[stringPreferencesKey(PrefsKey.CURRENCY)] ?: "USD"
             val income = prefs[doublePreferencesKey(PrefsKey.INCOME)] ?: 0.00
@@ -121,7 +125,8 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 
     override val glanceAppWidget: GlanceAppWidget = WalletBalanceWidget(
-        getAppStarter = { appStarter }
+        getAppStarter = { appStarter },
+        hidesAmounts = { widgetHidesAmounts(sharedPrefs) },
     )
 
     @Inject
@@ -186,7 +191,10 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
         }
     }
 
-    private val widget = WalletBalanceWidget(getAppStarter = { appStarter })
+    private val widget = WalletBalanceWidget(
+        getAppStarter = { appStarter },
+        hidesAmounts = { widgetHidesAmounts(sharedPrefs) },
+    )
 
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result = try {
@@ -273,7 +281,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
             balance.toDouble(),
             incomeExpense.income.toDouble(),
             incomeExpense.expense.toDouble(),
-            missingExchangeRatesAct(currency).takeIf { it.isNotEmpty() }?.joinToString(),
+            missingExchangeRatesAct(currency).takeIf { it.isNotEmpty() }?.let(::boundedCodes),
         )
     }
 }
@@ -303,3 +311,9 @@ private suspend fun publishHidden(context: Context, widget: GlanceAppWidget) {
 /** The balance widget shows no amounts while the app lock or "Hide balance" is on (SEC-09). */
 fun widgetHidesAmounts(prefs: SharedPrefs): Boolean =
     prefs.appLockEnabled() || prefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
+
+/** At most [MaxCodes] currency codes, then "+N": the widget line stays short at its smallest size. */
+internal fun boundedCodes(codes: List<String>): String =
+    codes.take(MaxCodes).joinToString() + if (codes.size > MaxCodes) " +${codes.size - MaxCodes}" else ""
+
+private const val MaxCodes = 3

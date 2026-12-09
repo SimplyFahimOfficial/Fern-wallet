@@ -2,6 +2,7 @@ package com.ivy.legacy.domain.action.exchange
 
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
+import com.ivy.data.db.entity.AccountTypeCreditCard
 import javax.inject.Inject
 
 /**
@@ -9,7 +10,9 @@ import javax.inject.Inject
  * because there is no usable rate from the base currency to them. Fern never downloads rates, so
  * until the user adds one, totals that include these accounts are incomplete (the balance counts them
  * as zero) or approximate (some screens still convert them 1:1); screens show a notice instead of
- * presenting them as complete. The lookup is the one the conversions use: (base, currency), a rate
+ * presenting them as complete. Only accounts that feed the totals count: not deleted, and either in the
+ * balance or a credit card (whose spending counts even when excluded from the balance, as in
+ * `filterExcluded`). The lookup is the one the conversions use: (base, currency), a rate
  * that is finite and above zero.
  */
 class MissingExchangeRatesAct @Inject constructor(
@@ -17,10 +20,14 @@ class MissingExchangeRatesAct @Inject constructor(
     private val exchangeRatesDao: ExchangeRatesDao,
 ) {
     /** Sorted currency codes; empty when every account can be converted. */
-    suspend operator fun invoke(baseCurrency: String): List<String> =
-        missingRateCurrencies(baseCurrency, accountDao.findAll().map { it.currency }) { base, currency ->
+    suspend operator fun invoke(baseCurrency: String): List<String> {
+        val currencies = accountDao.findAll()
+            .filter { it.includeInBalance || it.type == AccountTypeCreditCard }
+            .map { it.currency }
+        return missingRateCurrencies(baseCurrency, currencies) { base, currency ->
             exchangeRatesDao.findByBaseCurrencyAndCurrency(base, currency)?.rate
         }
+    }
 }
 
 /** Pure part of [MissingExchangeRatesAct]: a null account currency is the base currency. */

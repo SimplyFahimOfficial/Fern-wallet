@@ -1,5 +1,10 @@
 package com.ivy.legacy.domain.action.exchange
 
+import com.ivy.data.db.dao.fake.FakeAccountDao
+import com.ivy.data.db.dao.fake.FakeExchangeRatesDao
+import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.AccountTypeAsset
+import com.ivy.data.db.entity.AccountTypeCreditCard
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -17,5 +22,33 @@ class MissingRateCurrenciesTest {
     @Test
     fun `nothing is missing when every account is in the base currency or has a rate`() = runTest {
         missingRateCurrencies("USD", listOf(null, "USD", "EUR")) { _, c -> rates[c] } shouldBe emptyList()
+    }
+}
+
+class MissingExchangeRatesActTest {
+    private fun account(
+        currency: String,
+        inBalance: Boolean = true,
+        type: String = AccountTypeAsset,
+        deleted: Boolean = false,
+    ) = AccountEntity(
+        name = currency + type,
+        currency = currency,
+        color = 0,
+        includeInBalance = inBalance,
+        type = type,
+        isDeleted = deleted,
+    )
+
+    @Test
+    fun `only accounts that feed the totals are reported`() = runTest {
+        val accounts = FakeAccountDao().apply {
+            save(account("EUR"))
+            save(account("JPY", inBalance = false)) // excluded: in no total
+            save(account("CHF", inBalance = false, type = AccountTypeCreditCard)) // its spending still counts
+            save(account("BTC", deleted = true))
+        }
+
+        MissingExchangeRatesAct(accounts, FakeExchangeRatesDao())("USD") shouldBe listOf("CHF", "EUR")
     }
 }

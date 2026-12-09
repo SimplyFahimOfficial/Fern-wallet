@@ -293,11 +293,15 @@ class BackupDataUseCaseTest {
     private fun backupJson(): String = testResource("backups/450-150.json").readText(Charsets.UTF_16)
 
     @Test
-    fun `exported backups declare the current format version`() = runTest {
-        val useCase = newBackupDataUseCase()
-        useCase.importJson(backupJson())
+    fun `backups without rates stay format 2 and with rates are format 3, so older versions refuse them`() = runTest {
+        val plain = newBackupDataUseCase()
+        plain.importJson(backupJson())
+        plain.generateJsonBackup() shouldContain
+            "\"formatVersion\":${IvyWalletCompleteData.FORMAT_VERSION_WITHOUT_RATES}"
 
-        useCase.generateJsonBackup() shouldContain
+        val withRates = newBackupDataUseCase(rates = FakeExchangeRatesDao().with(userRate))
+        withRates.importJson(backupJson())
+        withRates.generateJsonBackup() shouldContain
             "\"formatVersion\":${IvyWalletCompleteData.CURRENT_FORMAT_VERSION}"
     }
 

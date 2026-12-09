@@ -119,8 +119,15 @@ class BackupDataUseCase @Inject constructor(
     private suspend fun readCompleteData(): IvyWalletCompleteData {
         // One read transaction, so the backup is a consistent snapshot of the wallet.
         return transactionRunner.run {
+            val rates = exchangeRatesDao.findAllRates()
             IvyWalletCompleteData(
-                formatVersion = IvyWalletCompleteData.CURRENT_FORMAT_VERSION,
+                // Format 3 only when rates are recorded: older versions then refuse the file rather
+                // than restore it without the rates the user can't download again.
+                formatVersion = if (rates.isEmpty()) {
+                    IvyWalletCompleteData.FORMAT_VERSION_WITHOUT_RATES
+                } else {
+                    IvyWalletCompleteData.CURRENT_FORMAT_VERSION
+                },
                 accounts = accountDao.findAll(),
                 budgets = budgetDao.findAll(),
                 categories = categoryDao.findAll(),
@@ -134,7 +141,7 @@ class BackupDataUseCase @Inject constructor(
                 tagAssociations = tagAssociationReader.findAll(),
                 creditCards = creditCardDao.findAll(),
                 creditCardStatements = creditCardDao.findAllStatements(),
-                exchangeRates = exchangeRatesDao.findAllRates(),
+                exchangeRates = rates,
             )
         }
     }
