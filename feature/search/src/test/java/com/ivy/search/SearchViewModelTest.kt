@@ -174,6 +174,7 @@ class SearchViewModelTest {
         likePattern("молоко") shouldBe "%______%" // still one position per character
         likePattern("50%") shouldBe "%50\\%%"
         likePattern("") shouldBe "%%"
+        likePattern("ab\u0000cd") shouldBe "%ab%" // SQLite would stop the pattern at NUL and drop the closing %
         likePattern("%".repeat(30_000)) shouldBe "%" + "\\%".repeat(1_000) + "%" // bounded prefix
     }
 

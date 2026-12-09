@@ -127,7 +127,8 @@ class SearchViewModel @Inject constructor(
  */
 internal fun likePattern(query: String): String = buildString {
     append('%')
-    query.codePoints().limit(MaxPatternCodePoints.toLong()).forEach { codePoint ->
+    // SQLite ends a LIKE pattern at NUL, so only the part before it is used (it only widens the candidates).
+    query.substringBefore('\u0000').codePoints().limit(MaxPatternCodePoints.toLong()).forEach { codePoint ->
         when {
             codePoint in LikeSpecial -> append('\\').appendCodePoint(codePoint)
             codePoint < AsciiLimit && codePoint != 'i'.code && codePoint != 'k'.code -> appendCodePoint(codePoint)
