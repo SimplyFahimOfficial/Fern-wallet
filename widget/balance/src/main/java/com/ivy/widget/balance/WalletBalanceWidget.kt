@@ -137,16 +137,11 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         // Hiding must not wait for WorkManager, which may defer work: it only removes amounts, so it
-        // needs no calculation and no wipe guard. goAsync keeps the process alive until it's done.
+        // needs no calculation and no wipe guard. Not goAsync: super.onUpdate already took the
+        // broadcast's one pending result. The app is running when a setting hides the widget; if the
+        // process dies first, the worker below publishes the hidden state anyway.
         if (widgetHidesAmounts(sharedPrefs)) {
-            val pending = goAsync()
-            CoroutineScope(Dispatchers.Default).launch {
-                try {
-                    publishHidden(context, glanceAppWidget)
-                } finally {
-                    pending.finish()
-                }
-            }
+            CoroutineScope(Dispatchers.Default).launch { publishHidden(context, glanceAppWidget) }
         }
         // The calculation doesn't run in this receiver: Android may kill the process once onUpdate returns.
         WalletBalanceWidgetWorker.enqueue(context)

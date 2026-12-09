@@ -17,8 +17,8 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   New rates must use a currency Fern knows and a rate above zero. If you change your base currency,
   add rates for the new one: Fern no longer fetches them.
 - **Totals say when a rate is missing.** If an account's currency has no exchange rate, Home, Accounts
-  and the balance widget say which currencies the totals can't include, and the notice opens Exchange
-  rates. Before, such totals silently counted those accounts as zero or converted them 1:1.
+  and the balance widget say which currencies the totals can't include; on Home and Accounts the
+  notice opens Exchange rates. Before, such totals silently counted those accounts as zero or converted them 1:1.
 - **Backups now include exchange rates** (with your own rates and their dates), and *Undo import* puts
   them back too. Backups from older versions, which have no rates, leave your rates as they are.
 - **What's new** (Settings → Releases) shows the changelog built into the app. Contributors are

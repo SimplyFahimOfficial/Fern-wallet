@@ -5,13 +5,14 @@ import com.ivy.data.db.dao.write.WriteExchangeRatesDao
 import com.ivy.data.db.entity.ExchangeRateEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import org.jetbrains.annotations.VisibleForTesting
 
 @VisibleForTesting
 class FakeExchangeRatesDao : ExchangeRatesDao, WriteExchangeRatesDao {
     private val items = MutableStateFlow<Map<Pair<String, String>, ExchangeRateEntity>>(emptyMap())
 
-    override fun findAll(): Flow<List<ExchangeRateEntity>> = MutableStateFlow(items.value.values.toList())
+    override fun findAll(): Flow<List<ExchangeRateEntity>> = items.map { it.values.toList() }
 
     override suspend fun findAllRates(): List<ExchangeRateEntity> =
         items.value.values.sortedWith(compareBy({ it.baseCurrency }, { it.currency }))

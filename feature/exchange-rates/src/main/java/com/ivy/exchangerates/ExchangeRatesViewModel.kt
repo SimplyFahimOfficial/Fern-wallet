@@ -13,6 +13,7 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import com.ivy.base.Toaster
+import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.ExchangeRate
@@ -24,6 +25,7 @@ import com.ivy.exchangerates.data.RateUi
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.data.IvyCurrency
+import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
@@ -105,14 +107,17 @@ class ExchangeRatesViewModel @Inject constructor(
                     baseCurrency = AssetCode.from(event.rate.from).bind(),
                     currency = AssetCode.from(event.rate.to).bind()
                 )
-            }.onLeft { toaster.show(it) }
+            }.onRight { refreshWidget(WalletBalanceWidgetReceiver::class.java) }.onLeft { toaster.show(it) }
         }
     }
 
     private suspend fun save(from: String, to: String, rate: Double, newPair: Boolean) {
         withContext(dispatchers.io) {
             when (val result = validRate(from, to, rate, timeProvider.utcNow(), newPair)) {
-                is Either.Right -> exchangeRatesRepo.save(result.value)
+                is Either.Right -> {
+                    exchangeRatesRepo.save(result.value)
+                    refreshWidget(WalletBalanceWidgetReceiver::class.java)
+                }
                 is Either.Left -> toaster.show(result.value)
             }
         }

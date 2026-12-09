@@ -587,7 +587,11 @@ class BackupDataUseCase @Inject constructor(
 
         // Rates the backup records replace the wallet's for the same pair (like every other row);
         // unusable ones (blank code, rate not finite and above zero) are left out, never imported.
-        completeData.exchangeRates?.filter { it.isUsable() }?.let { exchangeRatesWriter.saveMany(it) }
+        completeData.exchangeRates
+            // Keys as conversions look them up (AssetCode codes are trimmed upper case).
+            ?.map { it.copy(baseCurrency = it.baseCurrency.code(), currency = it.currency.code()) }
+            ?.filter { it.isUsable() }
+            ?.let { exchangeRatesWriter.saveMany(it) }
 
         // Keep the current settings (base currency etc.) if the backup has none.
         if (completeData.settings.isNotEmpty()) {
@@ -673,3 +677,5 @@ class OrphanRepair internal constructor(
 
 private fun ExchangeRateEntity.isUsable(): Boolean =
     baseCurrency.isNotBlank() && currency.isNotBlank() && rate > 0 && rate.isFinite()
+
+private fun String.code(): String = trim().uppercase()

@@ -173,7 +173,12 @@ class BackupDataUseCaseTest {
         newBackupDataUseCase(rates = wallet).importJson(legacy).failure shouldBe null
         wallet.findAllRates() shouldBe listOf(userRate)
 
-        val broken = IvyWalletCompleteData(exchangeRates = listOf(oldRate, oldRate.copy(currency = "JPY", rate = 0.0)))
+        val broken = IvyWalletCompleteData(
+            exchangeRates = listOf(
+                oldRate.copy(baseCurrency = "usd ", currency = " inr"),
+                oldRate.copy(currency = "JPY", rate = 0.0),
+            )
+        )
         newBackupDataUseCase(rates = wallet).importJson(json.encodeToString(broken)).failure shouldBe null
         wallet.findAllRates() shouldBe listOf(userRate, oldRate)
     }

@@ -106,8 +106,8 @@ class SearchViewModelTest {
         val cafe = expense("Café")
         val upper = expense("CAFÉ")
         val inDescription = expense(title = null, description = "Petit café")
-        val notAMatch = expense("cafe") // SQL's `%` lets it through; the exact rule drops it
-        coEvery { repository.findAllByTitleOrDescriptionLike("%caf%") } returns
+        val notAMatch = expense("cafe") // SQL's `_` lets it through; the exact rule drops it
+        coEvery { repository.findAllByTitleOrDescriptionLike("%caf_%") } returns
             listOf(cafe, upper, inDescription, notAMatch)
 
         type("Café")
@@ -119,7 +119,7 @@ class SearchViewModelTest {
     @Test
     fun `an empty query lists every titled or described transaction, without a limit`() = runTest(dispatcher) {
         val all = List(LOTS) { expense("t$it") } + expense(title = null, description = null)
-        coEvery { repository.findAllByTitleOrDescriptionLike("%") } returns all
+        coEvery { repository.findAllByTitleOrDescriptionLike("%%") } returns all
 
         type("  ")
         advanceUntilIdle()
@@ -144,7 +144,7 @@ class SearchViewModelTest {
     @Test
     fun `a title with İ is found by searching İ or i̇`() = runTest(dispatcher) {
         val izmir = expense("İzmir taxi")
-        coEvery { repository.findAllByTitleOrDescriptionLike("%zm%r tax%") } returns listOf(izmir)
+        coEvery { repository.findAllByTitleOrDescriptionLike("%_%zm_r tax_%") } returns listOf(izmir)
 
         type("İzmir taxi")
         advanceUntilIdle()
@@ -167,12 +167,13 @@ class SearchViewModelTest {
         likePattern("100%") shouldBe "%100\\%%"
         likePattern("a_b") shouldBe "%a\\_b%"
         likePattern("c:\\x") shouldBe "%c:\\\\x%"
-        likePattern("café") shouldBe "%caf%"
-        likePattern("\uD83C\uDF55 pizza") shouldBe "% p%zza%"
-        likePattern("kiwi") shouldBe "%w%" // `i`, `k`: lower-cased İ and the Kelvin sign
-        likePattern("i\u0307zm") shouldBe "%zm%" // `İ` lower-cases to two characters
+        likePattern("café") shouldBe "%caf_%"
+        likePattern("\uD83C\uDF55 pizza") shouldBe "%_ p_zza%" // one emoji is one character for SQLite
+        likePattern("kiwi") shouldBe "%__w_%" // `i`, `k`: lower-cased İ and the Kelvin sign
+        likePattern("i\u0307zm") shouldBe "%_%zm%" // `İ` lower-cases to two characters
+        likePattern("молоко") shouldBe "%______%" // still one position per character
         likePattern("50%") shouldBe "%50\\%%"
-        likePattern("") shouldBe "%"
+        likePattern("") shouldBe "%%"
         likePattern("%".repeat(30_000)) shouldBe "%" + "\\%".repeat(1_000) + "%" // bounded prefix
     }
 
