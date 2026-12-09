@@ -106,8 +106,8 @@ class SearchViewModelTest {
         val cafe = expense("Café")
         val upper = expense("CAFÉ")
         val inDescription = expense(title = null, description = "Petit café")
-        val notAMatch = expense("cafe") // SQL's `_` lets it through; the exact rule drops it
-        coEvery { repository.findAllByTitleOrDescriptionLike("%caf_%") } returns
+        val notAMatch = expense("cafe") // SQL's `%` lets it through; the exact rule drops it
+        coEvery { repository.findAllByTitleOrDescriptionLike("%caf%") } returns
             listOf(cafe, upper, inDescription, notAMatch)
 
         type("Café")
@@ -119,12 +119,37 @@ class SearchViewModelTest {
     @Test
     fun `an empty query lists every titled or described transaction, without a limit`() = runTest(dispatcher) {
         val all = List(LOTS) { expense("t$it") } + expense(title = null, description = null)
-        coEvery { repository.findAllByTitleOrDescriptionLike("%%") } returns all
+        coEvery { repository.findAllByTitleOrDescriptionLike("%") } returns all
 
         type("  ")
         advanceUntilIdle()
 
         searched shouldBe listOf(all.dropLast(1))
+    }
+
+    @Test
+    fun `a pasted query too long for SQLite uses a bounded prefilter and still matches the whole query`() =
+        runTest(dispatcher) {
+            val whole = expense(title = null, description = "%".repeat(30_000))
+            val prefixOnly = expense(title = null, description = "%".repeat(1_000))
+            coEvery { repository.findAllByTitleOrDescriptionLike("%" + "\\%".repeat(1_000) + "%") } returns
+                listOf(whole, prefixOnly)
+
+            type("%".repeat(30_000))
+            advanceUntilIdle()
+
+            searched shouldBe listOf(listOf(whole))
+        }
+
+    @Test
+    fun `a title with İ is found by searching İ or i̇`() = runTest(dispatcher) {
+        val izmir = expense("İzmir taxi")
+        coEvery { repository.findAllByTitleOrDescriptionLike("%zm%r tax%") } returns listOf(izmir)
+
+        type("İzmir taxi")
+        advanceUntilIdle()
+
+        searched shouldBe listOf(listOf(izmir))
     }
 
     @Test
@@ -142,10 +167,13 @@ class SearchViewModelTest {
         likePattern("100%") shouldBe "%100\\%%"
         likePattern("a_b") shouldBe "%a\\_b%"
         likePattern("c:\\x") shouldBe "%c:\\\\x%"
-        likePattern("café") shouldBe "%caf_%"
-        likePattern("\uD83C\uDF55") shouldBe "%_%" // one emoji is one character for SQLite
-        likePattern("kiwi") shouldBe "%__w_%" // `i`, `k`: lower-cased İ and the Kelvin sign
-        likePattern("") shouldBe "%%"
+        likePattern("café") shouldBe "%caf%"
+        likePattern("\uD83C\uDF55 pizza") shouldBe "% p%zza%"
+        likePattern("kiwi") shouldBe "%w%" // `i`, `k`: lower-cased İ and the Kelvin sign
+        likePattern("i\u0307zm") shouldBe "%zm%" // `İ` lower-cases to two characters
+        likePattern("50%") shouldBe "%50\\%%"
+        likePattern("") shouldBe "%"
+        likePattern("%".repeat(30_000)) shouldBe "%" + "\\%".repeat(1_000) + "%" // bounded prefix
     }
 
     private fun expense(title: String?, description: String? = null): Transaction = Expense(

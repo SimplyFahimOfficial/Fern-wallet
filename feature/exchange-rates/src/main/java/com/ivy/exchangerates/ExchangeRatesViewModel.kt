@@ -53,7 +53,7 @@ class ExchangeRatesViewModel @Inject constructor(
         rate = exchangeRate.rate.value,
         updatedAt = exchangeRate.updatedAt,
         mayBeOutdated = exchangeRate.updatedAt
-            ?.let { Duration.between(it, timeProvider.utcNow()).toDays() > OUTDATED_AFTER_DAYS } ?: true,
+            ?.let { Duration.between(it, timeProvider.utcNow()) > Duration.ofDays(OUTDATED_AFTER_DAYS) } ?: true,
     )
 
     @Composable

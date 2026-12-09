@@ -997,4 +997,6 @@
     <string name="exchange_rate_invalid_currency">Enter a currency code Fern Wallet knows, such as EUR or USD</string>
     <string name="exchange_rate_same_currency">A rate needs two different currencies</string>
     <string name="exchange_rate_invalid_rate">Enter a rate above zero</string>
+    <string name="missing_exchange_rates_notice">No exchange rate for %1$s, so totals that include it are incomplete. Tap to add a rate.</string>
+    <string name="widget_missing_exchange_rates">Excludes %1$s: no exchange rate</string>
 </resources>

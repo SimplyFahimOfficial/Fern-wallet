@@ -68,7 +68,7 @@ class QueryPlanRoomTest {
     fun `search finds literal wildcards and backslashes, ASCII in any case, nothing deleted`(): Unit = runBlocking {
         val account = AccountEntity(name = "Cash", currency = "EUR", color = 0)
         db.writeAccountDao.save(account)
-        val titles = listOf("100% done", "100 done", "a_b", "axb", "c:\\x", "c:x", "Café", "CAFÉ", "Coffee")
+        val titles = listOf("100% done", "100 done", "a_b", "axb", "c:\\x", "c:x", "Café", "CAFÉ", "Coffee", "İzmir")
         fun expense(title: String?, description: String? = null, second: Long = 0, deleted: Boolean = false) =
             TransactionEntity(
                 accountId = account.id,
@@ -88,9 +88,10 @@ class QueryPlanRoomTest {
         search("%100\\%%") shouldBe listOf("100% done")
         search("%a\\_b%") shouldBe listOf("a_b")
         search("%c:\\\\x%") shouldBe listOf("c:\\x")
-        // `_` stands for a character SQLite can't fold; the search screen then keeps exact matches.
-        search("%caf_%") shouldBe listOf("CAFÉ", "Café")
+        // `%` stands for characters SQLite can't fold; the search screen then keeps exact matches.
+        search("%caf%") shouldBe listOf("CAFÉ", "Café")
         search("%COFFEE%") shouldBe listOf("Coffee", "coffee beans") // newest first, description too
+        search("%zm%r%") shouldBe listOf("İzmir") // the pattern for "İzmir" (lower-cased: i, U+0307, zmir)
         search("%nothing%") shouldBe emptyList()
         // A substring search reads every row: one query per (debounced) search, not one per keystroke.
         val like = "title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\'"

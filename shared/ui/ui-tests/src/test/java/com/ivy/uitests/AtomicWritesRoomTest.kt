@@ -310,6 +310,8 @@ class AtomicWritesRoomTest {
         creditCardWriter = db.writeCreditCardDao,
         transactionRunner = RoomDbTransactionRunner(db),
         preRestoreSnapshots = PreRestoreSnapshots(context),
+        exchangeRatesDao = db.exchangeRatesDao,
+        exchangeRatesWriter = db.writeExchangeRatesDao,
     )
 
     private fun logoutLogic(

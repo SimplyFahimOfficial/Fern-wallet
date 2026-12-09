@@ -41,6 +41,7 @@ import com.ivy.frp.forward
 import com.ivy.frp.then2
 import com.ivy.home.Constants.SWIPE_HORIZONTAL_THRESHOLD
 import com.ivy.home.customerjourney.CustomerJourney
+import com.ivy.legacy.ui.component.MissingRatesNotice
 import com.ivy.home.customerjourney.CustomerJourneyCardModel
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.AppBaseData
@@ -230,6 +231,7 @@ fun BoxWithConstraintsScope.HomeUi(
             history = uiState.history,
 
             customerJourneyCards = uiState.customerJourneyCards,
+            missingRates = uiState.missingRates,
 
             onPayOrGet = forward<Transaction>() then2 {
                 HomeEvent.PayOrGetPlanned(it)
@@ -352,6 +354,7 @@ fun HomeLazyColumn(
     history: ImmutableList<TransactionHistoryItem>,
 
     customerJourneyCards: ImmutableList<CustomerJourneyCardModel>,
+    missingRates: ImmutableList<String>,
 
     setUpcomingExpanded: (Boolean) -> Unit,
     setOverdueExpanded: (Boolean) -> Unit,
@@ -460,6 +463,12 @@ fun HomeLazyColumn(
             Spacer(Modifier.height(16.dp))
 
             TransactionsDividerLine()
+        }
+
+        if (missingRates.isNotEmpty()) {
+            item(key = "home_missing_rates", contentType = "home_missing_rates") {
+                MissingRatesNotice(currencies = missingRates)
+            }
         }
 
         item(key = "home_customer_journey", contentType = "home_customer_journey") {
@@ -612,6 +621,7 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                     SupportCardsUi(help = true, highlightedSupport = true, permanentSupport = false)
                 },
                 isLoaded = true,
+                missingRates = persistentListOf(),
             ),
             onEvent = {},
             initialPeriodModalOpen = overlay == HomeSampleOverlay.PeriodPicker,

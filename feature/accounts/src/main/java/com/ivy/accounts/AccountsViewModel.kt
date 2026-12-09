@@ -52,6 +52,7 @@ class AccountsViewModel @Inject constructor(
     @ApplicationContext
     private val context: Context,
     private val ivyContext: IvyWalletCtx,
+    private val missingExchangeRatesAct: com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct,
     private val sharedPrefs: SharedPrefs,
     private val calcWalletBalanceAct: CalcWalletBalanceAct,
     private val baseCurrencyAct: BaseCurrencyAct,
@@ -75,6 +76,7 @@ class AccountsViewModel @Inject constructor(
     private var creditCards by mutableStateOf<ImmutableList<CreditCardTileUi>>(persistentListOf())
     private var loadJob: Job? = null
     private var cardsOutstandingTotal by mutableStateOf<Double?>(null)
+    private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     init {
         viewModelScope.launch {
@@ -116,6 +118,7 @@ class AccountsViewModel @Inject constructor(
             creditCards = creditCards,
             cardsOutstandingTotal = cardsOutstandingTotal,
             today = timeProvider.localDateNow(),
+            missingRates = missingRates,
         )
     }
 
@@ -251,6 +254,7 @@ class AccountsViewModel @Inject constructor(
         accountsData = accountsDataList.toImmutableList()
         creditCards = cardTiles
         cardsOutstandingTotal = outstandingTotal
+        missingRates = missingExchangeRatesAct(baseCurrencyCode).toImmutableList()
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
         totalBalanceWithExcludedText = context.getString(
             R.string.total,

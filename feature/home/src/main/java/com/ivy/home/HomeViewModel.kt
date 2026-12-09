@@ -84,6 +84,7 @@ class HomeViewModel @Inject constructor(
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val customerJourneyLogic: CustomerJourneyCardsProvider,
     private val historyWithDateDivsAct: HistoryWithDateDivsAct,
+    private val missingExchangeRatesAct: com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct,
     private val calcIncomeExpenseAct: CalcIncomeExpenseAct,
     private val calcWalletBalanceAct: CalcWalletBalanceAct,
     private val settingsAct: SettingsAct,
@@ -165,6 +166,7 @@ class HomeViewModel @Inject constructor(
     private var celebrateSavingsGoal by mutableStateOf(false)
 
     private var isLoaded by mutableStateOf(false)
+    private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     /** null until the stored values are read, so a dismissed card never flashes in. */
     private var supportCardsPrefs by mutableStateOf<SupportCardsPrefs?>(null)
@@ -197,6 +199,7 @@ class HomeViewModel @Inject constructor(
             celebrateSavingsGoal = celebrateSavingsGoal,
             supportCards = supportCardsUi(supportCardsPrefs, installStamp),
             isLoaded = isLoaded,
+            missingRates = missingRates,
         )
     }
 
@@ -383,6 +386,7 @@ class HomeViewModel @Inject constructor(
 
         balance = balanceAmount
         stats = incomeExpense
+        missingRates = missingExchangeRatesAct(settings.baseCurrency).toImmutableList()
 
         return Triple(settings, timeRange, balanceAmount)
     }

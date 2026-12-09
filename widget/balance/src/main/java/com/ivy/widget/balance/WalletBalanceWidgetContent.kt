@@ -36,6 +36,7 @@ fun WalletBalanceWidgetContent(
     currency: String,
     income: String,
     expense: String,
+    missingRates: String?,
     onIncomeClick: () -> Unit,
     onExpenseClick: () -> Unit,
     onTransferClick: () -> Unit,
@@ -67,6 +68,14 @@ fun WalletBalanceWidgetContent(
                 ButtonsSection(onIncomeClick, onExpenseClick, onTransferClick)
             } else {
                 BalanceSection(balance, currency)
+                if (missingRates != null) {
+                    // FIN-03: the total leaves these accounts out; it is not the whole wallet.
+                    Text(
+                        modifier = GlanceModifier.padding(start = 12.dp, end = 12.dp),
+                        text = resources.getString(R.string.widget_missing_exchange_rates, missingRates),
+                        style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.White)),
+                    )
+                }
                 IncomeExpenseSection(income, expense, currency)
                 ButtonsSection(onIncomeClick, onExpenseClick, onTransferClick)
             }

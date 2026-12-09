@@ -37,7 +37,10 @@ fun ReleasesScreenImpl(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val lines by produceState(initialValue = emptyList<ChangelogLine>()) {
         value = withContext(Dispatchers.IO) {
-            parseChangelog(context.assets.open("CHANGELOG.md").bufferedReader().use { it.readText() })
+            // Bundled at build time, so only a broken build lacks it; then the list stays empty.
+            runCatching { context.assets.open("CHANGELOG.md").bufferedReader().use { it.readText() } }
+                .map(::parseChangelog)
+                .getOrDefault(emptyList())
         }
     }
     val browser = LocalUriHandler.current

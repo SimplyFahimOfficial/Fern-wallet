@@ -27,6 +27,7 @@ import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.legacy.LogoutLogic
+import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -43,6 +44,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.abs
@@ -55,6 +59,7 @@ object PrefsKey {
     const val CURRENCY = "currency"
     const val INCOME = "income_v2"
     const val EXPENSE = "expense_v2"
+    const val MISSING_RATES = "missing_rates"
 }
 
 class WalletBalanceWidget(
@@ -80,6 +85,7 @@ class WalletBalanceWidget(
             val currency = prefs[stringPreferencesKey(PrefsKey.CURRENCY)] ?: "USD"
             val income = prefs[doublePreferencesKey(PrefsKey.INCOME)] ?: 0.00
             val expense = prefs[doublePreferencesKey(PrefsKey.EXPENSE)] ?: 0.00
+            val missingRates = prefs[stringPreferencesKey(PrefsKey.MISSING_RATES)]
 
             WalletBalanceWidgetContent(
                 appLocked = appLocked,
@@ -87,6 +93,7 @@ class WalletBalanceWidget(
                 currency = currency,
                 income = shortenAmount(income),
                 expense = shortenAmount(expense),
+                missingRates = missingRates,
                 onIncomeClick = {
                     getAppStarter().addTransactionStart(TransactionType.INCOME)
                 },
@@ -120,13 +127,28 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     @Inject
     lateinit var appStarter: AppStarter
 
+    @Inject
+    lateinit var sharedPrefs: SharedPrefs
+
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        // Not in a coroutine of this receiver: Android may kill the process once onUpdate returns.
+        // Hiding must not wait for WorkManager, which may defer work: it only removes amounts, so it
+        // needs no calculation and no wipe guard. goAsync keeps the process alive until it's done.
+        if (widgetHidesAmounts(sharedPrefs)) {
+            val pending = goAsync()
+            CoroutineScope(Dispatchers.Default).launch {
+                try {
+                    publishHidden(context, glanceAppWidget)
+                } finally {
+                    pending.finish()
+                }
+            }
+        }
+        // The calculation doesn't run in this receiver: Android may kill the process once onUpdate returns.
         WalletBalanceWidgetWorker.enqueue(context)
     }
 }
@@ -150,9 +172,11 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
     private val logoutLogic: LogoutLogic,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val missingExchangeRatesAct: MissingExchangeRatesAct,
 ) : CoroutineWorker(appContext, params) {
     companion object {
         private const val WORK_NAME = "wallet_balance_widget_update"
+        private const val MAX_RETRIES = 3
 
         fun enqueue(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork(
@@ -165,28 +189,24 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
 
     private val widget = WalletBalanceWidget(getAppStarter = { appStarter })
 
-    override suspend fun doWork(): Result {
-        // Taken before reading anything: numbers calculated from a wallet that was erased meanwhile
-        // are dropped (publishing runs under the wipe lock, see [publish]); the wipe refreshes again.
-        publish(LogoutLogic.wipeCount.get())
-        return Result.success()
-    }
-
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun publish(since: Int) {
-        try {
-            calculateAndPublish(since)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Most likely the wallet was erased mid-calculation: keep what the widget shows, don't crash.
-            Timber.w(e, "Couldn't update the balance widget")
-        }
+    override suspend fun doWork(): Result = try {
+        // Taken before reading anything: numbers calculated from a wallet that was erased meanwhile
+        // are dropped (publishing runs under the wipe lock); the wipe refreshes again.
+        calculateAndPublish(LogoutLogic.wipeCount.get())
+        Result.success()
+    } catch (e: CancellationException) {
+        throw e // stopped or replaced by a newer update
+    } catch (e: Exception) {
+        // Keep what the widget shows (hidden stays hidden) and try again a few times.
+        Timber.w(e, "Couldn't update the balance widget")
+        if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.failure()
     }
 
     private suspend fun calculateAndPublish(since: Int) {
         val context = applicationContext
         val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
+        if (glanceIds.isEmpty()) return // no balance widget on the home screen: nothing to calculate
         // No wallet (all data was deleted, or none set up yet): show zeros, never the last numbers.
         if (com.ivy.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
             // Checked again under the wipe lock: a wallet created since (onboarding) must not be wiped
@@ -222,6 +242,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
                             this[doublePreferencesKey(PrefsKey.BALANCE)] = it.balance
                             this[doublePreferencesKey(PrefsKey.INCOME)] = it.income
                             this[doublePreferencesKey(PrefsKey.EXPENSE)] = it.expense
+                            it.missingRates?.let { codes -> this[stringPreferencesKey(PrefsKey.MISSING_RATES)] = codes }
                         }
                     }
                 }
@@ -253,11 +274,32 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
             balance.toDouble(),
             incomeExpense.income.toDouble(),
             incomeExpense.expense.toDouble(),
+            missingExchangeRatesAct(currency).takeIf { it.isNotEmpty() }?.joinToString(),
         )
     }
 }
 
-private data class WidgetAmounts(val currency: String, val balance: Double, val income: Double, val expense: Double)
+private data class WidgetAmounts(
+    val currency: String,
+    val balance: Double,
+    val income: Double,
+    val expense: Double,
+    /** Currencies the totals couldn't convert (FIN-03), or null. */
+    val missingRates: String?,
+)
+
+/** Shows "Balance hidden" on every balance widget, with no amounts stored. */
+private suspend fun publishHidden(context: Context, widget: GlanceAppWidget) {
+    GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java).forEach {
+        updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
+            pref.toMutablePreferences().apply {
+                clear()
+                this[booleanPreferencesKey(PrefsKey.APP_LOCKED)] = true
+            }
+        }
+        widget.update(context, it)
+    }
+}
 
 /** The balance widget shows no amounts while the app lock or "Hide balance" is on (SEC-09). */
 fun widgetHidesAmounts(prefs: SharedPrefs): Boolean =

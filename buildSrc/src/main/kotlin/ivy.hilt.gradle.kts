@@ -20,6 +20,7 @@ configurations.configureEach {
 dependencies {
     implementation(libs.bundles.hilt)
     ksp(catalog.library("hilt-compiler"))
+    ksp(catalog.library("hilt-androidx-compiler"))
 
     // hilt-work 1.4.0 depends on work-runtime 2.3.4. Modules that don't add WorkManager
     // themselves (e.g. shared:data:core) would otherwise get 2.3.4 in their test APKs, and its

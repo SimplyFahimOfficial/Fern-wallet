@@ -40,4 +40,6 @@ data class HomeState(
     val supportCards: SupportCardsUi,
     /** The first reload has finished (an empty period is a loaded Home too). */
     val isLoaded: Boolean,
+    /** Account currencies the totals can't convert: no exchange rate (FIN-03). */
+    val missingRates: ImmutableList<String>,
 )

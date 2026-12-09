@@ -294,8 +294,26 @@ queries on a device.
 | Bulk insert of the 20,060 transactions (`saveMany`, 6 alternating runs) | median 100 ms | median 189 ms |
 
 All-time account queries return about a tenth of the wallet, so they gain least; the cost there is reading
-the rows. The index cost on writes is about 4.5 µs per inserted transaction (89 ms per 20,060 rows) on this
-machine; a CSV or backup import of that size pays it once.
+the rows.
+
+**Write cost, and whether every index earns it.** A second throwaway run (same conditions; median of the
+last 5 of 7 runs, fresh database each run) measured the bulk insert, a real backup import of the same wallet
+(`BackupDataUseCase.importJson`: JSON parsing, id matching and the Room writes in one transaction) and the
+lookups the three sparse indexes serve (20 queries each):
+
+| Index set | `saveMany` 20,060 rows | Backup import | 20 × `findAllByRecurringRuleId` | 20 × `findAllByLoanId` |
+|---|---|---|---|---|
+| All 10 (this PR) | 174 ms | 224 ms | 14.6 ms | 9.6 ms |
+| Without loanId, loanRecordId, recurringRuleId | 144 ms | 192 ms | 92.6 ms | 36.6 ms |
+| Also without dueDate | 135 ms | 179 ms | 90.3 ms | 34.9 ms |
+| None (schema 132) | 87 ms | 126 ms | 39.7 ms | 33.4 ms |
+
+Decision: keep all ten. The import of a 20,000-transaction wallet costs about 100 ms more, once; each of the
+three sparse indexes costs about 10 ms of it. Without them, the lookups that planned payments, loans and the
+upcoming/overdue sections run per rule or per loan get 4 to 6 times slower, and with the other indexes present
+SQLite then walks the `dateTime` index for the `ORDER BY` instead (slower than a table scan, as the
+recurring-rule column shows). No index duplicates another: each composite starts with a different column,
+and none can serve a plain date range.
 
 Search, on the same data: the old path loaded every transaction (`findAll`, DAO time alone 155 ms and 137 ms
 in the two runs, before mapping 20,060 rows to domain objects) on each keystroke. The new path runs one
@@ -303,8 +321,9 @@ in the two runs, before mapping 20,060 rows to domain objects) on each keystroke
 so it scans, as `QueryPlanRoomTest` records) and maps only the matching rows.
 
 Release APK, same machine and toolchain, `:app:assembleRelease` with a throwaway key: `main` at `de8f11311`
-11,892,768 B; this branch 11,504,437 B (-388,331 B, -3.3 %): code -392,484 B (Ktor, its OkHttp 5 engine,
-the remote data source and the GitHub screens). Coil's OkHttp 4 stays (see Limitations).
+11,892,768 B; this branch 11,528,441 B (-364,327 B, -3.1 %): Ktor, its OkHttp 5 engine, the remote data
+source and the GitHub screens are gone; the Hilt worker factories, the missing-rate notice and backup rates
+are added. Coil's OkHttp 4 stays (see Limitations).
 
 ### Not measured
 

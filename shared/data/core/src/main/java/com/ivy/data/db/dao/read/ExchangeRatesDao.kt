@@ -10,6 +10,9 @@ interface ExchangeRatesDao {
     @Query("SELECT * FROM exchange_rates")
     fun findAll(): Flow<List<ExchangeRateEntity>>
 
+    @Query("SELECT * FROM exchange_rates ORDER BY baseCurrency, currency")
+    suspend fun findAllRates(): List<ExchangeRateEntity>
+
     @Query("SELECT * FROM exchange_rates WHERE baseCurrency = :baseCurrency AND currency = :currency")
     suspend fun findByBaseCurrencyAndCurrency(
         baseCurrency: String,

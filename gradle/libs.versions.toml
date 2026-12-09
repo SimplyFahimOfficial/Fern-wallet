@@ -114,6 +114,9 @@ datastore = { module = "androidx.datastore:datastore-preferences", version = "1.
 # Hilt
 hilt = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-work = { module = "androidx.hilt:hilt-work", version = "1.4.0" }
+# Generates the factories HiltWorkerFactory needs for @HiltWorker classes. Without it the factory map is
+# empty and WorkManager can't build any worker that has dependencies (reminders, the balance widget).
+hilt-androidx-compiler = { module = "androidx.hilt:hilt-compiler", version = "1.4.0" }
 hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
 hilt-gradle-plugin = { module = "com.google.dagger:hilt-android-gradle-plugin", version.ref = "hilt" }
 

@@ -114,21 +114,27 @@ class SearchViewModel @Inject constructor(
 
 /**
  * The SQL LIKE pattern for a search: `%query%` with `%`, `_` and `\` escaped (by `\`). SQLite's LIKE
- * ignores case for ASCII letters only, so every other character becomes `_` (any one character), as
- * do `i` and `k`, which Kotlin also gets from lower-casing `İ` and the Kelvin sign. The pattern then
- * matches every row the exact Kotlin rule does, and that rule filters the rest.
+ * ignores case for ASCII letters only, so every other character becomes `%` (any run of characters), as
+ * do `i` and `k`, which Kotlin also gets from lower-casing `İ` and the Kelvin sign. `%` rather than `_`,
+ * because lower-casing can change the length (`İ` becomes two characters). The pattern then matches
+ * every row the exact Kotlin rule does, and that rule filters the rest.
+ *
+ * Only the first [MaxPatternCodePoints] characters of the query go into the pattern, so it stays far
+ * below SQLite's 50,000-byte LIKE limit for any pasted text. A row containing the whole query contains
+ * its beginning too, so this only widens the candidates; the whole query still decides the match.
  */
 internal fun likePattern(query: String): String = buildString {
     append('%')
-    query.codePoints().forEach { codePoint ->
+    query.codePoints().limit(MaxPatternCodePoints.toLong()).forEach { codePoint ->
         when {
             codePoint in LikeSpecial -> append('\\').appendCodePoint(codePoint)
             codePoint < AsciiLimit && codePoint != 'i'.code && codePoint != 'k'.code -> appendCodePoint(codePoint)
-            else -> append('_')
+            !endsWith('%') || endsWith("\\%") -> append('%')
         }
     }
-    append('%')
+    if (!endsWith('%') || endsWith("\\%")) append('%')
 }
 
 private const val AsciiLimit = 128
+private const val MaxPatternCodePoints = 1_000 // at most ~8 KB of pattern (2 chars x 4 bytes each)
 private val LikeSpecial = setOf('%'.code, '_'.code, '\\'.code)
