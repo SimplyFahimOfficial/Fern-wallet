@@ -14,6 +14,8 @@ repositories {
 
 dependencies {
     implementation(libs.android.gradle.plugin)
+    implementation(libs.androidx.baselineprofile.plugin)
+    implementation(libs.androidx.benchmark.plugin)
     implementation(libs.kotlin.gradle.plugin)
     implementation(libs.compose.compiler.plugin)
     implementation(libs.hilt.gradle.plugin)

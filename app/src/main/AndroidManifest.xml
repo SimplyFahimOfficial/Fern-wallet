@@ -42,6 +42,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
+            android:theme="@style/Theme.Fern.Starting"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
             <intent-filter>
                 <action android:name="com.fernwallet.app.intent.action.ADD_TRANSACTION" />
@@ -117,11 +118,23 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity-alias>
-        <!-- It fixes HiltWorker injection for newer WorkManager versions -->
+        <!--
+          Only WorkManager's initializer is removed: IvyAndroidApp is the Configuration.Provider that
+          injects HiltWorkerFactory, and the default initializer would build WorkManager without it.
+          The provider itself must stay: it runs ProfileInstallerInitializer, which installs the
+          baseline profile on installs that don't come from Play (GitHub releases, sideloads).
+          scripts/ci/check_apk_policy.py checks both on the release APK.
+        -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
-            tools:node="remove" />
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
         <!-- Shares the on-device UPI QR code (Support my work). Not exported; the receiving app
              only gets temporary read access to that one cached PNG. -->

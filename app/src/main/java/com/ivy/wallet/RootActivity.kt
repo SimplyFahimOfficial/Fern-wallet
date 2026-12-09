@@ -37,6 +37,9 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.runtime.SideEffect
+import kotlinx.coroutines.delay
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
@@ -148,8 +151,14 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The splash covers the window until the first real frame (the lock screen, the wipe
+        // screen or Home), so there is no blank frame and no frame in the wrong theme. Nothing is
+        // composed from the wallet before the lock state, an unfinished wipe and the theme are
+        // known: all three are settled by the time `appLocked` has a value (RootViewModel.start).
+        installSplashScreen().setKeepOnScreenCondition { !contentShown && !splashTimedOut }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        releaseSplashAfterTimeout()
         setupApp()
         setupAppLock()
         setContent {
@@ -159,6 +168,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
             LaunchedEffect(isSystemInDarkTheme) { viewModel.start(isSystemInDarkTheme, intent) }
 
             val appLocked by viewModel.appLocked.collectAsState()
+            // Something to show: the lock screen, an unfinished wipe, or a first screen. A known lock
+            // state alone isn't enough: it is published before RootViewModel has navigated.
+            val wiping = viewModel.wipe.collectAsState().value != null
+            val hasContent = appLocked == true || appLocked == false && (wiping || navigation.currentScreen != null)
+            // Runs after this composition is applied and before the frame is drawn, so the splash
+            // is only removed in the frame that already shows what replaces it.
+            SideEffect { if (hasContent) contentShown = true }
             if (wipeGate(locked = appLocked == true, isSystemInDarkTheme)) return@setContent
             when (appLocked) {
                 null -> Unit // display nothing
@@ -251,6 +267,19 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     private companion object {
         private const val MILLISECONDS_IN_DAY = 24 * 60 * 60 * 1000
+        private const val SPLASH_MAX_MILLIS = 3_000L
+    }
+
+    // Both only touched on the main thread (composition, the splash's pre-draw check, lifecycleScope).
+    private var contentShown = false
+    private var splashTimedOut = false
+
+    // A stuck start must not hold the splash for ever; the window then shows what it did before.
+    private fun releaseSplashAfterTimeout() {
+        lifecycleScope.launch {
+            delay(SPLASH_MAX_MILLIS)
+            splashTimedOut = true
+        }
     }
 
     private fun setupDatePicker() {

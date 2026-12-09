@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the benchmarkRelease and nonMinifiedRelease variants (see app/build.gradle.kts) get this
+  manifest, so the seed entry point cannot exist in debug, demo or release builds. The apk-policy
+  check also fails a release APK that contains it.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider
+            android:name="com.ivy.wallet.benchmark.BenchmarkSeedProvider"
+            android:authorities="com.ivy.benchmark.seed"
+            android:exported="true" />
+    </application>
+</manifest>

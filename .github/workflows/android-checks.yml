@@ -169,6 +169,10 @@ jobs:
           python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/release/app-release.apk \
             --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet"
 
+      # A number to watch in the job summary, not a gate (PERF-08). Compare with main's: docs/PERFORMANCE.md.
+      - name: APK size report
+        run: python3 scripts/ci/apk_size_report.py app/build/outputs/apk/release/app-release.apk
+
       # The release compile above produced the Compose compiler reports this analyses.
       - name: Compose stability
         run: ./gradlew :ci-actions:compose-stability:run

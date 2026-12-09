@@ -24,6 +24,9 @@ Checks:
   * not debuggable, not testOnly, no cleartext traffic, Android backup disabled, no sharedUserId
   * every requested permission is allowlisted (new permissions fail; removed ones warn)
   * every exported component is allowlisted, with the expected guarding permission
+  * the AndroidX startup provider is present with the required initializers (ProfileInstaller, which
+    installs the baseline profile) and without the forbidden ones (WorkManager's, which would bypass
+    HiltWorkerFactory; debug-only ones)
 
 Exit code 0 = policy satisfied, 1 = violations, 2 = usage/tool error.
 Only the Python standard library is used.
@@ -206,6 +209,28 @@ def check_components(components: list[Element], allowed: dict, report: Report) -
             report.warnings.append(f"allowlisted exported component {name} no longer exists; remove it from the policy")
 
 
+def check_startup(manifest: Element, policy: dict, report: Report) -> None:
+    """The startup provider runs the initializers: it must stay, with exactly the allowed ones."""
+    if not policy:
+        return
+    name = policy.get("provider")
+    if not name:
+        report.errors.append("the startup policy has no 'provider'")
+        return
+    provider = next((e for e in find_element(manifest, "application").walk()
+                     if e.tag == "provider" and e.attrs.get("name") == name), None)
+    if provider is None:
+        report.errors.append(f"{name} is missing: nothing installs the baseline profile on sideloaded builds")
+        return
+    initializers = {e.attrs.get("name") for e in provider.children if e.tag == "meta-data"}
+    for required in policy.get("required_initializers", []):
+        if required not in initializers:
+            report.errors.append(f"startup initializer {required} is missing from {name}")
+    for forbidden in policy.get("forbidden_initializers", []):
+        if forbidden in initializers:
+            report.errors.append(f"startup initializer {forbidden} must not run in the release APK")
+
+
 def evaluate(xmltree: str, badging: str, policy: dict, expected: dict[str, str | None]) -> tuple[Report, list[str], int]:
     """Run every check; returns the report, requested permissions and exported component count."""
     manifest = parse_manifest(xmltree)
@@ -216,6 +241,7 @@ def evaluate(xmltree: str, badging: str, policy: dict, expected: dict[str, str |
     check_permissions(permissions, policy.get("permissions", {}), report)
     components = exported_components(manifest)
     check_components(components, policy.get("exported_components", {}), report)
+    check_startup(manifest, policy.get("startup", {}), report)
     return report, permissions, len(components)
 
 

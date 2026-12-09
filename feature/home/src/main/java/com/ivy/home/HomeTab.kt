@@ -2,6 +2,7 @@ package com.ivy.home
 
 import androidx.compose.runtime.CompositionLocalProvider
 import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -85,6 +86,9 @@ fun BoxWithConstraintsScope.HomeTab(
 ) {
     val viewModel: HomeViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
+
+    // Tells the system (and the startup benchmark: timeToFullDisplayMs) when the first load is on screen.
+    ReportDrawnWhen { uiState.isLoaded }
 
     var wasHidden by remember { mutableStateOf(false) }
     LaunchedEffect(selected) {
@@ -607,6 +611,7 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                 } else {
                     SupportCardsUi(help = true, highlightedSupport = true, permanentSupport = false)
                 },
+                isLoaded = true,
             ),
             onEvent = {},
             initialPeriodModalOpen = overlay == HomeSampleOverlay.PeriodPicker,

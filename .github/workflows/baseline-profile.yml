@@ -1,0 +1,88 @@
+name: Baseline profile
+
+# Manual only (never on pull requests or pushes): records the app's baseline profile by driving the
+# journeys of :benchmark:macro on an emulator against the seeded benchmark build. It uploads the
+# profile as an artifact; nothing is committed. To adopt it: docs/PERFORMANCE.md, "Baseline profile".
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: baseline-profile
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate baseline profile (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # API 34 emulators need no root for profile generation. No AVD cache: this runs rarely.
+      - name: Generate on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: ./gradlew --no-configuration-cache :app:generateBaselineProfile -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+
+      # A profile that is empty, or that misses a journey, would make the next release slower than
+      # the handwritten one it replaces, so refuse it here instead of in review.
+      - name: Validate the profile
+        run: |
+          PROFILE="$(find app/src -path '*generated*' -name 'baseline-prof.txt' | head -1)"
+          [ -n "$PROFILE" ] || { echo "::error::No generated baseline-prof.txt found"; exit 1; }
+          RULES="$(grep -c '^[HSP]*L' "$PROFILE" || true)"
+          STARTUP="$(dirname "$PROFILE")/startup-prof.txt"
+          [ -s "$STARTUP" ] || { echo "::error::No startup-prof.txt next to the profile: the startup collection did not run"; exit 1; }
+          echo "$PROFILE: $RULES rules; $STARTUP: $(grep -c '^[HSP]*L' "$STARTUP" || true) rules"
+          [ "$RULES" -ge 500 ] || { echo "::error::Only $RULES rules; the journeys probably did not run"; exit 1; }
+          for prefix in 'Lcom/ivy/wallet/RootActivity;' 'Lcom/ivy/home/' 'Lcom/ivy/accounts/' 'Lcom/ivy/transactions/' 'Lcom/ivy/search/' 'Lcom/ivy/transaction/'; do
+            grep -q -- "$prefix" "$PROFILE" || { echo "::error::No rule for $prefix: its journey did not run"; exit 1; }
+          done
+          grep -q -- 'Lcom/ivy/wallet/RootActivity;' "$STARTUP" || { echo "::error::The startup profile has no rule for RootActivity"; exit 1; }
+          # Launch only: a rule from a later journey means the two collections were mixed up.
+          ! grep -q -- 'Lcom/ivy/search/' "$STARTUP" || { echo "::error::The startup profile contains search rules"; exit 1; }
+          {
+            echo "### Baseline profile generated"
+            echo
+            echo "$RULES rules. Download the artifact, then follow docs/PERFORMANCE.md (Baseline profile) to adopt it."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "PROFILE_DIR=$(dirname "$PROFILE")" >> "$GITHUB_ENV"
+
+      - name: Upload the profile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-prof
+          path: |
+            ${{ env.PROFILE_DIR }}/baseline-prof.txt
+            ${{ env.PROFILE_DIR }}/startup-prof.txt
+          retention-days: 30
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-profile-logs
+          path: |
+            **/build/outputs/androidTest-results/
+            **/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 7
