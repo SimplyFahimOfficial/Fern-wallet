@@ -141,7 +141,11 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
         // broadcast's one pending result. The app is running when a setting hides the widget; if the
         // process dies first, the worker below publishes the hidden state anyway.
         if (widgetHidesAmounts(sharedPrefs)) {
-            CoroutineScope(Dispatchers.Default).launch { publishHidden(context, glanceAppWidget) }
+            CoroutineScope(Dispatchers.Default).launch {
+                // Never crash the app from here; the worker publishes the hidden state too.
+                runCatching { publishHidden(context, glanceAppWidget) }
+                    .onFailure { Timber.w(it, "Couldn't hide the balance widget's amounts") }
+            }
         }
         // The calculation doesn't run in this receiver: Android may kill the process once onUpdate returns.
         WalletBalanceWidgetWorker.enqueue(context)

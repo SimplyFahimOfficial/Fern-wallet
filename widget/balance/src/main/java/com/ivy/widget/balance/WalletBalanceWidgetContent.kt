@@ -72,9 +72,9 @@ fun WalletBalanceWidgetContent(
                     // FIN-03: the totals leave these accounts out. In the income/expense row's place, which
                     // is just as incomplete, so it fits the 120 dp minimum height.
                     Text(
-                        modifier = GlanceModifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                        modifier = GlanceModifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                         text = resources.getString(R.string.widget_missing_exchange_rates, missingRates),
-                        style = TextStyle(fontSize = 14.sp, color = ColorProvider(Color.White)),
+                        style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.White)),
                     )
                 } else {
                     IncomeExpenseSection(income, expense, currency)
