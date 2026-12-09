@@ -183,7 +183,7 @@ with a throwaway signing key, minified and resource-shrunk exactly as CI does. B
 | Stable classes | 519 | 563 | +44 |
 | Unstable fields of type `UUID`, `Instant`, `LocalDate`, `LocalTime`, `LocalDateTime` | 154 | 0 | |
 | Composables in the CI stability baseline (`ivy-compose-stability-baseline.txt`) | 129 | 63 | -66, none added |
-| JVM unit tests (all modules, `testDebugUnitTest`) | | 860 passed, 0 failed | includes 8 new seed tests |
+| JVM unit tests (all modules, `testDebugUnitTest`) | | 860 passed, 0 failed | counted with 7 seed tests; the 8th (Journeys consistency) passed on its own |
 
 The increase comes with the new runtime pieces (`core-splashscreen`, the explicit `profileinstaller`,
 the restored startup provider and its initializers, the splash theme). Bytes were not attributed per
