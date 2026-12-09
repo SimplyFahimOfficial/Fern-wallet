@@ -93,8 +93,13 @@ class QueryPlanRoomTest {
         search("%COFFEE%") shouldBe listOf("Coffee", "coffee beans") // newest first, description too
         search("%_%zm_r%") shouldBe listOf("İzmir") // the pattern for "İzmir" (lower-cased: i, U+0307, zmir)
         search("%nothing%") shouldBe emptyList()
+        // LIKE stops at NUL, so such rows always reach the exact Kotlin filter with their full text.
+        db.writeTransactionDao.save(expense(title = "Trip", description = "memo\u0000valet"))
+        db.transactionDao.findAllByTitleOrDescriptionLike("%valet%").map { it.description } shouldBe
+            listOf("memo\u0000valet")
         // A substring search reads every row: one query per (debounced) search, not one per keystroke.
-        val like = "title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\'"
+        val like = "title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' " +
+            "OR instr(title, char(0)) > 0 OR instr(description, char(0)) > 0"
         plan("SELECT * FROM transactions WHERE isDeleted = 0 AND ($like)") shouldNotContain "INDEX"
     }
 }
