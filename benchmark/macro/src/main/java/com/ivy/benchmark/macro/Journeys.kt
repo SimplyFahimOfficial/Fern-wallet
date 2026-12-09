@@ -54,9 +54,10 @@ object Journeys {
 
     /**
      * Fills the benchmark build with the reference wallet (once; it refuses to touch a wallet that
-     * has accounts) and checks that it is today's. Call it from the setup block, not the measured
-     * one: it starts the app's process, and it must run after the compilation reset, which
-     * reinstalls the app (and so empties it) on unrooted devices below Android 14.
+     * has accounts) and checks that it is today's. Call it from the setup block of a benchmark, not
+     * the measured one (it starts the app's process, and must run after the compilation reset, which
+     * reinstalls the app on unrooted devices below Android 14). The profile generator calls it before
+     * `collect`, so the import isn't recorded; that needs Android 14 or newer, or a rooted device.
      */
     fun seed() {
         // As the shell: the provider answers nobody else. Prints "Result: Bundle[{benchmark_seeded_on=2026-12-08}]".

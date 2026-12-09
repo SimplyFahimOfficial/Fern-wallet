@@ -73,9 +73,10 @@ and ids derived from names: the same `today` gives the same wallet on every run,
 
 - Macrobenchmarks seed the installed benchmark build through `BenchmarkSeedProvider` (it imports the
   wallet with the app's own backup import, marks onboarding and the disclaimer done, and refuses to
-  touch a wallet that already has accounts) with `today` = the device's current UTC date. Seeding is
-  part of each test's setup block, after the compilation reset (which reinstalls the app, and so
-  empties it, on unrooted devices below Android 14). The dates are relative to the seeding day, so
+  touch a wallet that already has accounts) with `today` = the device's current UTC date. Benchmarks seed in
+  their setup block, after the compilation reset (which reinstalls the app, and so empties it, on
+  unrooted devices below Android 14). The profile generator seeds before `collect`, so the import
+  isn't recorded; it therefore needs Android 14 or newer, or a rooted device. The dates are relative to the seeding day, so
   `Journeys.seed()` fails with a message if the wallet was seeded on an earlier day: uninstall the
   benchmark app (`adb uninstall com.fernwallet.app.benchmark`) to start from the reference wallet.
   The save journey adds a few rows per run, so uninstall between campaigns you want to compare.
@@ -182,7 +183,7 @@ with a throwaway signing key, minified and resource-shrunk exactly as CI does. B
 | Stable classes | 519 | 563 | +44 |
 | Unstable fields of type `UUID`, `Instant`, `LocalDate`, `LocalTime`, `LocalDateTime` | 154 | 0 | |
 | Composables in the CI stability baseline (`ivy-compose-stability-baseline.txt`) | 129 | 63 | -66, none added |
-| JVM unit tests (all modules, `testDebugUnitTest`) | | 860 passed, 0 failed | includes 7 new seed tests |
+| JVM unit tests (all modules, `testDebugUnitTest`) | | 860 passed, 0 failed | includes 8 new seed tests |
 
 The increase comes with the new runtime pieces (`core-splashscreen`, the explicit `profileinstaller`,
 the restored startup provider and its initializers, the splash theme). Bytes were not attributed per
