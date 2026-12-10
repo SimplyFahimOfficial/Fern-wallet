@@ -5,6 +5,8 @@ import android.content.Context
 import android.icu.text.DecimalFormat
 import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -46,6 +48,13 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -64,7 +73,7 @@ object PrefsKey {
 
 class WalletBalanceWidget(
     private val getAppStarter: () -> AppStarter,
-    private val hidesAmounts: () -> Boolean,
+    private val hidesAmounts: Flow<Boolean>,
 ) : GlanceAppWidget() {
     @Composable
     fun formatBalance(balance: Double): String {
@@ -79,10 +88,12 @@ class WalletBalanceWidget(
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        // Read at every render, not taken from the stored state: a render that happens before the worker
-        // publishes (or after the process died mid-update) must still honour the current setting.
-        val hidden = hidesAmounts()
+        // Observed while the content is composed, not taken from the stored state: a render before the
+        // worker publishes (or after the process died mid-update) and a setting changed while the
+        // widget is composing must both hide the amounts at once.
+        val initiallyHidden = hidesAmounts.first()
         provideContent {
+            val hidden by hidesAmounts.collectAsState(initiallyHidden)
             val prefs = currentState<Preferences>()
             val appLocked = hidden || (prefs[booleanPreferencesKey(PrefsKey.APP_LOCKED)] ?: false)
             val balance = prefs[doublePreferencesKey(PrefsKey.BALANCE)] ?: 0.00
@@ -126,7 +137,8 @@ class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = WalletBalanceWidget(
         getAppStarter = { appStarter },
-        hidesAmounts = { widgetHidesAmounts(sharedPrefs) },
+        // Lazy: this property is built before Hilt injects sharedPrefs.
+        hidesAmounts = flow { emitAll(sharedPrefs.hidesAmountsFlow()) },
     )
 
     @Inject
@@ -193,7 +205,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
 
     private val widget = WalletBalanceWidget(
         getAppStarter = { appStarter },
-        hidesAmounts = { widgetHidesAmounts(sharedPrefs) },
+        hidesAmounts = sharedPrefs.hidesAmountsFlow(),
     )
 
     @Suppress("TooGenericExceptionCaught")
@@ -306,6 +318,15 @@ private suspend fun publishHidden(context: Context, widget: GlanceAppWidget) {
         }
         widget.update(context, it)
     }
+}
+
+/** [widgetHidesAmounts], now and after every preference change. */
+fun SharedPrefs.hidesAmountsFlow(): Flow<Boolean> {
+    val prefs = this
+    return changes()
+        .map { widgetHidesAmounts(prefs) }
+        .onStart { emit(widgetHidesAmounts(prefs)) }
+        .distinctUntilChanged()
 }
 
 /** The balance widget shows no amounts while the app lock or "Hide balance" is on (SEC-09). */

@@ -12,7 +12,8 @@ import javax.inject.Inject
  * as zero) or approximate (some screens still convert them 1:1); screens show a notice instead of
  * presenting them as complete. Only accounts that feed the totals count: not deleted, and either in the
  * balance or a credit card (whose spending counts even when excluded from the balance, as in
- * `filterExcluded`). The lookup is the one the conversions use: (base, currency), a rate
+ * `filterExcluded`); [withExcluded] adds accounts excluded from the balance, for screens that show a
+ * total with them (Accounts). The lookup is the one the conversions use: (base, currency), a rate
  * that is finite and above zero.
  */
 class MissingExchangeRatesAct @Inject constructor(
@@ -20,9 +21,9 @@ class MissingExchangeRatesAct @Inject constructor(
     private val exchangeRatesDao: ExchangeRatesDao,
 ) {
     /** Sorted currency codes; empty when every account can be converted. */
-    suspend operator fun invoke(baseCurrency: String): List<String> {
+    suspend operator fun invoke(baseCurrency: String, withExcluded: Boolean = false): List<String> {
         val currencies = accountDao.findAll()
-            .filter { it.includeInBalance || it.type == AccountTypeCreditCard }
+            .filter { withExcluded || it.includeInBalance || it.type == AccountTypeCreditCard }
             .map { it.currency }
         return missingRateCurrencies(baseCurrency, currencies) { base, currency ->
             exchangeRatesDao.findByBaseCurrencyAndCurrency(base, currency)?.rate

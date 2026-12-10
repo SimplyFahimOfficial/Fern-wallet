@@ -49,6 +49,9 @@ class MissingExchangeRatesActTest {
             save(account("BTC", deleted = true))
         }
 
-        MissingExchangeRatesAct(accounts, FakeExchangeRatesDao())("USD") shouldBe listOf("CHF", "EUR")
+        val act = MissingExchangeRatesAct(accounts, FakeExchangeRatesDao())
+        act("USD") shouldBe listOf("CHF", "EUR")
+        // Accounts shows a total with the excluded accounts too, so its notice names them (not deleted ones).
+        act("USD", withExcluded = true) shouldBe listOf("CHF", "EUR", "JPY")
     }
 }

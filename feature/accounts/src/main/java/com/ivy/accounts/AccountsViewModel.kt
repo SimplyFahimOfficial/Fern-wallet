@@ -254,7 +254,7 @@ class AccountsViewModel @Inject constructor(
         accountsData = accountsDataList.toImmutableList()
         creditCards = cardTiles
         cardsOutstandingTotal = outstandingTotal
-        missingRates = missingExchangeRatesAct(baseCurrencyCode).toImmutableList()
+        missingRates = missingExchangeRatesAct(baseCurrencyCode, withExcluded = true).toImmutableList()
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
         totalBalanceWithExcludedText = context.getString(
             R.string.total,
