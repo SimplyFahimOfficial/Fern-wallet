@@ -30,6 +30,7 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.domain.ledger.Ledger
+import com.ivy.legacy.domain.ledger.missingRatesOf
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -283,7 +284,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
         val balance = snapshot.balance()
         val income = snapshot.income()
         val expense = snapshot.expense()
-        val missingRates = (balance.missingRates + income.missingRates).distinct().sorted()
+        val missingRates = missingRatesOf(balance, income, expense)
         return WidgetAmounts(
             currency,
             balance.amount.toDouble(),

@@ -26,8 +26,11 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - **Faster with long histories.** The balance used to be recalculated with a step that slowed down with
   the square of an account's history, once per account and up to three times per Accounts reload. It's
   one pass now: on a 20,000-transaction test wallet, about 102 ms became 2 ms on a desktop JVM (no phone
-  measurement yet). On a wallet with 10 accounts, Home's balance and month totals need 5 database
-  queries instead of about 60, and the Accounts screen about 6 instead of about 100.
+  measurement yet). On a wallet with 10 accounts, Home's balance and month totals need 6 database
+  queries instead of about 60, and the Accounts screen about 7 instead of about 100. The queries are one
+  read transaction, so a save that lands meanwhile can't make the balance and the month disagree, and
+  the sums run off the main thread. Accounts without a currency of their own follow the base currency
+  you chose right away.
 - A rare fix: an income or expense row that still named a destination account (possible in old or
   imported data) no longer adds its amount to that other account too.
 - Amounts are summed exactly (`BigDecimal`); conversions keep 34 significant digits and only the display

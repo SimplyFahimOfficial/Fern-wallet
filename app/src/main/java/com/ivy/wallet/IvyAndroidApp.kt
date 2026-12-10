@@ -9,7 +9,9 @@ import com.ivy.base.legacy.appContext
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.widget.balance.WalletBalanceWidgetWorker
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import timber.log.Timber.DebugTree
@@ -57,7 +59,23 @@ class IvyAndroidApp : Application(), Configuration.Provider {
                     "settings",
                     emitInitialState = false,
                 )
-                .collect { WalletBalanceWidgetWorker.enqueue(this@IvyAndroidApp) }
+                .enqueueOnEach { WalletBalanceWidgetWorker.enqueue(this@IvyAndroidApp) }
         }
+    }
+}
+
+/**
+ * Runs [enqueue] for every emission. This collector is the only trigger of widget updates, so a
+ * failing enqueue (WorkManager unavailable) is logged and the next write still gets its update.
+ * Cancellation is not a failure: it ends the collection.
+ */
+@Suppress("TooGenericExceptionCaught")
+internal suspend fun Flow<*>.enqueueOnEach(enqueue: () -> Unit): Unit = collect {
+    try {
+        enqueue()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "Couldn't schedule the balance widget update")
     }
 }

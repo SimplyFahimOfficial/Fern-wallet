@@ -355,8 +355,8 @@ currencies, no cards; "rows mapped" are transaction rows turned into domain obje
 
 | Surface | Before | After |
 |---|---|---|
-| Home (balance, month income and expense, missing-rate notice) | 62: 2 per account for the month (20), a rate per converted income and expense (12), 2 per account for all time plus the account list (21), a rate per converted balance (6), the notice's account list and rates (3) | 5 or fewer: cards, all-time history, the month, rates, and the account list unless cached; history mapped once |
-| Accounts | about 104: per account 2 all-time + 2 month (40) and a rate (6), the wallet balance twice (54), the notice (3), the account list; 3 more per card; all-time history mapped 3 times | 6 or fewer, plus each card's statement overrides; history mapped once and shared with the card tiles |
+| Home (balance, month income and expense, missing-rate notice) | 62: 2 per account for the month (20), a rate per converted income and expense (12), 2 per account for all time plus the account list (21), a rate per converted balance (6), the notice's account list and rates (3) | 6 or fewer, in one read transaction: accounts (unless cached), their stored currencies, cards, all-time history, the month, rates; history mapped once, summed off the main thread |
+| Accounts | about 104: per account 2 all-time + 2 month (40) and a rate (6), the wallet balance twice (54), the notice (3), the account list; 3 more per card; all-time history mapped 3 times | 7 or fewer, plus each card's statement overrides; history mapped once and shared with the card tiles |
 | Balance widget | about 64 (Home's, plus settings), in the worker | the same as Home, plus settings |
 
 These counts are from reading the old and new code, not from a query log.

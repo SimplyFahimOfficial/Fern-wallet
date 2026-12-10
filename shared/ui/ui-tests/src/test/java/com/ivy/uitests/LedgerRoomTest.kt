@@ -1,0 +1,213 @@
+package com.ivy.uitests
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.model.TransactionType
+import com.ivy.base.threading.DispatchersProvider
+import com.ivy.base.time.TimeProvider
+import com.ivy.base.time.impl.TestTimeConverter
+import com.ivy.data.DataObserver
+import com.ivy.data.db.IvyRoomDatabase
+import com.ivy.data.db.RoomDbTransactionRunner
+import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.ExchangeRateEntity
+import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.CreditCardRepository
+import com.ivy.data.repository.CurrencyRepository
+import com.ivy.data.repository.TagRepository
+import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
+import com.ivy.data.repository.mapper.AccountMapper
+import com.ivy.data.repository.mapper.CreditCardMapper
+import com.ivy.data.repository.mapper.TagMapper
+import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.legacy.domain.ledger.Ledger
+import com.ivy.wallet.domain.pure.data.ClosedTimeRange
+import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.mockk
+import io.mockk.spyk
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
+import kotlin.coroutines.CoroutineContext
+
+/** PR-06 review follow-ups, on real Room (Robolectric): coherent reads, off-Main sums, cancellation, currency. */
+@RunWith(AndroidJUnit4::class)
+class LedgerRoomTest {
+    private lateinit var db: IvyRoomDatabase
+    private val now = Instant.parse("2026-12-01T10:00:00Z")
+    private val clock = object : TimeProvider {
+        override fun getZoneId(): ZoneId = ZoneOffset.UTC
+        override fun utcNow(): Instant = now
+        override fun localNow(): LocalDateTime = LocalDateTime.ofInstant(now, ZoneOffset.UTC)
+        override fun localDateNow(): LocalDate = localNow().toLocalDate()
+        override fun localTimeNow(): LocalTime = localNow().toLocalTime()
+    }
+    private val wallet = AccountEntity(name = "Wallet", currency = "USD", color = 0)
+    private val inherits = AccountEntity(name = "Inherits", currency = null, color = 0)
+    private val period = ClosedTimeRange(Instant.parse("2026-12-01T00:00:00Z"), now)
+
+    @Before
+    fun createDb() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, IvyRoomDatabase::class.java).build()
+        runBlocking { db.writeAccountDao.saveMany(listOf(wallet, inherits)) }
+    }
+
+    @After
+    fun closeDb() = db.close()
+
+    private val accountRepository by lazy {
+        AccountRepository(
+            mapper = AccountMapper(CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider)),
+            accountDao = db.accountDao,
+            writeAccountDao = db.writeAccountDao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = fakeRepositoryMemoFactory(),
+            mediaFiles = mockk(relaxed = true),
+        )
+    }
+    private val transactionRepository by lazy {
+        TransactionRepository(
+            mapper = TransactionMapper(accountRepository),
+            transactionDao = db.transactionDao,
+            writeTransactionDao = db.writeTransactionDao,
+            dispatchersProvider = TestDispatchersProvider,
+            tagRepository = TagRepository(
+                mapper = TagMapper(),
+                tagDao = db.tagDao,
+                tagAssociationDao = db.tagAssociationDao,
+                writeTagDao = db.writeTagDao,
+                writeTagAssociationDao = db.writeTagAssociationDao,
+                dispatchersProvider = TestDispatchersProvider,
+                memoFactory = fakeRepositoryMemoFactory(),
+            ),
+        )
+    }
+
+    private fun ledger(
+        transactions: TransactionRepository = transactionRepository,
+        dispatchers: DispatchersProvider = TestDispatchersProvider,
+    ): Ledger {
+        val runner = RoomDbTransactionRunner(db)
+        return Ledger(
+            accountRepository = accountRepository,
+            accountDao = db.accountDao,
+            transactionRepository = transactions,
+            creditCardRepository = CreditCardRepository(
+                dao = db.creditCardDao,
+                writeDao = db.writeCreditCardDao,
+                mapper = CreditCardMapper(),
+                dataObserver = DataObserver(),
+                dispatchersProvider = TestDispatchersProvider,
+                transactionRunner = runner,
+            ),
+            exchangeRatesDao = db.exchangeRatesDao,
+            transactionRunner = runner,
+            dispatchers = dispatchers,
+            timeProvider = clock,
+            timeConverter = TestTimeConverter(),
+        )
+    }
+
+    private fun income(account: AccountEntity, amount: Double, at: String = "2026-12-01T09:00:00Z") =
+        TransactionEntity(account.id, TransactionType.INCOME, amount, dateTime = Instant.parse(at))
+
+    @Test
+    fun `a write that commits while the ledger reads is in all of the snapshot or none of it`(): Unit = runBlocking {
+        db.writeTransactionDao.save(income(wallet, 10.0))
+        val late = income(wallet, 5.0, at = "2026-12-01T09:30:00Z")
+        var writer: Thread? = null
+        var committedMidRead = false
+        val spy = spyk(transactionRepository)
+        var firstRead = true
+        coEvery { spy.findAllBetween(any(), any(), any()) } coAnswers {
+            val rows = callOriginal()
+            if (firstRead) { // the all-time history is read; a write now races the period read
+                firstRead = false
+                writer = thread { runBlocking { db.writeTransactionDao.save(late) } }
+                writer!!.join(500)
+                committedMidRead = !writer!!.isAlive
+            }
+            rows
+        }
+
+        val snapshot = ledger(spy).load("USD", period)
+        writer!!.join()
+
+        // The history and the period saw the same data: the balance and the month agree.
+        val row = snapshot.accounts.first { it.account.id.value == wallet.id }
+        row.balance.compareTo(row.period.income) shouldBe 0
+        committedMidRead shouldBe false
+        // The next load has the write.
+        ledger().load("USD", period).accounts.first { it.account.id.value == wallet.id }.balance
+            .compareTo(BigDecimal("15")) shouldBe 0
+    }
+
+    @Test
+    fun `the sums run off the caller's dispatcher and cancellation stops the load`(): Unit = runBlocking {
+        val dispatched = AtomicInteger()
+        val counting = object : DispatchersProvider {
+            override val main: CoroutineContext = Dispatchers.Unconfined
+            override val io: CoroutineContext = Dispatchers.Unconfined
+            override val default: CoroutineContext = object : CoroutineDispatcher() {
+                override fun dispatch(context: CoroutineContext, block: Runnable) {
+                    dispatched.incrementAndGet()
+                    Dispatchers.Default.dispatch(context, block)
+                }
+            }
+        }
+        db.writeTransactionDao.save(income(wallet, 10.0))
+        ledger(dispatchers = counting).load("USD", period)
+        (dispatched.get() > 0) shouldBe true
+
+        // Cancelled after the history was read: nothing is returned.
+        val spy = spyk(transactionRepository)
+        lateinit var job: Job
+        coEvery { spy.findAllBetween(any(), any(), any()) } coAnswers {
+            val rows = callOriginal()
+            job.cancel()
+            rows
+        }
+        var result: Any? = null
+        job = launch(Dispatchers.Default) { result = ledger(spy, counting).load("USD", period) }
+        job.join()
+        job.isCancelled shouldBe true
+        result shouldBe null
+    }
+
+    @Test
+    fun `an account without a currency of its own follows the committed base currency`(): Unit = runBlocking {
+        db.writeTransactionDao.save(income(inherits, 100.0))
+        db.writeExchangeRatesDao.save(ExchangeRateEntity("EUR", "USD", 1.1))
+        val ledger = ledger()
+
+        // The repository resolved the null currency to USD (settings default, as a memo from before the
+        // change would); EUR is the committed base now, so the account's 100 is euros and needs no rate.
+        ledger.load("USD").balance().amount.compareTo(BigDecimal("100")) shouldBe 0
+        val inEur = ledger.load("EUR")
+        inEur.accounts.first { it.account.id.value == inherits.id }.account.asset.code shouldBe "EUR"
+        inEur.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "USD"
+        inEur.balance().amount.compareTo(BigDecimal("100")) shouldBe 0
+    }
+}

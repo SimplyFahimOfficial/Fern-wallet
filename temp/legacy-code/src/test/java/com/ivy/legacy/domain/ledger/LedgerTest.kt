@@ -194,6 +194,36 @@ class LedgerTest {
             BigDecimal.ZERO
     }
 
+    @Test
+    fun `accounts without their own currency follow the base currency, explicit and valid ones are kept`() {
+        // eur and usd are resolved against the old base (USD) by the memoized repository.
+        val inheriting = usd.copy(id = AccountId(UUID(7, 50)))
+        val stored = mapOf(
+            inheriting.id to null,
+            eur.id to "eur", // explicit, in any case
+            usd.id to " ", // blank: the mapper falls back to the base currency
+            jpyNoRate.id to "JPY",
+        )
+        val resolved = inheritBaseCurrency(listOf(inheriting, eur, usd, jpyNoRate), stored, "GBP")
+            .associate { it.id to it.asset.code }
+        resolved shouldBe mapOf(
+            inheriting.id to "GBP",
+            eur.id to "EUR",
+            usd.id to "GBP",
+            jpyNoRate.id to "JPY",
+        )
+    }
+
+    @Test
+    fun `the notice names a currency missing from any of the totals`() = runTest {
+        missingRatesOf(
+            LedgerTotal(BigDecimal.ZERO, listOf("JPY")),
+            LedgerTotal(BigDecimal.ZERO, emptyList()),
+            LedgerTotal(BigDecimal.ONE, listOf("CHF", "JPY")),
+        ) shouldBe listOf("CHF", "JPY")
+        missingRatesOf() shouldBe emptyList()
+    }
+
     // ---- helpers ----
 
     private fun snapshot(

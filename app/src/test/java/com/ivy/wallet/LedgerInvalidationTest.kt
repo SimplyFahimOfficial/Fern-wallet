@@ -16,6 +16,8 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -72,7 +74,54 @@ class LedgerInvalidationTest {
     }
 
     @Test
-    fun `writes inside a transaction are reported only after it commits`() = runBlocking {
+    fun `a failing enqueue is logged and the next write still gets its update`(): Unit = runBlocking {
+        val writes = MutableSharedFlow<Unit>()
+        val seen = mutableListOf<Int>()
+        val collector = launch(Dispatchers.Default) {
+            writes.enqueueOnEach {
+                seen += seen.size
+                if (seen.size == 1) error("WorkManager unavailable")
+            }
+        }
+        writes.subscriptionCount.first { it > 0 }
+        writes.emit(Unit)
+        writes.emit(Unit)
+        seen shouldBe listOf(0, 1)
+        collector.isActive shouldBe true
+
+        // Cancellation is not swallowed: it ends the collection.
+        collector.cancel()
+        collector.join()
+        collector.isCancelled shouldBe true
+    }
+
+    @Test
+    fun `a rolled back write is never reported`(): Unit = runBlocking {
+        val reported = Channel<Set<String>>(Channel.UNLIMITED)
+        val collector = launch(Dispatchers.Default) {
+            app.db.invalidationTracker.createFlow("transactions", emitInitialState = false)
+                .collect { reported.send(it) }
+        }
+        delay(300)
+        val row = TransactionEntity(
+            accountId = UUID.randomUUID(),
+            type = TransactionType.INCOME,
+            amount = 1.0,
+            dateTime = Instant.EPOCH,
+        )
+        runCatching {
+            RoomDbTransactionRunner(app.db).run {
+                app.db.writeTransactionDao.save(row)
+                error("rolled back")
+            }
+        }
+        delay(500)
+        reported.tryReceive().isSuccess shouldBe false
+        collector.cancel()
+    }
+
+    @Test
+    fun `writes inside a transaction are reported only after it commits`(): Unit = runBlocking {
         val reported = Channel<Set<String>>(Channel.UNLIMITED)
         val collector = launch(Dispatchers.Default) {
             app.db.invalidationTracker.createFlow("transactions", emitInitialState = false)

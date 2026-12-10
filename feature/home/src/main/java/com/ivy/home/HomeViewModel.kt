@@ -34,6 +34,7 @@ import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
 import com.ivy.legacy.domain.ledger.Ledger
+import com.ivy.legacy.domain.ledger.missingRatesOf
 import com.ivy.legacy.utils.dateNowUTC
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.BalanceScreen
@@ -377,7 +378,7 @@ class HomeViewModel @Inject constructor(
 
         balance = total.amount
         stats = IncomeExpensePair(income = income.amount, expense = expense.amount)
-        missingRates = (total.missingRates + income.missingRates).distinct().sorted().toImmutableList()
+        missingRates = missingRatesOf(total, income, expense).toImmutableList()
 
         return Triple(settings, timeRange, total.amount)
     }

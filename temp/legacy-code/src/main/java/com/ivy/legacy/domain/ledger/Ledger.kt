@@ -3,6 +3,9 @@ package com.ivy.legacy.domain.ledger
 import arrow.core.toOption
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.base.threading.DispatchersProvider
+import com.ivy.data.db.DbTransactionRunner
+import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
@@ -12,6 +15,7 @@ import com.ivy.data.model.Income
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.creditcard.CreditCard
+import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
@@ -20,6 +24,7 @@ import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.wallet.domain.pure.exchange.exchange
+import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import javax.inject.Inject
 
@@ -39,26 +44,57 @@ import javax.inject.Inject
  */
 class Ledger @Inject constructor(
     private val accountRepository: AccountRepository,
+    private val accountDao: AccountDao,
     private val transactionRepository: TransactionRepository,
     private val creditCardRepository: CreditCardRepository,
     private val exchangeRatesDao: ExchangeRatesDao,
+    private val transactionRunner: DbTransactionRunner,
+    private val dispatchers: DispatchersProvider,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) {
-    /** Balances up to now, with income and expense in [period] (none when null). */
+    /**
+     * Balances up to now, with income and expense in [period] (none when null). [baseCurrency] must be
+     * the committed setting: accounts without a currency of their own take it.
+     *
+     * The reads are one database transaction, so a write that commits meanwhile is either in all of
+     * them or in none (the period can't contain a transaction the balances lack). The sums run on the
+     * default dispatcher, off the caller's (Home calls from Main), and cancellation stops the result.
+     */
     suspend fun load(baseCurrency: String, period: ClosedTimeRange? = null): LedgerSnapshot {
         val allTime = ClosedTimeRange.allTimeIvy(timeProvider)
-        val cards = creditCardRepository.findAll()
-        return ledgerSnapshot(
-            baseCurrency = baseCurrency,
-            accounts = accountRepository.findAll(),
-            history = transactionRepository.findAllBetween(allTime.from, allTime.to, withTags = false),
-            period = period?.let { transactionRepository.findAllBetween(it.from, it.to, withTags = false) }.orEmpty(),
-            openingOutstanding = openingOutstanding(cards, allTime),
-            rates = exchangeRatesDao.findAllRates()
-                .associate { (it.baseCurrency to it.currency) to it.toLegacyDomain() },
-        )
+        val read = transactionRunner.run {
+            LedgerInputs(
+                accounts = accountRepository.findAll(),
+                storedCurrencies = accountDao.findAll().associate { AccountId(it.id) to it.currency },
+                history = transactionRepository.findAllBetween(allTime.from, allTime.to, withTags = false),
+                period = period?.let { transactionRepository.findAllBetween(it.from, it.to, withTags = false) }
+                    .orEmpty(),
+                cards = creditCardRepository.findAll(),
+                rates = exchangeRatesDao.findAllRates()
+                    .associate { (it.baseCurrency to it.currency) to it.toLegacyDomain() },
+            )
+        }
+        return withContext(dispatchers.default) {
+            ledgerSnapshot(
+                baseCurrency = baseCurrency,
+                accounts = inheritBaseCurrency(read.accounts, read.storedCurrencies, baseCurrency),
+                history = read.history,
+                period = read.period,
+                openingOutstanding = openingOutstanding(read.cards, allTime),
+                rates = read.rates,
+            )
+        }
     }
+
+    private class LedgerInputs(
+        val accounts: List<Account>,
+        val storedCurrencies: Map<AccountId, String?>,
+        val history: List<Transaction>,
+        val period: List<Transaction>,
+        val cards: List<CreditCard>,
+        val rates: Map<Pair<String, String>, ExchangeRate>,
+    )
 
     /** Same rule as CalcAccBalanceAct: part of the card's balance from its opening date on, never a transaction. */
     private fun openingOutstanding(cards: List<CreditCard>, range: ClosedTimeRange): Map<AccountId, BigDecimal> =
@@ -129,6 +165,27 @@ fun accountSums(transactions: List<Transaction>): Map<AccountId, AccountSums> {
     }
     return sums
 }
+
+/**
+ * The repository memoizes accounts with a missing currency already resolved to the base currency of
+ * the moment, which goes stale when the base currency changes. Re-resolves them against [baseCurrency]
+ * (as the mapper does: a missing or invalid stored code), and keeps every explicit currency.
+ */
+fun inheritBaseCurrency(
+    accounts: List<Account>,
+    storedCurrencies: Map<AccountId, String?>,
+    baseCurrency: String,
+): List<Account> {
+    val base = AssetCode.from(baseCurrency).getOrNull() ?: return accounts
+    return accounts.map { account ->
+        val explicit = storedCurrencies[account.id]?.let(AssetCode::from)?.getOrNull()
+        if (explicit == null && account.asset != base) account.copy(asset = base) else account
+    }
+}
+
+/** The currencies any of [totals] had to leave out, sorted: what a screen's notice names. */
+fun missingRatesOf(vararg totals: LedgerTotal): List<String> =
+    totals.flatMap { it.missingRates }.distinct().sorted()
 
 /** A total in one currency: the sum of what could be converted, and the currencies that couldn't. */
 data class LedgerTotal(
