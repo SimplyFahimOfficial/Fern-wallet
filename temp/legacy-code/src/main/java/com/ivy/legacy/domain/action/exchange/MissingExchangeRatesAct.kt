@@ -6,15 +6,16 @@ import com.ivy.data.db.entity.AccountTypeCreditCard
 import javax.inject.Inject
 
 /**
- * FIN-03 (minimum, PR-05): the account currencies that totals in the base currency can't convert,
- * because there is no usable rate from the base currency to them. Fern never downloads rates, so
- * until the user adds one, totals that include these accounts are incomplete (the balance counts them
- * as zero) or approximate (some screens still convert them 1:1); screens show a notice instead of
- * presenting them as complete. Only accounts that feed the totals count: not deleted, and either in the
- * balance or a credit card (whose spending counts even when excluded from the balance, as in
- * `filterExcluded`); [withExcluded] adds accounts excluded from the balance, for screens that show a
- * total with them (Accounts). The lookup is the one the conversions use: (base, currency), a rate
- * that is finite and above zero.
+ * FIN-03: the account currencies that totals in the base currency can't convert, because there is no
+ * usable rate from the base currency to them. Fern never downloads rates, so until the user adds one,
+ * totals that include these accounts leave them out (never 0 or 1:1 since PR-06); screens show a
+ * notice instead of presenting them as complete. Home, Accounts and the widget get the same list from
+ * the ledger ([com.ivy.legacy.domain.ledger.LedgerTotal.missingRates]); the screens not on the ledger
+ * yet (Balance, Planned payments, Reports, account and category screens) use this. Only accounts that
+ * feed the totals count: not deleted, and either in the balance or a credit card (whose spending
+ * counts even when excluded from the balance, as in `filterExcluded`); [withExcluded] adds accounts
+ * excluded from the balance, for screens that total them too. The lookup is the one the conversions
+ * use: (base, currency), a rate that is finite and above zero.
  */
 class MissingExchangeRatesAct @Inject constructor(
     private val accountDao: AccountDao,

@@ -13,7 +13,6 @@ import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Transaction
-import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -60,7 +59,6 @@ import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLo
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.domain.pure.exchange.ExchangeMathContext
-import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -666,12 +664,10 @@ class EditTransactionViewModel @Inject constructor(
                 val deleted = loadedTransaction?.let {
                     transactionRepo.deleteByIdRestorable(TransactionId(it.id))
                 }
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 closeScreen()
                 if (deleted != null) {
                     undoController.show(text = R.string.transaction_deleted) {
                         deleted.restore()
-                        refreshWidget(WalletBalanceWidgetReceiver::class.java)
                         dataObserver.post(DataWriteEvent.TransactionsChanged)
                     }
                 }
@@ -715,7 +711,7 @@ class EditTransactionViewModel @Inject constructor(
             Timber.e(e, "Saving the transaction failed; nothing was changed")
             false
         }
-        if (saved) refreshWidget(WalletBalanceWidgetReceiver::class.java) else toaster.show(R.string.save_failed)
+        if (!saved) toaster.show(R.string.save_failed)
         return saved
     }
 
@@ -841,21 +837,6 @@ class EditTransactionViewModel @Inject constructor(
         hasChanges = hasChangesValue
     }
 
-    private suspend fun transferToAmount(
-        amount: Double
-    ): Double? {
-        if (transactionType != TransactionType.TRANSFER) return null
-        val toCurrency = toAccount?.currency ?: baseCurrency()
-        val fromCurrency = account?.currency ?: baseCurrency()
-
-        return exchangeRatesLogic.convertAmount(
-            baseCurrency = baseCurrency(),
-            amount = amount,
-            fromCurrency = fromCurrency,
-            toCurrency = toCurrency
-        )
-    }
-
     private suspend fun baseCurrency(): String = ioThread { settingsDao.findFirst().currency }
 
     private fun closeScreen() {
@@ -885,6 +866,13 @@ class EditTransactionViewModel @Inject constructor(
 
         if (amount == 0.0) {
             viewModelScope.launch { toaster.show(R.string.save_enter_amount) }
+            return false
+        }
+        // A transfer between currencies needs a rate: without one, the destination amount would be 1:1.
+        if (transactionType == TransactionType.TRANSFER && customExchangeRateState.showCard &&
+            customExchangeRateState.convertedAmount == null
+        ) {
+            viewModelScope.launch { toaster.show(R.string.save_enter_exchange_rate) }
             return false
         }
 
@@ -965,7 +953,8 @@ class EditTransactionViewModel @Inject constructor(
                 toCurrencyCode = toAccCurrencyCode,
                 fromCurrencyCode = fromAccCurrencyCode,
                 exchangeRate = exRate,
-                convertedAmount = exRate * amount
+                // No rate (none saved, never 1:1): nothing converted until the user enters one.
+                convertedAmount = exRate?.let { it * amount }
             )
 
             customExchangeRateState = customTransferExchangeRateState

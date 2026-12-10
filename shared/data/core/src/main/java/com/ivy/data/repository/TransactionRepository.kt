@@ -91,12 +91,14 @@ class TransactionRepository @Inject constructor(
         }
     ).filterIsInstance<Transfer>()
 
+    /** [withTags] false skips the tag queries (one per 999 rows), for calculations that never read tags. */
     suspend fun findAllBetween(
         startDate: Instant,
-        endDate: Instant
+        endDate: Instant,
+        withTags: Boolean = true,
     ): List<Transaction> = withContext(dispatchersProvider.io) {
         val transactions = transactionDao.findAllBetween(startDate, endDate)
-        val tagAssociationMap = getTagsForTransactionIds(transactions)
+        val tagAssociationMap = if (withTags) getTagsForTransactionIds(transactions) else emptyMap()
         transactions.mapNotNull {
             val tags = tagAssociationMap[it.id] ?: emptyList()
             with(mapper) { it.toDomain(tags = tags) }.getOrNull()

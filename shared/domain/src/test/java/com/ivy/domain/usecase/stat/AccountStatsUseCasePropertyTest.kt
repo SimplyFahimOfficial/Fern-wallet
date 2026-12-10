@@ -28,7 +28,6 @@ import io.kotest.property.Arb
 import io.kotest.property.arbitrary.filter
 import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
-import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -39,11 +38,7 @@ class AccountStatsUseCasePropertyTest {
 
     @Before
     fun setup() {
-        useCase = AccountStatsUseCase(
-            dispatchers = TestDispatchersProvider,
-            accountRepository = mockk(),
-            exchangeUseCase = mockk(),
-        )
+        useCase = AccountStatsUseCase(dispatchers = TestDispatchersProvider)
     }
 
     @Test

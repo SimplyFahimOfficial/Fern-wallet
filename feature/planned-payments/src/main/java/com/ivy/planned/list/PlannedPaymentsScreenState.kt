@@ -18,5 +18,7 @@ data class PlannedPaymentsScreenState(
     val recurringIncome: Double,
     val recurringExpenses: Double,
     val isOneTimePaymentsExpanded: Boolean,
-    val isRecurringPaymentsExpanded: Boolean
+    val isRecurringPaymentsExpanded: Boolean,
+    /** Currencies without a usable rate, left out of these totals (FIN-03). */
+    val missingRates: ImmutableList<String>,
 )

@@ -6,7 +6,10 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.AccountType
+import com.ivy.data.model.Expense
+import com.ivy.data.model.Income
 import com.ivy.data.model.Transaction
+import com.ivy.data.model.Transfer
 import com.ivy.data.model.creditcard.CreditCard
 import com.ivy.data.model.creditcard.StatementOverride
 import com.ivy.data.repository.AccountRepository
@@ -35,11 +38,15 @@ class CreditCardOverviewUseCase @Inject constructor(
         return if (account != null && card != null) calculate(account, card) else null
     }
 
-    suspend fun loadAll(): List<CreditCardWithOverview> {
+    /**
+     * @param history settled transactions up to now that the caller already loaded (the ledger's),
+     * so the cards don't query their history again; null loads it per card.
+     */
+    suspend fun loadAll(history: List<Transaction>? = null): List<CreditCardWithOverview> {
         val cards = creditCardRepository.findAll().associateBy { it.accountId }
         return accountRepository.findAll()
             .filter { it.type == AccountType.CREDIT_CARD }
-            .mapNotNull { account -> cards[account.id]?.let { calculate(account, it) } }
+            .mapNotNull { account -> cards[account.id]?.let { calculate(account, it, history = history) } }
     }
 
     /**
@@ -59,14 +66,17 @@ class CreditCardOverviewUseCase @Inject constructor(
     private suspend fun calculate(
         account: Account,
         card: CreditCard,
+        history: List<Transaction>? = null,
         withOverrides: (List<StatementOverride>) -> List<StatementOverride> = { it },
     ): CreditCardWithOverview {
-        // Same window as the account balance (CalcAccBalanceAct): settled transactions up to now.
-        val now = timeProvider.utcNow()
-        val transactions = (
+        // Same window as the account balance (CalcAccBalanceAct, Ledger): settled transactions up to now.
+        val transactions = if (history != null) {
+            history.filter { it.touches(account.id) }
+        } else {
+            val now = timeProvider.utcNow()
             transactionRepository.findAllByAccountAndBetween(account.id, INSTANT_MIN_SAFE, now) +
                 transactionRepository.findAllToAccountAndBetween(account.id, INSTANT_MIN_SAFE, now)
-            ).distinctBy { it.id }
+        }.distinctBy { it.id }
             .sortedByDescending { it.time }
         val ledger = CardLedger.entries(account.id, transactions) { instant ->
             with(timeConverter) { instant.toLocalDate() }
@@ -80,4 +90,10 @@ class CreditCardOverviewUseCase @Inject constructor(
         )
         return CreditCardWithOverview(account, card, overview, transactions)
     }
+}
+
+private fun Transaction.touches(account: AccountId): Boolean = when (this) {
+    is Income -> this.account == account
+    is Expense -> this.account == account
+    is Transfer -> fromAccount == account || toAccount == account
 }

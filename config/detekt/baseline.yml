@@ -406,7 +406,7 @@
     <ID>DataClassDefaultValues:CreateLoanRecordData.kt$CreateLoanRecordData$val createLoanRecordTransaction: Boolean = false</ID>
     <ID>DataClassDefaultValues:CreateLoanRecordData.kt$CreateLoanRecordData$val interest: Boolean = false</ID>
     <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val convertedAmount: Double? = null</ID>
-    <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val exchangeRate: Double = 1.0</ID>
+    <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val exchangeRate: Double? = null</ID>
     <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val fromCurrencyCode: String? = null</ID>
     <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val showCard: Boolean = false</ID>
     <ID>DataClassDefaultValues:CustomExchangeRateState.kt$CustomExchangeRateState$val toCurrencyCode: String? = null</ID>

@@ -33,4 +33,6 @@ data class ReportScreenState(
     val showTransfersAsIncExpCheckbox: Boolean = false,
     val treatTransfersAsIncExp: Boolean = false,
     val allTags: ImmutableList<Tag> = persistentListOf(),
+    /** Currencies of the filtered accounts without a usable rate, left out of the totals (FIN-03). */
+    val missingRates: ImmutableList<String> = persistentListOf(),
 )

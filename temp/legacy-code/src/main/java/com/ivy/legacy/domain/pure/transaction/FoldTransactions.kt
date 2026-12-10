@@ -2,47 +2,42 @@ package com.ivy.wallet.domain.pure.transaction
 
 import arrow.core.NonEmptyList
 import arrow.core.nonEmptyListOf
+import arrow.core.toNonEmptyListOrNull
 import com.ivy.data.model.Transaction
 import com.ivy.frp.Pure
-import com.ivy.wallet.domain.pure.util.mapIndexedNel
-import com.ivy.wallet.domain.pure.util.mapIndexedNelSuspend
-import com.ivy.wallet.domain.pure.util.nonEmptyListOfZeros
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.math.BigDecimal
 
 typealias ValueFunction<A> = (Transaction, A) -> BigDecimal
 typealias SuspendValueFunction<A> = suspend (Transaction, A) -> BigDecimal
+
+/**
+ * One loop, one running sum per value function (PERF-03 step 1). The recursive version copied the
+ * remaining list on every step (`drop(1)`), about n²/2 element copies. Same order of additions, so
+ * the sums are identical.
+ */
+private inline fun <T> foldIterative(
+    transactions: List<T>,
+    valueFunctionCount: Int,
+    beforeEach: () -> Unit = {},
+    value: (index: Int, transaction: T) -> BigDecimal,
+): NonEmptyList<BigDecimal> {
+    val sums = Array<BigDecimal>(valueFunctionCount) { BigDecimal.ZERO }
+    for (transaction in transactions) {
+        beforeEach()
+        for (i in sums.indices) sums[i] += value(i, transaction)
+    }
+    return requireNotNull(sums.asList().toNonEmptyListOrNull())
+}
 
 @Pure
 fun <Arg> foldTransactions(
     transactions: List<Transaction>,
     valueFunctions: NonEmptyList<ValueFunction<Arg>>,
     arg: Arg
-): NonEmptyList<BigDecimal> = sumTransactionsInternal(
-    valueFunctionArgument = arg,
-    transactions = transactions,
-    valueFunctions = valueFunctions
-)
-
-@Pure
-internal tailrec fun <A> sumTransactionsInternal(
-    transactions: List<Transaction>,
-    valueFunctionArgument: A,
-    valueFunctions: NonEmptyList<ValueFunction<A>>,
-    sum: NonEmptyList<BigDecimal> = nonEmptyListOfZeros(n = valueFunctions.size)
-): NonEmptyList<BigDecimal> {
-    return if (transactions.isEmpty()) {
-        sum
-    } else {
-        sumTransactionsInternal(
-            valueFunctionArgument = valueFunctionArgument,
-            transactions = transactions.drop(1),
-            valueFunctions = valueFunctions,
-            sum = sum.mapIndexedNel { index, sumValue ->
-                val valueFunction = valueFunctions[index]
-                sumValue + valueFunction(transactions.first(), valueFunctionArgument)
-            }
-        )
-    }
+): NonEmptyList<BigDecimal> = foldIterative(transactions, valueFunctions.size) { i, trn ->
+    valueFunctions[i](trn, arg)
 }
 
 @Pure
@@ -50,31 +45,10 @@ suspend fun <Arg> foldTransactionsSuspend(
     transactions: List<Transaction>,
     valueFunctions: NonEmptyList<SuspendValueFunction<Arg>>,
     arg: Arg
-): NonEmptyList<BigDecimal> = sumTransactionsSuspendInternal(
-    transactions = transactions,
-    valueFunctions = valueFunctions,
-    valueFunctionArgument = arg
-)
-
-@Pure
-internal tailrec suspend fun <A> sumTransactionsSuspendInternal(
-    transactions: List<Transaction>,
-    valueFunctionArgument: A,
-    valueFunctions: NonEmptyList<SuspendValueFunction<A>>,
-    sum: NonEmptyList<BigDecimal> = nonEmptyListOfZeros(n = valueFunctions.size)
 ): NonEmptyList<BigDecimal> {
-    return if (transactions.isEmpty()) {
-        sum
-    } else {
-        sumTransactionsSuspendInternal(
-            valueFunctionArgument = valueFunctionArgument,
-            transactions = transactions.drop(1),
-            valueFunctions = valueFunctions,
-            sum = sum.mapIndexedNelSuspend { index, sumValue ->
-                val valueFunction = valueFunctions[index]
-                sumValue + valueFunction(transactions.first(), valueFunctionArgument)
-            }
-        )
+    val context = currentCoroutineContext()
+    return foldIterative(transactions, valueFunctions.size, { context.ensureActive() }) { i, trn ->
+        valueFunctions[i](trn, arg)
     }
 }
 
@@ -82,13 +56,7 @@ suspend fun <A> sumTrns(
     transactions: List<Transaction>,
     valueFunction: SuspendValueFunction<A>,
     argument: A
-): BigDecimal {
-    return sumTransactionsSuspendInternal(
-        transactions = transactions,
-        valueFunctionArgument = argument,
-        valueFunctions = nonEmptyListOf(valueFunction)
-    ).head
-}
+): BigDecimal = foldTransactionsSuspend(transactions, nonEmptyListOf(valueFunction), argument).head
 
 @Deprecated("Uses legacy Transaction")
 object LegacyFoldTransactions {
@@ -98,32 +66,10 @@ object LegacyFoldTransactions {
         transactions: List<com.ivy.base.legacy.Transaction>,
         valueFunctions: NonEmptyList<suspend (com.ivy.base.legacy.Transaction, Arg) -> BigDecimal>,
         arg: Arg
-    ): NonEmptyList<BigDecimal> = sumTransactionsSuspendInternal(
-        transactions = transactions,
-        valueFunctions = valueFunctions,
-        valueFunctionArgument = arg
-    )
-
-    @Deprecated("Kept only to stay compatible with legacy.Transaction")
-    @Pure
-    internal tailrec suspend fun <A> sumTransactionsSuspendInternal(
-        transactions: List<com.ivy.base.legacy.Transaction>,
-        valueFunctionArgument: A,
-        valueFunctions: NonEmptyList<suspend (com.ivy.base.legacy.Transaction, A) -> BigDecimal>,
-        sum: NonEmptyList<BigDecimal> = nonEmptyListOfZeros(n = valueFunctions.size)
     ): NonEmptyList<BigDecimal> {
-        return if (transactions.isEmpty()) {
-            sum
-        } else {
-            sumTransactionsSuspendInternal(
-                valueFunctionArgument = valueFunctionArgument,
-                transactions = transactions.drop(1),
-                valueFunctions = valueFunctions,
-                sum = sum.mapIndexedNelSuspend { index, sumValue ->
-                    val valueFunction = valueFunctions[index]
-                    sumValue + valueFunction(transactions.first(), valueFunctionArgument)
-                }
-            )
+        val context = currentCoroutineContext()
+        return foldIterative(transactions, valueFunctions.size, { context.ensureActive() }) { i, trn ->
+            valueFunctions[i](trn, arg)
         }
     }
 
@@ -132,11 +78,5 @@ object LegacyFoldTransactions {
         transactions: List<com.ivy.base.legacy.Transaction>,
         valueFunction: suspend (com.ivy.base.legacy.Transaction, A) -> BigDecimal,
         argument: A
-    ): BigDecimal {
-        return sumTransactionsSuspendInternal(
-            transactions = transactions,
-            valueFunctionArgument = argument,
-            valueFunctions = nonEmptyListOf(valueFunction)
-        ).head
-    }
+    ): BigDecimal = foldTransactionsSuspend(transactions, nonEmptyListOf(valueFunction), argument).head
 }

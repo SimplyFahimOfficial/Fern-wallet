@@ -202,8 +202,8 @@ class PayCreditCardViewModel @Inject constructor(
         val requestedAmount = amount
         converting = true
         conversionJob = viewModelScope.launch {
-            // A failed conversion leaves the field empty for the user to fill in; it must never
-            // leave the save button stuck in the "converting" state.
+            // A failed conversion or a missing rate (never 1:1) leaves the field empty for the user to
+            // fill in; it must never leave the save button stuck in the "converting" state.
             val converted = runCatching {
                 val base = currencyRepository.getBaseCurrency().code
                 exchangeRatesLogic.convertAmount(

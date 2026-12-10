@@ -9,6 +9,7 @@ import com.ivy.data.temp.migration.getValue
 import java.math.BigDecimal
 import java.util.UUID
 
+/** The legacy per-account rules, kept as the reference the ledger's property tests compare against. */
 object AccountValueFunctions {
     fun balance(
         transaction: Transaction,
