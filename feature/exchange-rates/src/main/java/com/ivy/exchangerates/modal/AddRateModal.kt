@@ -54,6 +54,8 @@ fun BoxWithConstraintsScope.AddRateModal(
                             from = baseCurrency,
                             to = to.text,
                             rate = finalRate ?: 0.0,
+                            updatedAt = null, // set when saved
+                            mayBeOutdated = false,
                         )
                     )
                 )

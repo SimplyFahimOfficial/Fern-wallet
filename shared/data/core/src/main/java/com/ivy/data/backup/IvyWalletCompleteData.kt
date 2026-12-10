@@ -6,6 +6,7 @@ import com.ivy.data.db.entity.BudgetEntity
 import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.db.entity.CreditCardEntity
 import com.ivy.data.db.entity.CreditCardStatementEntity
+import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.data.db.entity.LoanEntity
 import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.db.entity.PlannedPaymentRuleEntity
@@ -54,9 +55,19 @@ data class IvyWalletCompleteData(
     val creditCards: List<CreditCardEntity> = emptyList(),
     @SerialName("creditCardStatements")
     val creditCardStatements: List<CreditCardStatementEntity> = emptyList(),
+    /**
+     * Exchange rates, with manual overrides and the date they were set (added when Fern became
+     * offline, PR-05: rates can't be downloaded again). Null = the backup doesn't record rates (made
+     * by an older version), so a restore leaves the wallet's rates alone; an empty list = the wallet
+     * had none. Backups that record rates are format 3, so older versions refuse them instead of silently
+     * dropping the rates; backups without rates stay format 2, which every version reads.
+     */
+    @SerialName("exchangeRates")
+    val exchangeRates: List<ExchangeRateEntity>? = null,
 ) {
     companion object {
         const val LEGACY_FORMAT_VERSION = 1
-        const val CURRENT_FORMAT_VERSION = 2
+        const val FORMAT_VERSION_WITHOUT_RATES = 2
+        const val CURRENT_FORMAT_VERSION = 3
     }
 }

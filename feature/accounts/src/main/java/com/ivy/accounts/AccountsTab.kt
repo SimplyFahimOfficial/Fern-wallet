@@ -1,5 +1,6 @@
 package com.ivy.accounts
 
+import com.ivy.legacy.ui.component.MissingRatesNotice
 import com.ivy.legacy.ui.component.account.AccountPaint
 import com.ivy.legacy.ui.component.account.accountBackground
 import com.ivy.legacy.ui.component.account.accountPaint
@@ -172,6 +173,7 @@ private fun BoxWithConstraintsScope.UI(
                         expenses = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.00
                     )
                 }
+                MissingRatesNotice(currencies = state.missingRates)
                 Spacer(Modifier.height(16.dp))
             }
         }

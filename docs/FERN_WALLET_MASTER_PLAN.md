@@ -1,8 +1,8 @@
 # Fern Wallet: modernization, design and improvement master plan
 
-Status: **PR-01 to PR-04 are implemented** (PR-01: `FIN-01`, `FIN-02`, the PR-01 part of `TST-01`, the `ARCH-01` compile-time guard; PR-02: `FIN-05`, `FIN-06`, `INT-01`, `INT-04` save guards, `SEC-02`, `REL-02` step 1, `FIN-10`; PR-03: `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-07`, `SEC-09` reduced, `REL-01`; PR-04: `PERF-07` (no device run yet), `PERF-01`, `MOT-07`, `PERF-08` size reporting only, `PERF-06` stability configuration only; measurements are in `docs/PERFORMANCE.md`); see the status notes in those records and in section 21. Everything else is still plan only.
+Status: **PR-01 to PR-05 are implemented** (PR-01: `FIN-01`, `FIN-02`, the PR-01 part of `TST-01`, the `ARCH-01` compile-time guard; PR-02: `FIN-05`, `FIN-06`, `INT-01`, `INT-04` save guards, `SEC-02`, `REL-02` step 1, `FIN-10`; PR-03: `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-07`, `SEC-09` reduced, `REL-01`; PR-04: `PERF-07` (no device run yet), `PERF-01`, `MOT-07`, `PERF-08` size reporting only, `PERF-06` stability configuration only; measurements are in `docs/PERFORMANCE.md`; PR-05: the permanent offline architecture (owner decision 3 in 24.4, superseding `NEW-07`, `SEC-06` and `PERF-10`), `PERF-02`, `FIN-08` revised for offline, `PERF-04`, `PERF-09`, `TST-02` migration part, and the minimum of `FIN-03` and `FIN-09` that an offline app needs: a missing-rate notice on totals, exchange rates in backups); see the status notes in those records and in section 21. Everything else is still plan only.
 Written from a read of the repository at commit `954c1f0e` (see section 2).
-Owner decisions recorded on 2026-12-05: Google Play is a future release channel, and account deletion asks the user what to do with transfers. Section 24.4 lists them and what they changed.
+Owner decisions recorded on 2026-12-05: Google Play is a future release channel, and account deletion asks the user what to do with transfers. On 2026-12-09: Fern Wallet is permanently offline. Section 24.4 lists them and what they changed.
 
 How to read this document:
 
@@ -88,7 +88,7 @@ A third of the production code is still in the module named `temp/legacy-code`, 
 - **Data.** Room with 14 tables. Repositories for accounts, categories, tags, transactions, exchange rates and credit cards sit over read and write DAOs. Screens are told to reload through `DataObserver` events; Room `Flow`s are not used.
 - **Money.** Stored as `REAL` (Double) in every table. Parts of the domain use `BigDecimal`, parts use `Double`, and the newest model uses `PositiveDouble`.
 - **Background work.** Two periodic WorkManager jobs: a daily "add your transactions" nudge and a credit-card due check. Widgets are two RemoteViews "add transaction" widgets and one Glance balance widget.
-- **Network.** Exchange rates from a public JSON CDN on every launch (`MainViewModel.kt:55-58`), plus the GitHub API for the Releases and Contributors screens. No account, analytics or crash reporting.
+- **Network.** Exchange rates from a public JSON CDN on every launch (`MainViewModel.kt:55-58`), plus the GitHub API for the Releases and Contributors screens. No account, analytics or crash reporting. *(Since PR-05: none. The app is permanently offline, see owner decision 3 in 24.4.)*
 
 ### 3.2 Three generations of code live together
 
@@ -706,6 +706,7 @@ The numbers are starting points to be revised after the first real measurement, 
 - **Related / prerequisites**: `PERF-07`.
 
 #### PERF-02 No table has an index
+- **Status**: **Implemented in PR-05.** One additive migration 132 to 133 (`Migration132to133_Indexes`) creates ten indexes, matching `@Entity(indices)`: transactions (accountId, dateTime), (toAccountId, dateTime), (categoryId, dateTime), (dateTime), (dueDate), (recurringRuleId), (loanId), (loanRecordId); tags_association (associatedId); loan_records (loanId). Not added: `planned_payment_rules(accountId)` (one UPDATE on account deletion, over tens of rows), indexes on `isDeleted` (no selectivity), anything for `title LIKE` (a substring match can't use one), and foreign keys. `QueryPlanRoomTest` (Robolectric, real SQLite) checks that ten hot DAO queries use their index; `Migration132to133SchemaTest` checks the SQL against `133.json`; `IvyRoomDatabaseMigrationTest` runs 132 to 133 on an empty and a populated database (a dangling transfer and both kinds of rate kept unchanged) and 125 to 133 with data. JVM timings are in `docs/PERFORMANCE.md` (for example the Home month query 5 to 7 ms to about 2 ms; a backup import of a 20,000-transaction wallet 126 to 224 ms, once). Dropping the three sparse indexes would save about 30 ms of that import and make planned-payment and loan lookups 4 to 6 times slower, so all ten stay; no device measurement yet.
 - **Priority / Category / Evidence**: P1 / Database / Verified (code); effect needs measurement
 - **Where**: `shared/data/core/schemas/com.ivy.data.db.IvyRoomDatabase/132.json`: every entity has `indices: []` and no foreign keys. `TransactionDao` has 34 queries, most of them filtering on `accountId`, `toAccountId`, `categoryId`, `dateTime`, `dueDate`, `recurringRuleId`, `loanId`, `loanRecordId`.
 - **Problem**: Each of those queries scans the whole `transactions` table and then sorts. Home runs two per account for the period and two per account for all time on every reload. Cost grows linearly with history for every query.
@@ -752,6 +753,7 @@ The numbers are starting points to be revised after the first real measurement, 
 - **Related / prerequisites**: `PERF-02`, `FIN-01`, `ARCH-02`, `PERF-07`.
 
 #### PERF-04 Search loads everything on every keystroke
+- **Status**: **Implemented in PR-05.** `TransactionDao.findAllByTitleOrDescriptionLike` (parameterized, `ESCAPE '\'`, same order as `findAll`) replaces loading every transaction; the pattern escapes `%`, `_` and `\`, and turns characters SQLite's LIKE can't case-fold (non-ASCII, and `i`/`k`, which Kotlin also gets from `İ` and the Kelvin sign) into `_` (one character), and the U+0307 that lower-casing `İ` adds into `%`, so a length change can't drop a row and non-Latin queries keep one position per character, so SQL never drops a row the unchanged Kotlin rule (`lowercase().contains`) would match; that rule then filters. 150 ms debounce, and each query cancels the previous one, so an older result can't replace a newer one. Empty query: every titled or described transaction, as before, with no limit. Only the first 1,000 characters of the query go into the SQL pattern (SQLite's limit is 50,000 bytes); the whole query still decides the match. Tests: `SearchViewModelTest` (rapid typing, slow older query, Unicode, empty query, no results, patterns) and `QueryPlanRoomTest` (wildcards and backslashes on real SQLite). No FTS.
 - **Priority / Category / Evidence**: P2 / Search / Verified (code)
 - **Where**: `feature/search/.../SearchViewModel.kt:65-89`: `allTrnsAct(Unit)` then an in-memory filter on title and description, then date-divider building with per-day currency conversion, per keystroke, with no debounce and no cancellation.
 - **Proposal**: Query in SQL (`title LIKE` and `description LIKE` with an escaped pattern, limited and ordered by date), debounce 150 ms, cancel the previous job (`INT-04`). If `NEW-04` adds amount and tag filters, build one filter-to-SQL function shared with Reports. A full-text index is not needed at this data size and would complicate the schema; revisit only if measured search time misses the budget.
@@ -797,6 +799,7 @@ The numbers are starting points to be revised after the first real measurement, 
 - **Complexity**: S. **Acceptance criteria**: A size number per release in the release notes.
 
 #### PERF-09 Widget and background work
+- **Status**: **Implemented in PR-05.** No worker had ever run: the `androidx.hilt:hilt-compiler` processor was missing, so `HiltWorkerFactory` had no entries and the daily reminder, card reminders and now the widget couldn't be created. It is added to the Hilt convention plugin and `:app`; `HiltWorkersTest` (Robolectric, the real app) builds and runs all three workers through the app's factory. The receiver no longer calculates in a `MainScope` coroutine; it enqueues `WalletBalanceWidgetWorker`, unique work with `REPLACE`, so a burst of updates is one run with the newest data that survives the receiver and the app process. The worker reads the start day from SharedPreferences and always shows the current month (not Home's in-memory period). Redaction, the "no wallet" reset and the wipe-generation guard (`unlessWiping(since)`) are unchanged. Backup import and its undo now refresh the widget. Errors return `retry` (up to 3 attempts, then `failure`), cancellation is rethrown, nothing is calculated when no balance widget is placed, and when the app lock or "Hide balance" is on the receiver hides the amounts at once (via `goAsync`) instead of waiting for WorkManager. Not done here: triggering it from a ledger write signal (`PERF-05`, PR-06). Not verified on a device (cold process, interrupted wipe).
 - **Priority / Category / Evidence**: P2 / Background / Verified (code); failure mode Inferred
 - **Where**: `RootActivity.setupApp` sends three widget update broadcasts on every Activity creation (`:215-217`). `WalletBalanceWidgetReceiver.updateData` launches the full balance computation on a `MainScope()` from `onUpdate` without `goAsync()` or a worker.
 - **Problem**: A broadcast receiver may be killed once `onUpdate` returns; the coroutine can be cut off, leaving the widget stale. The widget also reads `ivyContext.selectedPeriod` and `startDayOfMonth`, which are in-memory values that are only initialized when the app UI has run, so in a cold process the widget's income and expense can be computed for the default period (start day 1).
@@ -804,6 +807,7 @@ The numbers are starting points to be revised after the first real measurement, 
 - **Complexity**: S. **Verification**: instrumented test that kills the app process and triggers a widget update.
 
 #### PERF-10 Network client
+- **Status**: **Superseded by owner decision 3 (24.4), PR-05.** The network client is deleted, not tuned. The last networking library in the APK is Coil 2's OkHttp 4 (Coil loads only local account images), which cannot connect without `INTERNET`.
 - **Priority / Category / Evidence**: P2 / Network / Verified (code)
 - **Where**: `shared/data/core/.../di/KtorClientModule.kt:24-38`: no timeout plugin; `Logging` installed with `LogLevel.BODY` in all build types (messages go to `Timber.d`, which has no tree in release, but the plugin still reads and formats bodies). `RemoteExchangeRatesDataSourceImpl` tries four URLs in sequence.
 - **Proposal**: Install `HttpTimeout` (connect 10 s, request 15 s). Install logging only in debug builds. Skip the sync when rates were fetched less than a set interval ago (needs `FIN-08`'s timestamp). See `SEC-06` for the security side.
@@ -823,7 +827,7 @@ Fern Wallet stores a person's complete spending history on one device, with no s
 | The user's own mistakes and the app's own bugs | Wrong totals, lost or unrestorable data | **Yes, the most likely source of harm** | Correct arithmetic, atomic writes, verified backups |
 | A file the user was sent or downloaded | Malformed backup, CSV or image | Yes | Bounded parsing, validation before write (largely done) |
 | Another app on the device | Sends intents to exported components, reads shared storage, takes screenshots through accessibility if granted | Yes, limited | Minimal exported surface, input validation, no world-readable files |
-| Network attacker or a compromised CDN | Alters exchange-rate responses | Yes, limited: can distort converted totals, cannot read data | TLS (in place), sanity checks, manual overrides, offline mode |
+| Network attacker or a compromised CDN | Alters exchange-rate responses | No, since PR-05: Fern makes no network requests and has no `INTERNET` permission | Release APK/AAB policy forbids `INTERNET` |
 | Thief of a locked, encrypted phone | Offline attack on storage | Low: Android storage encryption (file-based, or full-disk on some older devices) protects app data at rest on the devices the app supports | Device lock screen |
 | Attacker with root or forensic access to an unlocked device | Reads the database file | Out of scope for defaults; optional hardening only | See `SEC-08` |
 | Cloud provider | None: there is no cloud | No | Keep it that way |
@@ -907,6 +911,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related / prerequisites**: `FIN-05`, `FIN-06`, `INT-02`, `PERF-02` (no foreign keys on these columns: a user may postpone the answer, so dangling rows can outlive any release).
 
 #### FIN-03 A missing exchange rate becomes 0 in one path and 1:1 in another
+- **Status**: **Minimum safeguard in PR-05** (offline, rates can no longer arrive on their own). `MissingExchangeRatesAct` lists account currencies without a usable (base, currency) rate, the lookup the conversions use. Home and Accounts show "No exchange rate for EUR, so totals that include it are incomplete. Tap to add a rate." (opens Exchange rates), and the balance widget shows "Excludes EUR: no exchange rate". The conversions themselves are unchanged (0 in the balance path, 1:1 in `ExchangeRatesLogic`), and so are the per-transfer and card-payment prefills, which the user sees and can edit. Still open for PR-06: one exchange function with an explicit "no rate" result, Reports, budgets and planned-payment totals, and removing the 1:1 fallback.
 - **Status**: **Open, deferred from PR-01 (tracked here).** PR-01 fixed only the `BigDecimal` balance path (`Exchange.kt`). `ExchangeRatesLogic` still converts in `Double` and falls back to 1.0 for a missing or invalid rate, which feeds category totals, planned-payment amounts, list dividers and the Accounts screen. Do next: route those callers through the ledger's explicit "no rate" result, show the incomplete-total notice, delete `ExchangeRatesLogic`, and extend the changelog's "converted totals" claim to those screens only when done.
 - **Priority / Category / Evidence**: P1 / Financial correctness / Verified (code)
 - **Where**: `ExchangeTrns.kt:97`, `:116`, `:136` (`.getOrNull() ?: BigDecimal.ZERO`); `CalcWalletBalanceAct` (`it.getOrNull() ?: BigDecimal.ZERO`); `ExchangeRatesLogic.kt:108-116` (`?: return 1.0`, and `if (rate <= 0) return 1.0`).
@@ -966,6 +971,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related**: `FIN-01`, `DSN-04`, `ARCH-02`.
 
 #### FIN-08 Exchange rates have no date, no history and no sanity check
+- **Status**: **Revised for the offline architecture and implemented in PR-05.** There is no feed, so no fetched-rate sanity check, dated feed path or remote confirmation flow. Schema 133 adds nullable `exchange_rates.updatedAt`: NULL for every rate stored before (never invented), set when the user saves a rate. Exchange rates shows "Updated <date>", "may be outdated" after 30 days, and "Update date unknown, may be outdated" for old rates, which are listed as "Saved earlier" (the former "Automatic" ones) and can be edited or deleted. New rates must use a currency Fern knows (`IvyCurrency.fromCode`), differ from the base, and be finite and positive (`ValidRateTest`). Changing the base currency no longer fetches rates; the user adds rates for the new base. Historical rates (`NEW-18`) and the missing-rate behaviour (`FIN-03`) stay with their PRs.
 - **Priority / Category / Evidence**: P2 / Financial correctness / Verified (code)
 - **Where**: `exchange_rates` has columns `baseCurrency, currency, rate, manualOverride` only. `SyncExchangeRatesUseCase.sync` overwrites every non-manual rate with whatever the feed returns, provided it is positive. Feed URLs include a `@latest` npm path on a public CDN (`RemoteExchangeRatesDataSourceImpl.kt`).
 - **Problem**: (1) The user cannot tell whether rates are from today or from last year. (2) Past months are re-valued at today's rate every time rates sync, so last year's "expenses in base currency" keeps changing. (3) A wrong response (bad deploy, compromised package) silently changes every converted total; a rate that is off by a factor of 100 is accepted.
@@ -976,6 +982,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related**: `FIN-03`, `SEC-06`, `PERF-10`.
 
 #### FIN-09 Backups leave out manual rates, preferences and images
+- **Status**: **Exchange rates done in PR-05** (offline: they can't be downloaded again). `IvyWalletCompleteData.exchangeRates` holds every rate with `manualOverride` and `updatedAt`; null means the backup doesn't record rates (older versions), an empty list means the wallet had none. Import upserts them inside the import transaction and skips unusable rows (blank code, rate not finite and above zero); pre-restore copies include them, and undo replaces the wallet's rates only when the copy recorded them; "Delete all data" deletes them in the same transaction. A backup that records at least one rate is written as format 3, so older versions refuse it (`NEWER_VERSION`) instead of silently restoring without the rates; a wallet with no rates still writes format 2. Preferences and images stay with `PR-13`.
 - **Priority / Category / Evidence**: P2 / Backup completeness / Verified (code)
 - **Where**: `IvyWalletCompleteData` (`shared/data/core/.../backup/IvyWalletCompleteData.kt`) holds accounts, budgets, categories, loans, loan records, planned rules, settings, transactions, four SharedPreferences flags, tags, tag associations, cards and statements. It does not hold `exchange_rates` (including manual overrides), DataStore preferences (appearance, feature toggles, start day of month is in SharedPreferences but not among the four exported keys), or account logo and background image files. `accounts.customLogoPath` and `backgroundImagePath` store absolute file paths.
 - **Problem**: After a restore on a new phone, converted totals differ until rates sync and manual overrides are re-entered; the month start day, appearance and feature toggles reset; account images are gone and their paths point nowhere.
@@ -1056,6 +1063,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Tests**: Robolectric intent tests; a smoke-test step in `scripts/ci/smoke_test_apk.sh`.
 
 #### SEC-06 Network: minimal, bounded and optional
+- **Status**: **Superseded by owner decision 3 (24.4), PR-05.** Instead of bounding the network, Fern has none. Removed: Ktor and its OkHttp engine, the exchange-rate feed and sync use case, the GitHub releases and contributors API calls, remote avatars, `INTERNET` and `ACCESS_NETWORK_STATE` (including the WorkManager one, via `tools:node="remove"`). `check_apk_policy.py` has a `forbidden_permissions` rule and an `--aab` check, run on CI's release build and in `release.yml`. No `network_security_config.xml` (nothing to configure) and no host allowlist test (no hosts). Links still open the browser, only on a tap.
 - **Priority / Category / Evidence**: P2 / Network / Verified (code). Carries F12.
 - **Where**: Outbound calls: exchange rates on every launch (`MainViewModel.kt:55-58`) and from Home, Settings, Onboarding and Exchange rates; GitHub API for Releases and Contributors when those screens open, plus avatar images loaded by Coil on the Contributors screen. No `networkSecurityConfig` file; `usesCleartextTraffic="false"`.
 - **Proposal**: (1) An **offline mode** switch (`NEW-07`): when on, no component makes a request and the screens that need the network say so. (2) Sync rates at most once per interval, not on every launch. (3) Timeouts and debug-only logging (`PERF-10`). (4) Sanity checks on rates (`FIN-08`). (5) An explicit `network_security_config.xml` that states cleartext is not permitted and that only system trust anchors are used in release, so the policy is visible and enforced by lint. (6) Keep `PRIVACY.md` listing every host; add a unit test that fails when a new host string appears in production code without a matching entry in an allowlist file.
@@ -1138,7 +1146,7 @@ Verdicts: Preserve, Polish, Fix, Improve, Extend, Simplify, Redesign, Consolidat
 | Onboarding | Polish | Leftover `LOGIN` state name; import of a backup is offered on the path step | Section 7 |
 | Customer-journey cards on Home | Simplify | Includes a "rate us" card that calls the Play in-app review API | Keep useful prompts (adjust balance, add planned payment, pin widget); drop "rate us" from the FOSS flavor (`SUP-02`) |
 | Help and Support, Support My Work | Preserve | Clear | none |
-| Releases and Contributors screens | Preserve | Only network use besides rates | Respect offline mode (`NEW-07`) |
+| Releases and Contributors screens | Replaced (PR-05) | Only network use besides rates | Releases shows the bundled CHANGELOG.md; contributors are credited on Attributions with a browser link to GitHub; the Contributors screen and module are removed |
 | Hide balance, hide income | Preserve, Extend | Not applied to the widget | `SEC-09` |
 | "Transfers as income / expense" | Preserve | Changes how totals are computed in some paths only (`includeTransfersInCalc` in `WalletAccountLogic`) | Define it once in the ledger (`ARCH-02`) and explain it in the setting's description |
 | Start day of month | Preserve, Fix | Not in backups; widget may ignore it in a cold process | `FIN-09`, `PERF-09` |
@@ -1196,6 +1204,7 @@ Selection rule: a feature is recommended only if it uses data the app already ha
 - **Correctness**: moving transactions between accounts with different currencies must be refused or ask for confirmation; transfers and loan-linked rows have their own rules. **Complexity**: M. **Related**: `INT-08`, `FIN-05`.
 
 #### NEW-07 Offline mode
+- **Status**: **Superseded by owner decision 3 (24.4), PR-05.** There is no switch: Fern is always offline. The `INTERNET` permission is removed, and the release APK and AAB checks fail if it returns.
 - **Priority**: P2. **What**: One switch that guarantees no network use. See `SEC-06`. Cheap, and it makes the privacy promise verifiable by the user. **Complexity**: S.
 
 #### NEW-08 Budgets with a period, history and optional rollover
@@ -1382,6 +1391,7 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 - **Complexity**: M. **Dependencies**: none (Kotest property is present). **Related**: precedes `FIN-01`, `ARCH-02`, `PERF-03`.
 
 #### TST-02 Database and backup compatibility
+- **Status**: **Migration part done in PR-05**: 132 to 133 on empty and populated databases, 125 to 133 with seeded accounts, transactions and rates, and the existing 106 to latest chain. Backups are unchanged by 133 (exchange rates are not in backups). Still open: the backup-file corpus and the schema-change guard for the backup format.
 - **Priority / Category / Evidence**: P1 / Data safety / Verified (code): migration tests exist for recent versions (`IvyRoomDatabaseMigrationTest`, `Migration128to129Test`, `Migration130to131SchemaTest`), and schema JSON files are exported from 125 upward.
 - **Proposal**: (1) A migration test that walks from the oldest exported schema to the newest with seeded rows in every table and compares row counts and sums. (2) A corpus of backup files, one per format version and one real Ivy Wallet export, kept under `shared/data/core/src/test/resources`, imported in a test on every PR. (3) A test that fails if the backup JSON schema changes without a format-version bump.
 - **Complexity**: S to M.
@@ -1622,6 +1632,7 @@ Each blueprint is meant to be handed to an engineer or coding agent together wit
 - **Capability**: B, medium to high effort. Needs a physical device for meaningful numbers.
 
 ### PR-05 Schema 133, indexes, rate metadata, network hygiene, offline mode
+- **Status**: **Implemented, revised by owner decision 3** (pull request "PR-05: fully offline architecture and database optimization"). The network items (`PERF-10`, `SEC-06`, `NEW-07`, sequence steps 3 and 4, mock-engine and offline-mode tests) became "remove all network use"; see those records. Review fixes: Hilt worker factories, `FIN-03` notice, rates in backups, Unicode and long-query search, widget retry, early return and immediate hiding, CI target for emulator tests. Verified: all JVM tests, Paparazzi verification, detekt, lint gate, Compose stability, a signed release APK and AAB (no `INTERNET`; the policy fails main's APK), the benchmark builds. Device-only checks are open: the migration androidTests run in CI's emulator job; widget, exchange-rates and search behaviour on a phone are manual.
 - **Objective**: One additive migration that makes queries scale and rates trustworthy; a network layer that is bounded and can be switched off.
 - **Findings**: `PERF-02`, `FIN-08`, `PERF-04`, `PERF-10`, `SEC-06`, `NEW-07`, `PERF-09`, `TST-02`.
 - **Modules and files**: `shared/data/core` (entities, `Migration132to133`, schema `133.json`, DAOs, `KtorClientModule`, `RemoteExchangeRatesDataSourceImpl`, `ExchangeRatesRepository`), `shared/domain` (`SyncExchangeRatesUseCase`), `feature/search`, `feature/exchange-rates`, `feature/settings`, `feature/main` (sync trigger), `widget/balance`, `app/src/main/res/xml/network_security_config.xml`.
@@ -1894,13 +1905,22 @@ Assumptions made while applying decision 2, to confirm or correct before PR-01 s
 - The question is asked every time and the answer is not remembered as a setting.
 - Card deletion keeps its current rule (bill payments stay in the paying account) and does not ask.
 
+Decided on 2026-12-09:
+
+3. **Fern Wallet is permanently and completely offline.** No offline-mode toggle, no optional networking, no automatic synchronisation and no feature that needs the internet. It supersedes `NEW-07`, `SEC-06` and `PERF-10`, revises `FIN-08` (manual, dated rates only) and replaces the Releases and Contributors screens with bundled content (PR-05). Links may open the user's browser on a tap; Fern never fetches their content. Later items, reviewed for conflicts and not implemented:
+   - `NEW-01` scheduled backups: compatible. Fern writes to a folder the user picks; any syncing is done by another app.
+   - `NEW-03` trends and `NEW-18` historical rates: past rates can only come from the user (or from explicit transfer amounts); "a source for past rates" means manual entry.
+   - `FIN-03` missing rates: unchanged plan; the notice links to Exchange rates, where the user adds the rate.
+   - `SUP-02` Play flavor: the in-app review dialog is shown by the Google Play app, not by Fern; if it stays, it must not add `INTERNET` to Fern's manifest (the policy check enforces it).
+   - Section 19 already rejects cloud sync, bank connections and AI services.
+
 Still needed before the phases that depend on them:
 
-3. **Design direction**: accept "Calm ledger" (section 6), in particular the move away from full-colour account cards (`DSN-05`) and the denser transaction rows (`DSN-03`), or ask for a "comfortable" option to remain.
-4. **Locales to support** (`DSN-09`).
-5. **Device-to-device transfer**: exclude app data or allow it (`SEC-07`).
-6. **Scheduled encrypted backups**: store the password under a Keystore key, or keep encrypted backups manual (`NEW-01`).
-7. **Savings goal**: rename the buffer, or commit to real goals later (section 13).
+4. **Design direction**: accept "Calm ledger" (section 6), in particular the move away from full-colour account cards (`DSN-05`) and the denser transaction rows (`DSN-03`), or ask for a "comfortable" option to remain.
+5. **Locales to support** (`DSN-09`).
+6. **Device-to-device transfer**: exclude app data or allow it (`SEC-07`).
+7. **Scheduled encrypted backups**: store the password under a Keystore key, or keep encrypted backups manual (`NEW-01`).
+8. **Savings goal**: rename the buffer, or commit to real goals later (section 13).
 
 ---
 

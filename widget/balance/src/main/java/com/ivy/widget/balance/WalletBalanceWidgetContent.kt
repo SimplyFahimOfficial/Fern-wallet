@@ -36,6 +36,7 @@ fun WalletBalanceWidgetContent(
     currency: String,
     income: String,
     expense: String,
+    missingRates: String?,
     onIncomeClick: () -> Unit,
     onExpenseClick: () -> Unit,
     onTransferClick: () -> Unit,
@@ -67,7 +68,18 @@ fun WalletBalanceWidgetContent(
                 ButtonsSection(onIncomeClick, onExpenseClick, onTransferClick)
             } else {
                 BalanceSection(balance, currency)
-                IncomeExpenseSection(income, expense, currency)
+                if (missingRates != null) {
+                    // FIN-03: the totals leave these accounts out. In the income/expense row's place, which
+                    // is just as incomplete, so it fits the 120 dp minimum height.
+                    Text(
+                        modifier = GlanceModifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                        text = resources.getString(R.string.widget_missing_exchange_rates, missingRates),
+                        style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color.White)),
+                        maxLines = 1,
+                    )
+                } else {
+                    IncomeExpenseSection(income, expense, currency)
+                }
                 ButtonsSection(onIncomeClick, onExpenseClick, onTransferClick)
             }
         }

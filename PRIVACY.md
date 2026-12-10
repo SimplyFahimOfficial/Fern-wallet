@@ -1,6 +1,6 @@
 # Privacy
 
-Fern Wallet is an offline-first money manager. This page describes what the app does with your data as
+Fern Wallet is an offline money manager: it never connects to the internet. This page describes what the app does with your data as
 of the current source code in this repository.
 
 ## Data stored on your device
@@ -8,22 +8,23 @@ of the current source code in this repository.
 Accounts (including credit-card details: only the last four digits, never the full card number, CVV or expiry), transactions, categories, budgets, planned payments, loans, tags and settings are stored locally
 in an app-private SQLite database and preferences. Android backup is disabled (`allowBackup="false"`), so
 this data is not copied to Google Drive by the system. Backups are only created when you choose
-**Settings → Backup data**, and saved wherever you pick.
+**Settings → Backup data**, and saved wherever you pick. They include your exchange rates.
 
 > Backup ZIP and CSV export files are **not encrypted**. Store and share them carefully.
 
-## Network requests
+## No network access
 
-The app makes these HTTPS requests (cleartext HTTP is disabled):
+Fern Wallet makes no network requests. It does not request Android's `INTERNET` permission, so the system
+blocks any connection it might try to open; the release checks fail a build that requests it.
 
-| Purpose | Destination | When | Data sent |
-|---|---|---|---|
-| Exchange rates | `currency-api.pages.dev`, `cdn.jsdelivr.net` | automatically each time the main screen opens, and when you change the base currency or open Exchange rates | none beyond a normal HTTP request (your IP address and app user agent); the app always downloads EUR-based rates, so your currency isn't revealed |
-| Releases / Contributors screens | `api.github.com` (Fern Wallet repository); contributor avatars from GitHub's image servers | only when you open those screens | none beyond a normal HTTP request |
+- **Exchange rates** are the ones you enter (Settings → Exchange rates). Rates that versions before
+  2026-12 downloaded stay on your device, marked "Update date unknown", until you edit or delete them.
+- **What's new** (Settings → Releases) shows the changelog built into the app.
+- **Contributors** are credited on the Attributions screen; the full list is on GitHub, which opens in
+  your browser only if you tap it.
 
-There is currently no setting to turn off the automatic exchange-rate download.
-
-Links you tap (GitHub, Telegram, the developer's website, UPI) open in other apps you choose; Fern Wallet does not see what happens there.
+Links you tap (GitHub, Telegram, the developer's website, UPI) open in other apps you choose, such as your
+browser; Fern Wallet itself doesn't load them and does not see what happens there.
 The Support My Work screen's UPI QR code is generated on the device; nothing about it is sent anywhere.
 If you choose to rate the app from the home screen card, Google Play's in-app review dialog is shown by the
 Google Play app on your device (Google's privacy policy applies to it).
@@ -42,9 +43,9 @@ Firebase Crashlytics and Firestore integrations were removed.)
 
 ## Permissions
 
-Internet / network state (exchange rates), notifications (optional reminders), boot completed and wake lock
+Notifications (optional reminders), boot completed and wake lock
 and foreground service (scheduling reminders and widget updates via WorkManager), biometric/fingerprint (optional app lock), vibrate.
-Fern Wallet does not request location, contacts, or storage permissions.
+Fern Wallet does not request internet, network state, location, contacts, or storage permissions.
 
 ## Contact
 

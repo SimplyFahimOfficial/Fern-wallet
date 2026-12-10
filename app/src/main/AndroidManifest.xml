@@ -2,10 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      Fern Wallet is offline by design and must never reach the network: no INTERNET permission,
+      including one a library tries to add (WorkManager adds ACCESS_NETWORK_STATE for network
+      constraints, which Fern never uses). scripts/ci/check_apk_policy.py fails a build that has either.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <!--
       Removed (no code uses them): ACCESS_COARSE/FINE_LOCATION, SET_ALARM, DISABLE_KEYGUARD,
       READ/WRITE_EXTERNAL_STORAGE. All file import/export goes through the Storage Access Framework.

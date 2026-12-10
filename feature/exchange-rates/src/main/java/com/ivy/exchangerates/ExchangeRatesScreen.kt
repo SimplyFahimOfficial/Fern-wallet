@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,7 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.ui.SearchInput
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.navigation
+import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.modal.edit.AmountModal
 import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
@@ -72,23 +74,30 @@ private fun BoxWithConstraintsScope.UI(
     ColumnRoot {
         SpacerVer(height = 16.dp)
         SearchField(onSearch = { onEvent(RatesEvent.Search(it)) })
-        SpacerVer(height = 4.dp)
+        SpacerVer(height = 8.dp)
+        Text(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            text = stringResource(R.string.exchange_rates_offline_note),
+            style = UI.typo.c.style(color = UI.colors.gray),
+        )
+        val setByYou = stringResource(R.string.exchange_rates_set_by_you)
+        val savedEarlier = stringResource(R.string.exchange_rates_saved_earlier)
         LazyColumn {
-            ratesSection(text = "Manual")
+            ratesSection(text = setByYou)
             items(items = state.manual) { rate ->
                 SpacerVer(height = 4.dp)
                 RateItem(
                     rate = rate,
-                    onDelete = { onEvent(RatesEvent.RemoveOverride(rate)) },
+                    onDelete = { onEvent(RatesEvent.DeleteRate(rate)) },
                     onClick = { onRateClick(rate) }
                 )
             }
-            ratesSection(text = "Automatic")
-            items(items = state.automatic) { rate ->
+            if (state.savedEarlier.isNotEmpty()) ratesSection(text = savedEarlier)
+            items(items = state.savedEarlier) { rate ->
                 SpacerVer(height = 4.dp)
                 RateItem(
                     rate = rate,
-                    onDelete = null,
+                    onDelete = { onEvent(RatesEvent.DeleteRate(rate)) },
                     onClick = { onRateClick(rate) }
                 )
             }
@@ -186,6 +195,8 @@ private fun SearchField(
     )
 }
 
+private val PreviewDay = java.time.Instant.parse("2026-12-01T10:00:00Z")
+
 @Preview
 @Composable
 private fun Preview(theme: Theme = Theme.LIGHT) {
@@ -194,22 +205,22 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
             state = RatesState(
                 baseCurrency = "BGN",
                 manual = persistentListOf(
-                    RateUi("BGN", "USD", 1.85),
-                    RateUi("BGN", "EUR", 1.96),
+                    RateUi("BGN", "USD", 1.85, updatedAt = PreviewDay, mayBeOutdated = false),
+                    RateUi("BGN", "EUR", 1.96, updatedAt = PreviewDay, mayBeOutdated = true),
                 ),
-                automatic = persistentListOf(
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
-                    RateUi("XXX", "YYY", 1.23),
+                savedEarlier = persistentListOf(
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
+                    RateUi("XXX", "YYY", 1.23, updatedAt = null, mayBeOutdated = true),
                 )
             ),
             onEvent = {}

@@ -10,6 +10,7 @@ import re
 # Only used to run aapt2 with an argument list (never a shell); see run_aapt2().
 import subprocess  # nosec B404
 import sys
+import zipfile
 from dataclasses import dataclass, field
 
 import ci_common
@@ -22,7 +23,9 @@ fails the check and has to be reviewed and added to the allowlist in a pull requ
 Checks:
   * package name, app label, versionCode/versionName (when given)
   * not debuggable, not testOnly, no cleartext traffic, Android backup disabled, no sharedUserId
-  * every requested permission is allowlisted (new permissions fail; removed ones warn)
+  * every requested permission is allowlisted (new permissions fail; removed ones warn), and none of the
+    forbidden ones (INTERNET: Fern Wallet is offline) is requested
+  * with --aab: the bundle's manifest requests none of the forbidden permissions either
   * every exported component is allowlisted, with the expected guarding permission
   * the AndroidX startup provider is present with the required initializers (ProfileInstaller, which
     installs the baseline profile) and without the forbidden ones (WorkManager's, which would bypass
@@ -168,8 +171,11 @@ def requested_permissions(manifest: Element) -> list[str]:
     return sorted({e.attrs.get("name", "?") for e in manifest.walk() if e.tag in PERMISSION_TAGS})
 
 
-def check_permissions(requested: list[str], allowed: dict, report: Report) -> None:
+def check_permissions(requested: list[str], allowed: dict, report: Report, forbidden: dict | None = None) -> None:
     for perm in requested:
+        if perm in (forbidden or {}):
+            report.errors.append(f"permission {perm} is forbidden: {forbidden[perm]}")
+            continue
         if perm not in allowed:
             report.errors.append(f"permission {perm} is not in the allowlist. If it is intended, add it to "
                                  f".github/apk-policy.json with the feature that needs it, and update PRIVACY.md")
@@ -238,11 +244,18 @@ def evaluate(xmltree: str, badging: str, policy: dict, expected: dict[str, str |
     check_identity(manifest, badging, expected, report)
     check_flags(manifest, policy.get("application", {}), report)
     permissions = requested_permissions(manifest)
-    check_permissions(permissions, policy.get("permissions", {}), report)
+    check_permissions(permissions, policy.get("permissions", {}), report, policy.get("forbidden_permissions"))
     components = exported_components(manifest)
     check_components(components, policy.get("exported_components", {}), report)
     check_startup(manifest, policy.get("startup", {}), report)
     return report, permissions, len(components)
+
+
+def aab_forbidden_permissions(aab: str, forbidden: dict) -> list[str]:
+    """Forbidden permissions named in an app bundle's manifest (protobuf; its strings are plain UTF-8)."""
+    with zipfile.ZipFile(aab) as bundle:
+        manifest = bundle.read("base/manifest/AndroidManifest.xml")
+    return [perm for perm in forbidden if perm.encode() in manifest]
 
 
 def render_summary(apk: str, report: Report) -> str:
@@ -265,6 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--label", help="expected application label")
     ap.add_argument("--version-code")
     ap.add_argument("--version-name")
+    ap.add_argument("--aab", help="also check this app bundle for forbidden permissions")
     args = ap.parse_args(argv)
 
     expected = {"application ID": args.package, "application label": args.label,
@@ -277,7 +291,10 @@ def main(argv: list[str] | None = None) -> int:
         xmltree = run_aapt2(args.aapt2, "dump", "xmltree", "--file", "AndroidManifest.xml", args.apk)
         badging = run_aapt2(args.aapt2, "dump", "badging", args.apk)
         report, permissions, exported_count = evaluate(xmltree, badging, policy, expected)
-    except (OSError, ValueError, ToolError) as e:
+        if args.aab:
+            for perm in aab_forbidden_permissions(args.aab, policy.get("forbidden_permissions", {})):
+                report.errors.append(f"the app bundle requests {perm}, which is forbidden")
+    except (OSError, ValueError, ToolError, zipfile.BadZipFile, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         ci_common.annotate("error", "APK policy", str(e))
         return 2

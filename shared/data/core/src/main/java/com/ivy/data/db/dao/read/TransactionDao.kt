@@ -215,6 +215,20 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE isDeleted = 0 AND dateTime IS NOT null")
     suspend fun countHappenedTransactions(): Long
 
+    /**
+     * Search (PERF-04): transactions whose title or description is LIKE [pattern], in the order of
+     * [findAll]. [pattern] escapes `%`, `_` and `\` with `\`. SQLite's LIKE ignores case for ASCII
+     * only, so callers widen the pattern and filter the result exactly (see the search screen). LIKE also
+     * stops at NUL, so rows with a NUL in either field are always returned for that exact filter.
+     */
+    @Query(
+        "SELECT * FROM transactions WHERE isDeleted = 0 AND " +
+            "(title LIKE :pattern ESCAPE '\\' OR description LIKE :pattern ESCAPE '\\' " +
+            "OR instr(title, char(0)) > 0 OR instr(description, char(0)) > 0) " +
+            "ORDER BY dateTime DESC, dueDate ASC"
+    )
+    suspend fun findAllByTitleOrDescriptionLike(pattern: String): List<TransactionEntity>
+
     // Smart Title Suggestions
     @Query("SELECT * FROM transactions WHERE title LIKE :pattern AND isDeleted = 0")
     suspend fun findAllByTitleMatchingPattern(pattern: String): List<TransactionEntity>

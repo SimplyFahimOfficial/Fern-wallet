@@ -2,6 +2,7 @@ package com.ivy.data.db.entity
 
 import androidx.annotation.Keep
 import androidx.room.Entity
+import androidx.room.Index
 import com.ivy.base.kotlinxserilzation.KSerializerInstant
 import com.ivy.base.kotlinxserilzation.KSerializerUUID
 import kotlinx.serialization.SerialName
@@ -11,7 +12,11 @@ import java.util.UUID
 
 @Keep
 @Serializable
-@Entity(tableName = "tags_association", primaryKeys = ["tagId", "associatedId"])
+@Entity(
+    tableName = "tags_association",
+    primaryKeys = ["tagId", "associatedId"],
+    indices = [Index("associatedId")],
+)
 data class TagAssociationEntity(
     @SerialName("tagId")
     @Serializable(with = KSerializerUUID::class)

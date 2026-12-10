@@ -9,6 +9,7 @@ import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeBudgetDao
 import com.ivy.data.db.dao.fake.FakeCategoryDao
+import com.ivy.data.db.dao.fake.FakeExchangeRatesDao
 import com.ivy.data.db.dao.fake.FakeCreditCardDao
 import com.ivy.data.db.dao.fake.FakeDbTransactionRunner
 import com.ivy.data.db.dao.fake.FakeLoanDao
@@ -72,6 +73,7 @@ class BackupRestoreIdentityTest {
     private val snapshots by lazy { PreRestoreSnapshots { tempFolder.root.resolve("pre-restore") } }
     private val tagDao = FakeTagDao()
     private val tagAssociationDao = FakeTagAssociationDao()
+    private val rates = FakeExchangeRatesDao()
 
     private val useCase by lazy {
         BackupDataUseCase(
@@ -107,6 +109,8 @@ class BackupRestoreIdentityTest {
             creditCardWriter = cardDao,
             transactionRunner = runner,
             preRestoreSnapshots = snapshots,
+            exchangeRatesDao = rates,
+            exchangeRatesWriter = rates,
         )
     }
 

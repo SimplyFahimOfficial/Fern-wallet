@@ -176,6 +176,27 @@ class StartupInitializersTest(unittest.TestCase):
         self.assertIn("WorkManagerInitializer must not run", errors[0])
 
 
+class ForbiddenPermissionTest(ScriptTestCase):
+    POLICY = {**POLICY, "permissions": {**POLICY["permissions"], "android.permission.INTERNET": "x"},
+              "forbidden_permissions": {"android.permission.INTERNET": "Fern Wallet is offline"}}
+
+    def test_forbidden_permission_fails_even_if_allowlisted(self):
+        report, _, _ = evaluate(manifest(), policy=self.POLICY)
+        self.assertEqual(report.errors, ["permission android.permission.INTERNET is forbidden: Fern Wallet is offline"])
+
+    def test_app_bundle_with_a_forbidden_permission_is_found(self):
+        import zipfile
+        for name, permission, expected in (("bad.aab", "android.permission.INTERNET", ["android.permission.INTERNET"]),
+                                           ("good.aab", "android.permission.VIBRATE", [])):
+            path = os.path.join(self.tmp, name)
+            with zipfile.ZipFile(path, "w") as bundle:
+                # protobuf manifest: the permission name is a plain UTF-8 string field
+                bundle.writestr("base/manifest/AndroidManifest.xml", b"\x0a\x1buses-permission\x12" + permission.encode())
+            with self.subTest(name=name):
+                self.assertEqual(check_apk_policy.aab_forbidden_permissions(path, self.POLICY["forbidden_permissions"]),
+                                 expected)
+
+
 class MainTest(ScriptTestCase):
     def fake_aapt2(self, xmltree: str) -> str:
         """An executable named aapt2 that prints canned `dump xmltree` / `dump badging` output."""
