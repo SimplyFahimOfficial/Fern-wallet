@@ -86,6 +86,8 @@ class BackupDataUseCaseAndroidTest {
             creditCardWriter = db.writeCreditCardDao,
             transactionRunner = RoomDbTransactionRunner(db),
             preRestoreSnapshots = PreRestoreSnapshots { snapshots },
+            exchangeRatesDao = db.exchangeRatesDao,
+            exchangeRatesWriter = db.writeExchangeRatesDao,
         )
     }
 

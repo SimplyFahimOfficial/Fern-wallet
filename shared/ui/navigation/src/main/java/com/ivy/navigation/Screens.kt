@@ -138,8 +138,6 @@ data object FeaturesScreen : Screen
 
 data object AttributionsScreen : Screen
 
-data object ContributorsScreen : Screen
-
 /** Help & Support: community, bug reports, project website, Support My Work and developer contact. */
 data object HelpSupportScreen : Screen
 

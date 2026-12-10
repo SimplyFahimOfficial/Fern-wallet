@@ -173,7 +173,8 @@ jobs:
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)"
           python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/release/app-release.apk \
             --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet" \
-            --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
+            --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
+            --aab app/build/outputs/bundle/release/app-release.aab
 
       - name: Install osv-scanner (checksum-verified)
         run: |

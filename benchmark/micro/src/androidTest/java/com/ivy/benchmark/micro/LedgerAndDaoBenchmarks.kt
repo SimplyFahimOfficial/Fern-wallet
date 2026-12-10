@@ -36,7 +36,7 @@ import java.time.ZoneOffset
 
 /**
  * The queries Home, the account screen and search run on every reload, and the balance fold, on the
- * reference wallet (20,000 transactions, no indexes: the schema as shipped). The anchor date is
+ * reference wallet (20,000 transactions, schema 133 with the PERF-02 indexes). The anchor date is
  * fixed, so every run, device and commit measures the identical data. The suspend DAO calls are
  * driven with `runBlocking`: that bridge costs the same in every run, so compare a benchmark only
  * with itself.

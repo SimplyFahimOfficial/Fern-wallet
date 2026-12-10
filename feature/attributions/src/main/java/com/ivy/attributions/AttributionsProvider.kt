@@ -6,6 +6,13 @@ import javax.inject.Inject
 
 class AttributionsProvider @Inject constructor() {
     private val attributionItems = persistentListOf(
+        // Bundled: Fern is offline, so contributors are credited here and listed on GitHub (opened in the browser).
+        AttributionItem.Divider(sectionName = "Fern Wallet"),
+        AttributionItem.Attribution(
+            name = "Fern Wallet by ${com.ivy.base.links.FernLinks.GITHUB_OWNER} & contributors (GPL-3.0)",
+            link = com.ivy.base.links.FernLinks.CONTRIBUTORS
+        ),
+
         AttributionItem.Divider(sectionName = "Based on"),
         AttributionItem.Attribution(
             name = "Ivy Wallet by Ivy Apps & contributors (GPL-3.0)",
@@ -77,10 +84,6 @@ class AttributionsProvider @Inject constructor() {
         AttributionItem.Attribution(
             name = "Room DB",
             link = "https://developer.android.com/training/data-storage/room"
-        ),
-        AttributionItem.Attribution(
-            name = "Ktor Client",
-            link = "https://ktor.io/docs/getting-started-ktor-client.html"
         ),
         AttributionItem.Attribution(
             name = "KotlinX Serialization",

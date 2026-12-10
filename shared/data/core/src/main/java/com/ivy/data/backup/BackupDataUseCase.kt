@@ -11,6 +11,7 @@ import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.data.db.dao.read.CreditCardDao
+import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
@@ -22,6 +23,7 @@ import com.ivy.data.db.dao.write.WriteAccountDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.db.dao.write.WriteCategoryDao
 import com.ivy.data.db.dao.write.WriteCreditCardDao
+import com.ivy.data.db.dao.write.WriteExchangeRatesDao
 import com.ivy.data.db.dao.write.WriteLoanDao
 import com.ivy.data.db.dao.write.WriteLoanRecordDao
 import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
@@ -30,6 +32,7 @@ import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTagDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.data.db.entity.TagAssociationEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.repository.mapper.AccountMapper
@@ -91,6 +94,8 @@ class BackupDataUseCase @Inject constructor(
     private val creditCardWriter: WriteCreditCardDao,
     private val transactionRunner: DbTransactionRunner,
     private val preRestoreSnapshots: PreRestoreSnapshots,
+    private val exchangeRatesDao: ExchangeRatesDao,
+    private val exchangeRatesWriter: WriteExchangeRatesDao,
 ) {
     suspend fun exportToFile(
         zipFileUri: Uri
@@ -114,8 +119,15 @@ class BackupDataUseCase @Inject constructor(
     private suspend fun readCompleteData(): IvyWalletCompleteData {
         // One read transaction, so the backup is a consistent snapshot of the wallet.
         return transactionRunner.run {
+            val rates = exchangeRatesDao.findAllRates()
             IvyWalletCompleteData(
-                formatVersion = IvyWalletCompleteData.CURRENT_FORMAT_VERSION,
+                // Format 3 only when rates are recorded: older versions then refuse the file rather
+                // than restore it without the rates the user can't download again.
+                formatVersion = if (rates.isEmpty()) {
+                    IvyWalletCompleteData.FORMAT_VERSION_WITHOUT_RATES
+                } else {
+                    IvyWalletCompleteData.CURRENT_FORMAT_VERSION
+                },
                 accounts = accountDao.findAll(),
                 budgets = budgetDao.findAll(),
                 categories = categoryDao.findAll(),
@@ -129,6 +141,7 @@ class BackupDataUseCase @Inject constructor(
                 tagAssociations = tagAssociationReader.findAll(),
                 creditCards = creditCardDao.findAll(),
                 creditCardStatements = creditCardDao.findAllStatements(),
+                exchangeRates = rates,
             )
         }
     }
@@ -427,7 +440,7 @@ class BackupDataUseCase @Inject constructor(
             }
             check(locked) { "An import is still running" }
             transactionRunner.run {
-                deleteAllWalletData()
+                deleteAllWalletData(includingRates = true)
                 alsoInTransaction()
             }
             wipes++
@@ -464,9 +477,10 @@ class BackupDataUseCase @Inject constructor(
         return try {
             val data = parse(snapshot.inputStream().use { BackupArchive.readJson(it) })
             transactionRunner.run {
-                deleteAllWalletData()
+                // A copy made by an older version has no rates: keep the wallet's then.
+                deleteAllWalletData(includingRates = data.exchangeRates != null)
                 // Exactly the previous rows: they came from this database, so no re-validation.
-                insertDataToDb(data, data.accounts)
+                insertDataToDb(data, data.accounts, exactRates = true)
             }
             applySharedPrefs(data)
             preRestoreSnapshots.delete(snapshot)
@@ -507,7 +521,7 @@ class BackupDataUseCase @Inject constructor(
     // wallet look non-empty; they're still included in the copy whenever one is saved.
     private fun IvyWalletCompleteData.hasRestorableRows(): Boolean = listOf(
         accounts, budgets, categories, loanRecords, loans, plannedPaymentRules, settings,
-        transactions, tags, tagAssociations, creditCards, creditCardStatements,
+        transactions, tags, tagAssociations, creditCards, creditCardStatements, exchangeRates.orEmpty(),
     ).any { it.isNotEmpty() }
 
     // Accounts and categories in the backup are the same records as the wallet's if they share
@@ -537,7 +551,8 @@ class BackupDataUseCase @Inject constructor(
         }
     }
 
-    private suspend fun deleteAllWalletData() {
+    private suspend fun deleteAllWalletData(includingRates: Boolean) {
+        if (includingRates) exchangeRatesWriter.deleteAll()
         transactionWriter.deleteAll()
         accountWriter.deleteAll()
         categoryWriter.deleteAll()
@@ -556,6 +571,7 @@ class BackupDataUseCase @Inject constructor(
     private suspend fun insertDataToDb(
         completeData: IvyWalletCompleteData,
         accounts: List<AccountEntity>,
+        exactRates: Boolean = false,
     ) {
         accountWriter.saveMany(accounts)
         categoryWriter.saveMany(completeData.categories)
@@ -576,6 +592,14 @@ class BackupDataUseCase @Inject constructor(
         tagsWriter.save(completeData.tags)
         tagAssociationWriter.save(completeData.tagAssociations)
         plannedPaymentRuleWriter.saveMany(completeData.plannedPaymentRules)
+
+        // Rates the backup records replace the wallet's for the same pair (like every other row);
+        // unusable ones (blank code, rate not finite and above zero) are left out, never imported.
+        // Undo restores the rows exactly as they were; a backup's keys are made the ones conversions
+        // look up (AssetCode codes are trimmed upper case).
+        completeData.exchangeRates
+            ?.let { rates -> if (exactRates) rates else rates.map { it.withCanonicalKeys() }.filter { it.isUsable() } }
+            ?.let { exchangeRatesWriter.saveMany(it) }
 
         // Keep the current settings (base currency etc.) if the backup has none.
         if (completeData.settings.isNotEmpty()) {
@@ -658,3 +682,11 @@ class OrphanRepair internal constructor(
     internal val written: List<TransactionEntity>,
     internal val deleted: List<UUID>,
 )
+
+private fun ExchangeRateEntity.isUsable(): Boolean =
+    baseCurrency.isNotBlank() && currency.isNotBlank() && rate > 0 && rate.isFinite()
+
+private fun String.code(): String = trim().uppercase()
+
+private fun ExchangeRateEntity.withCanonicalKeys(): ExchangeRateEntity =
+    copy(baseCurrency = baseCurrency.code(), currency = currency.code())

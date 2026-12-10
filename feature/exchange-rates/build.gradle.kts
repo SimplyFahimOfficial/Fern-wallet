@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.shared.ui.navigation)
     implementation(projects.temp.legacyCode)
     implementation(projects.temp.oldDesign)
+    implementation(projects.widget.balance) // its missing-rate notice follows rate changes
 
     testImplementation(projects.shared.ui.testing)
 }

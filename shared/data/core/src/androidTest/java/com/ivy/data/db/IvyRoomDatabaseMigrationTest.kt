@@ -11,6 +11,7 @@ import com.ivy.data.db.migration.Migration126to127_LoanRecordType
 import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
 import com.ivy.data.db.migration.Migration130to131_CreditCards
 import com.ivy.data.db.migration.Migration131to132_AccountAppearance
+import com.ivy.data.db.migration.Migration132to133_Indexes
 import com.ivy.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -73,6 +74,79 @@ class IvyRoomDatabaseMigrationTest {
             close()
         }
         newDb.close()
+    }
+
+    @Test
+    fun migrate132to133_Indexes_keepsEveryRowAndRate() {
+        val account = UUID.randomUUID().toString()
+        val deletedAccount = UUID.randomUUID().toString() // a dangling transfer target stays dangling (FIN-02)
+        val transfer = UUID.randomUUID().toString()
+        val expense = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 132).apply {
+            execSQL(
+                "INSERT INTO accounts (name, currency, color, orderNum, includeInBalance, type, isSynced, " +
+                    "isDeleted, id) VALUES ('Wallet', 'INR', 42, 0.0, 1, 'ASSET', 0, 0, '$account')"
+            )
+            execSQL(
+                "INSERT INTO transactions (accountId, type, amount, toAccountId, toAmount, title, dateTime, " +
+                    "isSynced, isDeleted, id) VALUES ('$account', 'TRANSFER', 1234.56, '$deletedAccount', " +
+                    "15.3, 'Rent', 1700000000000, 0, 0, '$transfer')"
+            )
+            execSQL(
+                "INSERT INTO transactions (accountId, type, amount, title, dueDate, isSynced, isDeleted, id) " +
+                    "VALUES ('$account', 'EXPENSE', 0.1, 'Planned', 1800000000000, 0, 0, '$expense')"
+            )
+            execSQL("INSERT INTO exchange_rates VALUES ('INR', 'USD', 0.012, 0)") // downloaded by an old version
+            execSQL("INSERT INTO exchange_rates VALUES ('INR', 'EUR', 0.011, 1)") // the user's own
+            close()
+        }
+
+        // Validates every table, column and index against the exported v133 schema.
+        val newDb = helper.runMigrationsAndValidate(TestDb, 133, true, Migration132to133_Indexes())
+
+        val rows = "SELECT id, amount, toAccountId, toAmount, dateTime, dueDate FROM transactions ORDER BY title DESC"
+        newDb.query(rows)
+            .apply {
+                moveToFirst() shouldBe true
+                getString(0) shouldBe transfer
+                getDouble(1) shouldBe 1234.56
+                getString(2) shouldBe deletedAccount
+                getDouble(3) shouldBe 15.3
+                getLong(4) shouldBe 1700000000000
+                moveToNext() shouldBe true
+                getString(0) shouldBe expense
+                getDouble(1) shouldBe 0.1
+                getLong(5) shouldBe 1800000000000
+                moveToNext() shouldBe false
+                close()
+            }
+        newDb.query("SELECT currency, rate, manualOverride, updatedAt FROM exchange_rates ORDER BY currency").apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe "EUR"
+            getDouble(1) shouldBe 0.011
+            getInt(2) shouldBe 1
+            isNull(3) shouldBe true // never invented: stored before the date was recorded
+            moveToNext() shouldBe true
+            getString(0) shouldBe "USD"
+            getDouble(1) shouldBe 0.012
+            getInt(2) shouldBe 0
+            isNull(3) shouldBe true
+            close()
+        }
+        newDb.close()
+    }
+
+    @Test
+    fun migrate132to133_Indexes_onAnEmptyDatabase() {
+        helper.createDatabase(TestDb, 132).close()
+        helper.runMigrationsAndValidate(TestDb, 133, true, Migration132to133_Indexes()).apply {
+            query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'index_%'").apply {
+                moveToFirst()
+                getInt(0) shouldBe Migration132to133_Indexes.INDEXES.size
+                close()
+            }
+            close()
+        }
     }
 
     @Test
@@ -274,6 +348,52 @@ class IvyRoomDatabaseMigrationTest {
         ).addMigrations(*IvyRoomDatabase.migrations()).build().apply {
             openHelper.writableDatabase.close()
         }
+    }
+
+    /** TST-02: every migration from 125 (the oldest schema with today's money columns) keeps the money. */
+    @Test
+    fun migrateFrom125_keepsAccountsTransactionsAndRates() {
+        val account = UUID.randomUUID().toString()
+        val transaction = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 125).apply {
+            execSQL(
+                "INSERT INTO accounts (name, currency, color, orderNum, includeInBalance, isSynced, isDeleted, id) " +
+                    "VALUES ('Cash', 'EUR', 1, 0.0, 1, 0, 0, '$account')"
+            )
+            execSQL(
+                "INSERT INTO transactions (accountId, type, amount, title, dateTime, isSynced, isDeleted, id) " +
+                    "VALUES ('$account', 'EXPENSE', 25000000.0, 'Car', 1600000000000, 0, 0, '$transaction')"
+            )
+            execSQL("INSERT INTO exchange_rates VALUES ('EUR', 'USD', 1.08, 0)")
+            close()
+        }
+
+        val db = Room.databaseBuilder(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            IvyRoomDatabase::class.java,
+            TestDb
+        ).addMigrations(*IvyRoomDatabase.migrations()).build()
+        db.openHelper.writableDatabase.apply {
+            val joined = "SELECT a.name, a.type, t.amount, t.dateTime FROM transactions t " +
+                "JOIN accounts a ON a.id = t.accountId"
+            query(joined)
+                .apply {
+                    moveToFirst() shouldBe true
+                    getString(0) shouldBe "Cash"
+                    getString(1) shouldBe "ASSET"
+                    getDouble(2) shouldBe 25000000.0
+                    getLong(3) shouldBe 1600000000000
+                    close()
+                }
+            query("SELECT rate, manualOverride, updatedAt FROM exchange_rates").apply {
+                moveToFirst() shouldBe true
+                getDouble(0) shouldBe 1.08
+                getInt(1) shouldBe 0
+                isNull(2) shouldBe true
+                close()
+            }
+        }
+        db.close()
     }
 
     companion object {

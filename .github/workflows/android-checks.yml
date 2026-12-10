@@ -152,7 +152,7 @@ jobs:
             -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Fern Wallet CI throwaway" \
             -storepass "$PASSWORD" -keypass "$PASSWORD"
           SIGNING_STORE_FILE="$KEYSTORE" SIGNING_STORE_PASSWORD="$PASSWORD" SIGNING_KEY_ALIAS=ci \
-            SIGNING_KEY_PASSWORD="$PASSWORD" ./gradlew --no-configuration-cache :app:assembleRelease
+            SIGNING_KEY_PASSWORD="$PASSWORD" ./gradlew --no-configuration-cache :app:assembleRelease :app:bundleRelease
 
       - name: Verify signature
         run: |
@@ -163,11 +163,12 @@ jobs:
           "$BT/apksigner" verify --print-certs "$APK" | grep -q "CN=Fern Wallet CI throwaway" \
             || { echo "::error::Release APK is not signed with the key from SIGNING_STORE_FILE; check signingConfigs.release"; exit 1; }
 
-      - name: APK policy (permissions, exported components, debuggable, cleartext, backup)
+      - name: APK policy (permissions incl. no INTERNET in APK and AAB, exported components, debuggable, cleartext, backup)
         run: |
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)"
           python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/release/app-release.apk \
-            --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet"
+            --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet" \
+            --aab app/build/outputs/bundle/release/app-release.aab
 
       # A number to watch in the job summary, not a gate (PERF-08). Compare with main's: docs/PERFORMANCE.md.
       - name: APK size report
@@ -249,7 +250,6 @@ jobs:
         run: >-
           ./gradlew
           :shared:data:core:assembleDebug :shared:data:core:assembleAndroidTest
-          :shared:domain:assembleDebug :shared:domain:assembleAndroidTest
 
       - name: Run androidTest on emulator (Room migrations, backup, DB)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -260,15 +260,17 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: scripts/ci/run_android_tests.sh build/android-tests.log :shared:data:core:connectedDebugAndroidTest :shared:domain:connectedDebugAndroidTest --continue
+          script: scripts/ci/run_android_tests.sh build/android-tests.log :shared:data:core:connectedDebugAndroidTest --continue
 
       # Fails when a module produced no test results, e.g. because its test APK didn't install.
+      # shared:data:core is the only module with instrumentation tests (Room migrations, backup, DB);
+      # domain logic is tested on the JVM. Add a module here and raise --min-files with it.
       - name: Test summary
         if: always()
         run: >-
           python3 scripts/ci/junit_summary.py "Instrumentation tests"
           "**/build/outputs/androidTest-results/**/*.xml"
-          --min-files 2 --require-tests-per-file
+          --min-files 1 --require-tests-per-file
 
       - name: Upload androidTest reports
         if: always()

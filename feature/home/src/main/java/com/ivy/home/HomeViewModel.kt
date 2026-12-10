@@ -14,10 +14,8 @@ import com.ivy.base.legacy.Transaction
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
-import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.mapper.TransactionMapper
-import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.frp.fixUnit
 import com.ivy.frp.then
 import com.ivy.frp.thenInvokeAfter
@@ -86,6 +84,7 @@ class HomeViewModel @Inject constructor(
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val customerJourneyLogic: CustomerJourneyCardsProvider,
     private val historyWithDateDivsAct: HistoryWithDateDivsAct,
+    private val missingExchangeRatesAct: com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct,
     private val calcIncomeExpenseAct: CalcIncomeExpenseAct,
     private val calcWalletBalanceAct: CalcWalletBalanceAct,
     private val settingsAct: SettingsAct,
@@ -101,7 +100,6 @@ class HomeViewModel @Inject constructor(
     private val updateSettingsAct: UpdateSettingsAct,
     private val updateAccCacheAct: UpdateAccCacheAct,
     private val updateCategoriesCacheAct: UpdateCategoriesCacheAct,
-    private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val transactionMapper: TransactionMapper,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -168,6 +166,7 @@ class HomeViewModel @Inject constructor(
     private var celebrateSavingsGoal by mutableStateOf(false)
 
     private var isLoaded by mutableStateOf(false)
+    private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     /** null until the stored values are read, so a dismissed card never flashes in. */
     private var supportCardsPrefs by mutableStateOf<SupportCardsPrefs?>(null)
@@ -200,6 +199,7 @@ class HomeViewModel @Inject constructor(
             celebrateSavingsGoal = celebrateSavingsGoal,
             supportCards = supportCardsUi(supportCardsPrefs, installStamp),
             isLoaded = isLoaded,
+            missingRates = missingRates,
         )
     }
 
@@ -386,6 +386,7 @@ class HomeViewModel @Inject constructor(
 
         balance = balanceAmount
         stats = incomeExpense
+        missingRates = missingExchangeRatesAct(settings.baseCurrency).toImmutableList()
 
         return Triple(settings, timeRange, balanceAmount)
     }
@@ -552,11 +553,6 @@ class HomeViewModel @Inject constructor(
             baseCurrency = newCurrency
         )
     } then updateSettingsAct then {
-        // update exchange rates from POV of the new base currency
-        AssetCode.from(newCurrency).onRight {
-            syncExchangeRatesUseCase.sync(it)
-        }
-    } then {
         reload()
     }
 

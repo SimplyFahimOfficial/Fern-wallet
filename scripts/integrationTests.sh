@@ -12,5 +12,4 @@ if [ ! -f "settings.gradle.kts" ]; then
 fi
 
 ./gradlew :shared:data:core:connectedDebugAndroidTest || exit 1
-./gradlew :shared:domain:connectedDebugAndroidTest || exit 1
 

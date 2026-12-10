@@ -23,4 +23,6 @@ data class AccountsState(
     /** Total owed on all cards in the base currency (null when there are no cards). */
     val cardsOutstandingTotal: Double? = null,
     val today: LocalDate = LocalDate.now(),
+    /** Account currencies the totals can't convert: no exchange rate (FIN-03). */
+    val missingRates: ImmutableList<String> = persistentListOf(),
 )

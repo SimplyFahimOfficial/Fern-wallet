@@ -272,6 +272,65 @@ libraries, profile) and the ten largest files to the job summary. It never fails
 To compare with another build: `python3 scripts/ci/apk_size_report.py new.apk --compare old.apk`
 (for example the APK of the latest `main` run, which CI uploads as `release-apk-ci-signed`).
 
+## PR-05: indexes, search and APK size
+
+### Measured here (JVM, not a device)
+
+Conditions: the PR-04 reference wallet (`BenchmarkSeed.generate(2026-12-31)`: 20,060 transaction rows),
+loaded into an in-memory Room database under Robolectric 4.18.1 (its native SQLite), JDK 21, 8 cores. Each
+query: median of 30 runs after 5 warm-up runs. "Without indexes" is the same database with the ten v133
+indexes dropped, so both columns read identical data. A throwaway test produced these numbers and was not
+committed (it needs `:benchmark:seed` on the ui-tests classpath); `LedgerAndDaoBenchmarks` measures the same
+queries on a device.
+
+| Query (DAO) | Without indexes | With indexes |
+|---|---|---|
+| One month, all accounts (`findAllBetween`, Home) | 6.6 ms / 5.1 ms (two runs) | 2.0 ms / 2.3 ms |
+| One account, one month (`findAllByAccountAndBetween`) | 2.8 / 3.5 ms | 0.75 / 0.75 ms |
+| One account, all time | 12.8 / 12.6 ms | 9.9 / 9.8 ms |
+| Transfers into one account, all time (`findAllToAccountAndBetween`) | 3.0 / 2.9 ms | 1.2 / 1.2 ms |
+| One category, one month (`findAllByCategoryAndBetween`) | 2.4 / 2.4 ms | 0.35 / 0.47 ms |
+| Due in the next year (`findAllDueToBetween`) | 2.5 / 2.5 ms | 0.66 / 0.86 ms |
+| Bulk insert of the 20,060 transactions (`saveMany`, 6 alternating runs) | median 100 ms | median 189 ms |
+
+All-time account queries return about a tenth of the wallet, so they gain least; the cost there is reading
+the rows.
+
+**Write cost, and whether every index earns it.** A second throwaway run (same conditions; median of the
+last 5 of 7 runs, fresh database each run) measured the bulk insert, a real backup import of the same wallet
+(`BackupDataUseCase.importJson`: JSON parsing, id matching and the Room writes in one transaction) and the
+lookups the three sparse indexes serve (20 queries each):
+
+| Index set | `saveMany` 20,060 rows | Backup import | 20 × `findAllByRecurringRuleId` | 20 × `findAllByLoanId` |
+|---|---|---|---|---|
+| All 10 (this PR) | 174 ms | 224 ms | 14.6 ms | 9.6 ms |
+| Without loanId, loanRecordId, recurringRuleId | 144 ms | 192 ms | 92.6 ms | 36.6 ms |
+| Also without dueDate | 135 ms | 179 ms | 90.3 ms | 34.9 ms |
+| None (schema 132) | 87 ms | 126 ms | 39.7 ms | 33.4 ms |
+
+Decision: keep all ten. The import of a 20,000-transaction wallet costs about 100 ms more, once; each of the
+three sparse indexes costs about 10 ms of it. Without them, the lookups that planned payments, loans and the
+upcoming/overdue sections run per rule or per loan get 4 to 6 times slower, and with the other indexes present
+SQLite then walks the `dateTime` index for the `ORDER BY` instead (slower than a table scan, as the
+recurring-rule column shows). No index duplicates another: each composite starts with a different column,
+and none can serve a plain date range.
+
+Search, on the same data: the old path loaded every transaction (`findAll`, DAO time alone 155 ms and 137 ms
+in the two runs, before mapping 20,060 rows to domain objects) on each keystroke. The new path runs one
+`LIKE` query per pause in typing (12.7 ms and 16.1 ms for "coffee"; a substring `LIKE` can't use an index,
+so it scans, as `QueryPlanRoomTest` records) and maps only the matching rows.
+
+Release APK, same machine and toolchain, `:app:assembleRelease` with a throwaway key: `main` at `de8f11311`
+11,892,768 B; this branch 11,528,441 B (-364,327 B, -3.1 %): Ktor, its OkHttp 5 engine, the remote data
+source and the GitHub screens are gone; the Hilt worker factories, the missing-rate notice and backup rates
+are added. Coil's OkHttp 4 stays (see Limitations).
+
+### Not measured
+
+No device run, as before: the device microbenchmarks and macrobenchmarks have still not been run, so there
+is no on-device before/after for queries, Home, search or the widget. JVM SQLite timings show the relative
+effect of an index, not phone timings.
+
 ## Limitations
 
 - Everything under [Not measured](#not-measured).
@@ -280,5 +339,7 @@ To compare with another build: `python3 scripts/ci/apk_size_report.py new.apk --
   `PERF-02`, `PERF-03`, `PERF-04`.
 - The benchmark and baseline-profile modules apply the AndroidX plugins with AGP 9.5.0 in a
   combination the plugin authors list as supported from 1.5.0, but only the build was exercised.
-- `foldTransactions` (balance) and the database queries are benchmarked as they are today, without
-  indexes. Their numbers are the "before" of the planned changes `PERF-02` and `PERF-03`.
+- `foldTransactions` (balance) is benchmarked as it is today; `PERF-03` will change it. The DAO
+  microbenchmarks run on schema 133 (with the `PERF-02` indexes) since PR-05.
+- Coil 2 depends on OkHttp 4, so OkHttp classes are still in the APK although Fern never uses them for
+  the network (Coil only loads local files). Without the `INTERNET` permission no socket can connect.

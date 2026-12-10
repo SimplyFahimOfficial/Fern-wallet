@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -23,7 +24,12 @@ import com.ivy.design.l1_buildingBlocks.SpacerWeight
 import com.ivy.exchangerates.data.RateUi
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.utils.format
+import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.components.DeleteButton
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun RateItem(
@@ -32,7 +38,7 @@ fun RateItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Column(
         modifier = modifier
             .padding(
                 horizontal = 16.dp
@@ -72,8 +78,30 @@ fun RateItem(
                 DeleteButton(onClick = onDelete)
             }
         }
+        UpdatedLine(rate.updatedAt, rate.mayBeOutdated)
     }
 }
+
+/** "Updated 3 Dec 2026", with a warning when that is long ago or unknown: Fern never updates rates itself. */
+@Composable
+private fun UpdatedLine(updatedAt: Instant?, mayBeOutdated: Boolean) {
+    val text = when {
+        updatedAt == null -> stringResource(R.string.exchange_rate_updated_unknown)
+        mayBeOutdated -> stringResource(R.string.exchange_rate_updated_outdated, updatedAt.localDate())
+        else -> stringResource(R.string.exchange_rate_updated_on, updatedAt.localDate())
+    }
+    Text(
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        text = text,
+        style = UI.typo.c.style(
+            color = if (mayBeOutdated) UI.colors.orange else UI.colors.gray,
+            fontWeight = FontWeight.Normal,
+        ),
+    )
+}
+
+private fun Instant.localDate(): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(atZone(ZoneId.systemDefault()))
 
 @Composable
 private fun RateColumn(label: String, rate: String, value: String) {
@@ -108,7 +136,9 @@ private fun Preview() {
             rate = RateUi(
             from = "BGN",
             to = "EUR",
-            rate = 1.95583
+            rate = 1.95583,
+            updatedAt = null,
+            mayBeOutdated = true,
         ),
             onDelete = null,
             onClick = {}
@@ -124,7 +154,9 @@ private fun Preview_Delete() {
             rate = RateUi(
                 from = "BGN",
                 to = "EUR",
-                rate = 1.95583
+                rate = 1.95583,
+                updatedAt = java.time.Instant.parse("2026-12-01T10:00:00Z"),
+                mayBeOutdated = false,
         ),
             onDelete = { },
             onClick = {}

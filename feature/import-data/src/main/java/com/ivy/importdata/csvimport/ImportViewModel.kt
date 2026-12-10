@@ -14,6 +14,8 @@ import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.legacy.utils.asLiveData
 import com.ivy.base.legacy.getFileName
+import com.ivy.base.legacy.refreshWidget
+import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.Navigation
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
@@ -118,6 +120,8 @@ class ImportViewModel @Inject constructor(
                 }
 
                 _importStep.value = ImportStep.RESULT
+                // The widget shows the restored wallet, not the one before it (PERF-09).
+                refreshWidget(WalletBalanceWidgetReceiver::class.java)
 
                 TestIdlingResource.decrement()
             }
@@ -256,6 +260,7 @@ class ImportViewModel @Inject constructor(
             _importProgressPercent.value = 0
             val restored = backupDataUseCase.undoLastImport()
             if (restored) {
+                refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 toaster.show(R.string.undo_import_done)
                 finish(screen, onboardingViewModel)
             } else {

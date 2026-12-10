@@ -27,7 +27,8 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 - 💳 **Credit cards.** Limits and available credit, calculated statements and due dates, bill payments as transfers, due-date reminders and a catalogue of Indian banks and cards ([docs](docs/Credit-Cards.md)).
 - 🎯 **Plan ahead.** One-time and recurring planned payments, budgets, loans and a savings goal.
 - 📊 **Insights.** Reports, pie-chart statistics and search.
-- 💱 **Multi-currency.** Exchange rates fetched over HTTPS from a public currency API, with manual overrides.
+- 💱 **Multi-currency.** Exchange rates you set yourself, with the date you last changed each one.
+- ✈️ **Offline, always.** No internet permission and no network code: your data never leaves the device unless you export it.
 - 🔄 **Your data, portable.** Backup and restore to a ZIP file, plus CSV import from Ivy Wallet, Money Manager, Wallet by BudgetBakers, Spendee, Monefy, 1Money, BlueCoins, KTW Money Manager, Fortune City and Financisto.
 - 🧩 **Quick access.** Home-screen widgets, app shortcuts and a Quick Settings tile.
 - 🔒 **Privacy.** App lock with biometrics or device credential, hide balances, and no analytics or crash reporting.
@@ -92,7 +93,6 @@ Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_C
 | UI | Jetpack Compose, Material 3, Glance widgets, a legacy in-house design system |
 | Architecture | Multi-module (`feature/*`, `shared/*`, `widget/*`), Hilt, ArrowKt |
 | Data | Room, DataStore, kotlinx.serialization |
-| Networking | Ktor client (OkHttp engine) |
 | Background | WorkManager |
 | Testing | JUnit, Kotest, MockK, Paparazzi |
 | Tooling | Gradle 9.8 with convention plugins, AGP 9.5, Detekt, ktlint, compose-lints |

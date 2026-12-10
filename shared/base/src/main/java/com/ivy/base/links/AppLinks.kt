@@ -19,10 +19,7 @@ object FernLinks {
     const val ACTIONS = "$REPOSITORY/actions"
     const val LICENSE = "$REPOSITORY/blob/main/LICENSE"
     const val PRIVACY_POLICY = "$REPOSITORY/blob/main/PRIVACY.md"
-
-    const val API_REPOSITORY = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO"
-    const val API_CONTRIBUTORS = "$API_REPOSITORY/contributors"
-    const val API_RELEASES = "$API_REPOSITORY/releases"
+    const val CONTRIBUTORS = "$REPOSITORY/graphs/contributors"
 }
 
 /** The upstream project Fern Wallet is derived from. Kept for attribution only. */

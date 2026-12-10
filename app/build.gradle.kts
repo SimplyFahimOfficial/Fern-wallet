@@ -125,6 +125,10 @@ android {
         resValues = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true // Robolectric runs the real app for HiltWorkersTest
+    }
+
     lint {
         disable += "ComposeViewModelInjection"
         // Security checks are errors, so the CI lint gate blocks a new occurrence anywhere in the
@@ -212,7 +216,6 @@ dependencies {
     implementation(projects.feature.balance)
     implementation(projects.feature.budgets)
     implementation(projects.feature.categories)
-    implementation(projects.feature.contributors)
     implementation(projects.feature.creditCards)
     implementation(projects.feature.disclaimer)
     implementation(projects.feature.editTransaction)
@@ -242,7 +245,7 @@ dependencies {
 
     implementation(libs.bundles.kotlin)
     implementation(libs.bundles.kotlin.android)
-    implementation(libs.bundles.ktor)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.bundles.arrow)
     implementation(libs.bundles.compose)
     debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release
@@ -254,6 +257,7 @@ dependencies {
     implementation(libs.bundles.hilt)
     implementation(libs.material)
     ksp(libs.hilt.compiler)
+    ksp(libs.hilt.androidx.compiler)
 
     implementation(libs.bundles.room)
     ksp(libs.room.compiler)
@@ -273,6 +277,14 @@ dependencies {
 
     testImplementation(libs.bundles.testing)
     testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext)
+    constraints {
+        // Robolectric's Bouncy Castle transitive dependency must stay on a patched release (as in ui-tests).
+        add("testImplementation", "org.bouncycastle:bcprov-jdk18on:1.87") {
+            because("Security floor for the test runtime; the older 1.80 release has critical advisories.")
+        }
+    }
 
     lintChecks(libs.slack.lint.compose)
 }

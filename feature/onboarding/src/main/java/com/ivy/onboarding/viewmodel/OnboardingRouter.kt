@@ -4,9 +4,7 @@ import androidx.compose.runtime.MutableState
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.model.Category
-import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.CategoryRepository
-import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.utils.OpResult
@@ -44,7 +42,6 @@ class OnboardingRouter(
     private val preloadDataLogic: PreloadDataLogic,
     private val categoryRepository: CategoryRepository,
     private val logoutLogic: LogoutLogic,
-    private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
 ) {
 
     var isLoginCache = false
@@ -171,7 +168,7 @@ class OnboardingRouter(
         )
 
         if (isLogin()) {
-            completeOnboarding(baseCurrency = baseCurrency)
+            completeOnboarding()
         }
     }
     // ------------------------------------- Step 3 -------------------------------------------------
@@ -191,12 +188,12 @@ class OnboardingRouter(
     // ------------------------------------- Step 4 -------------------------------------------------
 
     // ------------------------------------- Step 5 - Categories ------------------------------------
-    suspend fun categoriesNext(baseCurrency: IvyCurrency?) {
-        completeOnboarding(baseCurrency = baseCurrency)
+    suspend fun categoriesNext() {
+        completeOnboarding()
     }
 
-    suspend fun categoriesSkip(baseCurrency: IvyCurrency?) {
-        completeOnboarding(baseCurrency = baseCurrency)
+    suspend fun categoriesSkip() {
+        completeOnboarding()
 
         ioThread {
             preloadDataLogic.preloadCategories()
@@ -225,9 +222,7 @@ class OnboardingRouter(
         state.value = OnboardingState.CATEGORIES
     }
 
-    private suspend fun completeOnboarding(
-        baseCurrency: IvyCurrency?
-    ) {
+    private suspend fun completeOnboarding() {
         sharedPrefs.putBoolean(SharedPrefs.ONBOARDING_COMPLETED, true)
 
         navigateOutOfOnboarding()
@@ -236,11 +231,6 @@ class OnboardingRouter(
         ioThread {
             transactionReminderLogic.scheduleReminder()
             creditCardReminderScheduler.schedule()
-
-            AssetCode.from(baseCurrency?.code ?: IvyCurrency.getDefault().code)
-                .onRight {
-                    syncExchangeRatesUseCase.sync(baseCurrency = it)
-                }
         }
 
         resetState()

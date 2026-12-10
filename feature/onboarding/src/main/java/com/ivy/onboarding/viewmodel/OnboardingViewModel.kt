@@ -12,7 +12,6 @@ import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.data.model.Category
 import com.ivy.data.repository.CategoryRepository
-import com.ivy.domain.usecase.exchange.SyncExchangeRatesUseCase
 import com.ivy.legacy.LogoutLogic
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.datamodel.Account
@@ -53,7 +52,6 @@ class OnboardingViewModel @Inject constructor(
     private val accountCreator: AccountCreator,
 
     private val accountsAct: AccountsAct,
-    private val syncExchangeRatesUseCase: SyncExchangeRatesUseCase,
     private val settingsWriter: WriteSettingsDao,
 
     // Only OnboardingRouter stuff
@@ -102,7 +100,6 @@ class OnboardingViewModel @Inject constructor(
         transactionReminderLogic = transactionReminderLogic,
         creditCardReminderScheduler = creditCardReminderScheduler,
         logoutLogic = logoutLogic,
-        syncExchangeRatesUseCase = syncExchangeRatesUseCase,
     )
 
     fun start(screen: OnboardingScreen, isSystemDarkMode: Boolean) {
@@ -248,11 +245,11 @@ class OnboardingViewModel @Inject constructor(
     }
 
     private suspend fun onAddCategoriesDone() {
-        router.categoriesNext(baseCurrency = _currency.value)
+        router.categoriesNext()
     }
 
     private suspend fun onAddCategoriesSkip() {
-        router.categoriesSkip(baseCurrency = _currency.value)
+        router.categoriesSkip()
     }
     // ---------------------------- Categories ------------------------------------------------------
 }

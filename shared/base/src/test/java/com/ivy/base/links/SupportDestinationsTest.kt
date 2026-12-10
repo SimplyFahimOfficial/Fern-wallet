@@ -44,8 +44,8 @@ class SupportDestinationsTest {
     fun `Fern Wallet links point to its own repository, not QuantumMPV or upstream`() {
         FernLinks.REPOSITORY shouldBe "https://github.com/SimplyFahimOfficial/Fern-wallet"
         FernLinks.NEW_ISSUE shouldStartWith FernLinks.REPOSITORY
-        FernLinks.API_RELEASES shouldBe
-            "https://api.github.com/repos/SimplyFahimOfficial/Fern-wallet/releases"
+        FernLinks.RELEASES shouldBe "https://github.com/SimplyFahimOfficial/Fern-wallet/releases"
+        FernLinks.CONTRIBUTORS shouldStartWith FernLinks.REPOSITORY
         FernLinks.REPOSITORY shouldNotContain "QuantumMPV"
         FernLinks.REPOSITORY shouldNotContain "Ivy-Apps"
     }

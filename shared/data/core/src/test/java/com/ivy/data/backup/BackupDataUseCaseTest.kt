@@ -1,5 +1,8 @@
 package com.ivy.data.backup
 
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.di.KotlinxSerializationModule
 import com.ivy.base.legacy.SharedPrefs
@@ -9,6 +12,7 @@ import com.ivy.data.DataObserver
 import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.dao.fake.FakeBudgetDao
 import com.ivy.data.db.dao.fake.FakeCategoryDao
+import com.ivy.data.db.dao.fake.FakeExchangeRatesDao
 import com.ivy.data.db.dao.fake.FakeCreditCardDao
 import com.ivy.data.db.dao.fake.FakeLoanDao
 import com.ivy.data.db.dao.fake.FakeLoanRecordDao
@@ -68,6 +72,7 @@ class BackupDataUseCaseTest {
         transactionWriter: WriteTransactionDao = transactionDao,
         transactionRunner: DbTransactionRunner = FakeDbTransactionRunner(),
         snapshots: PreRestoreSnapshots = PreRestoreSnapshots { tempFolder.root.resolve("pre-restore") },
+        rates: FakeExchangeRatesDao = FakeExchangeRatesDao(),
     ): BackupDataUseCase {
         val accountMapper = AccountMapper(
             CurrencyRepository(
@@ -108,6 +113,8 @@ class BackupDataUseCaseTest {
             creditCardWriter = creditCardDao,
             transactionRunner = transactionRunner,
             preRestoreSnapshots = snapshots,
+            exchangeRatesDao = rates,
+            exchangeRatesWriter = rates,
         )
     }
 
@@ -138,6 +145,62 @@ class BackupDataUseCaseTest {
 
         // Finally, exporting again should yield the same result
         freshBackupUseCase.generateJsonBackup() shouldBe exportedJson
+    }
+
+    // PR-05: Fern is offline, so a backup is the only way to get rates back on a new phone.
+    private val userRate =
+        ExchangeRateEntity("USD", "EUR", 0.92, manualOverride = true, updatedAt = Instant.parse("2026-12-01T10:00:00Z"))
+    private val oldRate = ExchangeRateEntity("USD", "INR", 83.1, manualOverride = false, updatedAt = null)
+    private val json = KotlinxSerializationModule.provideJson()
+
+    private suspend fun FakeExchangeRatesDao.with(vararg rates: ExchangeRateEntity) = apply { saveMany(rates.toList()) }
+
+    @Test
+    fun `exchange rates, overrides and unknown dates survive export and import`() = runTest {
+        val exported = newBackupDataUseCase(rates = FakeExchangeRatesDao().with(userRate, oldRate)).generateJsonBackup()
+        val restored = FakeExchangeRatesDao()
+
+        newBackupDataUseCase(rates = restored).importJson(exported).failure shouldBe null
+
+        restored.findAllRates() shouldBe listOf(userRate, oldRate)
+        json.decodeFromString<IvyWalletCompleteData>(exported).exchangeRates shouldBe listOf(userRate, oldRate)
+    }
+
+    @Test
+    fun `a backup without rates leaves the wallet's rates alone, unusable rates are skipped`() = runTest {
+        val wallet = FakeExchangeRatesDao().with(userRate)
+        val legacy = json.encodeToString(IvyWalletCompleteData()) // no exchangeRates key
+        newBackupDataUseCase(rates = wallet).importJson(legacy).failure shouldBe null
+        wallet.findAllRates() shouldBe listOf(userRate)
+
+        val broken = IvyWalletCompleteData(
+            exchangeRates = listOf(
+                oldRate.copy(baseCurrency = "usd ", currency = " inr"),
+                oldRate.copy(currency = "JPY", rate = 0.0),
+            )
+        )
+        newBackupDataUseCase(rates = wallet).importJson(json.encodeToString(broken)).failure shouldBe null
+        wallet.findAllRates() shouldBe listOf(userRate, oldRate)
+    }
+
+    @Test
+    fun `undo puts the rates back exactly, also when the wallet had none`() = runTest {
+        val accounts = FakeAccountDao().apply { save(AccountEntity(name = "Cash", currency = "USD", color = 0)) }
+        val rates = FakeExchangeRatesDao().with(userRate)
+        val useCase = newBackupDataUseCase(accountDao = accounts, rates = rates)
+        val backup = IvyWalletCompleteData(exchangeRates = listOf(oldRate, userRate.copy(rate = 0.5)))
+
+        useCase.importJson(json.encodeToString(backup)).canUndo shouldBe true
+        rates.findAllRates() shouldBe listOf(userRate.copy(rate = 0.5), oldRate)
+
+        useCase.undoLastImport() shouldBe true
+        rates.findAllRates() shouldBe listOf(userRate)
+
+        // The wallet had accounts but no rates: undo removes the imported ones (empty list, not "unknown").
+        rates.deleteAll()
+        useCase.importJson(json.encodeToString(backup)).canUndo shouldBe true
+        useCase.undoLastImport() shouldBe true
+        rates.findAllRates() shouldBe emptyList()
     }
 
     @Test
@@ -230,11 +293,15 @@ class BackupDataUseCaseTest {
     private fun backupJson(): String = testResource("backups/450-150.json").readText(Charsets.UTF_16)
 
     @Test
-    fun `exported backups declare the current format version`() = runTest {
-        val useCase = newBackupDataUseCase()
-        useCase.importJson(backupJson())
+    fun `backups without rates stay format 2 and with rates are format 3, so older versions refuse them`() = runTest {
+        val plain = newBackupDataUseCase()
+        plain.importJson(backupJson())
+        plain.generateJsonBackup() shouldContain
+            "\"formatVersion\":${IvyWalletCompleteData.FORMAT_VERSION_WITHOUT_RATES}"
 
-        useCase.generateJsonBackup() shouldContain
+        val withRates = newBackupDataUseCase(rates = FakeExchangeRatesDao().with(userRate))
+        withRates.importJson(backupJson())
+        withRates.generateJsonBackup() shouldContain
             "\"formatVersion\":${IvyWalletCompleteData.CURRENT_FORMAT_VERSION}"
     }
 
