@@ -273,7 +273,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
         // Home keeps: this also runs in a process the app UI never started, and the widget always shows
         // this month.
         val snapshot = ledger.load(
-            baseCurrency = settings.baseCurrency,
+            fallbackBaseCurrency = settings.baseCurrency,
             period = TimePeriod.currentMonth(startDayOfMonth = startDay).toRange(
                 startDateOfMonth = startDay,
                 timeConverter = timeConverter,

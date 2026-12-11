@@ -66,16 +66,16 @@ class Ledger @Inject constructor(
      * either in all of them or in none (the period can't contain a transaction the balances lack, nor
      * can a card's details differ from its history). Nothing comes from a repository memo: accounts
      * are mapped from their rows, the transactions are mapped against those accounts, and the base
-     * currency is the committed setting ([baseCurrency] is only the fallback when there is no settings
+     * currency is the committed setting ([fallbackBaseCurrency] is used only when there is no settings
      * row). Accounts without a currency of their own take it. The sums run on the default dispatcher,
      * off the caller's (Home calls from Main), and cancellation stops the result.
      */
-    suspend fun load(baseCurrency: String, period: ClosedTimeRange? = null): LedgerSnapshot {
+    suspend fun load(fallbackBaseCurrency: String, period: ClosedTimeRange? = null): LedgerSnapshot {
         val allTime = ClosedTimeRange.allTimeIvy(timeProvider)
         val read = transactionRunner.run {
             LedgerInputs(
                 base = settingsDao.findFirstOrNull()?.currency?.let(AssetCode::from)?.getOrNull()?.code
-                    ?: baseCurrency,
+                    ?: fallbackBaseCurrency,
                 accounts = accountDao.findAll(),
                 history = transactionDao.findAllBetween(allTime.from, allTime.to),
                 period = period?.let { transactionDao.findAllBetween(it.from, it.to) }.orEmpty(),
@@ -85,12 +85,13 @@ class Ledger @Inject constructor(
             )
         }
         return withContext(dispatchers.default) {
-            val accounts = inheritBaseCurrency(
-                accounts = read.accounts.mapNotNull { with(accountMapper) { it.toDomain() }.getOrNull() }
-                    .sortedBy(Account::orderNum),
-                storedCurrencies = read.accounts.associate { AccountId(it.id) to it.currency },
-                baseCurrency = read.base,
-            )
+            // An account without a usable currency of its own takes the committed base currency. Set on
+            // the row, so the mapper never asks CurrencyRepository (its memo can lag behind the settings,
+            // and its lookup would be one more settings query per such account inside the transaction).
+            val accounts = read.accounts
+                .map { it.copy(currency = it.currency?.let(AssetCode::from)?.getOrNull()?.code ?: read.base) }
+                .mapNotNull { with(accountMapper) { it.toDomain() }.getOrNull() }
+                .sortedBy(Account::orderNum)
             // The same rows and rules as TransactionRepository (rows that don't map are dropped), but
             // against this snapshot's accounts, not the repository's memo.
             val byId = accounts.associateBy { it.id }
@@ -185,24 +186,6 @@ fun accountSums(transactions: List<Transaction>): Map<AccountId, AccountSums> {
         }
     }
     return sums
-}
-
-/**
- * The mapper resolves a missing currency through `CurrencyRepository`, whose memo can lag behind the
- * committed settings. Re-resolves such accounts against [baseCurrency] (as the mapper does: a missing
- * or blank stored code), and keeps every explicit currency, even one with no exchange rate: such an
- * account then appears in [LedgerTotal.missingRates].
- */
-fun inheritBaseCurrency(
-    accounts: List<Account>,
-    storedCurrencies: Map<AccountId, String?>,
-    baseCurrency: String,
-): List<Account> {
-    val base = AssetCode.from(baseCurrency).getOrNull() ?: return accounts
-    return accounts.map { account ->
-        val explicit = storedCurrencies[account.id]?.let(AssetCode::from)?.getOrNull()
-        if (explicit == null && account.asset != base) account.copy(asset = base) else account
-    }
 }
 
 /** The currencies any of [totals] had to leave out, sorted: what a screen's notice names. */

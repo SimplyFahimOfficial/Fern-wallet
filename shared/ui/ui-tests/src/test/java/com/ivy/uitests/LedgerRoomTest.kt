@@ -71,6 +71,7 @@ class LedgerRoomTest {
     private val currencies by lazy { CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider) }
     private val wallet = AccountEntity(name = "Wallet", currency = "USD", color = 0)
     private val inherits = AccountEntity(name = "Inherits", currency = null, color = 0)
+    private val blank = AccountEntity(name = "Blank", currency = " ", color = 0)
     private val period = ClosedTimeRange(Instant.parse("2026-12-01T00:00:00Z"), now)
 
     @Before
@@ -80,7 +81,7 @@ class LedgerRoomTest {
         // Seeded, so nothing depends on the device locale's default currency.
         runBlocking {
             db.writeSettingsDao.save(settings)
-            db.writeAccountDao.saveMany(listOf(wallet, inherits))
+            db.writeAccountDao.saveMany(listOf(wallet, inherits, blank))
         }
     }
 
@@ -208,7 +209,8 @@ class LedgerRoomTest {
         val after = ledger.load("USD") // even a stale caller value: the committed setting wins
         after.baseCurrency shouldBe "EUR"
         after.accounts.first { it.account.id.value == inherits.id }.account.asset.code shouldBe "EUR"
-        after.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "USD"
+        after.accounts.first { it.account.id.value == blank.id }.account.asset.code shouldBe "EUR" // blank = none
+        after.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "USD" // explicit
         // 100 euros need no rate; the explicit USD account is empty.
         after.balance().amount.compareTo(BigDecimal("100")) shouldBe 0
         after.balance().missingRates shouldBe emptyList()
