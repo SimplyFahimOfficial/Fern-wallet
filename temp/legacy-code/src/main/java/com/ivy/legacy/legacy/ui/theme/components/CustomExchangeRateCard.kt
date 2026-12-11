@@ -32,7 +32,7 @@ import com.ivy.wallet.ui.theme.Orange
 fun CustomExchangeRateCard(
     fromCurrencyCode: String,
     toCurrencyCode: String,
-    exchangeRate: Double,
+    exchangeRate: Double?,
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.exchange_rate),
     onRefresh: () -> Unit = {},
@@ -103,7 +103,8 @@ fun CustomExchangeRateCard(
                 )
                 IvyIcon(icon = R.drawable.ic_arrow_right, tint = Orange)
                 Text(
-                    text = exchangeRate.format(IvyCurrency.getDecimalPlaces(toCurrencyCode)),
+                    // "?" until the user enters a rate: there is no saved one.
+                    text = exchangeRate?.format(IvyCurrency.getDecimalPlaces(toCurrencyCode)) ?: "?",
                     style = UI.typo.nB2.style(
                         fontWeight = FontWeight.ExtraBold,
                         color = Orange

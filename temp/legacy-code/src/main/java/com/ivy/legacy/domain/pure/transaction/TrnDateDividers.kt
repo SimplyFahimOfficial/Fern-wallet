@@ -11,7 +11,6 @@ import com.ivy.data.model.Tag
 import com.ivy.data.model.TagId
 import com.ivy.data.model.Transaction
 import com.ivy.data.repository.AccountRepository
-import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.frp.Pure
 import com.ivy.frp.SideEffect
@@ -32,31 +31,6 @@ import com.ivy.wallet.domain.pure.transaction.incomes
 import com.ivy.wallet.domain.pure.transaction.sumTrns
 import java.math.BigDecimal
 import java.util.UUID
-
-@Deprecated("Migrate to actions")
-suspend fun List<Transaction>.withDateDividers(
-    exchangeRatesLogic: ExchangeRatesLogic,
-    settingsDao: SettingsDao,
-    accountDao: AccountDao,
-    tagRepository: TagRepository,
-    accountRepository: AccountRepository,
-): List<TransactionHistoryItem> {
-    return transactionsWithDateDividers(
-        transactions = this,
-        baseCurrencyCode = settingsDao.findFirst().currency,
-        getAccount = accountDao::findById then { it?.toLegacyDomain() },
-        getTags = { tagsIds -> tagRepository.findByIds(tagsIds) },
-        accountRepository = accountRepository,
-        exchange = { data, amount ->
-            exchangeRatesLogic.convertAmount(
-                baseCurrency = data.baseCurrency,
-                fromCurrency = data.fromCurrency.getOrNull() ?: "",
-                toCurrency = data.toCurrency,
-                amount = amount.toDouble()
-            ).toBigDecimal().toOption()
-        }
-    )
-}
 
 @Pure
 suspend fun transactionsWithDateDividers(
@@ -124,13 +98,11 @@ object LegacyTrnDateDividers {
             transactions = this,
             baseCurrencyCode = settingsDao.findFirst().currency,
             getAccount = accountDao::findById then { it?.toLegacyDomain() },
+            // No usable rate: left out of the day's totals (the screen shows the notice), never 1:1.
             exchange = { data, amount ->
-                exchangeRatesLogic.convertAmount(
-                    baseCurrency = data.baseCurrency,
-                    fromCurrency = data.fromCurrency.getOrNull() ?: "",
-                    toCurrency = data.toCurrency,
-                    amount = amount.toDouble()
-                ).toBigDecimal().toOption()
+                data.fromCurrency.getOrNull()
+                    ?.let { exchangeRatesLogic.convert(data.baseCurrency, amount, it, data.toCurrency) }
+                    .toOption()
             },
             timeConverter = timeConverter,
         )

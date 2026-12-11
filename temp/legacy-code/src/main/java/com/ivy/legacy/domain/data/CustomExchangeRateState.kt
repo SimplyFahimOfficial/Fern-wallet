@@ -7,6 +7,7 @@ data class CustomExchangeRateState(
     val showCard: Boolean = false,
     val toCurrencyCode: String? = null,
     val fromCurrencyCode: String? = null,
-    val exchangeRate: Double = 1.0,
+    // null: no usable rate saved for these currencies; the user enters one (never 1:1).
+    val exchangeRate: Double? = null,
     val convertedAmount: Double? = null
 )

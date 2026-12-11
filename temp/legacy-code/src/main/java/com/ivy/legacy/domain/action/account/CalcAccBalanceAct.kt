@@ -1,6 +1,5 @@
 package com.ivy.wallet.domain.action.account
 
-import arrow.core.nonEmptyListOf
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.Account
@@ -8,9 +7,8 @@ import com.ivy.data.model.AccountType
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.frp.action.FPAction
 import com.ivy.frp.then
-import com.ivy.legacy.domain.pure.transaction.AccountValueFunctions
+import com.ivy.legacy.domain.ledger.accountSums
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
-import com.ivy.wallet.domain.pure.transaction.foldTransactions
 import java.math.BigDecimal
 import javax.inject.Inject
 
@@ -27,11 +25,8 @@ class CalcAccBalanceAct @Inject constructor(
             range = range ?: ClosedTimeRange.allTimeIvy(timeProvider)
         )
     } then accTrnsAct then { accTrns ->
-        foldTransactions(
-            transactions = accTrns,
-            arg = account.id.value,
-            valueFunctions = nonEmptyListOf(AccountValueFunctions::balance)
-        ).head
+        // The ledger's rule, so the account screen shows the same balance as Accounts and Home.
+        accountSums(accTrns)[account.id]?.balance ?: BigDecimal.ZERO
     } then { balance ->
         Output(
             account = account,

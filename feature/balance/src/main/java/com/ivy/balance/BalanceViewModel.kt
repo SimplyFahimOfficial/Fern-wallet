@@ -13,11 +13,15 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.ui.ComposeViewModel
 import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -28,6 +32,7 @@ class BalanceViewModel @Inject constructor(
     private val ivyContext: com.ivy.legacy.IvyWalletCtx,
     private val baseCurrencyAct: BaseCurrencyAct,
     private val calcWalletBalanceAct: CalcWalletBalanceAct,
+    private val missingExchangeRatesAct: MissingExchangeRatesAct,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<BalanceState, BalanceEvent>() {
@@ -38,6 +43,7 @@ class BalanceViewModel @Inject constructor(
     private var plannedPaymentsAmount by mutableDoubleStateOf(0.0)
     private var balanceAfterPlannedPayments by mutableDoubleStateOf(0.0)
     private var numberOfMonthsAhead by mutableIntStateOf(1)
+    private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     @Composable
     override fun uiState(): BalanceState {
@@ -50,7 +56,8 @@ class BalanceViewModel @Inject constructor(
             balanceAfterPlannedPayments = balanceAfterPlannedPayments,
             currentBalance = currentBalance,
             baseCurrencyCode = baseCurrencyCode,
-            plannedPaymentsAmount = plannedPaymentsAmount
+            plannedPaymentsAmount = plannedPaymentsAmount,
+            missingRates = missingRates,
         )
     }
 
@@ -69,9 +76,11 @@ class BalanceViewModel @Inject constructor(
             baseCurrencyCode = baseCurrencyAct(Unit)
             period = timePeriod
 
-            currentBalance = calcWalletBalanceAct(
-                CalcWalletBalanceAct.Input(baseCurrencyCode)
-            ).toDouble()
+            val balance = calcWalletBalanceAct(CalcWalletBalanceAct.Input(baseCurrencyCode))
+            currentBalance = balance.amount.toDouble()
+            // Planned payments can be on any account, so the notice covers every account's currency
+            // (which includes the balance's own missing rates).
+            missingRates = missingExchangeRatesAct(baseCurrencyCode, withExcluded = true).toImmutableList()
 
             plannedPaymentsAmount = ioThread {
                 plannedPaymentsLogic.plannedPaymentsAmountFor(

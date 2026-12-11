@@ -7,6 +7,42 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### One ledger for Home, Accounts and the widget (master plan PR-06)
+- **The same numbers everywhere.** Home, Accounts, the Balance screen and the balance widget now get
+  their balances, month income and expense from one calculation, loaded once per screen. The account
+  screen uses the same rules.
+- **No more guessed conversions.** A currency without a usable exchange rate (none, zero or negative)
+  is never counted as 0 or converted 1:1 any more. It's left out of the total, and the screen says
+  which currency is missing. Before, the card total on Accounts, planned payments, the Balance screen's
+  planned amount, category totals and their day totals converted such amounts 1:1. The notice now also
+  shows on the Balance, Planned payments, Reports, account and category screens.
+- **Transfers between currencies need a rate.** Without a saved rate, the transfer's exchange rate
+  shows "?" and saving asks you to enter it; it used to fill in 1:1. A card payment from an account in
+  another currency leaves the amount for you to enter when there is no rate. Reports' amount filter no
+  longer treats such transactions as 0.
+- **The balance widget follows every change**, from any screen: loans, card payments, balance
+  adjustments, planned payments, imports. It updates once a change is saved, never from data that could
+  still be rolled back.
+- **Faster with long histories.** The balance used to be recalculated with a step that slowed down with
+  the square of an account's history, once per account and up to three times per Accounts reload. It's
+  one pass now: on a 20,000-transaction test wallet, about 102 ms became 2 ms on a desktop JVM (no phone
+  measurement yet). On a wallet with 10 accounts, Home's balance and month totals need 6 database
+  queries instead of about 60, and the Accounts screen the same 6 (plus one per credit card for its statement overrides) instead of
+  about 100. The queries are one
+  read transaction, so a save that lands meanwhile can't make the balance and the month disagree, and
+  the sums run off the main thread. Accounts without a currency of their own follow the base currency
+  you chose right away.
+- A rare fix: an income or expense row that still named a destination account (possible in old or
+  imported data) no longer adds its amount to that other account too.
+- Amounts are summed exactly (`BigDecimal`); conversions keep 34 significant digits and only the display
+  rounds. Stored amounts, the database and backups are unchanged.
+- Developers: `temp/legacy-code/.../domain/ledger/Ledger.kt` is the ledger. It reads the base currency from the committed settings (its parameter is only a fallback). `ExchangeRatesLogic` is a thin
+  adapter over the one conversion function and returns null without a rate. The unfinished domain use
+  cases (`ExchangeUseCase`, `AccountBalanceUseCase`, `WalletBalanceUseCase`, `WalletStatsUseCase`,
+  `CategoryStatsUseCase` and `@UnfinishedDomainApi`) are removed; nothing called them.
+  `CalcIncomeExpenseAct` and `AccountDataAct` are removed. Compose screens collect flows with
+  `collectAsStateWithLifecycle`.
+
 ### Fully offline, faster database (master plan PR-05)
 - **Fern Wallet never connects to the internet.** The app no longer has Android's internet permission,
   so the system blocks any connection. It no longer downloads exchange rates, release notes, the

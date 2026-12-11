@@ -22,6 +22,7 @@ import com.ivy.data.model.TransactionMetadata
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.PositiveDouble
+import com.ivy.legacy.domain.ledger.accountSums
 import com.ivy.legacy.domain.pure.transaction.AccountValueFunctions
 import com.ivy.wallet.domain.pure.transaction.foldTransactions
 import kotlinx.coroutines.runBlocking
@@ -108,7 +109,7 @@ class LedgerAndDaoBenchmarks {
         benchmark.measureRepeated { runBlocking { db.writeTransactionDao.save(row) } }
     }
 
-    /** `foldTransactions` over one account's history: the legacy balance calculation. */
+    /** `foldTransactions` over one account's history: the legacy balance calculation (one loop since PR-06). */
     @Test
     fun foldOneAccount() {
         val history = model(
@@ -124,6 +125,13 @@ class LedgerAndDaoBenchmarks {
     fun foldWholeWallet() {
         val history = model(wallet.data.transactions.filter { it.dateTime != null })
         benchmark.measureRepeated { fold(history) }
+    }
+
+    /** The ledger's one pass: every account's balance, income, expense and transfers (PR-06). */
+    @Test
+    fun ledgerWholeWallet() {
+        val history = model(wallet.data.transactions.filter { it.dateTime != null })
+        benchmark.measureRepeated { accountSums(history) }
     }
 
     private fun fold(history: List<Transaction>): NonEmptyList<BigDecimal> =

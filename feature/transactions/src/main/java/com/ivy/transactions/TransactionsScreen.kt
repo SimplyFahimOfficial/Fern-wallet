@@ -1,5 +1,6 @@
 package com.ivy.transactions
 
+import com.ivy.legacy.ui.component.MissingRatesNotice
 import com.ivy.legacy.ui.component.account.accountBackground
 import com.ivy.legacy.ui.component.account.accountPaint
 import com.ivy.legacy.ui.component.account.primaryColors
@@ -217,6 +218,7 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         },
         choosePeriodModal = uiState.choosePeriodModal,
         accountDeletion = uiState.accountDeletion,
+        missingRates = uiState.missingRates,
     )
 }
 
@@ -256,6 +258,7 @@ private fun BoxWithConstraintsScope.UI(
     deleteModal1Visible: Boolean,
     onDeleteModal1Visible: (Boolean) -> Unit,
     accountDeletion: AccountDeletionUi? = null,
+    missingRates: ImmutableList<String> = persistentListOf(),
 
     initWithTransactions: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
@@ -408,6 +411,7 @@ private fun BoxWithConstraintsScope.UI(
                         }
                     }
                 )
+                MissingRatesNotice(currencies = missingRates)
             }
 
             if (!listReady) {

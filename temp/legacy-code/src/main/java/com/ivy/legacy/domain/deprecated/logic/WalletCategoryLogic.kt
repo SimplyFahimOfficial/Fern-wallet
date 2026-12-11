@@ -49,19 +49,16 @@ class WalletCategoryLogic @Inject constructor(
             accountFilterSet = accountFilterSet,
             transactions = transactions
         )
-            .sumOf {
+            // Transfers don't change a category's balance; amounts without a usable rate are left out.
+            .filter { it.type != TransactionType.TRANSFER }
+            .mapNotNull {
                 val amount = exchangeRatesLogic.amountBaseCurrency(
                     transaction = it,
                     baseCurrency = baseCurrency,
                     accounts = accounts
                 )
-
-                when (it.type) {
-                    TransactionType.INCOME -> amount
-                    TransactionType.EXPENSE -> -amount
-                    TransactionType.TRANSFER -> 0.0 // TODO: Transfer zero operation
-                }
-            }
+                if (it.type == TransactionType.EXPENSE) amount?.negate() else amount
+            }.sumOf { it }.toDouble()
     }
 
     suspend fun calculateCategoryIncome(

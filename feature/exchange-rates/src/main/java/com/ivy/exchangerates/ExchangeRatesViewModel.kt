@@ -3,7 +3,7 @@ package com.ivy.exchangerates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,7 +13,6 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import com.ivy.base.Toaster
-import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.ExchangeRate
@@ -25,7 +24,6 @@ import com.ivy.exchangerates.data.RateUi
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.data.IvyCurrency
-import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
@@ -76,7 +74,7 @@ class ExchangeRatesViewModel @Inject constructor(
     @Composable
     private fun getRates(): List<ExchangeRate> {
         val rates by remember { exchangeRatesRepo.findAll() }
-            .collectAsState(initial = emptyList())
+            .collectAsStateWithLifecycle(initialValue = emptyList())
 
         return rates.filter {
             if (searchQuery.isNotBlank()) {
@@ -107,7 +105,7 @@ class ExchangeRatesViewModel @Inject constructor(
                     baseCurrency = AssetCode.from(event.rate.from).bind(),
                     currency = AssetCode.from(event.rate.to).bind()
                 )
-            }.onRight { refreshWidget(WalletBalanceWidgetReceiver::class.java) }.onLeft { toaster.show(it) }
+            }.onLeft { toaster.show(it) }
         }
     }
 
@@ -116,7 +114,6 @@ class ExchangeRatesViewModel @Inject constructor(
             when (val result = validRate(from, to, rate, timeProvider.utcNow(), newPair)) {
                 is Either.Right -> {
                     exchangeRatesRepo.save(result.value)
-                    refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 }
                 is Either.Left -> toaster.show(result.value)
             }

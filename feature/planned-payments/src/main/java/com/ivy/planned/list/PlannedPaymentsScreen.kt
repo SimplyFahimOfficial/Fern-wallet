@@ -1,5 +1,6 @@
 package com.ivy.planned.list
 
+import com.ivy.legacy.ui.component.MissingRatesNotice
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -67,6 +68,8 @@ private fun BoxWithConstraintsScope.UI(
             )
 
             Spacer(Modifier.height(24.dp))
+
+            MissingRatesNotice(currencies = state.missingRates)
         },
         currency = state.currency,
         categories = state.categories,
@@ -160,7 +163,8 @@ private fun Preview() {
                 recurringExpenses = 1025.5,
                 recurringIncome = 0.0,
                 isOneTimePaymentsExpanded = true,
-                isRecurringPaymentsExpanded = true
+                isRecurringPaymentsExpanded = true,
+                missingRates = persistentListOf(),
             )
         )
     }

@@ -33,6 +33,8 @@ import com.ivy.legacy.datamodel.Settings
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
+import com.ivy.legacy.domain.ledger.Ledger
+import com.ivy.legacy.domain.ledger.missingRatesOf
 import com.ivy.legacy.utils.dateNowUTC
 import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.BalanceScreen
@@ -50,8 +52,6 @@ import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import com.ivy.wallet.domain.action.viewmodel.home.UpcomingAct
 import com.ivy.wallet.domain.action.viewmodel.home.UpdateAccCacheAct
 import com.ivy.wallet.domain.action.viewmodel.home.UpdateCategoriesCacheAct
-import com.ivy.wallet.domain.action.wallet.CalcIncomeExpenseAct
-import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
@@ -84,9 +84,7 @@ class HomeViewModel @Inject constructor(
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val customerJourneyLogic: CustomerJourneyCardsProvider,
     private val historyWithDateDivsAct: HistoryWithDateDivsAct,
-    private val missingExchangeRatesAct: com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct,
-    private val calcIncomeExpenseAct: CalcIncomeExpenseAct,
-    private val calcWalletBalanceAct: CalcWalletBalanceAct,
+    private val ledger: Ledger,
     private val settingsAct: SettingsAct,
     private val accountsAct: AccountsAct,
     private val categoryRepository: CategoryRepository,
@@ -370,25 +368,23 @@ class HomeViewModel @Inject constructor(
     private suspend fun loadIncomeExpenseBalance(
         input: Triple<Settings, ClosedTimeRange, List<Account>>
     ): Triple<Settings, ClosedTimeRange, BigDecimal> {
-        val (settings, timeRange, accounts) = input
+        val (settings, timeRange, _) = input
 
-        val incomeExpense = calcIncomeExpenseAct(
-            CalcIncomeExpenseAct.Input(
-                baseCurrency = settings.baseCurrency,
-                accounts = accounts,
-                range = timeRange
-            )
-        )
+        // One ledger load for the balance, the period's income and expense, and the notice.
+        val ledgerSnapshot = ledger.load(settings.baseCurrency, timeRange)
+        // The currency the ledger calculated in (the committed setting): it labels these totals and
+        // is what everything after this step is converted to.
+        val base = ledgerSnapshot.baseCurrency
+        baseData = baseData.copy(baseCurrency = base)
+        val total = ledgerSnapshot.balance()
+        val income = ledgerSnapshot.income()
+        val expense = ledgerSnapshot.expense()
 
-        val balanceAmount = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(baseCurrency = settings.baseCurrency)
-        )
+        balance = total.amount
+        stats = IncomeExpensePair(income = income.amount, expense = expense.amount)
+        missingRates = missingRatesOf(total, income, expense).toImmutableList()
 
-        balance = balanceAmount
-        stats = incomeExpense
-        missingRates = missingExchangeRatesAct(settings.baseCurrency).toImmutableList()
-
-        return Triple(settings, timeRange, balanceAmount)
+        return Triple(settings.copy(baseCurrency = base), timeRange, total.amount)
     }
 
     private suspend fun loadBuffer(
@@ -494,12 +490,10 @@ class HomeViewModel @Inject constructor(
     // Same restorable delete + Undo as the edit screen.
     private suspend fun deleteTransaction(transaction: Transaction) {
         val deleted = transactionRepo.deleteByIdRestorable(TransactionId(transaction.id))
-        refreshWidget(WalletBalanceWidgetReceiver::class.java)
         reload()
         if (deleted != null) {
             undoController.show(text = R.string.transaction_deleted) {
                 deleted.restore()
-                refreshWidget(WalletBalanceWidgetReceiver::class.java)
                 dataObserver.post(DataWriteEvent.TransactionsChanged)
             }
         }

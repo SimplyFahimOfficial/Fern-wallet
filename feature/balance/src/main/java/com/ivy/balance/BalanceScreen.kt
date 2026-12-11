@@ -1,5 +1,7 @@
 package com.ivy.balance
 
+import com.ivy.legacy.ui.component.MissingRatesNotice
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -113,6 +115,8 @@ private fun BoxWithConstraintsScope.UI(
         )
 
         Spacer(Modifier.weight(1f))
+
+        MissingRatesNotice(currencies = state.missingRates)
 
         CloseButton()
 
@@ -249,6 +253,7 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
                 currentBalance = 9326.55,
                 balanceAfterPlannedPayments = 8426.0,
                 plannedPaymentsAmount = -900.55,
+                missingRates = persistentListOf(),
             )
         )
     }

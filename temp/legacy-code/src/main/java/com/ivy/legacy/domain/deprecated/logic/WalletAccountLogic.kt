@@ -1,7 +1,5 @@
 package com.ivy.wallet.domain.deprecated.logic
 
-import arrow.core.getOrElse
-import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeProvider
@@ -16,9 +14,7 @@ import com.ivy.legacy.data.model.filterOverdue
 import com.ivy.legacy.data.model.filterUpcoming
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toDomain
-import com.ivy.wallet.domain.action.viewmodel.account.AccountDataAct
-import com.ivy.wallet.domain.pure.data.ClosedTimeRange
-import kotlinx.collections.immutable.toImmutableList
+import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlin.math.absoluteValue
@@ -27,8 +23,7 @@ import kotlin.math.absoluteValue
 class WalletAccountLogic @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val transactionMapper: TransactionMapper,
-    private val accountDataAct: AccountDataAct,
-    private val sharedPrefs: SharedPrefs,
+    private val calcAccBalanceAct: CalcAccBalanceAct,
     private val currencyRepository: CurrencyRepository,
     private val timeProvider: TimeProvider
 ) {
@@ -83,23 +78,8 @@ class WalletAccountLogic @Inject constructor(
     suspend fun calculateAccountBalance(
         account: Account
     ): Double {
-        val accountList = account.toDomainAccount(currencyRepository)
-            .map { a -> listOf(a) }
-            .getOrElse { emptyList() }
-
-        val includeTransfersInCalc =
-            sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
-
-        val accountsDataList = accountDataAct(
-            AccountDataAct.Input(
-                accounts = accountList.toImmutableList(),
-                range = ClosedTimeRange.allTimeIvy(timeProvider),
-                baseCurrency = currencyRepository.getBaseCurrency().code,
-                includeTransfersInCalc = includeTransfersInCalc
-            )
-        )
-
-        return accountsDataList.firstOrNull()?.balance ?: 0.0
+        val domainAccount = account.toDomainAccount(currencyRepository).getOrNull() ?: return 0.0
+        return calcAccBalanceAct(CalcAccBalanceAct.Input(account = domainAccount)).balance.toDouble()
     }
 
     suspend fun calculateUpcomingIncome(

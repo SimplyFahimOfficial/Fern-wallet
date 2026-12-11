@@ -102,7 +102,7 @@ Device requirements:
 # Macrobenchmarks: startup (with and without the profile), Home scroll, open account, search, save
 ./gradlew :benchmark:macro:connectedBenchmarkReleaseAndroidTest
 
-# Microbenchmarks: DAO queries and the balance fold on the 20,000-transaction wallet
+# Microbenchmarks: DAO queries, the balance fold and the ledger pass on the 20,000-transaction wallet
 ./gradlew :benchmark:micro:connectedReleaseAndroidTest
 
 # The seed data set itself (JVM, runs in the normal unit test job)
@@ -331,6 +331,43 @@ No device run, as before: the device microbenchmarks and macrobenchmarks have st
 is no on-device before/after for queries, Home, search or the widget. JVM SQLite timings show the relative
 effect of an index, not phone timings.
 
+## PR-06: ledger
+
+### Measured here (JVM, not a device)
+
+**The balance fold.** `foldTransactions` recursed with `transactions.drop(1)`, copying the rest of the list
+on every step. A throwaway test (not committed) ran the deleted recursive fold, copied verbatim, against the
+new loop on the same in-memory ledgers: 10 accounts, 3 currencies, 8 % transfers, `AccountValueFunctions::balance`.
+JDK 21 (Corretto), 8 cores, median of 5 to 15 runs after 3 warm-up runs.
+
+| Wallet size | Old fold, every account (what one balance needed) | New fold, every account | Ledger, one pass (`accountSums`) | Old fold, whole wallet | New fold, whole wallet |
+|---|---|---|---|---|---|
+| 2,000 | 5.6 ms | 1.0 ms | 0.8 ms | 12.5 ms | 0.6 ms |
+| 5,000 | 8.2 ms | 0.8 ms | 0.8 ms | 58 ms | 0.6 ms |
+| 20,000 | 102 ms | 2.0 ms | 2.1 ms | 864 ms | 1.7 ms |
+
+The old cost grows with the square of each account's history (about 2,200 rows per account at 20,000); the
+new one is linear. `LedgerAndDaoBenchmarks.foldOneAccount`, `foldWholeWallet` and the new `ledgerWholeWallet`
+measure the same on a device.
+
+**Queries per reload, counted from the code** (the reference wallet: 10 accounts, all in the balance, 3
+currencies, no cards; "rows mapped" are transaction rows turned into domain objects):
+
+| Surface | Before | After |
+|---|---|---|
+| Home (balance, month income and expense, missing-rate notice) | 62: 2 per account for the month (20), a rate per converted income and expense (12), 2 per account for all time plus the account list (21), a rate per converted balance (6), the notice's account list and rates (3) | 6, in one read transaction (an account without a currency of its own takes the settings row's currency, with no query of its own): settings, accounts, cards, all-time history, the month, rates; all read fresh (no repository memo), transactions mapped once, against those accounts (no per-row account lookup), summed off the main thread |
+| Accounts | about 104: per account 2 all-time + 2 month (40) and a rate (6), the wallet balance twice (54), the notice (3), the account list; 3 more per card; all-time history mapped 3 times | 6, plus each card's statement overrides; history mapped once and shared with the card tiles |
+| Balance widget | about 63 (Home's, plus the settings read), in the worker | 6, plus the worker's own settings read |
+
+These counts are from reading the old and new code, not from a query log.
+
+### Not measured
+
+No device run. The read transaction takes the database's write lock while the reads run, so a save
+waits for them; how long that is on a phone, and whether it matters, is not measured (it is a few
+milliseconds of reads on the JVM, and deferred until a device run shows otherwise). The table above is JVM timing of the pure calculation and a count of queries, not a Home
+reload on a phone.
+
 ## Limitations
 
 - Everything under [Not measured](#not-measured).
@@ -339,7 +376,7 @@ effect of an index, not phone timings.
   `PERF-02`, `PERF-03`, `PERF-04`.
 - The benchmark and baseline-profile modules apply the AndroidX plugins with AGP 9.5.0 in a
   combination the plugin authors list as supported from 1.5.0, but only the build was exercised.
-- `foldTransactions` (balance) is benchmarked as it is today; `PERF-03` will change it. The DAO
-  microbenchmarks run on schema 133 (with the `PERF-02` indexes) since PR-05.
+- `foldTransactions` is one loop since PR-06 (`PERF-03` step 1); `ledgerWholeWallet` measures the ledger's
+  pass. The DAO microbenchmarks run on schema 133 (with the `PERF-02` indexes) since PR-05.
 - Coil 2 depends on OkHttp 4, so OkHttp classes are still in the APK although Fern never uses them for
   the network (Coil only loads local files). Without the `INTERNET` permission no socket can connect.

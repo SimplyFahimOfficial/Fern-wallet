@@ -40,6 +40,8 @@ data class TransactionsState(
     val choosePeriodModal: ChoosePeriodModalData?,
     /** What deleting this account removes; null for categories and until it's loaded. */
     val accountDeletion: AccountDeletionUi?,
+    /** Currencies without a usable rate, left out of the converted totals here (FIN-03). */
+    val missingRates: ImmutableList<String>,
 )
 
 @Immutable

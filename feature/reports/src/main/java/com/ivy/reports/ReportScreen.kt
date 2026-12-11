@@ -1,5 +1,6 @@
 package com.ivy.reports
 
+import com.ivy.legacy.ui.component.MissingRatesNotice
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -164,6 +165,8 @@ private fun BoxWithConstraintsScope.UI(
                     else -> null
                 }
             )
+
+            MissingRatesNotice(currencies = state.missingRates)
 
             Spacer(Modifier.height(20.dp))
 

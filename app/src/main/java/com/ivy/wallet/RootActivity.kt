@@ -52,7 +52,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -167,10 +167,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
             LaunchedEffect(isSystemInDarkTheme) { viewModel.start(isSystemInDarkTheme, intent) }
 
-            val appLocked by viewModel.appLocked.collectAsState()
+            val appLocked by viewModel.appLocked.collectAsStateWithLifecycle()
             // Something to show: the lock screen, an unfinished wipe, or a first screen. A known lock
             // state alone isn't enough: it is published before RootViewModel has navigated.
-            val wiping = viewModel.wipe.collectAsState().value != null
+            val wiping = viewModel.wipe.collectAsStateWithLifecycle().value != null
             val hasContent = appLocked == true || appLocked == false && (wiping || navigation.currentScreen != null)
             // Runs after this composition is applied and before the frame is drawn, so the splash
             // is only removed in the frame that already shows what replaces it.
@@ -229,7 +229,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
      */
     @Composable
     private fun wipeGate(locked: Boolean, systemDark: Boolean): Boolean {
-        val wipe = viewModel.wipe.collectAsState().value
+        val wipe = viewModel.wipe.collectAsStateWithLifecycle().value
         if (wipe == null || locked) return false
         IvyMaterial3Theme(
             dark = isDarkThemeEnabled(appDesign(ivyContext), systemDark),
@@ -247,7 +247,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         // "Use account colours on transactions" (it used to be collected per screen); default off.
         val accountColors by remember {
             features.showAccountColorsInTransactions.enabledFlow(applicationContext)
-        }.collectAsState(initial = false)
+        }.collectAsStateWithLifecycle(initialValue = false)
         CompositionLocalProvider(
             LocalAccountMediaStore provides accountMediaStore,
             LocalAccountColorsInTransactions provides (accountColors == true),
