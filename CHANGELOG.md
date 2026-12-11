@@ -7,6 +7,47 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Planned payments that keep going, with reminders (master plan PR-07)
+- **Recurring payments no longer run out.** Rules made rows once, up to 72 or three years ahead. Fern now
+  keeps every recurring rule supplied with a year of upcoming payments (at least 12 occurrences), when the
+  app starts, after restoring a backup, and twice a day in the background. Running it again adds nothing.
+  A daily rule used to stop after 72 days.
+- **Dates are right.** A rule starting on the 31st is due on 31 Jan, 28 (or 29) Feb, 31 Mar. Before, it
+  drifted to the 28th for good. Dates follow your local time zone and keep their time of day across
+  daylight-saving changes (they used to be added in UTC, so a payment could move by a day).
+- **Skipped and paid payments stay that way.** A skipped payment is kept as a hidden row, so it is never
+  made again, also after editing the rule, restoring a backup (backups now carry these rows) or deleting an
+  upcoming payment from a list. Rows an older version made are matched by date, not counted, so nothing
+  doubles; a gap an older version left (a skipped or deleted payment) stays a gap.
+- **Skip has Undo.** Skipping a planned payment from Home, Reports or an account or category list happens
+  at once and shows "Planned payment skipped" with Undo, which restores the exact row (and, for a one-time
+  payment, its rule).
+- **Reminders for planned payments.** A notification on the due day of every planned payment, and optionally
+  1, 3 or 7 days before (Settings → Planned payment reminders; default: on the due day). One notification per
+  payment, shown once, and removed when you pay or skip it, change its date or delete it. It follows the card
+  reminders' privacy: nothing on the lock screen but "A planned payment is due", and nothing readable while
+  the app lock is on. **Mark paid** and **Skip** open Fern Wallet; with the app lock on they act only after
+  you unlock, and a cancelled unlock drops them.
+- **Recurring commitments.** The top of Planned payments shows what recurring expenses cost per month and
+  per year (exact decimals, converted at your rates), by category, and the next three due dates. Rules whose
+  currency has no exchange rate are left out and counted, not converted 1:1.
+- **Changes in behaviour.** (1) A rule with a start date in the past gets at most its last 12 overdue
+  payments (it used to get all of them, up to 72). (2) Intervals above 1,000 or below 1 make no payments.
+  (3) Editing a rule rewrites its upcoming rows, as before, but leaves rows that don't change as they are.
+  (4) Swiping away an upcoming recurring payment now skips it for good instead of coming back when the rule
+  is saved again.
+- **Limits.** Reminders come from Android's background scheduler (WorkManager, no exact alarms): they can
+  arrive hours late in battery saver or Doze, a missed day is not repeated, and one is posted only while
+  notifications are allowed (it is retried until the day has passed). The top-up runs at least twice a day
+  and at every app start, so the schedule is complete even if reminders are late. A wallet that wasn't opened
+  for more than a year loses the payments of the gap, apart from the last 12.
+- Developers: `RecurrenceCalculator` and `TopUpPlannedPaymentsUseCase` (`shared/data/core`, `planned/`)
+  replace `PlannedPaymentsGenerator`; a payment is identified by the rule's occurrence number nearest to its
+  due date (or paid-for date), a skip is `isDeleted = 1` on the transaction row, so no migration is needed.
+  `PlannedPaymentReminders`, `PlannedPaymentActions` and the planner live next to the card reminders and share
+  `CreditCardNotifications` (locking, redaction, cancellation). No new permission, table, schema change or
+  network use.
+
 ### One ledger for Home, Accounts and the widget (master plan PR-06)
 - **The same numbers everywhere.** Home, Accounts, the Balance screen and the balance widget now get
   their balances, month income and expense from one calculation, loaded once per screen. The account

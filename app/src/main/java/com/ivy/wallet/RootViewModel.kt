@@ -26,6 +26,8 @@ import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
+import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentActions
+import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
 import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.wallet.migrations.MigrationsManager
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
@@ -37,6 +39,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -53,12 +56,14 @@ class RootViewModel @Inject constructor(
     private val appearanceDataSource: AppearanceDataSource,
     private val logoutLogic: LogoutLogic,
     private val cardNotifications: CreditCardNotifications,
+    private val plannedPayments: PlannedPaymentActions,
 ) : ViewModel() {
 
     companion object {
         const val EXTRA_ADD_TRANSACTION_TYPE = "add_transaction_type_extra"
         private const val MILLIS_PER_SECOND = 1000L
         private const val RESULT_GRACE_MILLIS = 3_000L
+        private const val TOP_UP_DELAY_MILLIS = 2_000L
 
         /**
          * The transaction type an exported entry point asked for, or null. Read as a string only, so a
@@ -98,6 +103,11 @@ class RootViewModel @Inject constructor(
             // Migrations write data, so they wait for the wipe and don't run while one is unfinished.
             if (firstStart && logoutLogic.state.value == null) {
                 launch { migrationsManager.executeMigrations() }
+                // FIN-04: recurring payments get their next occurrences, a moment after the first frame.
+                launch {
+                    delay(TOP_UP_DELAY_MILLIS)
+                    plannedPayments.refresh()
+                }
             }
 
             // The theme is loaded before the first screen is shown, so the app doesn't render in
@@ -159,6 +169,7 @@ class RootViewModel @Inject constructor(
     }
 
     private fun navigateOnboardedUser(intent: Intent) {
+        acceptPlannedRequest(intent, runNow = true)
         if (!handleSpecialStart(intent)) {
             nav.navigateTo(MainScreen)
             transactionReminderLogic.scheduleReminder()
@@ -185,7 +196,34 @@ class RootViewModel @Inject constructor(
         viewModelScope.launch {
             val gatesPassed = isOnboardingCompleted() && legalRepo.isDisclaimerAccepted() &&
                 logoutLogic.state.value == null
-            if (gatesPassed) handleSpecialStart(intent)
+            if (gatesPassed) {
+                handleSpecialStart(intent)
+                acceptPlannedRequest(intent, runNow = false)
+            }
+        }
+    }
+
+    // A planned-payment notification button (NEW-02). It acts only once the app is unlocked: while the
+    // lock screen is up it waits, and a wrong or cancelled authentication drops it with the screen.
+    private var pendingPlannedRequest: Pair<String, UUID>? = null
+
+    /**
+     * [runNow] only when the lock state was just set for a new start. A button that reaches the running
+     * app waits for [onReturned], which comes next and decides whether the session expired meanwhile.
+     */
+    internal fun acceptPlannedRequest(intent: Intent, runNow: Boolean) {
+        pendingPlannedRequest = PlannedPaymentReminders.requestIn(intent) ?: return
+        if (runNow) runPendingPlannedRequest()
+    }
+
+    private fun runPendingPlannedRequest() {
+        if (_appLocked.value != false) return // locked, or the lock state isn't known yet
+        val (action, id) = pendingPlannedRequest ?: return
+        pendingPlannedRequest = null
+        viewModelScope.launch {
+            val gatesPassed = isOnboardingCompleted() && legalRepo.isDisclaimerAccepted() &&
+                logoutLogic.state.value == null
+            if (gatesPassed) plannedPayments.run(action, id)
         }
     }
 
@@ -247,12 +285,14 @@ class RootViewModel @Inject constructor(
         lockPolicy.onAuthenticated(fromUnlockedApp = _appLocked.value == false && afterAuthentication != null)
         _appLocked.value = false
         afterAuthentication?.also { afterAuthentication = null }?.invoke()
+        runPendingPlannedRequest()
     }
 
     /** Cancelled, locked out or failed for good: nothing changes, unless the app was away too long meanwhile. */
     fun onAuthenticationFailed() {
         graceTimer?.cancel()
         afterAuthentication = null
+        pendingPlannedRequest = null // a cancelled prompt must not leave a payment action waiting for the next unlock
         if (!lockPolicy.resultAccepted()) return // nothing pending: a late error changes nothing
         if (lockPolicy.onAuthenticationEnded(isAppLockEnabled(), timeoutMillis())) lockApp()
     }
@@ -285,6 +325,8 @@ class RootViewModel @Inject constructor(
         val timedOut = lockPolicy.shouldLockOnReturn(isAppLockEnabled(), timeoutMillis())
         // The screen lock was removed while Fern was open: fail closed (the lock screen explains why).
         if (timedOut || isAppLockEnabled() && !deviceSecure) lockApp()
+        // After the lock decision above, so a button never acts for a session that has just expired.
+        runPendingPlannedRequest()
         // The prompt's result normally arrives around onResume. If it never does, don't wait for ever:
         // end it as failed (dropping its pending action) and apply the timeout.
         if (lockPolicy.awaitingResult) {
