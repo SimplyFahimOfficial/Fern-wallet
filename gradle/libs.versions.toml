@@ -95,6 +95,8 @@ compose-runtime-livedate-temp = { module = "androidx.compose.runtime:runtime-liv
 compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
 compose-activity = { module = "androidx.activity:activity-compose", version = "1.9.1" }
 compose-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.8.4" }
+# collectAsStateWithLifecycle (PERF-05); already on the classpath through compose-viewmodel, same version.
+compose-lifecycle-runtime = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.8.4" }
 compose-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "compose" }
 compose-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "compose" }
 compose-coil = { module = "io.coil-kt:coil-compose", version = "2.7.0" }
@@ -230,6 +232,7 @@ compose = [
     "compose-ui",
     "compose-activity",
     "compose-viewmodel",
+    "compose-lifecycle-runtime",
     "compose-tooling-preview",
     "compose-runtime-livedate-temp",
     "compose-coil",

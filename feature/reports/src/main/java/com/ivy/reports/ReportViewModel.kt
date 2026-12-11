@@ -55,7 +55,7 @@ import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.wallet.domain.pure.transaction.trnCurrency
-import com.ivy.wallet.domain.pure.util.orZero
+import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.wallet.ui.theme.Gray
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -81,6 +81,7 @@ class ReportViewModel @Inject constructor(
     private val ivyContext: IvyWalletCtx,
     private val exchangeAct: ExchangeAct,
     private val accountsAct: AccountsAct,
+    private val missingExchangeRatesAct: MissingExchangeRatesAct,
     private val categoryRepository: CategoryRepository,
     private val trnsWithDateDivsAct: TrnsWithDateDivsAct,
     private val calcTrnsIncomeExpenseAct: CalcTrnsIncomeExpenseAct,
@@ -126,6 +127,7 @@ class ReportViewModel @Inject constructor(
     private var showTransfersAsIncExpCheckbox by mutableStateOf(false)
     private var treatTransfersAsIncExp by mutableStateOf(false)
     private var allTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
+    private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
@@ -160,6 +162,7 @@ class ReportViewModel @Inject constructor(
             upcomingIncome = upcomingIncome,
             upcomingTransactions = upcomingTransactions,
             allTags = allTags,
+            missingRates = missingRates,
         )
     }
 
@@ -232,6 +235,7 @@ class ReportViewModel @Inject constructor(
                     transactions = persistentListOf(),
                     balanceValue = 0.00
                 )
+                missingRates = persistentListOf()
                 return@scopedIOThread
             }
 
@@ -239,6 +243,9 @@ class ReportViewModel @Inject constructor(
             val tempAccounts = reportFilter.accounts
             val baseCurrency = baseCurrency
             loading = true
+            val filteredCurrencies = tempAccounts.map { (it.currency ?: baseCurrency).trim().uppercase() }.toSet()
+            missingRates = missingExchangeRatesAct(baseCurrency, withExcluded = true)
+                .filter { it in filteredCurrencies }.toImmutableList()
 
             val transactionsList = filterTransactions(
                 baseCurrency = baseCurrency,
@@ -449,6 +456,8 @@ class ReportViewModel @Inject constructor(
                 // Filter by Amount
                 // !NOTE: Amount must be converted to baseCurrency amount
 
+                if (filter.minAmount == null && filter.maxAmount == null) return@filterSuspend true
+                // No usable rate: the amount isn't known, so it can't be in a range (it was taken as 0).
                 val trnAmountBaseCurrency = exchangeAct(
                     ExchangeAct.Input(
                         data = ExchangeData(
@@ -457,7 +466,7 @@ class ReportViewModel @Inject constructor(
                         ),
                         amount = it.getValue()
                     )
-                ).orZero().toDouble()
+                ).getOrNull()?.toDouble() ?: return@filterSuspend false
 
                 (filter.minAmount == null || trnAmountBaseCurrency >= filter.minAmount) &&
                         (filter.maxAmount == null || trnAmountBaseCurrency <= filter.maxAmount)

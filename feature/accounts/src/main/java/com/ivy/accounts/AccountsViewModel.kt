@@ -23,14 +23,11 @@ import com.ivy.domain.features.Features
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.AccountData
 import com.ivy.legacy.data.model.toCloseTimeRange
+import com.ivy.legacy.domain.ledger.Ledger
 import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.ioThread
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.viewmodel.account.AccountDataAct
-import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
-import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -43,6 +40,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import javax.inject.Inject
 
 @Stable
@@ -52,11 +50,8 @@ class AccountsViewModel @Inject constructor(
     @ApplicationContext
     private val context: Context,
     private val ivyContext: IvyWalletCtx,
-    private val missingExchangeRatesAct: com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct,
     private val sharedPrefs: SharedPrefs,
-    private val calcWalletBalanceAct: CalcWalletBalanceAct,
-    private val baseCurrencyAct: BaseCurrencyAct,
-    private val accountDataAct: AccountDataAct,
+    private val ledger: Ledger,
     private val accountRepository: AccountRepository,
     private val dataObserver: DataObserver,
     private val features: Features,
@@ -64,7 +59,6 @@ class AccountsViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
     private val creditCardOverviewUseCase: CreditCardOverviewUseCase,
     private val cardUiMapper: CardUiMapper,
-    private val exchangeRatesLogic: ExchangeRatesLogic,
 ) : ComposeViewModel<AccountsState, AccountsEvent>() {
     private var baseCurrency by mutableStateOf("")
     private var accountsData by mutableStateOf<ImmutableList<AccountData>>(persistentListOf())
@@ -207,54 +201,57 @@ class AccountsViewModel @Inject constructor(
         ) // this must be monthly
         val range = period.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
-        val baseCurrencyCode = baseCurrencyAct(Unit)
-        val accounts = accountRepository.findAll().toImmutableList()
+        // One ledger load for every account row, both totals, the cards and the notice.
+        val ledgerSnapshot = ledger.load(period = range.toCloseTimeRange())
+        // The currency the ledger calculated in (the committed setting) labels all of it.
+        val baseCurrencyCode = ledgerSnapshot.baseCurrency
 
         val includeTransfersInCalc =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
 
-        val accountsDataList = accountDataAct(
-            AccountDataAct.Input(
-                accounts = accounts,
-                range = range.toCloseTimeRange(),
-                baseCurrency = baseCurrencyCode,
-                includeTransfersInCalc = includeTransfersInCalc
+        val accountsDataList = ledgerSnapshot.accounts.map { item ->
+            val currency = item.account.asset.code
+            AccountData(
+                account = item.account,
+                balance = item.balance.toDouble(),
+                // null: shown in its own currency only (the same currency, or no rate).
+                balanceBaseCurrency = if (currency == baseCurrencyCode) {
+                    null
+                } else {
+                    ledgerSnapshot.convert(item.balance, currency)?.toDouble()
+                },
+                monthlyIncome = item.period.income
+                    .plus(if (includeTransfersInCalc) item.period.transfersIn else BigDecimal.ZERO).toDouble(),
+                monthlyExpenses = item.period.expense
+                    .plus(if (includeTransfersInCalc) item.period.transfersOut else BigDecimal.ZERO).toDouble(),
             )
-        )
+        }
 
-        val totalBalanceWithExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode,
-                withExcluded = true
-            )
-        ).toDouble()
-
-        val totalBalanceWithoutExcludedAccounts = calcWalletBalanceAct(
-            CalcWalletBalanceAct.Input(
-                baseCurrency = baseCurrencyCode
-            )
-        ).toDouble()
+        val withExcluded = ledgerSnapshot.balance(withExcluded = true)
+        val totalBalanceWithExcludedAccounts = withExcluded.amount.toDouble()
+        val totalBalanceWithoutExcludedAccounts = ledgerSnapshot.balance().amount.toDouble()
 
         val today = timeProvider.localDateNow()
-        val cards = creditCardOverviewUseCase.loadAll()
+        val cards = creditCardOverviewUseCase.loadAll(
+            accounts = ledgerSnapshot.accounts.map { it.account },
+            cards = ledgerSnapshot.cards,
+            history = ledgerSnapshot.history,
+        )
         val cardTiles = cards.map { cardUiMapper.tile(it, today) }
             .sortedWith(compareBy<CreditCardTileUi> { it.status == CardStatus.CLOSED }.thenBy { it.orderNum })
             .toImmutableList()
-        val outstandingTotal = cards.takeIf { it.isNotEmpty() }?.sumOf { item ->
-            exchangeRatesLogic.convertAmount(
-                baseCurrency = baseCurrencyCode,
-                amount = item.overview.outstanding.toDouble(),
-                fromCurrency = item.account.asset.code,
-                toCurrency = baseCurrencyCode,
-            )
-        }
+        // A card without a rate is left out, like in the balances; the notice names its currency.
+        val outstandingTotal = cards.takeIf { it.isNotEmpty() }
+            ?.mapNotNull { ledgerSnapshot.convert(it.overview.outstanding, it.account.asset.code) }
+            ?.sumOf { it }?.toDouble()
 
         currentCoroutineContext().ensureActive()
         baseCurrency = baseCurrencyCode
         accountsData = accountsDataList.toImmutableList()
         creditCards = cardTiles
         cardsOutstandingTotal = outstandingTotal
-        missingRates = missingExchangeRatesAct(baseCurrencyCode, withExcluded = true).toImmutableList()
+        // Every account is in the "with excluded" total, so its notice covers the whole screen.
+        missingRates = withExcluded.missingRates.toImmutableList()
         totalBalanceWithExcluded = totalBalanceWithExcludedAccounts.toString()
         totalBalanceWithExcludedText = context.getString(
             R.string.total,

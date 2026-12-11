@@ -975,6 +975,7 @@
     <string name="save_failed">Couldn\'t save. Nothing was changed; please try again.</string>
     <string name="delete_failed">Couldn\'t delete. Nothing was changed; please try again.</string>
     <string name="save_enter_amount">Enter an amount</string>
+    <string name="save_enter_exchange_rate">Enter the exchange rate: Fern has no rate for these currencies</string>
     <string name="save_choose_start_and_interval">Choose a start date and how often it repeats</string>
     <string name="export_failed">Couldn\'t write the export file. Nothing was shared.</string>
     <string name="wipe_running">Deleting all data…</string>

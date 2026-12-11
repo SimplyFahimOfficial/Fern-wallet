@@ -1,5 +1,6 @@
 package com.ivy.wallet.domain.deprecated.logic.currency
 
+import arrow.core.toOption
 import com.ivy.base.legacy.Transaction
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
@@ -7,148 +8,88 @@ import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
+import com.ivy.wallet.domain.pure.exchange.ExchangeData
+import com.ivy.wallet.domain.pure.exchange.exchange
+import java.math.BigDecimal
 import java.util.UUID
 import javax.inject.Inject
 
-@Deprecated("Use FP style, look into `domain.fp` package")
+/**
+ * Conversion for the screens that aren't on the ledger yet (FIN-03, PR-06): a thin adapter over
+ * [exchange], the one conversion function (`BigDecimal`, DECIMAL128). Every function returns null
+ * when a currency has no usable rate (none, zero, negative, not finite), never a 1:1 or zero
+ * substitute. Totals leave such amounts out, and their screens show the missing-rate notice.
+ */
 class ExchangeRatesLogic @Inject constructor(
     private val exchangeRatesDao: ExchangeRatesDao
 ) {
-    suspend fun amountBaseCurrency(
-        plannedPayment: PlannedPaymentRule,
+    suspend fun convert(
         baseCurrency: String,
-        accounts: List<Account> // helper
-    ): Double {
-        return amountBaseCurrency(
-            amount = plannedPayment.amount,
-            accountId = plannedPayment.accountId,
+        amount: BigDecimal,
+        fromCurrency: String,
+        toCurrency: String = baseCurrency,
+    ): BigDecimal? = exchange(
+        data = ExchangeData(
             baseCurrency = baseCurrency,
-            accounts = accounts
-        )
-    }
-
-    suspend fun amountBaseCurrency(
-        transaction: Transaction,
-        baseCurrency: String,
-        accounts: List<Account> // helper
-    ): Double {
-        return amountBaseCurrency(
-            amount = transaction.amount.toDouble(),
-            accountId = transaction.accountId,
-            baseCurrency = baseCurrency,
-            accounts = accounts
-        )
-    }
-
-    suspend fun toAmountBaseCurrency(
-        transaction: Transaction,
-        baseCurrency: String,
-        accounts: List<Account> // helper
-    ): Double {
-        val amount = transaction.toAmount ?: transaction.amount
-        val toCurrency = accounts.find { it.id == transaction.toAccountId }?.currency
-            ?: return amount.toDouble() // no conversion
-
-        return amountBaseCurrency(
-            amount = amount.toDouble(),
-            amountCurrency = toCurrency,
-            baseCurrency = baseCurrency
-        )
-    }
-
-    private suspend fun amountBaseCurrency(
-        amount: Double,
-        accountId: UUID,
-        baseCurrency: String,
-        accounts: List<Account> // helper
-    ): Double {
-        val trnCurrency = accounts.find { it.id == accountId }?.currency
-            ?: return amount // no conversion
-
-        return amountBaseCurrency(
-            amount = amount,
-            amountCurrency = trnCurrency,
-            baseCurrency = baseCurrency
-        )
-    }
-
-    suspend fun amountBaseCurrency(
-        amount: Double,
-        amountCurrency: String,
-        baseCurrency: String
-    ): Double {
-        return if (amountCurrency != baseCurrency) {
-            // convert to base currency
-            amount / exchangeRate(baseCurrency = baseCurrency, currency = amountCurrency)
-        } else {
-            // no conversion needed, return amount
-            amount
-        }
-    }
+            fromCurrency = fromCurrency.toOption(),
+            toCurrency = toCurrency,
+        ),
+        amount = amount,
+        getExchangeRate = { base, currency ->
+            exchangeRatesDao.findByBaseCurrencyAndCurrency(base, currency)?.toLegacyDomain()
+        },
+    ).getOrNull()
 
     suspend fun convertAmount(
         baseCurrency: String,
         amount: Double,
         fromCurrency: String,
         toCurrency: String
-    ): Double {
-        if (fromCurrency == toCurrency) return amount
+    ): Double? = convert(baseCurrency, amount.toBigDecimal(), fromCurrency, toCurrency)?.toDouble()
 
-        val amountBaseCurrency =
-            amount / exchangeRate(baseCurrency = baseCurrency, currency = fromCurrency)
-        return amountBaseCurrency * exchangeRate(baseCurrency = baseCurrency, currency = toCurrency)
-    }
-
-    /**
-     * base = BGN, currency = EUR => rate = 0.51
-     */
-    private suspend fun exchangeRate(
+    suspend fun amountBaseCurrency(
+        plannedPayment: PlannedPaymentRule,
         baseCurrency: String,
-        currency: String
-    ): Double {
-        val rate = exchangeRatesDao.findByBaseCurrencyAndCurrency(
-            baseCurrency = baseCurrency,
-            currency = currency
-        )?.rate ?: return 1.0
-        if (rate <= 0) {
-            return 1.0
-        }
-        return rate
-    }
+        accounts: List<Account>
+    ): BigDecimal? = convert(
+        baseCurrency = baseCurrency,
+        amount = plannedPayment.amount.toBigDecimal(),
+        fromCurrency = currencyOf(plannedPayment.accountId, accounts, baseCurrency),
+    )
+
+    suspend fun amountBaseCurrency(
+        transaction: Transaction,
+        baseCurrency: String,
+        accounts: List<Account>
+    ): BigDecimal? = convert(
+        baseCurrency = baseCurrency,
+        amount = transaction.amount,
+        fromCurrency = currencyOf(transaction.accountId, accounts, baseCurrency),
+    )
+
+    // As before: an account that's gone, or has no currency, is in the base currency.
+    private fun currencyOf(accountId: UUID, accounts: List<Account>, baseCurrency: String): String =
+        accounts.find { it.id == accountId }?.currency ?: baseCurrency
 }
 
-@Deprecated("Use FP style, look into `domain.fp` package")
+/** In the base currency; amounts without a usable rate are left out (the screen shows the notice). */
 suspend fun Iterable<Transaction>.sumInBaseCurrency(
     exchangeRatesLogic: ExchangeRatesLogic,
     settingsDao: SettingsDao,
     accountDao: AccountDao,
 ): Double {
     val baseCurrency = settingsDao.findFirst().currency
-    val accounts = accountDao.findAll()
-
-    return sumOf {
-        exchangeRatesLogic.amountBaseCurrency(
-            transaction = it,
-            baseCurrency = baseCurrency,
-            accounts = accounts.map { it.toLegacyDomain() }
-        )
-    }
+    val accounts = accountDao.findAll().map { it.toLegacyDomain() }
+    return mapNotNull { exchangeRatesLogic.amountBaseCurrency(it, baseCurrency, accounts) }.sumOf { it }.toDouble()
 }
 
-@Deprecated("Use FP style, look into `domain.fp` package")
+/** In the base currency; amounts without a usable rate are left out (the screen shows the notice). */
 suspend fun Iterable<PlannedPaymentRule>.sumByDoublePlannedInBaseCurrency(
     exchangeRatesLogic: ExchangeRatesLogic,
     settingsDao: SettingsDao,
     accountDao: AccountDao,
 ): Double {
     val baseCurrency = settingsDao.findFirst().currency
-    val accounts = accountDao.findAll()
-
-    return sumOf {
-        exchangeRatesLogic.amountBaseCurrency(
-            plannedPayment = it,
-            baseCurrency = baseCurrency,
-            accounts = accounts.map { it.toLegacyDomain() }
-        )
-    }
+    val accounts = accountDao.findAll().map { it.toLegacyDomain() }
+    return mapNotNull { exchangeRatesLogic.amountBaseCurrency(it, baseCurrency, accounts) }.sumOf { it }.toDouble()
 }

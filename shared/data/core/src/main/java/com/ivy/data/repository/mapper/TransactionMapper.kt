@@ -6,6 +6,7 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Expense
@@ -30,6 +31,12 @@ class TransactionMapper @Inject constructor(
 
     suspend fun TransactionEntity.toDomain(
         tags: List<TagId> = emptyList()
+    ): Either<String, Transaction> = toDomainUsing(tags) { accountRepository.findById(it) }
+
+    /** [toDomain], with the transaction's accounts from [findAccount] instead of the repository. */
+    suspend fun TransactionEntity.toDomainUsing(
+        tags: List<TagId> = emptyList(),
+        findAccount: suspend (AccountId) -> Account?,
     ): Either<String, Transaction> = either {
         ensure(!isDeleted) { "Transaction is deleted" }
 
@@ -44,8 +51,8 @@ class TransactionMapper @Inject constructor(
         val time = mapTime().bind()
 
         val accountId = AccountId(accountId)
-        val sourceAccount = accountRepository.findById(accountId)
-        ensureNotNull(sourceAccount) { "No source account for transaction: ${this@toDomain}" }
+        val sourceAccount = findAccount(accountId)
+        ensureNotNull(sourceAccount) { "No source account for transaction: ${this@toDomainUsing}" }
         val fromValue = PositiveValue(
             amount = PositiveDouble.from(amount).bind(),
             asset = sourceAccount.asset
@@ -90,16 +97,16 @@ class TransactionMapper @Inject constructor(
             TransactionType.TRANSFER -> {
                 val toAccountId = toAccountId?.let(::AccountId)
                 ensureNotNull(toAccountId) {
-                    "No destination account id associated with transaction '${this@toDomain}'"
+                    "No destination account id associated with transaction '${this@toDomainUsing}'"
                 }
                 ensure(accountId != toAccountId) {
                     "Self transfers aren't allowed. Source and destination accounts " +
-                            "must be different for transaction: ${this@toDomain}"
+                            "must be different for transaction: ${this@toDomainUsing}"
                 }
 
-                val toAccount = accountRepository.findById(toAccountId)
+                val toAccount = findAccount(toAccountId)
                 ensureNotNull(toAccount) {
-                    "No destination account associated with transaction '${this@toDomain}'"
+                    "No destination account associated with transaction '${this@toDomainUsing}'"
                 }
 
                 val toValue = PositiveValue(

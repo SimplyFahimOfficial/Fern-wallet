@@ -2,7 +2,7 @@ package com.ivy.frp.view
 
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ivy.frp.viewmodel.FRPViewModel
@@ -18,7 +18,7 @@ inline fun <S, E, reified VM : FRPViewModel<S, E>> BoxWithConstraintsScope.FRP(
     ) -> Unit
 ) {
     val viewModel: VM = viewModel()
-    val state by viewModel.state().collectAsState()
+    val state by viewModel.state().collectAsStateWithLifecycle()
 
     if (initialEvent != null) {
         onScreenStart {

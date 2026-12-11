@@ -3,7 +3,7 @@ package com.ivy.domain.features
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.datastore.preferences.core.Preferences
@@ -26,7 +26,7 @@ class BoolFeature(
     fun asEnabledState(): Boolean {
         val context = LocalContext.current
         val featureFlag = remember { enabledFlow(context) }
-            .collectAsState(defaultValue).value
+            .collectAsStateWithLifecycle(defaultValue).value
         return featureFlag ?: defaultValue
     }
 

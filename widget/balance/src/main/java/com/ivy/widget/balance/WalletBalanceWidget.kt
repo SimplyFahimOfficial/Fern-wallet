@@ -29,7 +29,8 @@ import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.legacy.LogoutLogic
-import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
+import com.ivy.legacy.domain.ledger.Ledger
+import com.ivy.legacy.domain.ledger.missingRatesOf
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -37,10 +38,7 @@ import com.ivy.domain.AppStarter
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.utils.shortenAmount
-import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
-import com.ivy.wallet.domain.action.wallet.CalcIncomeExpenseAct
-import com.ivy.wallet.domain.action.wallet.CalcWalletBalanceAct
 import com.ivy.widgets.WidgetBase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -93,6 +91,7 @@ class WalletBalanceWidget(
         // widget is composing must both hide the amounts at once.
         val initiallyHidden = hidesAmounts.first()
         provideContent {
+            // Not collectAsStateWithLifecycle: a Glance session has no lifecycle owner and ends on its own.
             val hidden by hidesAmounts.collectAsState(initiallyHidden)
             val prefs = currentState<Preferences>()
             val appLocked = hidden || (prefs[booleanPreferencesKey(PrefsKey.APP_LOCKED)] ?: false)
@@ -179,16 +178,13 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val appStarter: AppStarter,
-    private val walletBalanceAct: CalcWalletBalanceAct,
+    private val ledger: Ledger,
     private val settingsAct: SettingsAct,
-    private val accountsAct: AccountsAct,
-    private val calcIncomeExpenseAct: CalcIncomeExpenseAct,
     private val sharedPrefs: SharedPrefs,
     private val settingsDao: SettingsDao,
     private val logoutLogic: LogoutLogic,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
-    private val missingExchangeRatesAct: MissingExchangeRatesAct,
 ) : CoroutineWorker(appContext, params) {
     companion object {
         private const val WORK_NAME = "wallet_balance_widget_update"
@@ -273,27 +269,27 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
     private suspend fun calculateAmounts(): WidgetAmounts {
         val startDay = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1)
         val settings = settingsAct(Unit)
-        val currency = settings.baseCurrency
-        val balance = walletBalanceAct(CalcWalletBalanceAct.Input(baseCurrency = currency))
-        val incomeExpense = calcIncomeExpenseAct(
-            CalcIncomeExpenseAct.Input(
-                baseCurrency = currency,
-                accounts = accountsAct(Unit),
-                // From storage, not the in-memory period Home keeps: this also runs in a process
-                // the app UI never started, and the widget always shows this month.
-                range = TimePeriod.currentMonth(startDayOfMonth = startDay).toRange(
-                    startDateOfMonth = startDay,
-                    timeConverter = timeConverter,
-                    timeProvider = timeProvider,
-                ).toCloseTimeRange()
-            )
+        // The same ledger calculation as Home. The period comes from storage, not the in-memory period
+        // Home keeps: this also runs in a process the app UI never started, and the widget always shows
+        // this month.
+        val snapshot = ledger.load(
+            fallbackBaseCurrency = settings.baseCurrency,
+            period = TimePeriod.currentMonth(startDayOfMonth = startDay).toRange(
+                startDateOfMonth = startDay,
+                timeConverter = timeConverter,
+                timeProvider = timeProvider,
+            ).toCloseTimeRange(),
         )
+        val balance = snapshot.balance()
+        val income = snapshot.income()
+        val expense = snapshot.expense()
+        val missingRates = missingRatesOf(balance, income, expense)
         return WidgetAmounts(
-            currency,
-            balance.toDouble(),
-            incomeExpense.income.toDouble(),
-            incomeExpense.expense.toDouble(),
-            missingExchangeRatesAct(currency).takeIf { it.isNotEmpty() }?.let(::boundedCodes),
+            snapshot.baseCurrency, // what the ledger calculated in, and so what labels the amounts
+            balance.amount.toDouble(),
+            income.amount.toDouble(),
+            expense.amount.toDouble(),
+            missingRates.takeIf { it.isNotEmpty() }?.let(::boundedCodes),
         )
     }
 }

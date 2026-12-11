@@ -50,6 +50,7 @@ import com.ivy.navigation.Navigation
 import com.ivy.navigation.TransactionsScreen
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
+import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.wallet.domain.action.account.AccTrnsAct
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.account.CalcAccBalanceAct
@@ -93,6 +94,7 @@ class TransactionsViewModel @Inject constructor(
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val sharedPrefs: SharedPrefs,
     private val accountsAct: AccountsAct,
+    private val missingExchangeRatesAct: MissingExchangeRatesAct,
     private val accTrnsAct: AccTrnsAct,
     private val trnsWithDateDivsAct: LegacyTrnsWithDateDivsAct,
     private val baseCurrencyAct: BaseCurrencyAct,
@@ -152,6 +154,7 @@ class TransactionsViewModel @Inject constructor(
     private val currency = mutableStateOf("")
     private val balance = mutableDoubleStateOf(0.0)
     private val balanceBaseCurrency = mutableStateOf<Double?>(null)
+    private val missingRates = mutableStateOf<ImmutableList<String>>(persistentListOf())
     private val income = mutableDoubleStateOf(0.0)
     private val expenses = mutableDoubleStateOf(0.0)
 
@@ -212,6 +215,7 @@ class TransactionsViewModel @Inject constructor(
             skipAllModalVisible = getSkipAllModalVisible(),
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
+            missingRates = missingRates.value,
             accountDeletion = deletion.current?.let { session ->
                 val load = session.load
                 if (load is AccountDeletionSessions.Load.Loading) {
@@ -733,6 +737,14 @@ class TransactionsViewModel @Inject constructor(
         ).toImmutableList()
     }
 
+    /** Category totals include every account; an account's screen only converts its own currency. */
+    private suspend fun missingRates(accountId: UUID?, baseCurrency: String): ImmutableList<String> {
+        val missing = missingExchangeRatesAct(baseCurrency, withExcluded = true)
+        val account = accountId?.let { id -> accounts.value.find { it.id == id } } ?: return missing.toImmutableList()
+        val own = (account.currency ?: baseCurrency).trim().uppercase()
+        return missing.filter { it == own }.toImmutableList()
+    }
+
     private fun reset() {
         account.value = null
         category.value = null
@@ -973,6 +985,7 @@ class TransactionsViewModel @Inject constructor(
 
             categories.value = categoryRepository.findAll().toImmutableList()
             accounts.value = accountsAct(Unit)
+            missingRates.value = missingRates(screen.accountId, baseCurrencyValue)
             initWithTransactions.value = false
             treatTransfersAsIncomeExpense.value =
                 sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)

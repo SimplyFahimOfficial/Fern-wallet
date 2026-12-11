@@ -22,8 +22,10 @@ import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.ui.R
 import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
+import com.ivy.wallet.domain.pure.exchange.ExchangeMathContext
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
+import java.math.BigDecimal
 import javax.inject.Inject
 import java.util.UUID
 
@@ -42,29 +44,25 @@ class PlannedPaymentsLogic @Inject constructor(
     private val toaster: Toaster,
 ) {
     companion object {
-        private const val AVG_DAYS_IN_MONTH = 30.436875
+        private val AvgDaysInMonth = BigDecimal("30.436875")
     }
 
     suspend fun plannedPaymentsAmountFor(range: com.ivy.legacy.data.model.FromToTimeRange): Double {
         val baseCurrency = settingsDao.findFirst().currency
-        val accounts = accountDao.findAll()
+        val accounts = accountDao.findAll().map { it.toLegacyDomain() }
 
+        // Amounts without a usable rate are left out; the Balance screen shows the notice.
         return transactionDao.findAllDueToBetween(
             startDate = range.from(),
             endDate = range.to()
-        ).sumOf {
+        ).filter { it.type != TransactionType.TRANSFER }.mapNotNull {
             val amount = exchangeRatesLogic.amountBaseCurrency(
                 transaction = it.toLegacyDomain(),
                 baseCurrency = baseCurrency,
-                accounts = accounts.map { it.toLegacyDomain() }
+                accounts = accounts
             )
-
-            when (it.type) {
-                TransactionType.INCOME -> amount
-                TransactionType.EXPENSE -> -amount
-                TransactionType.TRANSFER -> 0.0
-            }
-        }
+            if (it.type == TransactionType.EXPENSE) amount?.negate() else amount
+        }.sumOf { it }.toDouble()
     }
 
     suspend fun oneTime(): List<PlannedPaymentRule> {
@@ -107,60 +105,38 @@ class PlannedPaymentsLogic @Inject constructor(
     }
 
     private suspend fun Iterable<PlannedPaymentRule>.sumByDoubleRecurringForMonthInBaseCurrency(): Double {
-        val accounts = accountDao.findAll()
+        val accounts = accountDao.findAll().map { it.toLegacyDomain() }
         val baseCurrency = settingsDao.findFirst().currency
 
-        return sumOf {
+        // Amounts without a usable rate are left out; the screen shows the notice.
+        return mapNotNull {
             amountForMonthInBaseCurrency(
                 plannedPayment = it,
                 baseCurrency = baseCurrency,
-                accounts = accounts.map { it.toLegacyDomain() }
+                accounts = accounts
             )
-        }
+        }.sumOf { it }.toDouble()
     }
 
+    /** A monthly estimate in the base currency, or null when the account's currency has no usable rate. */
     private suspend fun amountForMonthInBaseCurrency(
         plannedPayment: PlannedPaymentRule,
         baseCurrency: String,
         accounts: List<Account>
-    ): Double {
-        val amountBaseCurrency = exchangeRatesLogic.amountBaseCurrency(
-            plannedPayment = plannedPayment,
-            baseCurrency = baseCurrency,
-            accounts = accounts,
-        )
+    ): BigDecimal? = exchangeRatesLogic.amountBaseCurrency(
+        plannedPayment = plannedPayment,
+        baseCurrency = baseCurrency,
+        accounts = accounts,
+    )?.let { monthly(it, plannedPayment) }
 
-        if (plannedPayment.oneTime) {
-            return amountBaseCurrency
-        }
-
-        val intervalN = plannedPayment.intervalN ?: return amountBaseCurrency
-        if (intervalN <= 0) {
-            return amountBaseCurrency
-        }
-
-        return when (plannedPayment.intervalType) {
-            IntervalType.DAY -> {
-                val monthDiff = 1 / AVG_DAYS_IN_MONTH // 0.03%
-
-                (amountBaseCurrency / monthDiff) / intervalN
-            }
-
-            IntervalType.WEEK -> {
-                val monthDiff = 7 / AVG_DAYS_IN_MONTH // 0.22%
-
-                (amountBaseCurrency / monthDiff) / intervalN
-            }
-
-            IntervalType.MONTH -> {
-                amountBaseCurrency / intervalN
-            }
-
-            IntervalType.YEAR -> {
-                amountBaseCurrency / (12 * intervalN)
-            }
-
-            null -> amountBaseCurrency
+    private fun monthly(amount: BigDecimal, rule: PlannedPaymentRule): BigDecimal {
+        val n = rule.intervalN?.takeIf { it > 0 && !rule.oneTime }?.toBigDecimal() ?: return amount
+        return when (rule.intervalType) {
+            IntervalType.DAY -> amount.multiply(AvgDaysInMonth).divide(n, ExchangeMathContext)
+            IntervalType.WEEK -> amount.multiply(AvgDaysInMonth).divide(n.multiply(BigDecimal(7)), ExchangeMathContext)
+            IntervalType.MONTH -> amount.divide(n, ExchangeMathContext)
+            IntervalType.YEAR -> amount.divide(n.multiply(BigDecimal(12)), ExchangeMathContext)
+            null -> amount
         }
     }
 

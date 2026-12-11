@@ -94,7 +94,7 @@ suspend fun exchangeInCurrency(
             toCurrency = toCurrency
         ),
         transaction.getValue()
-    ).getOrNull() ?: BigDecimal.ZERO
+    ).getOrNull() ?: BigDecimal.ZERO // no usable rate: left out; the screen shows the notice (FIN-03)
 }
 
 suspend fun exchangeInCurrency(
@@ -113,7 +113,7 @@ suspend fun exchangeInCurrency(
             toCurrency = toCurrency
         ),
         transaction.getValue()
-    ).getOrNull() ?: BigDecimal.ZERO
+    ).getOrNull() ?: BigDecimal.ZERO // no usable rate: left out; the screen shows the notice (FIN-03)
 }
 
 @Deprecated("Uses legacy Transaction")
@@ -133,7 +133,7 @@ suspend fun exchangeInCurrency(
             toCurrency = toCurrency
         ),
         transaction.amount
-    ).getOrNull() ?: BigDecimal.ZERO
+    ).getOrNull() ?: BigDecimal.ZERO // no usable rate: left out; the screen shows the notice (FIN-03)
 }
 
 @Deprecated("Uses legacy Transaction")
@@ -172,6 +172,6 @@ object LegacyExchangeTrns {
                 toCurrency = toCurrency
             ),
             transaction.amount
-        ).getOrNull() ?: BigDecimal.ZERO
+        ).getOrNull() ?: BigDecimal.ZERO // no usable rate: left out; the screen shows the notice (FIN-03)
     }
 }

@@ -13,15 +13,17 @@ class AccTrnsAct @Inject constructor(
 ) : FPAction<AccTrnsAct.Input, List<Transaction>>() {
     override suspend fun Input.compose(): suspend () -> List<Transaction> = suspend {
         io {
-            transactionRepository.findAllByAccountAndBetween(
-                accountId = AccountId(accountId),
-                startDate = range.from,
-                endDate = range.to
-            ) + transactionRepository.findAllToAccountAndBetween(
-                toAccountId = AccountId(accountId),
-                startDate = range.from,
-                endDate = range.to
-            )
+            (
+                transactionRepository.findAllByAccountAndBetween(
+                    accountId = AccountId(accountId),
+                    startDate = range.from,
+                    endDate = range.to
+                ) + transactionRepository.findAllToAccountAndBetween(
+                    toAccountId = AccountId(accountId),
+                    startDate = range.from,
+                    endDate = range.to
+                )
+            ).distinctBy { it.id } // a row whose destination is its own account matches both queries
         }
     }
 
