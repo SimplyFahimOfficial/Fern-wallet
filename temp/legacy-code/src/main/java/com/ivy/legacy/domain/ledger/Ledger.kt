@@ -180,7 +180,8 @@ fun accountSums(transactions: List<Transaction>): Map<AccountId, AccountSums> {
 /**
  * The mapper resolves a missing currency through `CurrencyRepository`, whose memo can lag behind the
  * committed settings. Re-resolves such accounts against [baseCurrency] (as the mapper does: a missing
- * or invalid stored code), and keeps every explicit currency.
+ * or blank stored code), and keeps every explicit currency, even one with no exchange rate: such an
+ * account then appears in [LedgerTotal.missingRates].
  */
 fun inheritBaseCurrency(
     accounts: List<Account>,
