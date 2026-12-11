@@ -99,14 +99,14 @@ class Ledger @Inject constructor(
             // The same rows and rules as TransactionRepository (rows that don't map are dropped), but
             // against this snapshot's accounts, not the repository's memo.
             val byId = accounts.associateBy { it.id }
-            suspend fun List<TransactionEntity>.toDomain(): List<Transaction> =
+            suspend fun List<TransactionEntity>.mapRows(): List<Transaction> =
                 mapNotNull { with(transactionMapper) { it.toDomainUsing(findAccount = byId::get) }.getOrNull() }
             ledgerSnapshot(
                 baseCurrency = read.base,
                 accounts = accounts,
                 cards = read.cards,
-                history = read.history.toDomain(),
-                period = read.period.toDomain(),
+                history = read.history.mapRows(),
+                period = read.period.mapRows(),
                 openingOutstanding = openingOutstanding(read.cards, allTime),
                 rates = read.rates,
             )
