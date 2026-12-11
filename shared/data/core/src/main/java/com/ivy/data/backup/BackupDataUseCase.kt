@@ -619,7 +619,7 @@ class BackupDataUseCase @Inject constructor(
         )
 
         completeData.sharedPrefs[SharedPrefs.PLANNED_REMINDER_DAYS]?.toIntOrNull()
-            ?.takeIf { it in -1..MAX_REMINDER_DAYS }
+            ?.takeIf { it in SharedPrefs.PLANNED_REMINDER_DAY_OPTIONS }
             ?.let { sharedPrefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, it) }
 
         // Importing a backup may turn the app lock on, but must never silently turn it off
@@ -656,9 +656,6 @@ class BackupDataUseCase @Inject constructor(
     )
 
     companion object {
-        /** The largest planned-payment reminder lead time a backup may carry (the setting offers 7). */
-        private const val MAX_REMINDER_DAYS = 30
-
         /** Present while "Delete all data" hasn't finished (written and removed by `LogoutLogic`). */
         fun wipeMarker(context: Context): File = File(context.filesDir, "wipe-pending")
 

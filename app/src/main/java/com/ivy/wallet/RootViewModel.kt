@@ -169,7 +169,7 @@ class RootViewModel @Inject constructor(
     }
 
     private fun navigateOnboardedUser(intent: Intent) {
-        acceptPlannedRequest(intent, runNow = true)
+        acceptPlannedRequest(intent)
         if (!handleSpecialStart(intent)) {
             nav.navigateTo(MainScreen)
             transactionReminderLogic.scheduleReminder()
@@ -198,26 +198,28 @@ class RootViewModel @Inject constructor(
                 logoutLogic.state.value == null
             if (gatesPassed) {
                 handleSpecialStart(intent)
-                acceptPlannedRequest(intent, runNow = false)
+                acceptPlannedRequest(intent)
             }
         }
     }
 
-    // A planned-payment notification button (NEW-02). It acts only once the app is unlocked: while the
-    // lock screen is up it waits, and a wrong or cancelled authentication drops it with the screen.
+    // A planned-payment notification button (NEW-02). It acts exactly once, and only in a session that is
+    // verified unlocked. While the lock screen is up it waits for authentication (a cancelled one drops
+    // it). If the app was out of sight, the return check ([onReturned]) comes next and decides whether the
+    // session expired, so it waits for that; otherwise it acts at once.
     private var pendingPlannedRequest: Pair<String, UUID>? = null
 
-    /**
-     * [runNow] only when the lock state was just set for a new start. A button that reaches the running
-     * app waits for [onReturned], which comes next and decides whether the session expired meanwhile.
-     */
-    internal fun acceptPlannedRequest(intent: Intent, runNow: Boolean) {
-        pendingPlannedRequest = PlannedPaymentReminders.requestIn(intent) ?: return
-        if (runNow) runPendingPlannedRequest()
+    /** On the main thread: the lock state and policy are read and changed there. */
+    internal fun acceptPlannedRequest(intent: Intent) {
+        val request = PlannedPaymentReminders.requestIn(intent) ?: return
+        viewModelScope.launch {
+            pendingPlannedRequest = request
+            runPendingPlannedRequest()
+        }
     }
 
     private fun runPendingPlannedRequest() {
-        if (_appLocked.value != false) return // locked, or the lock state isn't known yet
+        if (_appLocked.value != false || lockPolicy.isAway) return // locked, unknown, or the return check is due
         val (action, id) = pendingPlannedRequest ?: return
         pendingPlannedRequest = null
         viewModelScope.launch {

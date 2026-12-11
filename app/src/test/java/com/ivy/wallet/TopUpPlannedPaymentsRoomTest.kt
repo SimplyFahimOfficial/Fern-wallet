@@ -195,6 +195,61 @@ class TopUpPlannedPaymentsRoomTest {
         val due = after.filter { it.dateTime == null && !it.isDeleted }
         due.all { it.amount == 12.5 } shouldBe true
         due.map { it.day() } shouldBe all.drop(2).map { it.day() } // the same dates, none lost or doubled
+        due.map { it.id } shouldBe all.drop(2).map { it.id } // the rows themselves are kept: ids, and so reminders
+    }
+
+    @Test
+    fun aRebuildNeverDropsOverdueRowsWhateverTheirNumber(): Unit = runBlocking {
+        val daily = rule("2025-06-01T09:00:00Z", type = IntervalType.DAY).also { save(it) }
+        // 550 overdue payments exist (the cap is 400): 1 Jun 2025 to 3 Dec 2026, today is 1 Jan 2027.
+        val overdue = (0L until 550).map {
+            TransactionEntity(
+                wallet.id,
+                TransactionType.EXPENSE,
+                10.0,
+                title = "Rent",
+                recurringRuleId = daily.id,
+                dueDate = Instant.parse("2025-06-01T09:00:00Z").plus(Duration.ofDays(it)),
+            )
+        }
+        db.writeTransactionDao.saveMany(overdue)
+        val useCase = topUp()
+
+        useCase.rebuild(daily)
+        rows(daily).filter { it.dueDate!! < clock.now } shouldBe overdue // same ids, same data
+
+        val raised = daily.copy(amount = 12.5)
+        save(raised)
+        useCase.rebuild(raised)
+
+        rows(daily).filter { it.dueDate!! < clock.now } shouldBe overdue // an edit doesn't rewrite what was due
+        val future = rows(daily).filter { it.dueDate!! >= clock.now }
+        future.size shouldBe 366
+        future.all { it.amount == 12.5 } shouldBe true
+    }
+
+    @Test
+    fun aTopUpOfAWalletWithManyOverdueRowsAddsOnlyTheBoundedCatchUp(): Unit = runBlocking {
+        val daily = rule("2025-06-01T09:00:00Z", type = IntervalType.DAY).also { save(it) }
+        val overdue = (0L until 550).map {
+            TransactionEntity(
+                wallet.id,
+                TransactionType.EXPENSE,
+                10.0,
+                title = "Rent",
+                recurringRuleId = daily.id,
+                dueDate = Instant.parse("2025-06-01T09:00:00Z").plus(Duration.ofDays(it)),
+            )
+        }
+        db.writeTransactionDao.saveMany(overdue)
+
+        topUp().topUpAll()
+
+        val added = rows(daily).filter { it !in overdue }
+        // The last 12 before today; the 17 days before them stay a gap.
+        added.count { it.dueDate!! < clock.now } shouldBe 12
+        added.count { it.dueDate!! >= clock.now } shouldBe 366
+        rows(daily).filter { it in overdue } shouldBe overdue
     }
 
     @Test
@@ -357,6 +412,50 @@ class TopUpPlannedPaymentsRoomTest {
         rows(monthly).last().isDeleted shouldBe true
         deleted.restore() // Undo: the exact row is back
         db.transactionDao.findById(last.id) shouldBe last
+    }
+
+    @Test
+    fun deletingAllDataRemovesSkippedRowsToo_andNothingComesBackAfterwards(): Unit = runBlocking {
+        val monthly = rule("2027-01-31T09:00:00Z").also { save(it) }
+        topUp().topUpAll()
+        db.writeTransactionDao.save(rows(monthly)[1].copy(isDeleted = true))
+        db.transactionDao.findAllSkippedOccurrences().size shouldBe 1
+
+        backupDataUseCase().deleteAllData {} shouldBe true
+
+        db.transactionDao.findAllSkippedOccurrences() shouldBe emptyList()
+        db.transactionDao.findAllOccurrencesByRuleId(monthly.id) shouldBe emptyList()
+        topUp().topUpAll() shouldBe 0 // the rules went with it
+    }
+
+    @Test
+    fun anImportedReminderSettingIsOneSettingsOffers_andAMissingOneChangesNothing(): Unit = runBlocking {
+        val prefs = SharedPrefs(context)
+        prefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, 3)
+        val backup = backupDataUseCase().generateJsonBackup()
+        val key = "\"${SharedPrefs.PLANNED_REMINDER_DAYS}\":\"3\""
+        (key in backup) shouldBe true
+
+        fun restoreWith(value: String?): Int {
+            val json = if (value == null) {
+                backup.replace(
+                    "$key,",
+                    ""
+                ).replace(key, "")
+            } else {
+                backup.replace(key, "\"${SharedPrefs.PLANNED_REMINDER_DAYS}\":\"$value\"")
+            }
+            runBlocking { withContext(Dispatchers.IO) { db.clearAllTables() } }
+            runBlocking { backupDataUseCase().importJson(json).failure shouldBe null }
+            return prefs.getInt(SharedPrefs.PLANNED_REMINDER_DAYS, -99)
+        }
+
+        restoreWith("7") shouldBe 7
+        restoreWith("5") shouldBe 7 // not an option in Settings: ignored
+        restoreWith("30") shouldBe 7
+        restoreWith("-1") shouldBe -1
+        restoreWith("abc") shouldBe -1
+        restoreWith(null) shouldBe -1 // an older backup has none
     }
 
     private fun transactionRepository(): TransactionRepository {

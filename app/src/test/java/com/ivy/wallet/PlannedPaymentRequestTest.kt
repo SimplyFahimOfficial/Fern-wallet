@@ -76,37 +76,52 @@ class PlannedPaymentRequestTest {
     fun `while the lock screen is up the button waits, and acts once after authentication`() {
         viewModel.lockApp()
 
-        viewModel.acceptPlannedRequest(button(), runNow = true)
+        viewModel.acceptPlannedRequest(button())
         coVerify(exactly = 0) { actions.run(any(), any()) }
 
         authenticate()
         coVerify(exactly = 1) { actions.run("pay", id) }
         authenticate()
+        viewModel.onReturned(deviceSecure = true)
         coVerify(exactly = 1) { actions.run("pay", id) }
     }
 
     @Test
     fun `a cancelled or failed authentication drops the button for good`() {
         viewModel.lockApp()
-        viewModel.acceptPlannedRequest(button("skip"), runNow = true)
+        viewModel.acceptPlannedRequest(button("skip"))
         viewModel.onAuthenticationStarted {}
         viewModel.onAuthenticationFailed()
 
         authenticate() // a later, unrelated unlock
+        viewModel.onReturned(deviceSecure = true)
 
         coVerify(exactly = 0) { actions.run(any(), any()) }
     }
 
     @Test
-    fun `an unlocked app runs a button for a new start at once, but one for the running app waits for the return`() {
-        authenticate() // unlocked
-        viewModel.acceptPlannedRequest(button(), runNow = true)
+    fun `a button for the open app acts at once, once, without waiting for any resume`() {
+        authenticate() // unlocked, and never left
+
+        viewModel.acceptPlannedRequest(button())
         coVerify(exactly = 1) { actions.run("pay", id) }
 
-        viewModel.acceptPlannedRequest(button("skip"), runNow = false)
-        coVerify(exactly = 0) { actions.run("skip", id) }
+        viewModel.onReturned(deviceSecure = true) // an unrelated resume later
+        coVerify(exactly = 1) { actions.run(any(), any()) }
+    }
+
+    @Test
+    fun `a button for an app that was out of sight waits for the return check, then acts once`() {
+        authenticate()
+        viewModel.onLeft(changingConfigurations = false)
+        elapsed += 10_000 // inside the lock timeout
+
+        viewModel.acceptPlannedRequest(button())
+        coVerify(exactly = 0) { actions.run(any(), any()) }
+
         viewModel.onReturned(deviceSecure = true)
-        coVerify(exactly = 1) { actions.run("skip", id) }
+        viewModel.onReturned(deviceSecure = true)
+        coVerify(exactly = 1) { actions.run("pay", id) }
     }
 
     @Test
@@ -115,7 +130,7 @@ class PlannedPaymentRequestTest {
         viewModel.onLeft(changingConfigurations = false)
         elapsed += 61_000 // longer than the lock timeout
 
-        viewModel.acceptPlannedRequest(button(), runNow = false) // onNewIntent, before onResume
+        viewModel.acceptPlannedRequest(button()) // onNewIntent, before onResume
         viewModel.onReturned(deviceSecure = true)
         coVerify(exactly = 0) { actions.run(any(), any()) }
 
@@ -124,11 +139,30 @@ class PlannedPaymentRequestTest {
     }
 
     @Test
+    fun `a button registered after the return check ran is decided by that check's outcome`() {
+        authenticate()
+        viewModel.onLeft(changingConfigurations = false)
+        elapsed += 61_000
+        viewModel.onReturned(deviceSecure = true) // onResume came first (the intent was still being checked)
+        viewModel.acceptPlannedRequest(button())
+        coVerify(exactly = 0) { actions.run(any(), any()) } // expired: locked, so it waits
+
+        authenticate()
+        coVerify(exactly = 1) { actions.run("pay", id) }
+
+        viewModel.onLeft(changingConfigurations = false)
+        elapsed += 1_000
+        viewModel.onReturned(deviceSecure = true) // a valid session this time
+        viewModel.acceptPlannedRequest(button("skip"))
+        coVerify(exactly = 1) { actions.run("skip", id) }
+    }
+
+    @Test
     fun `an intent that isn't a planned-payment button changes nothing`() {
         authenticate()
 
-        viewModel.acceptPlannedRequest(Intent().putExtra(PlannedPaymentReminders.EXTRA_ACTION, "delete"), runNow = true)
-        viewModel.acceptPlannedRequest(Intent(), runNow = true)
+        viewModel.acceptPlannedRequest(Intent().putExtra(PlannedPaymentReminders.EXTRA_ACTION, "delete"))
+        viewModel.acceptPlannedRequest(Intent())
         viewModel.onReturned(deviceSecure = true)
 
         coVerify(exactly = 0) { actions.run(any(), any()) }

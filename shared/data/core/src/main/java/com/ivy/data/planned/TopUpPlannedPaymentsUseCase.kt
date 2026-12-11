@@ -57,9 +57,11 @@ class TopUpPlannedPaymentsUseCase @Inject constructor(
         rows: List<TransactionEntity>,
         rebuild: Boolean,
     ): Int {
-        val stale = rows.filter { rebuild && it.isDue() && (!it.matches(rule) || it.dueDate != date) }
-        stale.forEach { transactionWriter.deleteById(it.id) }
-        return if (rows.size == stale.size) add(rule, listOf(date)) else 0
+        val due = rows.filter { rebuild && it.isDue() }
+        val moved = due.filter { it.dueDate != date }
+        moved.forEach { transactionWriter.deleteById(it.id) }
+        due.firstOrNull { it.dueDate == date }?.let { updateInPlace(rule, it) }
+        return if (rows.size == moved.size) add(rule, listOf(date)) else 0
     }
 
     private suspend fun recurring(
@@ -72,12 +74,16 @@ class TopUpPlannedPaymentsUseCase @Inject constructor(
         val type = rule.intervalType
         if (n == null || type == null || !RecurrenceCalculator.isValid(n, type)) return 0
         val schedule = Schedule(anchor, timeProvider.getZoneId(), n, type)
-        val due = rows.filter { it.isDue() }
-        val dates = schedule.slotsToAdd(rows, due, rebuild).mapNotNull(schedule::at)
-        return add(rule, if (rebuild) replaceDueRows(rule, due, dates) else dates)
+        // A rebuild leaves overdue rows alone (identity and data); it rewrites today's and later ones.
+        val rebuildable = rows.filter { rebuild && it.isDue() && it.dueDate?.isBefore(schedule.todayStart) == false }
+        val dates = schedule.slotsToAdd(rows, rebuildable, rebuild).mapNotNull(schedule::at)
+        return add(rule, if (rebuild) replaceDueRows(rule, rebuildable, dates) else dates)
     }
 
-    /** Deletes the due rows that are stale or doubled, and returns the dates that still need a row. */
+    /**
+     * Brings the rebuildable rows in line with the rule: a row on a wanted date keeps its id and takes the
+     * rule's details, any other is deleted (or was a duplicate). Returns the dates that still need a row.
+     */
     private suspend fun replaceDueRows(
         rule: PlannedPaymentRuleEntity,
         due: List<TransactionEntity>,
@@ -85,23 +91,39 @@ class TopUpPlannedPaymentsUseCase @Inject constructor(
     ): List<Instant> {
         val kept = mutableSetOf<Instant>()
         due.forEach { row ->
-            // The first matching row on a wanted date stays; any other is replaced, or was a duplicate.
-            val stays = row.dueDate in dates && row.matches(rule) && kept.add(row.dueDate!!)
-            if (!stays) transactionWriter.deleteById(row.id)
+            val stays = row.dueDate in dates && kept.add(row.dueDate!!)
+            if (!stays) transactionWriter.deleteById(row.id) else if (!row.matches(rule)) updateInPlace(rule, row)
         }
         return dates.filter { it !in kept }
+    }
+
+    private suspend fun updateInPlace(rule: PlannedPaymentRuleEntity, row: TransactionEntity) {
+        if (row.matches(rule)) return
+        transactionWriter.save(
+            row.copy(
+                accountId = rule.accountId,
+                type = rule.type,
+                amount = rule.amount,
+                title = rule.title,
+                description = rule.description,
+                categoryId = rule.categoryId,
+                isSynced = false,
+            )
+        )
     }
 
     /** A rule's dates: occurrence numbers counted from the anchor, in the user's time zone. */
     private inner class Schedule(val anchor: Instant, val zone: ZoneId, val n: Int, val type: IntervalType) {
         private val today = timeProvider.utcNow().atZone(zone).toLocalDate()
 
+        val todayStart: Instant = today.atStartOfDay(zone).toInstant()
+
         // Through the same day next year, inclusive.
         private val horizon = today.plusMonths(HORIZON_MONTHS).plusDays(1).atStartOfDay(zone).toInstant()
 
         /** The first occurrence from today on (0 at the earliest: the anchor is never earlier). */
         private val current = RecurrenceCalculator
-            .firstAtOrAfter(anchor, zone, n, type, today.atStartOfDay(zone).toInstant())
+            .firstAtOrAfter(anchor, zone, n, type, todayStart)
             .coerceAtLeast(0)
 
         fun at(k: Long): Instant? = RecurrenceCalculator.occurrence(anchor, zone, n, type, k)
@@ -111,16 +133,22 @@ class TopUpPlannedPaymentsUseCase @Inject constructor(
         private fun ahead(from: Long): Sequence<Long> = generateSequence(from) { it + 1 }
             .takeWhile { k -> at(k)?.let { k < current + MIN_AHEAD || !it.isAfter(horizon) } == true }
 
-        /** The occurrence numbers that need a new row. */
-        fun slotsToAdd(rows: List<TransactionEntity>, due: List<TransactionEntity>, rebuild: Boolean): List<Long> {
-            val kept = if (rebuild) rows - due.toSet() else rows
-            val blocked = kept.mapNotNull { it.coveredDate() }.map(::slot).toSet()
+        /**
+         * The occurrence numbers that need a new row, at most [MAX_PER_RULE]. The cap counts new rows
+         * only: a rebuild never reaches rows from before today (see [recurring]), so none is dropped for it.
+         */
+        fun slotsToAdd(
+            rows: List<TransactionEntity>,
+            rebuildable: List<TransactionEntity>,
+            rebuild: Boolean
+        ): List<Long> {
+            val blocked = (if (rebuild) rows - rebuildable.toSet() else rows)
+                .mapNotNull { it.coveredDate() }.map(::slot).toSet()
             val after = (blocked.maxOrNull() ?: -1L) + 1
             val wanted = if (rebuild) {
-                // Overdue rows that existed are kept; a rule with no rows at all is given a few overdue ones.
-                val overdue = due.mapNotNull { it.dueDate }.map(::slot).filter { it < current }
+                // A rule with no rows at all is given a few overdue ones; otherwise from today on.
                 val backfill = if (rows.isEmpty()) (current - MAX_PAST).coerceAtLeast(0) until current else emptyList()
-                overdue + backfill + ahead(current)
+                backfill + ahead(current)
             } else {
                 (maxOf(0L, current - MAX_PAST, after) until current) + ahead(maxOf(current, after))
             }

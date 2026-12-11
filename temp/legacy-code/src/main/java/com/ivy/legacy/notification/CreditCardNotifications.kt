@@ -56,17 +56,46 @@ class CreditCardNotifications @Inject constructor(
         cardId: UUID,
         dueDate: LocalDate,
         build: (appLocked: Boolean) -> Notification,
-    ): Boolean = postTagged(tag(cardId), id(dueDate), build)
+    ): Boolean = postTagged(tag(cardId), id(dueDate), build = build)
 
     /** A planned transaction's reminder; posting it again replaces the earlier one. */
     fun postPlanned(transactionId: UUID, build: (appLocked: Boolean) -> Notification): Boolean =
-        postTagged(plannedTag(transactionId), 0, build)
+        postTagged(plannedTag(transactionId), 0, build = build)
 
-    private fun postTagged(tag: String, id: Int, build: (appLocked: Boolean) -> Notification): Boolean =
+    /**
+     * Updates a planned reminder that is still in the shade when its text changed (a new amount, title or
+     * date), without an alert. One the user dismissed, or whose text is the same, is left alone.
+     */
+    fun refreshPlanned(transactionId: UUID, build: (appLocked: Boolean) -> Notification): Boolean =
+        synchronized(Posting) {
+            val tag = plannedTag(transactionId)
+            val shown = manager?.activeNotifications?.firstOrNull { it.tag == tag } ?: return false
+            val updated = build(sharedPrefs.appLockEnabled())
+            if (updated.extras.getCharSequence(Notification.EXTRA_TEXT) ==
+                shown.notification.extras.getCharSequence(Notification.EXTRA_TEXT)
+            ) {
+                return false
+            }
+            postTagged(tag, 0, quiet = true, build)
+        }
+
+    /** True while a planned reminder is in the shade, that is, the user hasn't dismissed it. */
+    fun isPlannedShown(transactionId: UUID): Boolean = synchronized(Posting) {
+        manager?.activeNotifications?.any { it.tag == plannedTag(transactionId) } == true
+    }
+
+    private fun postTagged(
+        tag: String,
+        id: Int,
+        quiet: Boolean = false,
+        build: (appLocked: Boolean) -> Notification,
+    ): Boolean =
         synchronized(Posting) {
             val m = manager ?: return false
             val appLocked = sharedPrefs.appLockEnabled()
-            val notification = build(appLocked)
+            val built = build(appLocked)
+            val notification =
+                if (quiet) NotificationCompat.Builder(context, built).setOnlyAlertOnce(true).build() else built
             return try {
                 m.notify(tag, id, notification)
                 // Android shows a submission a moment later, so redactPosted may not see it yet.

@@ -23,7 +23,8 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   at once and shows "Planned payment skipped" with Undo, which restores the exact row (and, for a one-time
   payment, its rule).
 - **Reminders for planned payments.** A notification on the due day of every planned payment, and optionally
-  1, 3 or 7 days before (Settings → Planned payment reminders; default: on the due day). One notification per
+  1, 3 or 7 days before (Settings → Planned payment reminders; default: on the due day; a backup carrying
+  another value is ignored). One notification per
   payment, shown once, and removed when you pay or skip it, change its date or delete it. It follows the card
   reminders' privacy: nothing on the lock screen but "A planned payment is due", and nothing readable while
   the app lock is on. **Mark paid** and **Skip** open Fern Wallet; with the app lock on they act only after
@@ -33,14 +34,18 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   currency has no exchange rate are left out and counted, not converted 1:1.
 - **Changes in behaviour.** (1) A rule with a start date in the past gets at most its last 12 overdue
   payments (it used to get all of them, up to 72). (2) Intervals above 1,000 or below 1 make no payments.
-  (3) Editing a rule rewrites its upcoming rows, as before, but leaves rows that don't change as they are.
+  (3) Editing a rule updates the rows due today and later in place (same row, so a reminder you dismissed
+  stays dismissed), and never touches overdue rows: they keep their amount and date, however many there are.
   (4) Swiping away an upcoming recurring payment now skips it for good instead of coming back when the rule
   is saved again.
 - **Limits.** Reminders come from Android's background scheduler (WorkManager, no exact alarms): they can
   arrive hours late in battery saver or Doze, a missed day is not repeated, and one is posted only while
   notifications are allowed (it is retried until the day has passed). The top-up runs at least twice a day
-  and at every app start, so the schedule is complete even if reminders are late. A wallet that wasn't opened
-  for more than a year loses the payments of the gap, apart from the last 12.
+  and at every app start, so the schedule is complete even if reminders are late. Catching up on the past is
+  bounded on purpose: a rule with no rows (new, or restored without rows) gets its last 12 overdue payments,
+  and a rule that stopped getting rows (the app wasn't opened for a long time) gets the last 12 overdue ones
+  before today. Older missing payments are not made, and a gap between existing rows is never refilled, so a
+  wallet unopened for over a year has missing payments for the time before those 12.
 - Developers: `RecurrenceCalculator` and `TopUpPlannedPaymentsUseCase` (`shared/data/core`, `planned/`)
   replace `PlannedPaymentsGenerator`; a payment is identified by the rule's occurrence number nearest to its
   due date (or paid-for date), a skip is `isDeleted = 1` on the transaction row, so no migration is needed.

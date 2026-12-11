@@ -6,7 +6,9 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.core.app.NotificationCompat
+import com.ivy.base.threading.DispatchersProvider
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.DataObserver
@@ -28,6 +30,7 @@ import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.format.DateTimeFormatter
@@ -59,11 +62,27 @@ class PlannedPaymentReminders @Inject constructor(
     private val sharedPrefs: SharedPrefs,
     private val appStarter: AppStarter,
     private val timeProvider: TimeProvider,
+    private val dispatchers: DispatchersProvider,
 ) {
     private val running = Mutex()
 
-    suspend fun sync(): Unit = running.withLock {
-        val days = sharedPrefs.getInt(SharedPrefs.PLANNED_REMINDER_DAYS, DEFAULT_DAYS)
+    /** [sync] that never throws (cancellation aside) and never runs alongside "Delete all data". */
+    @Suppress("TooGenericExceptionCaught")
+    suspend fun syncSafely() {
+        try {
+            LogoutLogic.unlessWiping(context) { sync() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Syncing planned payment reminders failed")
+        }
+    }
+
+    // Off the main thread: it queries the database and calls the notification service several times.
+    suspend fun sync(): Unit = withContext(dispatchers.io) { syncLocked() }
+
+    private suspend fun syncLocked(): Unit = running.withLock {
+        val days = daysSetting(sharedPrefs)
         val on = days >= 0 && sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
         val zone = timeProvider.getZoneId()
         val today = timeProvider.localDateNow()
@@ -83,9 +102,14 @@ class PlannedPaymentReminders @Inject constructor(
         notifications.cancelPlannedExcept(reminders.map { it.id }.toSet())
         // Marked sent only once posted, so a blocked notification is retried later within its window.
         val sent = sentKeys().intersect(reminders.map { it.dedupKey }.toSet()).toMutableSet()
-        if (reminders.isNotEmpty() && notifications.canPost(IvyNotificationChannel.PLANNED_PAYMENT_DUE)) {
-            reminders.filter { it.dedupKey !in sent }.forEach { reminder ->
-                if (post(rows.getValue(reminder.id), reminder)) sent += reminder.dedupKey
+        val canPost = reminders.isNotEmpty() && notifications.canPost(IvyNotificationChannel.PLANNED_PAYMENT_DUE)
+        reminders.forEach { reminder ->
+            val row = rows.getValue(reminder.id)
+            when {
+                // Shown before: updated if its details changed. Dismissed since: left dismissed.
+                reminder.dedupKey in sent ->
+                    if (notifications.isPlannedShown(reminder.id)) post(row, reminder, refresh = true)
+                canPost -> if (post(row, reminder, refresh = false)) sent += reminder.dedupKey
             }
         }
         sharedPrefs.putString(SharedPrefs.PLANNED_REMINDERS_SENT, sent.joinToString("\n").ifEmpty { null })
@@ -97,7 +121,7 @@ class PlannedPaymentReminders @Inject constructor(
             null
         )?.lines()?.filter { it.isNotBlank() }.orEmpty().toSet()
 
-    private suspend fun post(row: TransactionEntity, reminder: PaymentReminder): Boolean {
+    private suspend fun post(row: TransactionEntity, reminder: PaymentReminder, refresh: Boolean): Boolean {
         val currency = accountDao.findById(row.accountId)?.currency ?: settingsDao.findFirst().currency
         val name = row.title?.takeIf { it.isNotBlank() } ?: context.getString(R.string.pp_reminder_untitled)
         val amount = "${row.amount.format(currency)} $currency"
@@ -110,7 +134,8 @@ class PlannedPaymentReminders @Inject constructor(
                 reminder.dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
             )
         }
-        return notifications.postPlanned(row.id) { appLocked -> build(row.id, text, appLocked) }
+        val build = { appLocked: Boolean -> build(row.id, text, appLocked) }
+        return if (refresh) notifications.refreshPlanned(row.id, build) else notifications.postPlanned(row.id, build)
     }
 
     private fun build(id: UUID, text: String, appLocked: Boolean): Notification = reminderNotification(
@@ -132,9 +157,7 @@ class PlannedPaymentReminders @Inject constructor(
     private fun activity(id: UUID, action: String): PendingIntent = PendingIntent.getActivity(
         context,
         notifications.requestCode(id, action),
-        appStarter.getRootIntent().apply {
-            if (action != ACTION_OPEN) putExtra(EXTRA_ACTION, action).putExtra(EXTRA_ID, id.toString())
-        },
+        buttonIntent(appStarter.getRootIntent(), id, action),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
@@ -147,6 +170,21 @@ class PlannedPaymentReminders @Inject constructor(
 
         /** On the due day only, until the user chooses otherwise. */
         const val DEFAULT_DAYS = 0
+
+        /** The reminder setting, as one of the values Settings offers. */
+        fun daysSetting(prefs: SharedPrefs): Int = prefs.getInt(SharedPrefs.PLANNED_REMINDER_DAYS, DEFAULT_DAYS)
+            .takeIf { it in SharedPrefs.PLANNED_REMINDER_DAY_OPTIONS } ?: DEFAULT_DAYS
+
+        /**
+         * [base] made specific to one payment and button: the full id and the action are in the intent's data,
+         * so PendingIntents are told apart whatever their request codes (which are hashes and may collide,
+         * and FLAG_UPDATE_CURRENT would then give one payment's button the other's id).
+         */
+        fun buttonIntent(base: Intent, id: UUID, action: String): Intent = base.apply {
+            data = Uri.Builder().scheme("fern").authority("planned-payment").appendPath(id.toString())
+                .appendPath(action).build()
+            if (action != ACTION_OPEN) putExtra(EXTRA_ACTION, action).putExtra(EXTRA_ID, id.toString())
+        }
 
         /** A planned-payment button in an intent, or null. Strings only: a crafted intent can't make us unparcel. */
         @Suppress("TooGenericExceptionCaught", "SwallowedException")

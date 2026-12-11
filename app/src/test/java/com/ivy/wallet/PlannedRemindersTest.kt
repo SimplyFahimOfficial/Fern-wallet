@@ -9,13 +9,19 @@ import androidx.core.app.NotificationCompat
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.domain.AppStarter
 import com.ivy.ui.R
 import com.ivy.wallet.android.notification.NotificationService
 import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
+import com.ivy.data.DataObserver
+import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentActions
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
@@ -47,7 +53,7 @@ class PlannedRemindersTest {
         }
         reminders = PlannedPaymentReminders(
             context, db.transactionDao, db.accountDao, db.settingsDao, fx.notifications,
-            NotificationService(context), fx.prefs, starter, fx.clock,
+            NotificationService(context), fx.prefs, starter, fx.clock, TestDispatchersProvider,
         )
         runBlocking { fx.givenWallet() }
     }
@@ -217,5 +223,116 @@ class PlannedRemindersTest {
         reminders.sync()
 
         fx.prefs.getString(SharedPrefs.PLANNED_REMINDERS_SENT, null) shouldBe null
+    }
+
+    @Test
+    fun aShownReminderFollowsChangedDetailsQuietly_andADismissedOneStaysDismissed(): Unit = runBlocking {
+        val rule = fx.rule("2027-03-10T09:00:00Z")
+        val rent = fx.givenRule(rule).first()
+        reminders.sync()
+        shown.single().notification.text shouldBe "Rent: 10.00 USD is due today."
+
+        // An edit of the rule keeps the row (same id), so the notification is updated in place.
+        val raised = rule.copy(amount = 12.5, title = "Flat")
+        db.writePlannedPaymentRuleDao.save(raised)
+        fx.topUp.rebuild(raised)
+        reminders.sync()
+        shown.single().tag shouldBe "pp_${rent.id}"
+        shown.single().notification.text shouldBe "Flat: 12.50 USD is due today."
+        (shown.single().notification.flags and Notification.FLAG_ONLY_ALERT_ONCE) shouldBe
+            Notification.FLAG_ONLY_ALERT_ONCE
+
+        // The same details again change nothing; dismissed, a later edit doesn't bring it back.
+        manager.cancel(shown.single().tag, shown.single().id)
+        val raisedAgain = raised.copy(amount = 20.0)
+        db.writePlannedPaymentRuleDao.save(raisedAgain)
+        fx.topUp.rebuild(raisedAgain)
+        reminders.sync()
+        shown shouldBe emptyList()
+        db.transactionDao.findById(rent.id)!!.amount shouldBe 20.0
+    }
+
+    @Test
+    fun buttonIntentsOfDifferentPaymentsAndActionsAreNeverTheSamePendingIntent() {
+        val a = UUID.fromString("00000000-0000-0000-0000-00000000000a")
+        val b = UUID.fromString("00000000-0000-0000-0000-00000000000b")
+        fun intent(id: UUID, action: String) =
+            PlannedPaymentReminders.buttonIntent(Intent(context, android.app.Activity::class.java), id, action)
+
+        intent(a, "pay").filterEquals(intent(a, "pay")) shouldBe true
+        intent(a, "pay").filterEquals(intent(b, "pay")) shouldBe false
+        intent(a, "pay").filterEquals(intent(a, "skip")) shouldBe false
+        intent(a, "open").filterEquals(intent(a, "pay")) shouldBe false
+        intent(a, "pay").data.toString() shouldBe "fern://planned-payment/$a/pay" // the full id, not a hash
+
+        // Even with the same request code (a hash collision), Android keeps them apart.
+        fun pending(id: UUID, action: String) =
+            PendingIntent.getActivity(context, 42, intent(id, action), PendingIntent.FLAG_IMMUTABLE)
+        (pending(a, "pay") == pending(b, "pay")) shouldBe false
+        (pending(a, "pay") == pending(a, "pay")) shouldBe true
+    }
+
+    @Test
+    fun theReminderSettingIsOneOfTheValuesSettingsOffers() {
+        fun days(stored: Int?) = PlannedPaymentReminders.daysSetting(
+            fx.prefs.also { p -> stored?.let { p.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, it) } }
+        )
+
+        days(null) shouldBe 0
+        SharedPrefs.PLANNED_REMINDER_DAY_OPTIONS.forEach { days(it) shouldBe it }
+        days(5) shouldBe 0 // a stored value Settings can't show or step through
+        days(30) shouldBe 0
+    }
+
+    @Test
+    fun syncRunsOffTheMainThread_andAFailureIsIsolatedButCancellationIsNot(): Unit = runBlocking {
+        val seen = mutableListOf<String>()
+        val io = kotlinx.coroutines.newSingleThreadContext("reminder-io")
+        val dao = mockk<com.ivy.data.db.dao.read.TransactionDao>()
+        coEvery {
+            dao.findAllDueToBetween(any(), any())
+        } answers {
+            seen += Thread.currentThread().name.substringBefore(" @")
+            emptyList()
+        }
+        fun reminders(dao: com.ivy.data.db.dao.read.TransactionDao) = PlannedPaymentReminders(
+            context, dao, db.accountDao, db.settingsDao, fx.notifications, NotificationService(context), fx.prefs,
+            mockk(), fx.clock,
+            object : com.ivy.base.threading.DispatchersProvider {
+                override val main = io
+                override val io = io
+                override val default = io
+            },
+        )
+
+        reminders(dao).sync()
+        seen shouldBe listOf("reminder-io")
+
+        val failing = mockk<com.ivy.data.db.dao.read.TransactionDao>()
+        coEvery { failing.findAllDueToBetween(any(), any()) } throws IllegalStateException("disk")
+        reminders(failing).syncSafely() // logged, not thrown
+
+        val cancelled = mockk<com.ivy.data.db.dao.read.TransactionDao>()
+        coEvery { cancelled.findAllDueToBetween(any(), any()) } throws kotlinx.coroutines.CancellationException("x")
+        runCatching { reminders(cancelled).syncSafely() }.exceptionOrNull()
+            .shouldBeInstanceOf<kotlinx.coroutines.CancellationException>()
+        io.close()
+    }
+
+    @Test
+    fun nothingActsOrPostsWhileAWipeIsRunningOrUnfinished(): Unit = runBlocking {
+        val rent = givenRentDueToday()
+        val marker = BackupDataUseCase.wipeMarker(context)
+        marker.writeText("")
+
+        reminders.syncSafely()
+        shown shouldBe emptyList()
+        val actions = PlannedPaymentActions(context, fx.logic, DataObserver(), fx.topUp, reminders)
+        actions.run("pay", rent.id)
+        db.transactionDao.findById(rent.id) shouldBe rent // not paid
+
+        marker.delete()
+        actions.run("pay", rent.id)
+        db.transactionDao.findById(rent.id)!!.dateTime shouldBe fx.clock.now
     }
 }

@@ -146,7 +146,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun initializeShowNotifications() {
-        plannedReminderDays.intValue = sharedPrefs.getInt(SharedPrefs.PLANNED_REMINDER_DAYS, 0)
+        plannedReminderDays.intValue = PlannedPaymentReminders.daysSetting(sharedPrefs)
         showNotifications.value = sharedPrefs.getBoolean(
             SharedPrefs.SHOW_NOTIFICATIONS, true
         )
@@ -241,7 +241,7 @@ class SettingsViewModel @Inject constructor(
                 plannedReminderDays.intValue = event.days
                 sharedPrefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, event.days)
                 // Turning them off removes the ones shown; a longer lead time posts the ones now in range.
-                viewModelScope.launch { LogoutLogic.unlessWiping(context) { plannedReminders.sync() } }
+                viewModelScope.launch { plannedReminders.syncSafely() }
             }
             is SettingsEvent.SetHideInRecents -> {
                 hideInRecents.value = event.hide

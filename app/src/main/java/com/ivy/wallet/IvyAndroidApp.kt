@@ -7,7 +7,6 @@ import com.fernwallet.app.BuildConfig
 import com.ivy.base.di.AppCoroutineScope
 import com.ivy.base.legacy.appContext
 import com.ivy.data.db.IvyRoomDatabase
-import com.ivy.legacy.LogoutLogic
 import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
 import com.ivy.widget.balance.WalletBalanceWidgetWorker
 import dagger.hilt.android.HiltAndroidApp
@@ -80,9 +79,7 @@ class IvyAndroidApp : Application(), Configuration.Provider {
             db.invalidationTracker
                 .createFlow("transactions", "planned_payment_rules", emitInitialState = false)
                 .debounce(REMINDER_SYNC_DELAY_MILLIS)
-                .enqueueOnEach {
-                    appScope.launch { LogoutLogic.unlessWiping(this@IvyAndroidApp) { plannedReminders.sync() } }
-                }
+                .enqueueOnEach { appScope.launch { plannedReminders.syncSafely() } }
         }
     }
 }
