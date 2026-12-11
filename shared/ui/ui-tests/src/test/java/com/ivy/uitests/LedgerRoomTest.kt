@@ -71,6 +71,7 @@ class LedgerRoomTest {
     private val currencies by lazy { CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider) }
     private val wallet = AccountEntity(name = "Wallet", currency = "USD", color = 0)
     private val inherits = AccountEntity(name = "Inherits", currency = null, color = 0)
+    private val lowercase = AccountEntity(name = "Lowercase", currency = "gbp", color = 0)
     private val blank = AccountEntity(name = "Blank", currency = " ", color = 0)
     private val period = ClosedTimeRange(Instant.parse("2026-12-01T00:00:00Z"), now)
 
@@ -81,7 +82,7 @@ class LedgerRoomTest {
         // Seeded, so nothing depends on the device locale's default currency.
         runBlocking {
             db.writeSettingsDao.save(settings)
-            db.writeAccountDao.saveMany(listOf(wallet, inherits, blank))
+            db.writeAccountDao.saveMany(listOf(wallet, inherits, blank, lowercase))
         }
     }
 
@@ -211,9 +212,11 @@ class LedgerRoomTest {
         after.accounts.first { it.account.id.value == inherits.id }.account.asset.code shouldBe "EUR"
         after.accounts.first { it.account.id.value == blank.id }.account.asset.code shouldBe "EUR" // blank = none
         after.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "USD" // explicit
+        // An explicit code in any case is kept (upper-cased), never replaced by the base currency.
+        after.accounts.first { it.account.id.value == lowercase.id }.account.asset.code shouldBe "GBP"
         // 100 euros need no rate; the explicit USD account is empty.
         after.balance().amount.compareTo(BigDecimal("100")) shouldBe 0
-        after.balance().missingRates shouldBe emptyList()
+        after.balance().missingRates shouldBe listOf("GBP") // kept as GBP, and no EUR to GBP rate exists
     }
 
     @Test
@@ -243,5 +246,13 @@ class LedgerRoomTest {
         snapshot.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "GBP"
         snapshot.accounts.first { it.account.id.value == wallet.id }.period.income
             .compareTo(BigDecimal("10")) shouldBe 0
+    }
+
+    @Test
+    fun `without a settings row the ledger falls back to the default currency`(): Unit = runBlocking {
+        db.writeSettingsDao.deleteAll()
+        val snapshot = ledger().load()
+        snapshot.baseCurrency shouldBe CurrencyRepository.FALLBACK_DEFAULT_CURRENCY
+        snapshot.accounts.first { it.account.id.value == inherits.id }.account.asset.code shouldBe "USD"
     }
 }

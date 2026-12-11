@@ -20,6 +20,7 @@ import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.creditcard.CreditCard
 import com.ivy.data.model.primitive.AssetCode
+import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.repository.CreditCardRepository
@@ -70,7 +71,10 @@ class Ledger @Inject constructor(
      * row). Accounts without a currency of their own take it. The sums run on the default dispatcher,
      * off the caller's (Home calls from Main), and cancellation stops the result.
      */
-    suspend fun load(fallbackBaseCurrency: String, period: ClosedTimeRange? = null): LedgerSnapshot {
+    suspend fun load(
+        fallbackBaseCurrency: String = CurrencyRepository.FALLBACK_DEFAULT_CURRENCY,
+        period: ClosedTimeRange? = null,
+    ): LedgerSnapshot {
         val allTime = ClosedTimeRange.allTimeIvy(timeProvider)
         val read = transactionRunner.run {
             LedgerInputs(

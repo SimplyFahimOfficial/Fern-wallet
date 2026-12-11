@@ -28,7 +28,6 @@ import com.ivy.legacy.utils.format
 import com.ivy.legacy.utils.ioThread
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
-import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -52,7 +51,6 @@ class AccountsViewModel @Inject constructor(
     private val context: Context,
     private val ivyContext: IvyWalletCtx,
     private val sharedPrefs: SharedPrefs,
-    private val baseCurrencyAct: BaseCurrencyAct,
     private val ledger: Ledger,
     private val accountRepository: AccountRepository,
     private val dataObserver: DataObserver,
@@ -204,7 +202,7 @@ class AccountsViewModel @Inject constructor(
         val range = period.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
         // One ledger load for every account row, both totals, the cards and the notice.
-        val ledgerSnapshot = ledger.load(baseCurrencyAct(Unit), range.toCloseTimeRange())
+        val ledgerSnapshot = ledger.load(period = range.toCloseTimeRange())
         // The currency the ledger calculated in (the committed setting) labels all of it.
         val baseCurrencyCode = ledgerSnapshot.baseCurrency
 
