@@ -36,7 +36,7 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   imported data) no longer adds its amount to that other account too.
 - Amounts are summed exactly (`BigDecimal`); conversions keep 34 significant digits and only the display
   rounds. Stored amounts, the database and backups are unchanged.
-- Developers: `temp/legacy-code/.../domain/ledger/Ledger.kt` is the ledger. `ExchangeRatesLogic` is a thin
+- Developers: `temp/legacy-code/.../domain/ledger/Ledger.kt` is the ledger. It reads the base currency from the committed settings (its parameter is only a fallback). `ExchangeRatesLogic` is a thin
   adapter over the one conversion function and returns null without a rate. The unfinished domain use
   cases (`ExchangeUseCase`, `AccountBalanceUseCase`, `WalletBalanceUseCase`, `WalletStatsUseCase`,
   `CategoryStatsUseCase` and `@UnfinishedDomainApi`) are removed; nothing called them.
