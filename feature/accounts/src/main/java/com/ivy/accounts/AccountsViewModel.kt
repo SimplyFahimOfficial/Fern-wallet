@@ -203,9 +203,10 @@ class AccountsViewModel @Inject constructor(
         ) // this must be monthly
         val range = period.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
 
-        val baseCurrencyCode = baseCurrencyAct(Unit)
         // One ledger load for every account row, both totals, the cards and the notice.
-        val ledgerSnapshot = ledger.load(baseCurrencyCode, range.toCloseTimeRange())
+        val ledgerSnapshot = ledger.load(baseCurrencyAct(Unit), range.toCloseTimeRange())
+        // The currency the ledger calculated in (the committed setting) labels all of it.
+        val baseCurrencyCode = ledgerSnapshot.baseCurrency
 
         val includeTransfersInCalc =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)

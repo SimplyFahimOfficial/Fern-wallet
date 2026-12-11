@@ -269,12 +269,11 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
     private suspend fun calculateAmounts(): WidgetAmounts {
         val startDay = sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1)
         val settings = settingsAct(Unit)
-        val currency = settings.baseCurrency
         // The same ledger calculation as Home. The period comes from storage, not the in-memory period
         // Home keeps: this also runs in a process the app UI never started, and the widget always shows
         // this month.
         val snapshot = ledger.load(
-            baseCurrency = currency,
+            baseCurrency = settings.baseCurrency,
             period = TimePeriod.currentMonth(startDayOfMonth = startDay).toRange(
                 startDateOfMonth = startDay,
                 timeConverter = timeConverter,
@@ -286,7 +285,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
         val expense = snapshot.expense()
         val missingRates = missingRatesOf(balance, income, expense)
         return WidgetAmounts(
-            currency,
+            snapshot.baseCurrency, // what the ledger calculated in, and so what labels the amounts
             balance.amount.toDouble(),
             income.amount.toDouble(),
             expense.amount.toDouble(),

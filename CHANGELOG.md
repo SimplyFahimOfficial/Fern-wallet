@@ -27,7 +27,8 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   the square of an account's history, once per account and up to three times per Accounts reload. It's
   one pass now: on a 20,000-transaction test wallet, about 102 ms became 2 ms on a desktop JVM (no phone
   measurement yet). On a wallet with 10 accounts, Home's balance and month totals need 6 database
-  queries instead of about 60, and the Accounts screen about 7 instead of about 100. The queries are one
+  queries instead of about 60, and the Accounts screen the same 6 (plus one per credit card for its statement overrides) instead of
+  about 100. The queries are one
   read transaction, so a save that lands meanwhile can't make the balance and the month disagree, and
   the sums run off the main thread. Accounts without a currency of their own follow the base currency
   you chose right away.

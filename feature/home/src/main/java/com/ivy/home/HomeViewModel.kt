@@ -372,6 +372,10 @@ class HomeViewModel @Inject constructor(
 
         // One ledger load for the balance, the period's income and expense, and the notice.
         val ledgerSnapshot = ledger.load(settings.baseCurrency, timeRange)
+        // The currency the ledger calculated in (the committed setting): it labels these totals and
+        // is what everything after this step is converted to.
+        val base = ledgerSnapshot.baseCurrency
+        baseData = baseData.copy(baseCurrency = base)
         val total = ledgerSnapshot.balance()
         val income = ledgerSnapshot.income()
         val expense = ledgerSnapshot.expense()
@@ -380,7 +384,7 @@ class HomeViewModel @Inject constructor(
         stats = IncomeExpensePair(income = income.amount, expense = expense.amount)
         missingRates = missingRatesOf(total, income, expense).toImmutableList()
 
-        return Triple(settings, timeRange, total.amount)
+        return Triple(settings.copy(baseCurrency = base), timeRange, total.amount)
     }
 
     private suspend fun loadBuffer(

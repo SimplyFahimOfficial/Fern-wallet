@@ -13,20 +13,20 @@ import com.ivy.base.time.impl.TestTimeConverter
 import com.ivy.data.DataObserver
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.RoomDbTransactionRunner
+import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CreditCardRepository
+import com.ivy.data.repository.RepositoryMemoFactory
 import com.ivy.data.repository.CurrencyRepository
-import com.ivy.data.repository.TagRepository
-import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
+import com.ivy.data.model.Income
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.repository.mapper.CreditCardMapper
-import com.ivy.data.repository.mapper.TagMapper
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.legacy.domain.ledger.Ledger
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
@@ -50,6 +50,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.coroutines.CoroutineContext
@@ -96,34 +97,18 @@ class LedgerRoomTest {
             mediaFiles = mockk(relaxed = true),
         )
     }
-    private val transactionRepository by lazy {
-        TransactionRepository(
-            mapper = TransactionMapper(accountRepository),
-            transactionDao = db.transactionDao,
-            writeTransactionDao = db.writeTransactionDao,
-            dispatchersProvider = TestDispatchersProvider,
-            tagRepository = TagRepository(
-                mapper = TagMapper(),
-                tagDao = db.tagDao,
-                tagAssociationDao = db.tagAssociationDao,
-                writeTagDao = db.writeTagDao,
-                writeTagAssociationDao = db.writeTagAssociationDao,
-                dispatchersProvider = TestDispatchersProvider,
-                memoFactory = fakeRepositoryMemoFactory(),
-            ),
-        )
-    }
-
     private fun ledger(
-        transactions: TransactionRepository = transactionRepository,
+        transactions: TransactionDao = db.transactionDao,
         dispatchers: DispatchersProvider = TestDispatchersProvider,
+        mapper: TransactionMapper = TransactionMapper(accountRepository),
     ): Ledger {
         val runner = RoomDbTransactionRunner(db)
         return Ledger(
             accountMapper = AccountMapper(currencies),
             accountDao = db.accountDao,
             settingsDao = db.settingsDao,
-            transactionRepository = transactions,
+            transactionDao = transactions,
+            transactionMapper = mapper,
             creditCardRepository = CreditCardRepository(
                 dao = db.creditCardDao,
                 writeDao = db.writeCreditCardDao,
@@ -149,9 +134,9 @@ class LedgerRoomTest {
         val late = income(wallet, 5.0, at = "2026-12-01T09:30:00Z")
         var writer: Thread? = null
         var committedMidRead = false
-        val spy = spyk(transactionRepository)
+        val spy = spyk(db.transactionDao)
         var firstRead = true
-        coEvery { spy.findAllBetween(any(), any(), any()) } coAnswers {
+        coEvery { spy.findAllBetween(any(), any()) } coAnswers {
             val rows = callOriginal()
             if (firstRead) { // the all-time history is read; a write now races the period read
                 firstRead = false
@@ -192,9 +177,9 @@ class LedgerRoomTest {
         (dispatched.get() > 0) shouldBe true
 
         // Cancelled after the history was read: nothing is returned.
-        val spy = spyk(transactionRepository)
+        val spy = spyk(db.transactionDao)
         lateinit var job: Job
-        coEvery { spy.findAllBetween(any(), any(), any()) } coAnswers {
+        coEvery { spy.findAllBetween(any(), any()) } coAnswers {
             val rows = callOriginal()
             job.cancel()
             rows
@@ -227,5 +212,34 @@ class LedgerRoomTest {
         // 100 euros need no rate; the explicit USD account is empty.
         after.balance().amount.compareTo(BigDecimal("100")) shouldBe 0
         after.balance().missingRates shouldBe emptyList()
+    }
+
+    @Test
+    fun `transactions are mapped against the snapshot's accounts, not the repository memo`(): Unit = runBlocking {
+        val memoized = AccountRepository(
+            mapper = AccountMapper(currencies),
+            accountDao = db.accountDao,
+            writeAccountDao = db.writeAccountDao,
+            dispatchersProvider = TestDispatchersProvider,
+            memoFactory = RepositoryMemoFactory(DataObserver(), TestDispatchersProvider),
+            mediaFiles = mockk(relaxed = true),
+        )
+        memoized.findAll() // memoizes the wallet in USD
+        db.writeAccountDao.save(wallet.copy(currency = "GBP")) // committed behind the memo
+        memoized.findById(com.ivy.data.model.AccountId(wallet.id))!!.asset.code shouldBe "USD" // stale
+
+        db.writeTransactionDao.saveMany(
+            listOf(
+                income(wallet, 10.0),
+                income(wallet.copy(id = UUID.randomUUID()), 99.0), // no such account: dropped, as before
+            )
+        )
+        val snapshot = ledger(mapper = TransactionMapper(memoized)).load("USD", period)
+
+        val trn = snapshot.history.single() as Income
+        trn.value.asset.code shouldBe "GBP"
+        snapshot.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "GBP"
+        snapshot.accounts.first { it.account.id.value == wallet.id }.period.income
+            .compareTo(BigDecimal("10")) shouldBe 0
     }
 }

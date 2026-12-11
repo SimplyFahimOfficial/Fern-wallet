@@ -8,6 +8,9 @@ import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
 import com.ivy.data.db.dao.read.SettingsDao
+import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.AccountType
@@ -18,8 +21,8 @@ import com.ivy.data.model.Transfer
 import com.ivy.data.model.creditcard.CreditCard
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.mapper.AccountMapper
+import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.repository.CreditCardRepository
-import com.ivy.data.repository.TransactionRepository
 import com.ivy.legacy.datamodel.ExchangeRate
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.wallet.domain.pure.data.ClosedTimeRange
@@ -47,7 +50,8 @@ class Ledger @Inject constructor(
     private val accountMapper: AccountMapper,
     private val accountDao: AccountDao,
     private val settingsDao: SettingsDao,
-    private val transactionRepository: TransactionRepository,
+    private val transactionDao: TransactionDao,
+    private val transactionMapper: TransactionMapper,
     private val creditCardRepository: CreditCardRepository,
     private val exchangeRatesDao: ExchangeRatesDao,
     private val transactionRunner: DbTransactionRunner,
@@ -61,36 +65,43 @@ class Ledger @Inject constructor(
      * Every input is read fresh in one database transaction, so a write that commits meanwhile is
      * either in all of them or in none (the period can't contain a transaction the balances lack, nor
      * can a card's details differ from its history). Nothing comes from a repository memo: accounts
-     * are mapped from their rows, and the base currency is the committed setting ([baseCurrency] is
-     * only the fallback when there is no settings row). Accounts without a currency of their own take
-     * it. The sums run on the default dispatcher, off the caller's (Home calls from Main), and
-     * cancellation stops the result.
+     * are mapped from their rows, the transactions are mapped against those accounts, and the base
+     * currency is the committed setting ([baseCurrency] is only the fallback when there is no settings
+     * row). Accounts without a currency of their own take it. The sums run on the default dispatcher,
+     * off the caller's (Home calls from Main), and cancellation stops the result.
      */
     suspend fun load(baseCurrency: String, period: ClosedTimeRange? = null): LedgerSnapshot {
         val allTime = ClosedTimeRange.allTimeIvy(timeProvider)
         val read = transactionRunner.run {
-            val accounts = accountDao.findAll()
             LedgerInputs(
                 base = settingsDao.findFirstOrNull()?.currency?.let(AssetCode::from)?.getOrNull()?.code
                     ?: baseCurrency,
-                accounts = accounts.mapNotNull { with(accountMapper) { it.toDomain() }.getOrNull() }
-                    .sortedBy(Account::orderNum),
-                storedCurrencies = accounts.associate { AccountId(it.id) to it.currency },
-                history = transactionRepository.findAllBetween(allTime.from, allTime.to, withTags = false),
-                period = period?.let { transactionRepository.findAllBetween(it.from, it.to, withTags = false) }
-                    .orEmpty(),
+                accounts = accountDao.findAll(),
+                history = transactionDao.findAllBetween(allTime.from, allTime.to),
+                period = period?.let { transactionDao.findAllBetween(it.from, it.to) }.orEmpty(),
                 cards = creditCardRepository.findAll(),
                 rates = exchangeRatesDao.findAllRates()
                     .associate { (it.baseCurrency to it.currency) to it.toLegacyDomain() },
             )
         }
         return withContext(dispatchers.default) {
+            val accounts = inheritBaseCurrency(
+                accounts = read.accounts.mapNotNull { with(accountMapper) { it.toDomain() }.getOrNull() }
+                    .sortedBy(Account::orderNum),
+                storedCurrencies = read.accounts.associate { AccountId(it.id) to it.currency },
+                baseCurrency = read.base,
+            )
+            // The same rows and rules as TransactionRepository (rows that don't map are dropped), but
+            // against this snapshot's accounts, not the repository's memo.
+            val byId = accounts.associateBy { it.id }
+            suspend fun List<TransactionEntity>.toDomain(): List<Transaction> =
+                mapNotNull { with(transactionMapper) { it.toDomainUsing(findAccount = byId::get) }.getOrNull() }
             ledgerSnapshot(
                 baseCurrency = read.base,
-                accounts = inheritBaseCurrency(read.accounts, read.storedCurrencies, read.base),
+                accounts = accounts,
                 cards = read.cards,
-                history = read.history,
-                period = read.period,
+                history = read.history.toDomain(),
+                period = read.period.toDomain(),
                 openingOutstanding = openingOutstanding(read.cards, allTime),
                 rates = read.rates,
             )
@@ -99,10 +110,9 @@ class Ledger @Inject constructor(
 
     private class LedgerInputs(
         val base: String,
-        val accounts: List<Account>,
-        val storedCurrencies: Map<AccountId, String?>,
-        val history: List<Transaction>,
-        val period: List<Transaction>,
+        val accounts: List<AccountEntity>,
+        val history: List<TransactionEntity>,
+        val period: List<TransactionEntity>,
         val cards: List<CreditCard>,
         val rates: Map<Pair<String, String>, ExchangeRate>,
     )
