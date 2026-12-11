@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivy.base.TestDispatchersProvider
+import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.base.time.TimeProvider
@@ -14,6 +15,7 @@ import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.RoomDbTransactionRunner
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.ExchangeRateEntity
+import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CreditCardRepository
@@ -21,6 +23,7 @@ import com.ivy.data.repository.CurrencyRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.fake.fakeRepositoryMemoFactory
+import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.repository.mapper.CreditCardMapper
 import com.ivy.data.repository.mapper.TagMapper
@@ -63,6 +66,8 @@ class LedgerRoomTest {
         override fun localDateNow(): LocalDate = localNow().toLocalDate()
         override fun localTimeNow(): LocalTime = localNow().toLocalTime()
     }
+    private val settings = SettingsEntity(theme = Theme.AUTO, currency = "USD", bufferAmount = 0.0, name = "")
+    private val currencies by lazy { CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider) }
     private val wallet = AccountEntity(name = "Wallet", currency = "USD", color = 0)
     private val inherits = AccountEntity(name = "Inherits", currency = null, color = 0)
     private val period = ClosedTimeRange(Instant.parse("2026-12-01T00:00:00Z"), now)
@@ -71,7 +76,11 @@ class LedgerRoomTest {
     fun createDb() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, IvyRoomDatabase::class.java).build()
-        runBlocking { db.writeAccountDao.saveMany(listOf(wallet, inherits)) }
+        // Seeded, so nothing depends on the device locale's default currency.
+        runBlocking {
+            db.writeSettingsDao.save(settings)
+            db.writeAccountDao.saveMany(listOf(wallet, inherits))
+        }
     }
 
     @After
@@ -79,7 +88,7 @@ class LedgerRoomTest {
 
     private val accountRepository by lazy {
         AccountRepository(
-            mapper = AccountMapper(CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider)),
+            mapper = AccountMapper(currencies),
             accountDao = db.accountDao,
             writeAccountDao = db.writeAccountDao,
             dispatchersProvider = TestDispatchersProvider,
@@ -111,8 +120,9 @@ class LedgerRoomTest {
     ): Ledger {
         val runner = RoomDbTransactionRunner(db)
         return Ledger(
-            accountRepository = accountRepository,
+            accountMapper = AccountMapper(currencies),
             accountDao = db.accountDao,
+            settingsDao = db.settingsDao,
             transactionRepository = transactions,
             creditCardRepository = CreditCardRepository(
                 dao = db.creditCardDao,
@@ -202,12 +212,20 @@ class LedgerRoomTest {
         db.writeExchangeRatesDao.save(ExchangeRateEntity("EUR", "USD", 1.1))
         val ledger = ledger()
 
-        // The repository resolved the null currency to USD (settings default, as a memo from before the
-        // change would); EUR is the committed base now, so the account's 100 is euros and needs no rate.
-        ledger.load("USD").balance().amount.compareTo(BigDecimal("100")) shouldBe 0
-        val inEur = ledger.load("EUR")
-        inEur.accounts.first { it.account.id.value == inherits.id }.account.asset.code shouldBe "EUR"
-        inEur.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "USD"
-        inEur.balance().amount.compareTo(BigDecimal("100")) shouldBe 0
+        // The repository's memo holds USD, as after onboarding (setBaseBaseCurrency) ...
+        currencies.setBaseBaseCurrency(AssetCode.USD)
+        val before = ledger.load("USD")
+        before.accounts.first { it.account.id.value == inherits.id }.account.asset.code shouldBe "USD"
+
+        // ... then the committed setting changes behind it, as Settings does through the DAO.
+        db.writeSettingsDao.save(settings.copy(currency = "EUR"))
+        currencies.getBaseCurrency().code shouldBe "USD" // the memo is stale
+        val after = ledger.load("USD") // even a stale caller value: the committed setting wins
+        after.baseCurrency shouldBe "EUR"
+        after.accounts.first { it.account.id.value == inherits.id }.account.asset.code shouldBe "EUR"
+        after.accounts.first { it.account.id.value == wallet.id }.account.asset.code shouldBe "USD"
+        // 100 euros need no rate; the explicit USD account is empty.
+        after.balance().amount.compareTo(BigDecimal("100")) shouldBe 0
+        after.balance().missingRates shouldBe emptyList()
     }
 }

@@ -7,6 +7,7 @@ import com.ivy.base.threading.DispatchersProvider
 import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
+import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.model.Account
 import com.ivy.data.model.AccountId
 import com.ivy.data.model.AccountType
@@ -16,7 +17,7 @@ import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
 import com.ivy.data.model.creditcard.CreditCard
 import com.ivy.data.model.primitive.AssetCode
-import com.ivy.data.repository.AccountRepository
+import com.ivy.data.repository.mapper.AccountMapper
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.legacy.datamodel.ExchangeRate
@@ -43,8 +44,9 @@ import javax.inject.Inject
  *   counts even when they're excluded.
  */
 class Ledger @Inject constructor(
-    private val accountRepository: AccountRepository,
+    private val accountMapper: AccountMapper,
     private val accountDao: AccountDao,
+    private val settingsDao: SettingsDao,
     private val transactionRepository: TransactionRepository,
     private val creditCardRepository: CreditCardRepository,
     private val exchangeRatesDao: ExchangeRatesDao,
@@ -54,19 +56,26 @@ class Ledger @Inject constructor(
     private val timeConverter: TimeConverter,
 ) {
     /**
-     * Balances up to now, with income and expense in [period] (none when null). [baseCurrency] must be
-     * the committed setting: accounts without a currency of their own take it.
+     * Balances up to now, with income and expense in [period] (none when null).
      *
-     * The reads are one database transaction, so a write that commits meanwhile is either in all of
-     * them or in none (the period can't contain a transaction the balances lack). The sums run on the
-     * default dispatcher, off the caller's (Home calls from Main), and cancellation stops the result.
+     * Every input is read fresh in one database transaction, so a write that commits meanwhile is
+     * either in all of them or in none (the period can't contain a transaction the balances lack, nor
+     * can a card's details differ from its history). Nothing comes from a repository memo: accounts
+     * are mapped from their rows, and the base currency is the committed setting ([baseCurrency] is
+     * only the fallback when there is no settings row). Accounts without a currency of their own take
+     * it. The sums run on the default dispatcher, off the caller's (Home calls from Main), and
+     * cancellation stops the result.
      */
     suspend fun load(baseCurrency: String, period: ClosedTimeRange? = null): LedgerSnapshot {
         val allTime = ClosedTimeRange.allTimeIvy(timeProvider)
         val read = transactionRunner.run {
+            val accounts = accountDao.findAll()
             LedgerInputs(
-                accounts = accountRepository.findAll(),
-                storedCurrencies = accountDao.findAll().associate { AccountId(it.id) to it.currency },
+                base = settingsDao.findFirstOrNull()?.currency?.let(AssetCode::from)?.getOrNull()?.code
+                    ?: baseCurrency,
+                accounts = accounts.mapNotNull { with(accountMapper) { it.toDomain() }.getOrNull() }
+                    .sortedBy(Account::orderNum),
+                storedCurrencies = accounts.associate { AccountId(it.id) to it.currency },
                 history = transactionRepository.findAllBetween(allTime.from, allTime.to, withTags = false),
                 period = period?.let { transactionRepository.findAllBetween(it.from, it.to, withTags = false) }
                     .orEmpty(),
@@ -77,8 +86,9 @@ class Ledger @Inject constructor(
         }
         return withContext(dispatchers.default) {
             ledgerSnapshot(
-                baseCurrency = baseCurrency,
-                accounts = inheritBaseCurrency(read.accounts, read.storedCurrencies, baseCurrency),
+                baseCurrency = read.base,
+                accounts = inheritBaseCurrency(read.accounts, read.storedCurrencies, read.base),
+                cards = read.cards,
                 history = read.history,
                 period = read.period,
                 openingOutstanding = openingOutstanding(read.cards, allTime),
@@ -88,6 +98,7 @@ class Ledger @Inject constructor(
     }
 
     private class LedgerInputs(
+        val base: String,
         val accounts: List<Account>,
         val storedCurrencies: Map<AccountId, String?>,
         val history: List<Transaction>,
@@ -167,9 +178,9 @@ fun accountSums(transactions: List<Transaction>): Map<AccountId, AccountSums> {
 }
 
 /**
- * The repository memoizes accounts with a missing currency already resolved to the base currency of
- * the moment, which goes stale when the base currency changes. Re-resolves them against [baseCurrency]
- * (as the mapper does: a missing or invalid stored code), and keeps every explicit currency.
+ * The mapper resolves a missing currency through `CurrencyRepository`, whose memo can lag behind the
+ * committed settings. Re-resolves such accounts against [baseCurrency] (as the mapper does: a missing
+ * or invalid stored code), and keeps every explicit currency.
  */
 fun inheritBaseCurrency(
     accounts: List<Account>,
@@ -211,6 +222,8 @@ class LedgerSnapshot(
     /** Settled transactions up to now, as loaded for the balances. */
     val history: List<Transaction>,
     private val rates: Map<Pair<String, String>, ExchangeRate>,
+    /** The card details read with the same snapshot as [accounts] and [history]. */
+    val cards: List<CreditCard> = emptyList(),
 ) {
     /** [amount] in [from] converted to [to], or null when there is no usable rate. */
     suspend fun convert(amount: BigDecimal, from: String, to: String = baseCurrency): BigDecimal? = exchange(
@@ -257,6 +270,7 @@ fun ledgerSnapshot(
     period: List<Transaction>,
     openingOutstanding: Map<AccountId, BigDecimal>,
     rates: Map<Pair<String, String>, ExchangeRate>,
+    cards: List<CreditCard> = emptyList(),
 ): LedgerSnapshot {
     fun cardOpening(account: Account): BigDecimal =
         openingOutstanding[account.id]?.takeIf { account.type == AccountType.CREDIT_CARD } ?: BigDecimal.ZERO
@@ -273,5 +287,6 @@ fun ledgerSnapshot(
         },
         history = history,
         rates = rates,
+        cards = cards,
     )
 }

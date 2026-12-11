@@ -355,15 +355,17 @@ currencies, no cards; "rows mapped" are transaction rows turned into domain obje
 
 | Surface | Before | After |
 |---|---|---|
-| Home (balance, month income and expense, missing-rate notice) | 62: 2 per account for the month (20), a rate per converted income and expense (12), 2 per account for all time plus the account list (21), a rate per converted balance (6), the notice's account list and rates (3) | 6 or fewer, in one read transaction: accounts (unless cached), their stored currencies, cards, all-time history, the month, rates; history mapped once, summed off the main thread |
-| Accounts | about 104: per account 2 all-time + 2 month (40) and a rate (6), the wallet balance twice (54), the notice (3), the account list; 3 more per card; all-time history mapped 3 times | 7 or fewer, plus each card's statement overrides; history mapped once and shared with the card tiles |
+| Home (balance, month income and expense, missing-rate notice) | 62: 2 per account for the month (20), a rate per converted income and expense (12), 2 per account for all time plus the account list (21), a rate per converted balance (6), the notice's account list and rates (3) | 6, in one read transaction: settings, accounts, cards, all-time history, the month, rates; all read fresh (no repository memo), history mapped once, summed off the main thread |
+| Accounts | about 104: per account 2 all-time + 2 month (40) and a rate (6), the wallet balance twice (54), the notice (3), the account list; 3 more per card; all-time history mapped 3 times | 6, plus each card's statement overrides; history mapped once and shared with the card tiles |
 | Balance widget | about 64 (Home's, plus settings), in the worker | the same as Home, plus settings |
 
 These counts are from reading the old and new code, not from a query log.
 
 ### Not measured
 
-No device run. The table above is JVM timing of the pure calculation and a count of queries, not a Home
+No device run. The read transaction takes the database's write lock while the reads run, so a save
+waits for them; how long that is on a phone, and whether it matters, is not measured (it is a few
+milliseconds of reads on the JVM, and deferred until a device run shows otherwise). The table above is JVM timing of the pure calculation and a count of queries, not a Home
 reload on a phone.
 
 ## Limitations

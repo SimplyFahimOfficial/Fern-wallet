@@ -38,15 +38,23 @@ class CreditCardOverviewUseCase @Inject constructor(
         return if (account != null && card != null) calculate(account, card) else null
     }
 
+    suspend fun loadAll(): List<CreditCardWithOverview> =
+        loadAll(accountRepository.findAll(), creditCardRepository.findAll(), history = null)
+
     /**
-     * @param history settled transactions up to now that the caller already loaded (the ledger's),
-     * so the cards don't query their history again; null loads it per card.
+     * The cards of [accounts] and [cards] that a caller already read together with the settled
+     * transactions up to now ([history], the ledger's), so the tiles agree with its totals and nothing
+     * is queried again per card (a card's statement overrides are still read per card).
      */
-    suspend fun loadAll(history: List<Transaction>? = null): List<CreditCardWithOverview> {
-        val cards = creditCardRepository.findAll().associateBy { it.accountId }
-        return accountRepository.findAll()
+    suspend fun loadAll(
+        accounts: List<Account>,
+        cards: List<CreditCard>,
+        history: List<Transaction>?,
+    ): List<CreditCardWithOverview> {
+        val byAccount = cards.associateBy { it.accountId }
+        return accounts
             .filter { it.type == AccountType.CREDIT_CARD }
-            .mapNotNull { account -> cards[account.id]?.let { calculate(account, it, history = history) } }
+            .mapNotNull { account -> byAccount[account.id]?.let { calculate(account, it, history = history) } }
     }
 
     /**

@@ -13,7 +13,10 @@ import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.data.db.entity.TransactionEntity
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * PERF-05 (PR-06): the balance widget follows every committed write, through Room's invalidation
@@ -73,78 +77,83 @@ class LedgerInvalidationTest {
         } shouldBe true
     }
 
-    @Test
-    fun `a failing enqueue is logged and the next write still gets its update`(): Unit = runBlocking {
-        val writes = MutableSharedFlow<Unit>()
-        val seen = mutableListOf<Int>()
-        val collector = launch(Dispatchers.Default) {
-            writes.enqueueOnEach {
-                seen += seen.size
-                if (seen.size == 1) error("WorkManager unavailable")
-            }
-        }
-        writes.subscriptionCount.first { it > 0 }
-        writes.emit(Unit)
-        writes.emit(Unit)
-        seen shouldBe listOf(0, 1)
-        collector.isActive shouldBe true
+    private val row = TransactionEntity(
+        accountId = UUID.randomUUID(),
+        type = TransactionType.INCOME,
+        amount = 1.0,
+        dateTime = Instant.EPOCH,
+    )
 
-        // Cancellation is not swallowed: it ends the collection.
-        collector.cancel()
-        collector.join()
-        collector.isCancelled shouldBe true
-    }
-
-    @Test
-    fun `a rolled back write is never reported`(): Unit = runBlocking {
+    /** A collector of "transactions" reports, started only once Room is really tracking the table. */
+    private suspend fun CoroutineScope.tracked(): Pair<Job, Channel<Set<String>>> {
         val reported = Channel<Set<String>>(Channel.UNLIMITED)
         val collector = launch(Dispatchers.Default) {
             app.db.invalidationTracker.createFlow("transactions", emitInitialState = false)
                 .collect { reported.send(it) }
         }
-        delay(300)
-        val row = TransactionEntity(
-            accountId = UUID.randomUUID(),
-            type = TransactionType.INCOME,
-            amount = 1.0,
-            dateTime = Instant.EPOCH,
-        )
+        // Room starts tracking asynchronously: write until a write is reported, then drain.
+        withTimeout(5_000) {
+            do app.db.writeTransactionDao.save(row) while (withTimeoutOrNull(100) { reported.receive() } == null)
+        }
+        delay(100) // reports of the writes above may still be coalescing
+        while (reported.tryReceive().isSuccess) Unit
+        return collector to reported
+    }
+
+    @Test
+    fun `a failing enqueue is logged and the next write still gets its update`(): Unit = runBlocking {
+        val writes = MutableSharedFlow<Unit>()
+        val enqueued = Channel<Int>(Channel.UNLIMITED)
+        val calls = AtomicInteger()
+        val collector = launch(Dispatchers.Default) {
+            writes.enqueueOnEach {
+                enqueued.trySend(calls.incrementAndGet())
+                if (calls.get() == 1) error("WorkManager unavailable")
+            }
+        }
+        writes.subscriptionCount.first { it > 0 }
+        writes.emit(Unit)
+        withTimeout(5_000) { enqueued.receive() } shouldBe 1
+        writes.emit(Unit)
+        withTimeout(5_000) { enqueued.receive() } shouldBe 2
+        collector.isActive shouldBe true
+        collector.cancel()
+    }
+
+    @Test
+    fun `a CancellationException from enqueue ends the collection instead of being swallowed`(): Unit = runBlocking {
+        val writes = MutableSharedFlow<Unit>()
+        val collector = launch(Dispatchers.Default) {
+            writes.enqueueOnEach { throw CancellationException("stopped") }
+        }
+        writes.subscriptionCount.first { it > 0 }
+        writes.emit(Unit)
+        withTimeout(5_000) { collector.join() }
+        collector.isCancelled shouldBe true
+    }
+
+    @Test
+    fun `a rolled back write is never reported`(): Unit = runBlocking {
+        val (collector, reported) = tracked()
         runCatching {
             RoomDbTransactionRunner(app.db).run {
-                app.db.writeTransactionDao.save(row)
+                app.db.writeTransactionDao.save(row.copy(amount = 2.0))
                 error("rolled back")
             }
         }
-        delay(500)
+        delay(500) // a report would arrive within this window; there is nothing to wait for otherwise
         reported.tryReceive().isSuccess shouldBe false
         collector.cancel()
     }
 
     @Test
     fun `writes inside a transaction are reported only after it commits`(): Unit = runBlocking {
-        val reported = Channel<Set<String>>(Channel.UNLIMITED)
-        val collector = launch(Dispatchers.Default) {
-            app.db.invalidationTracker.createFlow("transactions", emitInitialState = false)
-                .collect { reported.send(it) }
-        }
-        val row = TransactionEntity(
-            accountId = UUID.randomUUID(),
-            type = TransactionType.INCOME,
-            amount = 1.0,
-            dateTime = Instant.EPOCH,
-        )
-        // Room starts tracking asynchronously: wait until a plain write is reported, then drain.
-        withTimeout(5_000) {
-            do app.db.writeTransactionDao.save(row) while (withTimeoutOrNull(100) { reported.receive() } == null)
-        }
-        while (reported.tryReceive().isSuccess) Unit
-
+        val (collector, reported) = tracked()
         RoomDbTransactionRunner(app.db).run {
             app.db.writeTransactionDao.save(row.copy(amount = 2.0))
             delay(300)
             reported.tryReceive().isSuccess shouldBe false
         }
-
         withTimeout(5_000) { reported.receive() } shouldContain "transactions"
         collector.cancel()
     }

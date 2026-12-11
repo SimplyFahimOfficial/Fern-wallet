@@ -233,7 +233,11 @@ class AccountsViewModel @Inject constructor(
         val totalBalanceWithoutExcludedAccounts = ledgerSnapshot.balance().amount.toDouble()
 
         val today = timeProvider.localDateNow()
-        val cards = creditCardOverviewUseCase.loadAll(history = ledgerSnapshot.history)
+        val cards = creditCardOverviewUseCase.loadAll(
+            accounts = ledgerSnapshot.accounts.map { it.account },
+            cards = ledgerSnapshot.cards,
+            history = ledgerSnapshot.history,
+        )
         val cardTiles = cards.map { cardUiMapper.tile(it, today) }
             .sortedWith(compareBy<CreditCardTileUi> { it.status == CardStatus.CLOSED }.thenBy { it.orderNum })
             .toImmutableList()
