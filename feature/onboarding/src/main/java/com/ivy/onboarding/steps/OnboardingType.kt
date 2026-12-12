@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.navigation.backAction
+import com.ivy.navigation.LocalBackAction
 import com.ivy.onboarding.components.OnboardingProgressSlider
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.GradientIvy
@@ -49,7 +49,7 @@ fun OnboardingType(
     ) {
         Spacer(Modifier.height(16.dp))
 
-        val back = backAction()
+        val back = LocalBackAction.current
         CloseButton(
             modifier = Modifier.padding(start = 20.dp)
         ) {

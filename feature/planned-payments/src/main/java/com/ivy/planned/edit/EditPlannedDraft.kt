@@ -13,6 +13,8 @@ import java.util.UUID
  */
 @Suppress("DataClassTypedIDs") // ids are checked against the data when the draft is applied
 data class EditPlannedDraft(
+    /** The new rule's id: a re-save upserts it instead of making a second rule. */
+    val ruleId: UUID?,
     val type: TransactionType,
     val amount: String,
     val title: String?,
@@ -26,6 +28,7 @@ data class EditPlannedDraft(
 ) {
     companion object {
         const val KEY = "edit_planned_draft"
+        internal const val RULE_ID = "rule_id"
         internal const val NONE = Int.MIN_VALUE
 
         internal const val TYPE = "type"
@@ -46,6 +49,7 @@ data class EditPlannedDraft(
             val type = runCatching { TransactionType.valueOf(bundle.getString(TYPE) ?: return null) }
                 .getOrNull() ?: return null
             return EditPlannedDraft(
+                ruleId = bundle.getString(RULE_ID)?.let { runCatching { UUID.fromString(it) }.getOrNull() },
                 type = type,
                 amount = bundle.getString(AMOUNT) ?: return null,
                 title = bundle.getString(TITLE),
@@ -66,6 +70,7 @@ data class EditPlannedDraft(
 }
 
 fun EditPlannedDraft.toBundle(): Bundle = Bundle().apply {
+    putString(EditPlannedDraft.RULE_ID, ruleId?.toString())
     putString(EditPlannedDraft.TYPE, type.name)
     putString(EditPlannedDraft.AMOUNT, amount)
     putString(EditPlannedDraft.TITLE, title)

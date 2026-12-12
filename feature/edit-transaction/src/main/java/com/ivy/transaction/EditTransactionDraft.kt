@@ -13,6 +13,8 @@ import java.util.UUID
  */
 @Suppress("DataClassTypedIDs") // ids are checked against the data when the draft is applied
 data class EditTransactionDraft(
+    /** The new transaction's id: its tags are associated with it as they are chosen, and a re-save upserts. */
+    val transactionId: UUID?,
     val type: TransactionType,
     val amount: String,
     val title: String?,
@@ -26,6 +28,7 @@ data class EditTransactionDraft(
 ) {
     companion object {
         const val KEY = "edit_transaction_draft"
+        internal const val TRANSACTION_ID = "transaction_id"
 
         internal const val TYPE = "type"
         internal const val AMOUNT = "amount"
@@ -45,6 +48,7 @@ data class EditTransactionDraft(
             val type = runCatching { TransactionType.valueOf(bundle.getString(TYPE) ?: return null) }
                 .getOrNull() ?: return null
             return EditTransactionDraft(
+                transactionId = bundle.uuid(TRANSACTION_ID),
                 type = type,
                 amount = bundle.getString(AMOUNT) ?: return null,
                 title = bundle.getString(TITLE),
@@ -67,6 +71,7 @@ data class EditTransactionDraft(
 }
 
 fun EditTransactionDraft.toBundle(): Bundle = Bundle().apply {
+    putString(EditTransactionDraft.TRANSACTION_ID, transactionId?.toString())
     putString(EditTransactionDraft.TYPE, type.name)
     putString(EditTransactionDraft.AMOUNT, amount)
     putString(EditTransactionDraft.TITLE, title)

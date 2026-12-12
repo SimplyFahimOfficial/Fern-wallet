@@ -24,6 +24,7 @@ import com.ivy.navigation.DisclaimerScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
+import com.ivy.navigation.RestoredNavigation
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
 import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentActions
@@ -64,6 +65,17 @@ class RootViewModel @Inject constructor(
         private const val MILLIS_PER_SECOND = 1000L
         private const val RESULT_GRACE_MILLIS = 3_000L
         private const val TOP_UP_DELAY_MILLIS = 2_000L
+
+        /**
+         * The intent's identity without its flags (action, data, component, extras), as text. Extras that
+         * fail to unparcel count as none: an exported activity must not crash on another app's input.
+         */
+        @Suppress("TooGenericExceptionCaught", "SwallowedException")
+        fun intentFingerprint(intent: Intent): String = try {
+            Intent(intent).apply { flags = 0 }.toUri(Intent.URI_INTENT_SCHEME)
+        } catch (e: RuntimeException) {
+            ""
+        }
 
         /**
          * The transaction type an exported entry point asked for, or null. Read as a string only, so a
@@ -131,15 +143,26 @@ class RootViewModel @Inject constructor(
                     nav.resetBackStack()
                     val restored = restoredNavigation
                     restoredNavigation = null
+                    // An intent the app has already acted on (the one it was launched with, handed
+                    // back after the system killed the process, or one from the recents list) must not
+                    // act again: a payment button, a widget or a shortcut is one tap, one effect.
+                    val fresh = isFreshLaunchIntent(intent, restored)
+                    handledIntent = intentFingerprint(intent)
                     if (isOnboardingCompleted()) {
                         if (restored != null && canRestore(restored)) {
-                            // Back where the system killed the app: not the launch intent again (it could
-                            // be a widget, shortcut or notification action that was already carried out).
                             scheduleReminders()
+                            // A new tap on a widget or shortcut that reached the restored app only
+                            // navigates (an editor on top of the restored screens); a payment button
+                            // still waits for the lock.
+                            if (fresh) {
+                                acceptPlannedRequest(intent)
+                                handleSpecialStart(intent)
+                            }
                         } else {
-                            navigateOnboardedUser(intent)
+                            navigateOnboardedUser(intent, fresh)
                         }
                     } else {
+                        restored?.entryStates?.discardRestored()
                         nav.navigateTo(OnboardingScreen)
                     }
                     if (!legalRepo.isDisclaimerAccepted()) {
@@ -177,24 +200,53 @@ class RootViewModel @Inject constructor(
     }
 
     /**
-     * The back stack the system's saved state held when it killed the process (ARCH-03). Set by the
+     * What the system's saved state held when it killed the process (ARCH-03): the back stack, the
+     * saved state of each entry's ViewModels and the intent the app had already handled. Set by the
      * Activity before [start]. It is used only for a wallet that is onboarded, has its disclaimer
      * accepted and isn't being wiped; the app still starts locked, so nothing shows before unlocking.
      */
     @Volatile
-    var restoredNavigation: String? = null
+    private var restoredNavigation: RestoredNavigation? = null
 
-    private suspend fun canRestore(saved: String): Boolean =
-        legalRepo.isDisclaimerAccepted() && logoutLogic.state.value == null && nav.restoreState(saved)
+    /** The Activity offers what it found in its saved state; a running app (rotation) ignores it. */
+    fun offerRestoredState(state: RestoredNavigation?) {
+        if (!initialNavigationDone) restoredNavigation = state
+    }
+
+    /** What the next saved state should carry for the first start: the unused offer, else the live one. */
+    fun pendingRestore(): RestoredNavigation? = restoredNavigation
+
+    /** Fingerprint of the launch intent this app run has handled, saved with the back stack. */
+    @Volatile
+    var handledIntent: String? = null
+        private set
+
+    /**
+     * Whether [intent] is a new launch to act on. Not one when the system marks it as coming from the
+     * recents list, nor when the saved state says the app already handled this very intent.
+     */
+    private fun isFreshLaunchIntent(intent: Intent, restored: RestoredNavigation?): Boolean =
+        intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
+            (restored == null || restored.handledIntent != intentFingerprint(intent))
+
+    // Entry states are handed out before the first entry is shown (the stack is set last), and are
+    // dropped when the stack is not restored: they would meet new entries with the same ids.
+    private suspend fun canRestore(saved: RestoredNavigation): Boolean {
+        val allowed = legalRepo.isDisclaimerAccepted() && logoutLogic.state.value == null
+        if (allowed) saved.entryStates.restore(saved.entries)
+        val restored = allowed && nav.restoreState(saved.stack)
+        if (restored) saved.entryStates.retainOnly(nav.liveEntryIds()) else saved.entryStates.discardRestored()
+        return restored
+    }
 
     private fun scheduleReminders() {
         transactionReminderLogic.scheduleReminder()
         creditCardReminderScheduler.schedule()
     }
 
-    private fun navigateOnboardedUser(intent: Intent) {
-        acceptPlannedRequest(intent)
-        if (!handleSpecialStart(intent)) {
+    private fun navigateOnboardedUser(intent: Intent, fresh: Boolean = true) {
+        if (fresh) acceptPlannedRequest(intent)
+        if (!(fresh && handleSpecialStart(intent))) {
             nav.navigateTo(MainScreen)
             scheduleReminders()
         }

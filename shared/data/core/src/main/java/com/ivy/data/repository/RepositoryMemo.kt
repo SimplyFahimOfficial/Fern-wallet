@@ -6,6 +6,8 @@ import com.ivy.data.DataWriteEvent
 import com.ivy.data.DeleteOperation
 import com.ivy.data.model.sync.Identifiable
 import com.ivy.data.model.sync.UniqueId
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -34,6 +36,10 @@ class RepositoryMemoFactory @Inject constructor(
  * write, delete or bulk invalidation happened while it was running, so a slow read can never bring
  * back a deleted item or overwrite a newer one. A bulk write (backup import, data wipe) shows up as
  * a new [DataObserver.allDataChangeGeneration] and empties the cache.
+ *
+ * Writes (save, delete) run one at a time, so the order they reach the database is the order they
+ * reach the cache, and a delete publishes its removal twice: before the database call, and after it,
+ * which also invalidates a read that began in between and could still see the row.
  */
 class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor(
     private val dataObserver: DataObserver,
@@ -47,6 +53,8 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         val items: Map<TID, T>,
         val complete: Boolean,
     )
+
+    private val writes = Mutex()
 
     private val state = AtomicReference(Snapshot<T, TID>(dataObserver.allDataChangeGeneration, 0, emptyMap(), false))
 
@@ -115,8 +123,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (T) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writeOperation(value)
-            update { it + (value.id to value) }
+            writes.withLock {
+                writeOperation(value)
+                update { it + (value.id to value) }
+            }
             dataObserver.post(getDataWriteSaveEvent(listOf(value)))
         }
     }
@@ -126,8 +136,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (List<T>) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writeOperation(values)
-            update { it + values.map { v -> v.id to v } }
+            writes.withLock {
+                writeOperation(values)
+                update { it + values.map { v -> v.id to v } }
+            }
             dataObserver.post(getDataWriteSaveEvent(values))
         }
     }
@@ -137,8 +149,12 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteByIdOperation: suspend (TID) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            update { it - id }
-            deleteByIdOperation(id)
+            writes.withLock {
+                update { it - id }
+                deleteByIdOperation(id)
+                // A read that began after the first removal may have seen the row; this makes it lose.
+                update { it - id }
+            }
             dataObserver.post(
                 getDataWriteDeleteEvent(DeleteOperation.Just(listOf(id)))
             )
@@ -149,8 +165,11 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteAllOperation: suspend () -> Unit,
     ) {
         withContext(dispatchers.io) {
-            update { emptyMap() }
-            deleteAllOperation()
+            writes.withLock {
+                update { emptyMap() }
+                deleteAllOperation()
+                update { emptyMap() }
+            }
             dataObserver.post(getDataWriteDeleteEvent(DeleteOperation.All))
         }
     }

@@ -128,4 +128,61 @@ class RepositoryMemoConcurrencyTest {
         memo.items.size shouldBe 0
         memo.findAllMemoized shouldBe false
     }
+
+    @Test
+    fun `a read that starts while a delete is running cannot bring the row back`() = runBlocking<Unit> {
+        save(Item(key(4), 1))
+        val deleteStarted = CompletableDeferred<Unit>()
+        val finishDelete = CompletableDeferred<Unit>()
+        val delete = async(Dispatchers.Default) {
+            memo.deleteById(key(4)) {
+                deleteStarted.complete(Unit)
+                finishDelete.await() // the row is still in the database
+                db.remove(it)
+            }
+        }
+        deleteStarted.await()
+
+        // Starts after the cache dropped the row, reads the row the database still has.
+        val read = memo.findById(key(4)) { db[it] }
+        read?.version shouldBe 1 // the caller may see it: the delete has not committed yet
+        finishDelete.complete(Unit)
+        delete.await()
+
+        memo.items.containsKey(key(4)) shouldBe false
+        memo.findById(key(4)) { db[it] } shouldBe null
+    }
+
+    @Test
+    fun `a findAll that overlaps deleteAll does not refill the cache`() = runBlocking<Unit> {
+        (1..3).forEach { save(Item(key(it), 1)) }
+        val deleteStarted = CompletableDeferred<Unit>()
+        val finishDelete = CompletableDeferred<Unit>()
+        val deleteAll = async(Dispatchers.Default) {
+            memo.deleteAll {
+                deleteStarted.complete(Unit)
+                finishDelete.await()
+                db.clear()
+            }
+        }
+        deleteStarted.await()
+        val during = loadAll() // reads the rows the database still has
+        during.size shouldBe 3
+        finishDelete.complete(Unit)
+        deleteAll.await()
+
+        memo.items.size shouldBe 0
+        loadAll().size shouldBe 0
+    }
+
+    @Test
+    fun `overlapping writes of one item end with the cache and the database agreeing`() = runBlocking<Unit> {
+        repeat(200) { round ->
+            val writers = (1..8).map { version ->
+                async(Dispatchers.Default) { save(Item(key(round), version)) }
+            }
+            writers.awaitAll()
+            memo.items[key(round)] shouldBe db[key(round)]
+        }
+    }
 }

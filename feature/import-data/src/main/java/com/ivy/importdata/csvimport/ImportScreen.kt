@@ -1,6 +1,5 @@
 package com.ivy.importdata.csvimport
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
@@ -16,6 +15,7 @@ import com.ivy.importdata.csvimport.flow.ImportResultUI
 import com.ivy.importdata.csvimport.flow.instructions.ImportInstructions
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.navigation.ImportScreen
+import com.ivy.navigation.StepBackHandler
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
 import com.ivy.data.backup.ImportResult
 import com.ivy.ui.R
@@ -36,7 +36,7 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
     val onboardingViewModel: OnboardingViewModel = viewModel()
 
     // The instruction and result steps go back to the first one; loading ignores back; the first leaves.
-    BackHandler(enabled = importStep != ImportStep.IMPORT_FROM) { viewModel.onBackStep() }
+    StepBackHandler(enabled = importStep != ImportStep.IMPORT_FROM) { viewModel.onBackStep() }
     val context = LocalContext.current
 
     UI(

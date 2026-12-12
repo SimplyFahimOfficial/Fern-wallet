@@ -172,4 +172,19 @@ class NavigationStateTest {
     fun `an empty stack saves nothing`() {
         Navigation().saveState() shouldBe null
     }
+
+    @Test
+    fun `the same selection gives the same key, so a repeated tap is one visit`() {
+        val nav = Navigation()
+        nav.navigateTo(MainScreen)
+        val picked = listOf(transaction(), transaction())
+
+        nav.navigateTo(TransactionsScreen(categoryId = category, selectionId = nav.holdTransactions(picked)))
+        val first = nav.currentEntry!!
+        nav.navigateTo(TransactionsScreen(categoryId = category, selectionId = nav.holdTransactions(picked)))
+
+        nav.currentEntry shouldBe first
+        nav.holdTransactions(picked) shouldBe nav.holdTransactions(picked)
+        (nav.holdTransactions(picked) == nav.holdTransactions(picked.reversed())).shouldBeFalse()
+    }
 }

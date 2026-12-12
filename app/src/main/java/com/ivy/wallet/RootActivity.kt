@@ -86,6 +86,8 @@ import com.ivy.legacy.utils.activityForResultLauncher
 import com.ivy.legacy.utils.simpleActivityForResultLauncher
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
+import com.ivy.navigation.NavigationSavedState
+import com.ivy.navigation.ScreenViewModelStores
 import com.ivy.ui.CenteredContentColumn
 import com.ivy.ui.R
 import com.ivy.ui.time.TimeFormatter
@@ -149,6 +151,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
     private lateinit var onFileOpened: (fileUri: Uri) -> Unit
 
     private val viewModel: RootViewModel by viewModels()
+
+    // The same instance NavigationRoot uses (both ask the Activity's store for this class).
+    private val entryStates: ScreenViewModelStores by viewModels()
 
     @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -259,12 +264,18 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     // The back stack goes into the saved state as text of ids (ARCH-03), and comes back after the
     // system killed the process; a plain recreation keeps it in memory.
+    //
+    // This is the Activity's own lifetime, not a screen's: the lock screen or a wipe replaces the
+    // screens, and the drafts must still be saved then, and found before the first entry is created.
     private fun saveBackStack() {
-        savedStateRegistry.registerSavedStateProvider(NAV_STATE_KEY) {
-            Bundle().apply { putString(NAV_STACK_KEY, navigation.saveState()) }
-        }
-        viewModel.restoredNavigation =
-            savedStateRegistry.consumeRestoredStateForKey(NAV_STATE_KEY)?.getString(NAV_STACK_KEY)
+        val restored = NavigationSavedState.attach(
+            registry = savedStateRegistry,
+            navigation = navigation,
+            entryStates = entryStates,
+            pending = viewModel::pendingRestore,
+            handledIntent = { viewModel.handledIntent },
+        )
+        viewModel.offerRestoredState(restored)
     }
 
     private fun setupApp() {
@@ -282,8 +293,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
     private companion object {
         private const val MILLISECONDS_IN_DAY = 24 * 60 * 60 * 1000
         private const val SPLASH_MAX_MILLIS = 3_000L
-        private const val NAV_STATE_KEY = "fern.navigation"
-        private const val NAV_STACK_KEY = "stack"
     }
 
     // Both only touched on the main thread (composition, the splash's pre-draw check, lifecycleScope).

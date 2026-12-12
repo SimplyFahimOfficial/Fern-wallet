@@ -287,10 +287,16 @@ jobs:
           retention-days: 7
 
   release-smoke-test:
-    name: Release APK smoke test (emulator)
+    name: Release APK smoke test (emulator, API ${{ matrix.api }})
     needs: release-build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 34: the oldest the app targeted before PR-09. 36: the target SDK (edge-to-edge, predictive back
+        # and the orientation lock ignored from 600 dp up are all enforced there).
+        api: [34, 36]
     permissions:
       contents: read
     steps:
@@ -319,12 +325,12 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-34-google_apis-x86_64-v3
+          key: avd-${{ matrix.api }}-google_apis-x86_64-v3
 
       - name: Install, launch and check for crashes
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           force-avd-creation: false
@@ -336,6 +342,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-test-logs
+          name: smoke-test-logs-api${{ matrix.api }}
           path: build/smoke-test/
           retention-days: 7

@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import android.annotation.SuppressLint
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -83,8 +84,11 @@ fun NavigationRoot(
     onUnhandledBack: () -> Unit = {},
     navGraph: @Composable (screen: Screen?) -> Unit
 ) {
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val backAction = remember(dispatcher) { { dispatcher?.onBackPressed() ?: Unit } }
     CompositionLocalProvider(
         LocalNavigation provides navigation,
+        LocalBackAction provides backAction,
     ) {
         val entry = navigation.currentEntry
         if (entry == null) {
@@ -96,7 +100,8 @@ fun NavigationRoot(
                 viewModel<ScreenViewModelStores>(viewModelStoreOwner = it)
             }
             val saveableStates = rememberSaveableStateHolder()
-            if (stores != null) SaveEntryStates(stores)
+            // First composition (also after the lock screen or a wipe): nothing of entries that are gone survives.
+            remember(stores, navigation) { stores?.also { it.retainOnly(navigation.liveEntryIds()) } }
             val seekState = remember { SeekableTransitionState(entry) }
             LaunchedEffect(entry) {
                 // Also finishes a predictive back from the fraction the gesture reached.
@@ -285,25 +290,18 @@ inline fun <reified T : ViewModel> screenScopedViewModel(
 
 /**
  * Performs a system back, like the toolbar's back arrow of a screen: it goes to the screen's own
- * back handler if it has one, else through [NavigationRoot]'s predictive back handler.
+ * back handler if it has one, else through [NavigationRoot]'s predictive back handler. Provided by
+ * [NavigationRoot]; it is a no-op where there is none (previews).
+ */
+@SuppressLint("ComposeCompositionLocalUsage")
+val LocalBackAction = staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
+ * A back handler of a screen's own step (a wizard, a multi-step flow). It stands aside while a
+ * legacy modal is open, so back closes the modal first (through [NavigationRoot]), and it is not a
+ * predictive handler: back is committed on release, as before.
  */
 @Composable
-fun backAction(): () -> Unit {
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    return remember(dispatcher) { { dispatcher?.onBackPressed() ?: Unit } }
-}
-
-private const val EntryStatesKey = "fern.navigation.entries"
-
-/** Puts the saved state of every entry's ViewModels into the Activity's saved state (and reads it back). */
-@Composable
-private fun SaveEntryStates(stores: ScreenViewModelStores) {
-    val registry = LocalSavedStateRegistryOwner.current.savedStateRegistry
-    DisposableEffect(registry, stores) {
-        stores.restore(registry.consumeRestoredStateForKey(EntryStatesKey))
-        if (registry.getSavedStateProvider(EntryStatesKey) == null) {
-            registry.registerSavedStateProvider(EntryStatesKey) { stores.saveAll() }
-        }
-        onDispose { registry.unregisterSavedStateProvider(EntryStatesKey) }
-    }
+fun StepBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = enabled && !navigation().hasOpenModal(), onBack = onBack)
 }

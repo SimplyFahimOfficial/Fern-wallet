@@ -44,6 +44,7 @@ class DraftRoundTripTest {
     }
 
     private val transaction = EditTransactionDraft(
+        transactionId = UUID(7, 7),
         type = TransactionType.TRANSFER,
         amount = amount,
         title = "Rent",
@@ -76,6 +77,7 @@ class DraftRoundTripTest {
         val back = EditTransactionDraft.fromBundle(bundle)!!
 
         back.accountId shouldBe null
+        back.transactionId shouldBe UUID(7, 7)
         back.dateTime shouldBe null
         back.exchangeRate shouldBe null
         back.amountOrNull() shouldBe null // a negative amount is not applied
@@ -84,8 +86,18 @@ class DraftRoundTripTest {
     }
 
     @Test
+    fun `typed amounts reach the draft as the text the user typed, not as a binary expansion`() {
+        // Kotlin's Double.toBigDecimal() goes through the shortest decimal text.
+        0.1.toBigDecimal().toPlainString() shouldBe "0.1"
+        12.30.toBigDecimal().toPlainString() shouldBe "12.3"
+        1.0E7.toBigDecimal().toPlainString() shouldBe "10000000"
+        123456789.123.toBigDecimal().toPlainString() shouldBe "123456789.123"
+    }
+
+    @Test
     fun `a planned payment draft keeps the schedule and the exact amount`() {
         val draft = EditPlannedDraft(
+            ruleId = UUID(8, 8),
             type = TransactionType.EXPENSE,
             amount = amount,
             title = "Gym",

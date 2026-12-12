@@ -53,17 +53,38 @@ class ScreenViewModelStores : ViewModel() {
     @Synchronized
     fun hasStore(entryId: Long): Boolean = entryId in owners
 
-    /** Saved state of every live entry, for the Activity's saved state. */
+    /**
+     * Saved state of the entries in [live] (all, when null), for the Activity's saved state. Entries
+     * that weren't composed yet in this process (the app is locked) keep what was restored for them.
+     */
     @Synchronized
-    fun saveAll(): Bundle = Bundle().also { out ->
-        // Entries that weren't composed yet in this process keep what was restored for them.
-        restored?.let { out.putAll(it) }
-        owners.forEach { (id, owner) -> out.putBundle(id.toString(), owner.save()) }
+    fun saveAll(live: Set<Long>? = null): Bundle = Bundle().also { out ->
+        restored?.let { kept ->
+            kept.keySet().filter { live == null || it.toLongOrNull() in live }.forEach { key ->
+                kept.getBundle(key)?.let { out.putBundle(key, it) }
+            }
+        }
+        owners.filterKeys { live == null || it in live }
+            .forEach { (id, owner) -> out.putBundle(id.toString(), owner.save()) }
     }
 
+    /** Hands out [saved] to the owners that are created from now on. Call before any entry is shown. */
     @Synchronized
     fun restore(saved: Bundle?) {
         if (restored == null) restored = saved
+    }
+
+    /** Forgets restored state that no restored back stack belongs to (it would meet new entries with the same ids). */
+    @Synchronized
+    fun discardRestored() {
+        restored = null
+    }
+
+    /** Releases everything of entries that are not in [live], e.g. those of a wallet that was wiped. */
+    @Synchronized
+    fun retainOnly(live: Set<Long>) {
+        owners.keys.filter { it !in live }.forEach { owners.remove(it)?.destroy() }
+        restored?.let { kept -> kept.keySet().filter { it.toLongOrNull() !in live }.forEach(kept::remove) }
     }
 
     @Synchronized

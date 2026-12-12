@@ -310,7 +310,10 @@ class EditPlannedViewModel @Inject constructor(
 
             reset()
 
+            // A draft of a rule that was written meanwhile is not applied: it would be saved twice.
+            val draft = if (editMode) null else readDraft()
             loadedRule = existingRule ?: PlannedPaymentRule(
+                id = draft?.ruleId ?: UUID.randomUUID(),
                 startDate = null,
                 intervalN = null,
                 intervalType = null,
@@ -324,7 +327,7 @@ class EditPlannedViewModel @Inject constructor(
             )
 
             display(loadedRule!!)
-            if (!editMode) restoreDraft()
+            if (!editMode) restoreDraft(draft)
         }
     }
 
@@ -333,9 +336,13 @@ class EditPlannedViewModel @Inject constructor(
      * resize and process death don't lose it. The existing update functions re-apply each part; ids
      * that no longer exist are not applied. A saved rule never comes back (see [clearDraft]).
      */
-    private fun restoreDraft() {
+    private suspend fun readDraft(): EditPlannedDraft? =
+        EditPlannedDraft.fromBundle(savedState.get<Bundle>(EditPlannedDraft.KEY))
+            ?.takeUnless { draft -> draft.ruleId?.let { ioThread { plannedPaymentRuleDao.findById(it) } } != null }
+
+    private fun restoreDraft(draft: EditPlannedDraft?) {
         draftJob?.cancel()
-        EditPlannedDraft.fromBundle(savedState.get<Bundle>(EditPlannedDraft.KEY))?.let(::applyDraft)
+        draft?.let(::applyDraft)
         draftJob = viewModelScope.launch {
             snapshotFlow { currentDraft() }.collect { savedState[EditPlannedDraft.KEY] = it?.toBundle() }
         }
@@ -347,6 +354,7 @@ class EditPlannedViewModel @Inject constructor(
         draft.accountId?.let { id -> accounts.find { it.id == id } }?.let(::updateAccount)
         draft.categoryId?.let { id -> categories.find { it.id.value == id } }?.let(::updateCategory)
         updateTitle(draft.title)
+        initialTitle = draft.title // what the title field shows
         updateDescription(draft.description)
         updateAmount(amount.toDouble())
         draft.startDate?.let { updateRule(it, draft.oneTime, draft.intervalN, draft.intervalType) }
@@ -355,6 +363,7 @@ class EditPlannedViewModel @Inject constructor(
     private fun currentDraft(): EditPlannedDraft? {
         if (editMode || loadedRule == null) return null
         return EditPlannedDraft(
+            ruleId = loadedRule?.id,
             type = transactionType,
             amount = amount.toBigDecimal().toPlainString(),
             title = title,

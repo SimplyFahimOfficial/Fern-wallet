@@ -415,11 +415,11 @@ and with this branch:
 
 | | Before | After | Change |
 |---|---|---|---|
-| Release APK | 12,189,724 B | 12,255,860 B | +66,136 B (+0.5 %) |
-| Release AAB | 14,508,682 B | 14,588,319 B | +79,637 B (+0.5 %) |
+| Release APK | 12,189,724 B | 12,256,560 B | +66,836 B (+0.5 %) |
+| Release AAB | 14,508,682 B | 14,594,232 B | +85,550 B (+0.5 %) |
 | `targetSdkVersion` / permissions | 34 / 8 | 36 / the same 8 | no `INTERNET`; `check_apk_policy.py` passes on APK and AAB |
 | Native libraries | | 8 files, `LOAD` alignment 16,384 B, `zipalign -c -P 16` passes | |
-| JVM tests (with the CI tooling tests) | 1,024 | 1,050 | +26 new, 0 failed |
+| JVM tests (with the CI tooling tests) | 1,024 | 1,072 | +48 new, 0 failed |
 
 The growth is the serialization of screens, the entry owners and the drafts. `RepositoryMemo` copies its map on every
 write (a few hundred items at most per repository); it was not timed. **Not measured**: startup, scrolling and the

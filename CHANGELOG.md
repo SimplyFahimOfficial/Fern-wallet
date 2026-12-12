@@ -13,13 +13,13 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   pass the permission policy (same 8 permissions, still no `INTERNET`, native libraries aligned for 16 KB pages).
 - **Rotation and a killed app keep your place.** The screens you had open come back after the system recreated or killed
   Fern Wallet (it still asks for your lock first), and a new transaction, a new planned payment and the credit-card form
-  keep what you typed, amounts exactly as typed. A saved item never comes back as a draft, and nothing runs twice (a
+  keep what you typed (the title field shows it again, and tags chosen for a new transaction stay attached), amounts exactly as typed. While the app is locked the drafts stay saved; after "Delete all data" none is kept. A saved item never comes back as a draft, and nothing runs twice (a
   widget, shortcut or notification action that opened the app earlier is not repeated). Lists picked on Reports are not
   restored: you land back on Reports. Scroll positions are kept per visit of a screen instead of being shared.
 - **Tablets, foldables and landscape.** The app is a column of at most 600 dp in the middle of wider windows (Android 16
   ignores the portrait lock from 600 dp up); phones look the same. Keyboard and system-bar spacing now follow
   rotation and split screen at once.
-- **Back.** Onboarding and import no longer block the back preview on their first step.
+- **Back.** Onboarding and import no longer block the back preview on their first step, and an open dialog still gets back before a step does.
 - **Under the hood.** The repository cache is safe for several coroutines at once (it could fail or serve stale data when
   Home, the widget and a worker overlapped), navigation arguments no longer carry lists of transactions, and the roadmap
   after this release was consolidated (see the master plan).

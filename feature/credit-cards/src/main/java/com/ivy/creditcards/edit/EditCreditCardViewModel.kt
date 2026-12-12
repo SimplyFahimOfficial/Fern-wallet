@@ -98,6 +98,9 @@ class EditCreditCardViewModel @Inject constructor(
     private var started = false
     private var draftJob: Job? = null
 
+    // The id a new card gets, kept with the draft so that saving it again (after a restore) replaces it.
+    private var newCardId: UUID = UUID.randomUUID()
+
     private var loading by mutableStateOf(true)
     private var form by mutableStateOf(CardForm())
     private var bankQuery by mutableStateOf("")
@@ -179,6 +182,11 @@ class EditCreditCardViewModel @Inject constructor(
     private fun restoreDraft(screen: EditCreditCardScreen) {
         val usable = screen.accountId == null || existingAccount != null
         if (usable) cardFormFromBundle(savedState.get<Bundle>(CardFormDraftKey))?.let { form = it }
+        if (screen.accountId == null) {
+            savedState.get<String>(NewCardIdKey)?.let { text -> runCatching { UUID.fromString(text) }.getOrNull() }
+                ?.let { newCardId = it }
+            savedState[NewCardIdKey] = newCardId.toString()
+        }
         draftJob = viewModelScope.launch {
             snapshotFlow { form }.collect { savedState[CardFormDraftKey] = it.toBundle() }
         }
@@ -188,6 +196,7 @@ class EditCreditCardViewModel @Inject constructor(
     private fun clearDraft() {
         draftJob?.cancel()
         savedState.remove<Bundle>(CardFormDraftKey)
+        savedState.remove<String>(NewCardIdKey)
     }
 
     @Composable
@@ -296,7 +305,7 @@ class EditCreditCardViewModel @Inject constructor(
 
     /** Returns true once the card was written. */
     private suspend fun saveCard(): Boolean {
-        val id = accountId ?: AccountId(UUID.randomUUID())
+        val id = accountId ?: AccountId(newCardId)
         val result = CardFormValidator.validate(
             form = form.copy(
                 nickname = form.nickname.ifBlank {

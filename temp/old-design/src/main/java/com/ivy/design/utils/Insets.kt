@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 
@@ -19,18 +21,17 @@ fun windowInsets(): WindowInsetsCompat {
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun navigationBarInsets(): Insets = WindowInsets.navigationBars.toInsets()
+fun navigationBarInsets(): Insets =
+    WindowInsets.navigationBars.toInsets(LocalDensity.current, LocalLayoutDirection.current)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun keyboardOnlyWindowInsets(): Insets = WindowInsets.ime.toInsets()
+fun keyboardOnlyWindowInsets(): Insets =
+    WindowInsets.ime.toInsets(LocalDensity.current, LocalLayoutDirection.current)
 
 // Read through Compose's insets, which are observable: they follow rotation, split screen and the
 // keyboard, where the root view's `rootWindowInsets` was only read when something else recomposed.
-@Composable
-private fun WindowInsets.toInsets(): Insets {
-    val density = LocalDensity.current
-    val direction = LocalLayoutDirection.current
+private fun WindowInsets.toInsets(density: Density, direction: LayoutDirection): Insets {
     return Insets.of(
         getLeft(density, direction),
         getTop(density),

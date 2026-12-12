@@ -184,6 +184,8 @@ class EditTransactionViewModel @Inject constructor(
             val tagList = async { getAllTags() }
 
             val existingTransaction = screen.initialTransactionId?.let { trnByIdAct(it) }
+            // A draft of a transaction that was written meanwhile is not applied: it would be saved twice.
+            val draft = if (editMode) null else readDraft()
             // Closed credit cards keep their history but aren't offered for new transactions
             // (unless this transaction already uses them).
             closedCardIds = creditCardRepository.findClosedCardIds()
@@ -201,6 +203,7 @@ class EditTransactionViewModel @Inject constructor(
             accounts = eligibleAccounts
 
             loadedTransaction = existingTransaction ?: Transaction(
+                id = draft?.transactionId ?: UUID.randomUUID(),
                 accountId = defaultAccountId(
                     screen = screen,
                     accounts = accounts
@@ -216,7 +219,7 @@ class EditTransactionViewModel @Inject constructor(
                 tagRepository.findByAssociatedId(AssociationId(loadedTransaction().id)).map(Tag::id)
                     .toImmutableList()
             display(loadedTransaction!!)
-            if (!editMode) restoreDraft()
+            if (!editMode) restoreDraft(draft)
         }
     }
 
@@ -226,9 +229,12 @@ class EditTransactionViewModel @Inject constructor(
      * are validated like input; a draft that doesn't fit the data now (a deleted account) is partly or
      * not applied. A transaction that was saved never comes back (see [clearDraft]).
      */
-    private suspend fun restoreDraft() {
+    private suspend fun readDraft(): EditTransactionDraft? =
+        EditTransactionDraft.fromBundle(savedState.get<Bundle>(EditTransactionDraft.KEY))
+            ?.takeUnless { draft -> draft.transactionId?.let { trnByIdAct(it) } != null }
+
+    private suspend fun restoreDraft(draft: EditTransactionDraft?) {
         draftJob?.cancel()
-        val draft = EditTransactionDraft.fromBundle(savedState.get<Bundle>(EditTransactionDraft.KEY))
         if (draft != null) applyDraft(draft)
         draftJob = viewModelScope.launch {
             snapshotFlow { currentDraft() }.collect { savedState[EditTransactionDraft.KEY] = it?.toBundle() }
@@ -242,6 +248,7 @@ class EditTransactionViewModel @Inject constructor(
         draft.toAccountId?.let { id -> accounts.find { it.id == id } }?.let(::onToAccountChanged)
         draft.categoryId?.let { categoryRepository.findById(CategoryId(it)) }?.let(::onCategoryChanged)
         onTitleChanged(draft.title)
+        initialTitle = draft.title // what the title field shows
         onDescriptionChanged(draft.description)
         draft.dateTime?.let {
             loadedTransaction = loadedTransaction().copy(dateTime = it)
@@ -258,6 +265,7 @@ class EditTransactionViewModel @Inject constructor(
     private fun currentDraft(): EditTransactionDraft? {
         if (editMode || loadedTransaction == null) return null
         return EditTransactionDraft(
+            transactionId = loadedTransaction?.id,
             type = transactionType,
             amount = amount.toBigDecimal().toPlainString(),
             title = title,

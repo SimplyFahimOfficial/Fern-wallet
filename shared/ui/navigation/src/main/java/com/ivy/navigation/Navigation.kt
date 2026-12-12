@@ -170,6 +170,11 @@ class Navigation @Inject constructor() {
     pruneSelections()
   }
 
+  /** Ids of the entries that are shown or can still be returned to. */
+  @Synchronized
+  fun liveEntryIds(): Set<Long> =
+    (backStack.map { it.id } + listOfNotNull(currentEntry?.id, lastEntry?.id)).toSet()
+
   // --- Transaction selections (ARCH-03) ---
 
   private val selections = ConcurrentHashMap<UUID, List<Transaction>>()
@@ -181,7 +186,11 @@ class Navigation @Inject constructor() {
    * died the screens that needed it are not restored.
    */
   fun holdTransactions(transactions: List<Transaction>): UUID {
-    val id = UUID.randomUUID()
+    // The key comes from the transactions' ids, so opening the same selection twice (a repeated tap)
+    // gives equal screens, which [navigateTo] treats as one visit.
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+    transactions.forEach { digest.update(it.id.toString().toByteArray()) }
+    val id = UUID.nameUUIDFromBytes(digest.digest())
     selections[id] = transactions
     return id
   }

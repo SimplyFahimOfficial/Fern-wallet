@@ -37,6 +37,7 @@ fun CardForm.toBundle(): Bundle = Bundle().apply {
 }
 
 const val CardFormDraftKey = "edit_credit_card_draft"
+const val NewCardIdKey = "edit_credit_card_new_id"
 private const val NoValue = Int.MIN_VALUE
 
 fun cardFormFromBundle(bundle: Bundle?): CardForm? {
