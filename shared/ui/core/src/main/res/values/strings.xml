@@ -998,4 +998,24 @@
     <string name="exchange_rate_invalid_rate">Enter a rate above zero</string>
     <string name="missing_exchange_rates_notice">No exchange rate for %1$s, so totals that include it are incomplete. Tap to add a rate.</string>
     <string name="widget_missing_exchange_rates">Excludes %1$s: no exchange rate</string>
+    <!-- Planned payments: reminders, skip, recurring summary (PR-07) -->
+    <string name="planned_skipped">Planned payment skipped</string>
+    <string name="pp_reminder_title">Planned payment</string>
+    <string name="pp_reminder_untitled">Planned payment</string>
+    <string name="pp_reminder_due_today">%1$s: %2$s is due today.</string>
+    <string name="pp_reminder_due_on">%1$s: %2$s is due on %3$s.</string>
+    <string name="pp_reminder_redacted">A planned payment is due</string>
+    <string name="pp_reminder_mark_paid">Mark paid</string>
+    <string name="pp_reminders">Planned payment reminders</string>
+    <string name="pp_reminders_off">Off</string>
+    <string name="pp_reminders_due_day">On the due day</string>
+    <string name="pp_reminders_1_day">On the due day and 1 day before</string>
+    <string name="pp_reminders_3_days">On the due day and 3 days before</string>
+    <string name="pp_reminders_7_days">On the due day and 7 days before</string>
+    <string name="recurring_summary_title">Recurring commitments</string>
+    <string name="recurring_summary_per_month">%1$s %2$s a month</string>
+    <string name="recurring_summary_per_year">%1$s %2$s a year</string>
+    <string name="recurring_summary_next">Next: %1$s, %2$s</string>
+    <string name="recurring_summary_no_category">No category</string>
+    <string name="recurring_summary_left_out">%1$d recurring payments are left out: no exchange rate.</string>
 </resources>

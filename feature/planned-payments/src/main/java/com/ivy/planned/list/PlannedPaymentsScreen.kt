@@ -70,6 +70,8 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(24.dp))
 
             MissingRatesNotice(currencies = state.missingRates)
+
+            state.summary?.let { RecurringSummaryCard(it, state.currency, state.categories) }
         },
         currency = state.currency,
         categories = state.categories,
@@ -165,6 +167,7 @@ private fun Preview() {
                 isOneTimePaymentsExpanded = true,
                 isRecurringPaymentsExpanded = true,
                 missingRates = persistentListOf(),
+                summary = null,
             )
         )
     }

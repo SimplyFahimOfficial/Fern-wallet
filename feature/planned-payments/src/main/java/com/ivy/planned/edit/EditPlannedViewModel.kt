@@ -18,6 +18,7 @@ import com.ivy.data.db.dao.write.WritePlannedPaymentRuleDao
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.IntervalType
+import com.ivy.data.planned.TopUpPlannedPaymentsUseCase
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.TransactionRepository
@@ -34,7 +35,6 @@ import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.account.selectable
 import com.ivy.wallet.domain.deprecated.logic.CategoryCreator
-import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsGenerator
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.ui.theme.modal.RecurringRuleModalData
@@ -61,7 +61,7 @@ class EditPlannedViewModel @Inject constructor(
     private val settingsDao: SettingsDao,
     private val nav: Navigation,
     private val plannedPaymentRuleDao: PlannedPaymentRuleDao,
-    private val plannedPaymentsGenerator: PlannedPaymentsGenerator,
+    private val topUpPlannedPayments: TopUpPlannedPaymentsUseCase,
     private val categoryCreator: CategoryCreator,
     private val accountCreator: AccountCreator,
     private val accountsAct: AccountsAct,
@@ -480,8 +480,9 @@ class EditPlannedViewModel @Inject constructor(
         val rule = loadedRule()
         return logoutLogic.unlessWiping(since) {
             transactionRunner.run {
-                plannedPaymentRuleWriter.save(rule.toEntity())
-                plannedPaymentsGenerator.generate(rule)
+                val entity = rule.toEntity()
+                plannedPaymentRuleWriter.save(entity)
+                topUpPlannedPayments.rebuild(entity)
             }
         } != null
     }

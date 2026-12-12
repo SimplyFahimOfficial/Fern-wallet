@@ -6,6 +6,7 @@ import com.ivy.legacy.LogoutLogic
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -17,6 +18,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.planned.TopUpPlannedPaymentsUseCase
 import com.ivy.domain.AppStarter
 import com.ivy.domain.creditcard.CardReminder
 import com.ivy.domain.creditcard.CardReminderPlanner
@@ -30,6 +32,7 @@ import com.ivy.wallet.android.notification.NotificationService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -38,8 +41,12 @@ import java.time.format.FormatStyle
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import timber.log.Timber
 
-/** Daily local check for credit-card payment reminders. No network or server involved. */
+/**
+ * Twice-a-day local check, no network or server involved: tops up recurring planned payments (FIN-04),
+ * posts credit-card payment reminders and planned-payment reminders (NEW-02). One worker, so one schedule.
+ */
 @HiltWorker
 class CreditCardReminderWorker @AssistedInject constructor(
     @Assisted appContext: Context,
@@ -50,6 +57,8 @@ class CreditCardReminderWorker @AssistedInject constructor(
     private val sharedPrefs: SharedPrefs,
     private val appStarter: AppStarter,
     private val timeProvider: TimeProvider,
+    private val topUpPlannedPayments: TopUpPlannedPaymentsUseCase,
+    private val plannedReminders: PlannedPaymentReminders,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -57,14 +66,26 @@ class CreditCardReminderWorker @AssistedInject constructor(
         LogoutLogic.unlessWiping(applicationContext) { remind() } ?: Result.success()
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun remind(): Result {
+        // Rows first: the reminders below are planned from them. A failure retries later, after the rest ran.
+        val topUpFailed = try {
+            topUpPlannedPayments.topUpAll()
+            false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Topping up planned payments failed")
+            true
+        }
         val notificationsOn = sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
         val today = timeProvider.localDateNow()
         val items = overviewUseCase.loadAll()
         // Deleted cards have no row left to clean up from, so sweep their notifications here too.
         cardNotifications.cancelOrphans(items.map { it.account.id.value }.toSet())
         items.forEach { item -> process(item, today, notificationsOn) }
-        return Result.success()
+        plannedReminders.sync()
+        return if (topUpFailed) Result.retry() else Result.success()
     }
 
     private fun process(item: CreditCardWithOverview, today: LocalDate, notificationsOn: Boolean) {
@@ -119,20 +140,44 @@ fun cardReminderNotification(
     text: String,
     appLocked: Boolean,
     contentIntent: PendingIntent?,
+): Notification = reminderNotification(
+    context,
+    notificationService,
+    IvyNotificationChannel.CREDIT_CARD_DUE,
+    R.string.cc_reminder_title,
+    R.string.cc_reminder_redacted,
+    text,
+    appLocked,
+    contentIntent,
+)
+
+/** The privacy rules of [cardReminderNotification], shared with planned-payment reminders. */
+@Suppress("LongParameterList")
+fun reminderNotification(
+    context: Context,
+    notificationService: NotificationService,
+    channel: IvyNotificationChannel,
+    @StringRes title: Int,
+    @StringRes redactedText: Int,
+    text: String,
+    appLocked: Boolean,
+    contentIntent: PendingIntent?,
+    actions: List<NotificationCompat.Action> = emptyList(),
 ): Notification {
     fun builder(body: String) = notificationService
         .defaultIvyNotification(
-            channel = IvyNotificationChannel.CREDIT_CARD_DUE,
+            channel = channel,
             priority = NotificationCompat.PRIORITY_HIGH,
         )
-        .setContentTitle(context.getString(R.string.cc_reminder_title))
+        .setContentTitle(context.getString(title))
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
         .setContentIntent(contentIntent)
-    val redacted = context.getString(R.string.cc_reminder_redacted)
+    val redacted = context.getString(redactedText)
     return builder(if (appLocked) redacted else text)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setPublicVersion(builder(redacted).build())
+        .apply { actions.forEach(::addAction) }
         .build()
 }
 

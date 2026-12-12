@@ -13,6 +13,7 @@ sealed interface SettingsEvent {
     data class SetHideInRecents(val hide: Boolean) : SettingsEvent
     data class SetBlockScreenshots(val block: Boolean) : SettingsEvent
     data class SetShowNotifications(val showNotifications: Boolean) : SettingsEvent
+    data class SetPlannedReminderDays(val days: Int) : SettingsEvent
     data class SetHideCurrentBalance(val hideCurrentBalance: Boolean) : SettingsEvent
     data class SetHideIncome(val hideIncome: Boolean) : SettingsEvent
     data class SetTransfersAsIncomeExpense(val treatTransfersAsIncomeExpense: Boolean) :

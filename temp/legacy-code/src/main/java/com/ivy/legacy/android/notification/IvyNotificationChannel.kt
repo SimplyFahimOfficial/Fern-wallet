@@ -27,6 +27,13 @@ enum class IvyNotificationChannel(
         description = "Reminders before and on your credit card payment due dates.",
         importance = NotificationManager.IMPORTANCE_HIGH,
         bypassDnd = false
+    ),
+    PLANNED_PAYMENT_DUE(
+        channelId = "planned_payment_due",
+        channelName = "Planned payments",
+        description = "Reminders before and on the due dates of your planned payments.",
+        importance = NotificationManager.IMPORTANCE_HIGH,
+        bypassDnd = false
     );
 
     @SuppressLint("WrongConstant")

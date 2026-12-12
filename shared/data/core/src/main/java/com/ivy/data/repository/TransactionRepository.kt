@@ -292,12 +292,17 @@ class TransactionRepository @Inject constructor(
     /**
      * Deletes the transaction and returns what puts it back: the exact row that was removed, so
      * every column (including legacy and sync fields) and its tag links are as before.
-     * Null when there was no such transaction.
+     * Null when there was no such transaction. An unpaid occurrence of a recurring rule isn't erased
+     * but soft-deleted, which is how the rule knows it was removed and doesn't generate it again.
      */
     suspend fun deleteByIdRestorable(id: TransactionId): DeletedTransaction? =
         withContext(dispatchersProvider.io) {
             val entity = transactionDao.findById(id.value) ?: return@withContext null
-            writeTransactionDao.deleteById(id.value)
+            if (entity.recurringRuleId != null && entity.dateTime == null && !entity.isDeleted) {
+                writeTransactionDao.save(entity.copy(isDeleted = true, isSynced = false))
+            } else {
+                writeTransactionDao.deleteById(id.value)
+            }
             DeletedTransaction {
                 withContext(dispatchersProvider.io) {
                     writeTransactionDao.save(entity)

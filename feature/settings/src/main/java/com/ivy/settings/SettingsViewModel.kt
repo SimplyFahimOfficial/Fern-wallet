@@ -35,6 +35,7 @@ import com.ivy.ui.R
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.global.UpdateStartDayOfMonthAct
 import com.ivy.wallet.domain.action.settings.SettingsAct
+import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -59,6 +60,7 @@ class SettingsViewModel @Inject constructor(
     private val updateSettingsAct: UpdateSettingsAct,
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
+    private val plannedReminders: PlannedPaymentReminders,
     private val toaster: Toaster,
     @ApplicationContext private val context: Context
 ) : ComposeViewModel<SettingsState, SettingsEvent>() {
@@ -71,6 +73,7 @@ class SettingsViewModel @Inject constructor(
     private val hideInRecents = mutableStateOf(false)
     private val blockScreenshots = mutableStateOf(false)
     private val showNotifications = mutableStateOf(true)
+    private val plannedReminderDays = mutableIntStateOf(0)
     private val hideCurrentBalance = mutableStateOf(false)
     private val hideIncome = mutableStateOf(false)
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
@@ -92,6 +95,7 @@ class SettingsViewModel @Inject constructor(
             hideInRecents = hideInRecents.value,
             blockScreenshots = blockScreenshots.value,
             showNotifications = getShowNotifications(),
+            plannedReminderDays = plannedReminderDays.intValue,
             hideCurrentBalance = getHideCurrentBalance(),
             treatTransfersAsIncomeExpense = getTreatTransfersAsIncomeExpense(),
             startDateOfMonth = getStartDateOfMonth(),
@@ -142,6 +146,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun initializeShowNotifications() {
+        plannedReminderDays.intValue = PlannedPaymentReminders.daysSetting(sharedPrefs)
         showNotifications.value = sharedPrefs.getBoolean(
             SharedPrefs.SHOW_NOTIFICATIONS, true
         )
@@ -231,6 +236,12 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetLockTimeout -> {
                 lockTimeoutSeconds.intValue = event.seconds
                 sharedPrefs.putInt(SharedPrefs.APP_LOCK_TIMEOUT_SECONDS, event.seconds)
+            }
+            is SettingsEvent.SetPlannedReminderDays -> {
+                plannedReminderDays.intValue = event.days
+                sharedPrefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, event.days)
+                // Turning them off removes the ones shown; a longer lead time posts the ones now in range.
+                viewModelScope.launch { plannedReminders.syncSafely() }
             }
             is SettingsEvent.SetHideInRecents -> {
                 hideInRecents.value = event.hide

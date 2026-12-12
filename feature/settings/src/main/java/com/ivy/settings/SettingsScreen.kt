@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
@@ -101,6 +102,8 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         onSetHideInRecents = { viewModel.onEvent(SettingsEvent.SetHideInRecents(it)) },
         onSetBlockScreenshots = { viewModel.onEvent(SettingsEvent.SetBlockScreenshots(it)) },
         showNotifications = uiState.showNotifications,
+        plannedReminderDays = uiState.plannedReminderDays,
+        onSetPlannedReminderDays = { viewModel.onEvent(SettingsEvent.SetPlannedReminderDays(it)) },
         hideCurrentBalance = uiState.hideCurrentBalance,
         hideIncome = uiState.hideIncome,
         progressState = uiState.progressState,
@@ -173,6 +176,8 @@ private fun BoxWithConstraintsScope.UI(
     onSetBlockScreenshots: (Boolean) -> Unit = {},
     startDateOfMonth: Int = 1,
     showNotifications: Boolean = true,
+    plannedReminderDays: Int = 0,
+    onSetPlannedReminderDays: (Int) -> Unit = {},
     hideCurrentBalance: Boolean = false,
     hideIncome: Boolean = false,
     progressState: Boolean = false,
@@ -431,6 +436,18 @@ private fun BoxWithConstraintsScope.UI(
                 icon = R.drawable.ic_notification_m
             )
             if (showNotifications) notificationsNotice()
+
+            if (showNotifications) {
+                Spacer(Modifier.height(12.dp))
+                SettingsDefaultButton(
+                    icon = R.drawable.ic_notification_m,
+                    text = stringResource(R.string.pp_reminders),
+                    description = stringResource(plannedReminderLabel(plannedReminderDays)),
+                ) {
+                    val options = PlannedReminderLabels.map { it.first }
+                    onSetPlannedReminderDays(options[(options.indexOf(plannedReminderDays) + 1) % options.size])
+                }
+            }
 
             Spacer(Modifier.height(12.dp))
 
@@ -750,6 +767,20 @@ private fun AppThemeButton(
         onClick = onClick
     )
 }
+
+/** In the order of [SharedPrefs.PLANNED_REMINDER_DAY_OPTIONS]: off, the due day, then also 1, 3 or 7 days before. */
+private val PlannedReminderLabels = SharedPrefs.PLANNED_REMINDER_DAY_OPTIONS.zip(
+    listOf(
+        R.string.pp_reminders_off,
+        R.string.pp_reminders_due_day,
+        R.string.pp_reminders_1_day,
+        R.string.pp_reminders_3_days,
+        R.string.pp_reminders_7_days,
+    )
+)
+
+private fun plannedReminderLabel(days: Int): Int =
+    PlannedReminderLabels.firstOrNull { it.first == days }?.second ?: R.string.pp_reminders_due_day
 
 private fun lockTimeoutLabel(seconds: Int): Int = when (seconds) {
     0 -> R.string.lock_after_immediately

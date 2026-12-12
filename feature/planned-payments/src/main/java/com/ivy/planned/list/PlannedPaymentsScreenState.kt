@@ -3,6 +3,7 @@ package com.ivy.planned.list
 import com.ivy.data.model.Category
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.PlannedPaymentRule
+import com.ivy.wallet.domain.deprecated.logic.RecurringSummary
 import kotlinx.collections.immutable.ImmutableList
 import javax.annotation.concurrent.Immutable
 
@@ -21,4 +22,5 @@ data class PlannedPaymentsScreenState(
     val isRecurringPaymentsExpanded: Boolean,
     /** Currencies without a usable rate, left out of these totals (FIN-03). */
     val missingRates: ImmutableList<String>,
+    val summary: RecurringSummary?,
 )

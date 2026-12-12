@@ -9,6 +9,7 @@ import com.ivy.base.Toaster
 import com.ivy.base.resource.ResourceProvider
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.ui.R
+import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentActions
 import com.ivy.legacy.domain.deprecated.logic.csv.CSVImporter
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.data.backup.BackupDataUseCase
@@ -45,6 +46,7 @@ class ImportViewModel @Inject constructor(
     private val csvMapper: CSVMapper,
     private val csvImporter: CSVImporter,
     private val backupDataUseCase: BackupDataUseCase,
+    private val plannedPayments: PlannedPaymentActions,
     private val toaster: Toaster,
     private val resourceProvider: ResourceProvider,
 ) : ViewModel() {
@@ -114,7 +116,7 @@ class ImportViewModel @Inject constructor(
                             _importProgressPercent.value =
                                 (progressPercent * 100).roundToInt()
                         }
-                    }
+                    }.also { if (it.failure == null) plannedPayments.refresh() } // FIN-04: restored rules continue
                 }
 
                 _importStep.value = ImportStep.RESULT
@@ -256,6 +258,7 @@ class ImportViewModel @Inject constructor(
             _importProgressPercent.value = 0
             val restored = backupDataUseCase.undoLastImport()
             if (restored) {
+                plannedPayments.refresh()
                 toaster.show(R.string.undo_import_done)
                 finish(screen, onboardingViewModel)
             } else {
