@@ -1,7 +1,7 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlin-coroutines = "1.11.0"
-ktor = "3.6.1"
+ktor = "3.6.2"
 arrow = "2.0.0"
 kotest = "6.2.7"
 # https://developer.android.com/develop/ui/compose/bom/bom-mapping
@@ -9,7 +9,7 @@ compose-bom = "2026.12.00" # Compose 1.13.1, Material 3 1.5.0
 glance = "1.2.0"
 activity = "1.13.0"
 lifecycle = "2.11.1"
-hilt = "2.60.1"
+hilt = "2.61"
 room = "2.8.5"
 androidx-work = "2.12.0"
 kotlinx-collections = "0.5.2"
@@ -65,7 +65,7 @@ ktor-logging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 arrowkt-core = { module = "io.arrow-kt:arrow-core", version.ref = "arrow" }
 
 # Testing
-mockk = { module = "io.mockk:mockk", version = "1.14.12" }
+mockk = { module = "io.mockk:mockk", version = "1.14.13" }
 kotest-assertions = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 kotest-property = { module = "io.kotest:kotest-property", version.ref = "kotest" }
 kotest-property-arrow = { module = "io.kotest.extensions:kotest-property-arrow", version.ref = "arrow" }
@@ -84,7 +84,7 @@ google-testparameterinjector = { module = "com.google.testparameterinjector:test
 androidx-test-runner = { module = "androidx.test:runner", version = "1.6.2" }
 androidx-test-core = { module = "androidx.test:core-ktx", version = "1.6.1" }
 androidx-test-ext = { module = "androidx.test.ext:junit-ktx", version = "1.2.1" }
-mockk-android = { module = "io.mockk:mockk-android", version = "1.14.12" }
+mockk-android = { module = "io.mockk:mockk-android", version = "1.14.13" }
 
 # Compose
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
@@ -171,14 +171,14 @@ opencsv-apache-commons = { module = "org.apache.commons:commons-lang3", version 
 detekt-gradle-plugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 detekt-ruleset-compiler = { module = "com.braisgabin.detekt:kotlin-compiler-wrapper", version = "0.1.1" }
 detekt-ruleset-ktlint = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
-detekt-ruleset-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.6.8" }
+detekt-ruleset-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.6.10" }
 detekt-ruleset-ivy-explicit = { module = "com.github.Ivy-Apps:detekt-explicit", version = "v0.0.8" }
 slack-lint-compose = { module = "com.slack.lint.compose:compose-lint-checks", version = "1.6.1" }
 
 # KSP
 # KSP 2.3.13 has a regression (google/ksp#3286) that makes Hilt miss classpath types such as Context; stay on 2.3.12.
 # 2.3.14 (2026-11-13) fixes it; move to it once it is past the Dependabot cooldown and the release build passes.
-ksp-plugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version = "2.3.14" }
+ksp-plugin = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version = "2.3.15" }
 
 # Modules Graph
 module-graph-plugin = { module = "com.jraska.module.graph.assertion:plugin", version = "2.9.1" }
