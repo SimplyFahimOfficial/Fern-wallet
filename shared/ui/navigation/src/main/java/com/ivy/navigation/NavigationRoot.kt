@@ -14,7 +14,6 @@ import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -70,7 +69,6 @@ fun AnimatedContentTransitionScope<NavEntry>.defaultScreenTransition(): ContentT
  *
  * @param onUnhandledBack called when a screen's back override declines and there is nowhere to go.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @SuppressLint("ComposeModifierMissing")
 @Composable
 fun NavigationRoot(

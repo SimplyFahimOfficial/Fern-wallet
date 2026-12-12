@@ -102,7 +102,7 @@ fun OnboardingSetName(
 
         var nameTextField by remember { mutableStateOf(TextFieldValue("")) }
 
-        val nameFocus = FocusRequester()
+        val nameFocus = remember { FocusRequester() }
 
         onScreenStart {
             nameFocus.requestFocus()

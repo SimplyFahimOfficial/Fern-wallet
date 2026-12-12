@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import androidx.compose.ui.graphics.Shape
 import com.ivy.design.system.motion.IvyMotion
 import java.util.UUID
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @SuppressLint("ComposeCompositionLocalUsage")
 internal val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 
@@ -87,7 +85,6 @@ internal val LocalContainerShapes = staticCompositionLocalOf<ContainerShapes?> {
  * crossfades inside the moving bounds, while the rest of each screen uses the normal screen
  * transition. Does nothing when there is no match or outside [NavigationRoot] (previews, tests).
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.sharedContainer(key: Any?, shape: Shape): Modifier {
     val sharedScope = LocalSharedTransitionScope.current
@@ -114,7 +111,7 @@ fun Modifier.sharedContainer(key: Any?, shape: Shape): Modifier {
             boundsTransform = ContainerBoundsTransform,
             // Scales each end's content into the moving bounds instead of re-measuring a whole
             // screen per frame (no text reflow, no relayout while the container grows).
-            resizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
             clipInOverlayDuringTransition = OverlayClip(clip),
         )
     }
@@ -148,7 +145,6 @@ private class MorphingCornerShape(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 private val ContainerBoundsTransform = BoundsTransform { _, _ ->
     // Same length as the screen transition, so the container and the screens land together.
     tween(durationMillis = IvyMotion.Duration.Long, easing = IvyMotion.Easings.Standard)

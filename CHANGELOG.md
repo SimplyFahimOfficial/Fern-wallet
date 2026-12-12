@@ -7,6 +7,22 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Newer Compose, Material 3 and AndroidX libraries (master plan PR-08)
+- **No feature or design change is intended.** Fern Wallet now builds on Compose 1.13.1 and Material 3 1.5.0
+  (through the Compose BOM `2026.12.00`), Activity 1.13.0, Lifecycle 2.11.1 and Glance 1.2.0, up from
+  Compose 1.7.8, Material 3 1.2.1, Activity 1.9.1, Lifecycle 2.8.4 and Glance 1.1.0. Compose versions now
+  come from the BOM in one place, test builds included.
+- **Build.** `compileSdk` goes from 37 to 37.1, which Compose 1.13 requires. `targetSdk` (34) and `minSdk` (28)
+  are unchanged. The release APK grows by 0.6 MB (+5.2 %), the bundle by 0.9 MB.
+- **Look.** Material 3 changed two defaults. The "Fern Wallet is open-source" card keeps its old colour (pinned).
+  A disabled button's fill sits slightly closer to the background (10 % instead of 12 % opacity): a little lighter in the light theme and a little darker in the dark theme. The Disclaimer screen's
+  "I accept and agree" button, and any other disabled button, shows this.
+- **Code.** Shared-transition opt-ins are gone; the corner morph, predictive back and the container transform
+  code are otherwise untouched. Focus requesters in 13 places are now remembered, one locale read (Settings) and the
+  activity lookup use the observable APIs (fixes for new Compose lint errors).
+- **Not checked on a device.** No emulator or phone was available: predictive back, the container
+  transform, the widget on a launcher and the PR-04 benchmarks have not been run (see `docs/PERFORMANCE.md`).
+
 ### Planned payments that keep going, with reminders (master plan PR-07)
 - **Recurring payments no longer run out.** Rules made rows once, up to 72 or three years ahead. Fern now
   keeps every recurring rule supplied with a year of upcoming payments (at least 12 occurrences), when the
