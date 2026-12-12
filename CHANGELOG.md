@@ -15,10 +15,10 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - **Build.** `compileSdk` goes from 37 to 37.1, which Compose 1.13 requires. `targetSdk` (34) and `minSdk` (28)
   are unchanged. The release APK grows by 0.6 MB (+5.2 %), the bundle by 0.9 MB.
 - **Look.** Material 3 changed two defaults. The "Fern Wallet is open-source" card keeps its old colour (pinned).
-  A disabled button's fill is slightly lighter (10 % instead of 12 % opacity): the Disclaimer screen's
-  "I accept and agree" button, and any other disabled button, now shows this.
+  A disabled button's fill sits slightly closer to the background (10 % instead of 12 % opacity): a little lighter in the light theme and a little darker in the dark theme. The Disclaimer screen's
+  "I accept and agree" button, and any other disabled button, shows this.
 - **Code.** Shared-transition opt-ins are gone; the corner morph, predictive back and the container transform
-  code are otherwise untouched. Focus requesters in 13 places are now remembered, two locale reads and the
+  code are otherwise untouched. Focus requesters in 13 places are now remembered, one locale read (Settings) and the
   activity lookup use the observable APIs (fixes for new Compose lint errors).
 - **Not checked on a device.** No emulator or phone was available: predictive back, the container
   transform, the widget on a launcher and the PR-04 benchmarks have not been run (see `docs/PERFORMANCE.md`).

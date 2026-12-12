@@ -18,16 +18,27 @@ import com.ivy.ui.R
 import com.ivy.widget.balance.PrefsKey
 import com.ivy.widget.balance.WalletBalanceWidget
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
 
 /** The balance widget (Glance) renders to real RemoteViews: amounts, and nothing but a notice when hidden. */
 @RunWith(AndroidJUnit4::class)
 class BalanceWidgetRenderTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val defaultLocale = Locale.getDefault()
+
+    // The widget formats amounts with the default locale ("12.5" is "12,5" in German).
+    @Before
+    fun pinLocale() = Locale.setDefault(Locale.US)
+
+    @After
+    fun restoreLocale() = Locale.setDefault(defaultLocale)
 
     private fun texts(hidden: Boolean, locked: Boolean = false): List<String> = runBlocking {
         val widget = WalletBalanceWidget(getAppStarter = { error("not clicked") }, hidesAmounts = flowOf(hidden))
@@ -58,15 +69,14 @@ class BalanceWidgetRenderTest {
     }
 
     @Test
-    fun hiddenAmountsShowOnlyTheNotice() {
-        val all = texts(hidden = true)
-        all shouldContain context.getString(R.string.widget_balance_hidden)
-        all shouldNotContain "EUR"
-        all shouldNotContain "12.5"
-    }
+    fun hiddenAmountsShowOnlyTheNotice() = assertOnlyTheNotice(texts(hidden = true))
 
     @Test
-    fun appLockHidesTheAmountsToo() {
-        texts(hidden = false, locked = true) shouldContain context.getString(R.string.widget_balance_hidden)
+    fun appLockHidesTheAmountsToo() = assertOnlyTheNotice(texts(hidden = false, locked = true))
+
+    // No text may contain any part of a financial value: balance, income, expense or the currency.
+    private fun assertOnlyTheNotice(all: List<String>) {
+        all shouldContain context.getString(R.string.widget_balance_hidden)
+        all.forEach { text -> listOf("12.5", "200", "50", "EUR").forEach { text shouldNotContain it } }
     }
 }
