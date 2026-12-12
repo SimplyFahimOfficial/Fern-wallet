@@ -80,7 +80,7 @@ class NavigationRestorationTest {
             controller.performRestore(saved)
             lifecycleRegistry.currentState = Lifecycle.State.RESUMED
             // RootActivity.onCreate: before anything is composed.
-            restored = NavigationSavedState.attach(savedStateRegistry, navigation, stores, { offered }, { null })
+            restored = NavigationSavedState.attach(savedStateRegistry, navigation, stores, { offered }, { emptyList() })
             offered = restored
         }
 

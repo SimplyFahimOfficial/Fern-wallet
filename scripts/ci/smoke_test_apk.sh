@@ -58,50 +58,91 @@ if ! adb shell pidof "$pkg" > /dev/null; then
   exit 1
 fi
 
-# Platform behaviour that only a running system shows (PR-09). Each step may only fail by crashing or
-# hanging the app; none of them tries to read the screen.
-crashed() {
-  adb logcat -d -b crash > "$out/crash-$1.txt" || true
-  if grep -q "Process: $pkg" "$out/crash-$1.txt" || grep -q "FATAL EXCEPTION" "$out/crash-$1.txt"; then
-    echo "::error title=Smoke test::$pkg crashed during '$1'; see crash-$1.txt in the smoke-test artifact"
-    grep -A 30 "FATAL EXCEPTION" "$out/crash-$1.txt" | head -n 60 || true
-    exit 1
+# Platform behaviour that only a running system shows (PR-09). Every step runs its adb commands through
+# adb_sh (a command that fails fails the smoke test, it is never ignored) and ends in check_step, which
+# fails on a crash, an ANR or a dead process. None of the steps tries to read the screen.
+fail() {
+  echo "::error title=Smoke test::$1"
+  exit 1
+}
+
+# adb_sh <label> <shell command...>: runs it on the device, fails on a non-zero status, and leaves the
+# output in ADB_OUT (not on stdout: a failure is reported from here, in the caller's shell).
+ADB_OUT=""
+adb_sh() {
+  local label="$1"
+  shift
+  local result
+  result="$(adb shell "$* ; echo __rc=\$?" 2>&1 | tr -d '\r')"
+  printf '== %s: %s\n%s\n' "$label" "$*" "$result" >> "$out/commands.txt"
+  grep -q '^__rc=0$' <<< "$result" || fail "'$label' failed: $* -> $(tail -n 3 <<< "$result" | tr '\n' ' ')"
+  ADB_OUT="$(sed '/^__rc=/d' <<< "$result")"
+}
+
+# start_activity <label> <am start arguments...>: 'am start' exits 0 even when it did not start anything.
+start_activity() {
+  local label="$1"
+  shift
+  adb_sh "$label" am start -W "$@"
+  local result="$ADB_OUT"
+  printf '%s\n' "$result" > "$out/am-$(tr ' ' '-' <<< "$label").txt"
+  grep -q "Status: ok" <<< "$result" || fail "'$label': 'am start' did not report Status: ok: $result"
+  if grep -qi "^Error" <<< "$result"; then fail "'$label': am start reported an error: $result"; fi
+}
+
+# check_step <label>: the app is alive, did not crash and did not stop responding since the step began.
+check_step() {
+  local label="$1" slug
+  slug="$(tr ' ' '-' <<< "$label")"
+  adb logcat -d -b crash > "$out/crash-$slug.txt" || fail "'$label': could not read the crash log"
+  adb logcat -d > "$out/logcat-$slug.txt" || fail "'$label': could not read the log"
+  if grep -q "Process: $pkg" "$out/crash-$slug.txt" || grep -q "FATAL EXCEPTION" "$out/crash-$slug.txt"; then
+    grep -A 30 "FATAL EXCEPTION" "$out/crash-$slug.txt" | head -n 60 || true
+    fail "$pkg crashed during '$label'; see crash-$slug.txt in the smoke-test artifact"
   fi
-  if ! adb shell pidof "$pkg" > /dev/null; then
-    echo "::error title=Smoke test::$pkg is not running after '$1'"
-    exit 1
+  if grep -qE "ANR in $pkg|Input dispatching timed out .*$pkg" "$out/logcat-$slug.txt"; then
+    fail "$pkg stopped responding (ANR) during '$label'; see logcat-$slug.txt in the smoke-test artifact"
   fi
+  adb shell pidof "$pkg" > /dev/null || fail "$pkg is not running after '$label'"
 }
 
 # 1. The system kills the app in the background and brings it back from the recents list: the saved
 #    back stack and entry state are read, behind the lock if there is one.
-adb logcat -c || true
-adb shell input keyevent KEYCODE_HOME
+adb logcat -c || fail "could not clear the log"
+adb_sh "go home" input keyevent KEYCODE_HOME
 sleep 3
-adb shell am kill "$pkg"
+adb_sh "kill the background process" am kill "$pkg"
 sleep 2
 # FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY (0x00100000), as the recents list sets it.
-adb shell am start -W -n "$activity" -f 0x00100000 | tee "$out/am-restart.txt"
+start_activity "restart after kill" -n "$activity" -f 0x00100000
 sleep 8
-crashed "restart after kill"
+check_step "restart after kill"
 
 # 2. A window as wide as a tablet: with target SDK 36 the portrait lock stops applying from 600 dp,
-#    and the app lays out as a centred column instead of stretching.
-adb shell wm size 1600x2560 || true
-adb shell wm density 320 || true
+#    and the app lays out as a centred column instead of stretching. Always put the display back.
+restore_display() {
+  adb shell wm size reset > /dev/null 2>&1 || true
+  adb shell wm density reset > /dev/null 2>&1 || true
+}
+trap restore_display EXIT
+adb logcat -c || fail "could not clear the log"
+adb_sh "tablet size" wm size 1600x2560
+adb_sh "tablet density" wm density 320
+adb_sh "tablet size applied" 'wm size | grep -q "Override size: 1600x2560"'
 sleep 3
-adb shell am start -W -n "$activity" || true
+start_activity "tablet-sized window" -n "$activity"
 sleep 6
-crashed "tablet-sized window"
-adb shell wm size reset || true
-adb shell wm density reset || true
+check_step "tablet-sized window"
+adb_sh "display size reset" wm size reset
+adb_sh "display density reset" wm density reset
 sleep 2
 
-# 3. The same entry points the app exports: the Add transaction action and the quick settings tile's
-#    intent, as a widget or a shortcut sends them (a new launch, not a restore).
-adb shell am start -W -a com.fernwallet.app.intent.action.ADD_TRANSACTION \
-  --es add_transaction_type_extra EXPENSE -n "$activity" || true
+# 3. The entry point the app exports: the Add transaction action, as a widget or a shortcut sends it
+#    (a new launch, not a restore).
+adb logcat -c || fail "could not clear the log"
+start_activity "add transaction intent" -a com.fernwallet.app.intent.action.ADD_TRANSACTION \
+  --es add_transaction_type_extra EXPENSE -n "$activity"
 sleep 5
-crashed "add transaction intent"
+check_step "add transaction intent"
 
 echo "Smoke test passed: $pkg launched, survived a kill and a restart, a tablet-sized window and an exported intent."

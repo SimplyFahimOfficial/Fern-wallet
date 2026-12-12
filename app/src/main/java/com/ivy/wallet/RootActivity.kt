@@ -273,7 +273,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             navigation = navigation,
             entryStates = entryStates,
             pending = viewModel::pendingRestore,
-            handledIntent = { viewModel.handledIntent },
+            handledIntents = viewModel::handledIntents,
         )
         viewModel.offerRestoredState(restored)
     }

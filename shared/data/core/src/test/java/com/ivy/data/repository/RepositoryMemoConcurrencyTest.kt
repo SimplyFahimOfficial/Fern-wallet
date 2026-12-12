@@ -57,6 +57,8 @@ class RepositoryMemoConcurrencyTest {
             }
         }.awaitAll()
 
+        // Writes only let go of what the cache held: the next read loads what the database has.
+        loadAll().size shouldBe total
         memo.items.size shouldBe total
         memo.items.values.all { it.version == 1 } shouldBe true
     }
@@ -64,13 +66,15 @@ class RepositoryMemoConcurrencyTest {
     @Test
     fun `a snapshot taken earlier does not change when the cache does`() = runBlocking<Unit> {
         save(Item(key(1), 1))
+        loadAll()
         val before = memo.items
 
         save(Item(key(2), 1))
         memo.deleteById(key(1)) { db.remove(it) }
 
         before.keys shouldBe setOf(key(1))
-        memo.items.keys shouldBe setOf(key(2))
+        memo.items.keys shouldBe emptySet<Key>()
+        loadAll().map { it.id } shouldBe listOf(key(2))
     }
 
     @Test
@@ -112,8 +116,9 @@ class RepositoryMemoConcurrencyTest {
         release.complete(Unit)
         slow.await()
 
-        memo.items[key(1)]?.version shouldBe 2
-        memo.findAllMemoized shouldBe false // the stale result was not installed as complete
+        memo.items[key(1)] shouldBe null // the stale row was not installed
+        memo.findAllMemoized shouldBe false // nor claimed as everything
+        loadAll().single().version shouldBe 2
     }
 
     @Test
@@ -182,7 +187,7 @@ class RepositoryMemoConcurrencyTest {
                 async(Dispatchers.Default) { save(Item(key(round), version)) }
             }
             writers.awaitAll()
-            memo.items[key(round)] shouldBe db[key(round)]
+            memo.findById(key(round)) { db[it] } shouldBe db[key(round)]
         }
     }
 }

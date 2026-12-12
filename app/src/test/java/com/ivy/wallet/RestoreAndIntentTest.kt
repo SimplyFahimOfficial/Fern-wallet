@@ -60,7 +60,11 @@ class RestoreAndIntentTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         io.mockk.mockkStatic(SystemClock::class)
         every { SystemClock.elapsedRealtime() } returns 1_000L
-        viewModel = RootViewModel(
+        viewModel = newViewModel()
+    }
+
+    private fun newViewModel() =
+        RootViewModel(
             ivyContext = mockk(relaxed = true),
             nav = navigation,
             settingsDao = mockk(relaxed = true),
@@ -76,7 +80,6 @@ class RestoreAndIntentTest {
             cardNotifications = mockk(relaxed = true),
             plannedPayments = actions,
         )
-    }
 
     @After
     fun tearDown() {
@@ -100,7 +103,7 @@ class RestoreAndIntentTest {
         return RestoredNavigation(
             stack = before.saveState()!!,
             entries = entries,
-            handledIntent = RootViewModel.intentFingerprint(launchIntent),
+            handledIntents = listOf(RootViewModel.intentFingerprint(launchIntent)),
             entryStates = stores,
         )
     }
@@ -202,5 +205,114 @@ class RestoreAndIntentTest {
         start(launch, saved(launch))
 
         navigation.currentScreen shouldBe DisclaimerScreen
+    }
+
+    // --- handled intents: onNewIntent, queued startup intents, bounded fingerprints ---
+
+    private fun waitForIdle() = Thread.sleep(300)
+
+    // start() works on the IO dispatcher: let it finish.
+    private fun awaitScreen() = Thread.sleep(800)
+
+    @Test
+    fun `an intent that came through onNewIntent is remembered, so a restart does not run it again`() {
+        val launch = addTransaction(TransactionType.EXPENSE)
+        val tap = addTransaction(TransactionType.INCOME)
+        start(launch, null)
+        unlock()
+
+        viewModel.onNewIntent(tap)
+        waitForIdle()
+        navigation.currentScreen shouldBe EditTransactionScreen(null, TransactionType.INCOME)
+        val seen = viewModel.handledIntents()
+        seen.contains(RootViewModel.intentFingerprint(launch)) shouldBe true
+        seen.contains(RootViewModel.intentFingerprint(tap)) shouldBe true
+
+        // The process dies; the system hands the same tap back as the Activity's intent.
+        val second = newViewModel()
+        val saved = RestoredNavigation(navigation.saveState()!!, null, seen, stores)
+        second.offerRestoredState(saved)
+        second.start(false, tap)
+        awaitScreen()
+        navigation.currentScreen shouldBe EditTransactionScreen(null, TransactionType.INCOME)
+        navigation.back()
+        // The restored stack is [launch editor, tap editor]: nothing was opened a second time on top.
+        navigation.currentScreen shouldBe EditTransactionScreen(null, TransactionType.EXPENSE)
+    }
+
+    @Test
+    fun `a genuinely new intent after a restart is still handled`() {
+        val old = addTransaction(TransactionType.INCOME)
+        val new = addTransaction(TransactionType.TRANSFER)
+        val saved = saved(old)
+
+        start(new, saved)
+
+        navigation.currentScreen shouldBe EditTransactionScreen(null, TransactionType.TRANSFER)
+    }
+
+    @Test
+    fun `intents that arrive during start-up are handled in order, once, and remembered`() {
+        val launch = addTransaction(TransactionType.EXPENSE)
+        val first = addTransaction(TransactionType.INCOME)
+        val second = addTransaction(TransactionType.TRANSFER)
+
+        viewModel.onNewIntent(first) // queued: the first start has not finished
+        viewModel.onNewIntent(second)
+        start(launch, null)
+        waitForIdle()
+
+        // Both were handled, the later one on top.
+        navigation.currentScreen shouldBe EditTransactionScreen(null, TransactionType.TRANSFER)
+        navigation.back()
+        navigation.currentScreen shouldBe EditTransactionScreen(null, TransactionType.INCOME)
+        viewModel.handledIntents().containsAll(
+            listOf(launch, first, second).map(RootViewModel.Companion::intentFingerprint)
+        ) shouldBe true
+    }
+
+    @Test
+    fun `an intent only brought to the front from recents does not act`() {
+        start(addTransaction(TransactionType.EXPENSE), null)
+        val before = navigation.currentEntry
+
+        viewModel.onNewIntent(
+            addTransaction(TransactionType.INCOME).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        )
+        waitForIdle()
+
+        navigation.currentEntry shouldBe before
+    }
+
+    @Test
+    fun `the fingerprint is short, ignores everything it does not validate, and survives hostile extras`() {
+        val plain = addTransaction(TransactionType.EXPENSE)
+        val withJunk = addTransaction(TransactionType.EXPENSE)
+            .putExtra("junk", "x".repeat(5_000_000))
+            .putExtra("more", ByteArray(2_000_000))
+            .putExtra(PlannedPaymentReminders.EXTRA_ACTION, "not-an-action")
+            .putExtra(PlannedPaymentReminders.EXTRA_ID, "not-a-uuid")
+
+        RootViewModel.intentFingerprint(withJunk) shouldBe RootViewModel.intentFingerprint(plain)
+
+        val hugeAction = Intent("a".repeat(1_000_000))
+        (RootViewModel.intentFingerprint(hugeAction).length < 250) shouldBe true
+
+        val hugeType = Intent().putExtra(RootViewModel.EXTRA_ADD_TRANSACTION_TYPE, "T".repeat(5_000_000))
+        RootViewModel.intentFingerprint(hugeType) shouldBe RootViewModel.intentFingerprint(Intent())
+
+        val button = payButton()
+        RootViewModel.intentFingerprint(button).contains(paymentId.toString()) shouldBe true
+        (RootViewModel.intentFingerprint(button).length < 250) shouldBe true
+    }
+
+    @Test
+    fun `extras that fail to unparcel give a fingerprint instead of a crash`() {
+        val malformed = mockk<Intent> {
+            every { action } throws RuntimeException("bad parcel")
+            every { getStringExtra(any()) } throws RuntimeException("bad parcel")
+        }
+
+        RootViewModel.intentFingerprint(malformed) shouldBe "||"
     }
 }

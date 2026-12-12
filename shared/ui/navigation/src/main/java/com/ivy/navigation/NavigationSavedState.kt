@@ -11,7 +11,7 @@ import androidx.savedstate.SavedStateRegistry
 class RestoredNavigation(
     val stack: String,
     val entries: Bundle?,
-    val handledIntent: String?,
+    val handledIntents: List<String>,
     val entryStates: ScreenViewModelStores,
 )
 
@@ -20,7 +20,9 @@ object NavigationSavedState {
     private const val Key = "fern.navigation"
     private const val StackKey = "stack"
     private const val EntriesKey = "entries"
-    private const val IntentKey = "handled_intent"
+    private const val IntentKey = "handled_intents"
+    private const val MaxIntents = 16
+    private const val MaxFingerprint = 256
 
     /**
      * Registers the provider for the Activity's whole lifetime, and returns what the previous
@@ -35,20 +37,24 @@ object NavigationSavedState {
         navigation: Navigation,
         entryStates: ScreenViewModelStores,
         pending: () -> RestoredNavigation?,
-        handledIntent: () -> String?,
+        handledIntents: () -> List<String>,
     ): RestoredNavigation? {
         registry.registerSavedStateProvider(Key) {
             val unused = pending()
             Bundle().apply {
                 putString(StackKey, unused?.stack ?: navigation.saveState())
                 putBundle(EntriesKey, unused?.entries ?: entryStates.saveAll(navigation.liveEntryIds()))
-                putString(IntentKey, unused?.handledIntent ?: handledIntent())
+                putStringArrayList(IntentKey, ArrayList(unused?.handledIntents ?: handledIntents()))
             }
         }
         val saved = registry.consumeRestoredStateForKey(Key)
         val stack = saved?.getString(StackKey)
         return stack?.let {
-            RestoredNavigation(it, saved.getBundle(EntriesKey), saved.getString(IntentKey), entryStates)
+            RestoredNavigation(it, saved.getBundle(EntriesKey), saved.handledIntentList(), entryStates)
         }
     }
+
+    // Our own saved text, but bounded all the same.
+    private fun Bundle.handledIntentList(): List<String> =
+        getStringArrayList(IntentKey).orEmpty().take(MaxIntents).map { it.take(MaxFingerprint) }
 }

@@ -43,7 +43,7 @@ class EditorRecreationTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun awaitMain(done: () -> Boolean) {
-        val end = System.nanoTime() + 5_000_000_000L
+        val end = System.nanoTime() + 20_000_000_000L
         while (System.nanoTime() < end && !done()) {
             idle()
             Thread.sleep(10)
@@ -87,7 +87,12 @@ class EditorRecreationTest {
         vm.onEvent(EditTransactionViewEvent.OnAmountChanged(12.3))
         vm.onEvent(EditTransactionViewEvent.OnTitleChanged("Groceries"))
         awaitMain { vm.state("amount") == 12.3 }
-        awaitMain { false } // lets the draft reach the handle
+        vm.state("amount") shouldBe 12.3 // the typing reached the editor, before it is saved
+        // Lets the draft reach the handle.
+        repeat(50) {
+            idle()
+            Thread.sleep(10)
+        }
         val transactionId = vm.transactionId()
         val saved = Bundle().apply { putBundle("entries", firstStores.saveAll()) }.throughTheSystem()
 

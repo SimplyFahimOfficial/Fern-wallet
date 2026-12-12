@@ -65,16 +65,27 @@ class RootViewModel @Inject constructor(
         private const val MILLIS_PER_SECOND = 1000L
         private const val RESULT_GRACE_MILLIS = 3_000L
         private const val TOP_UP_DELAY_MILLIS = 2_000L
+        private const val MAX_HANDLED_INTENTS = 16
+        private const val MAX_PENDING_INTENTS = 4
+        private const val MAX_ACTION_LENGTH = 100
 
         /**
-         * The intent's identity without its flags (action, data, component, extras), as text. Extras that
-         * fail to unparcel count as none: an exported activity must not crash on another app's input.
+         * What identifies an intent for "already handled", from the fields the app acts on, each
+         * validated: the action (cut at [MAX_ACTION_LENGTH] characters), the requested transaction type
+         * (one of the enum's names) and a planned-payment button (the pay or skip action and a UUID).
+         * Anything else in the intent, however large or malformed, doesn't count and can't make this
+         * long, slow or throw: an exported activity must not trust another app's input.
          */
         @Suppress("TooGenericExceptionCaught", "SwallowedException")
-        fun intentFingerprint(intent: Intent): String = try {
-            Intent(intent).apply { flags = 0 }.toUri(Intent.URI_INTENT_SCHEME)
-        } catch (e: RuntimeException) {
-            ""
+        fun intentFingerprint(intent: Intent): String {
+            val action = try {
+                intent.action?.take(MAX_ACTION_LENGTH)
+            } catch (e: RuntimeException) {
+                null
+            }
+            val type = requestedTransactionType(intent)?.name
+            val button = PlannedPaymentReminders.requestIn(intent)?.let { (what, id) -> "$what:$id" }
+            return "${action.orEmpty()}|${type.orEmpty()}|${button.orEmpty()}"
         }
 
         /**
@@ -147,7 +158,8 @@ class RootViewModel @Inject constructor(
                     // back after the system killed the process, or one from the recents list) must not
                     // act again: a payment button, a widget or a shortcut is one tap, one effect.
                     val fresh = isFreshLaunchIntent(intent, restored)
-                    handledIntent = intentFingerprint(intent)
+                    restored?.handledIntents?.forEach(::rememberHandled)
+                    rememberHandled(intentFingerprint(intent))
                     if (isOnboardingCompleted()) {
                         if (restored != null && canRestore(restored)) {
                             scheduleReminders()
@@ -170,10 +182,8 @@ class RootViewModel @Inject constructor(
                     }
                 }
                 startupNavigated = true
-                pendingIntent?.let {
-                    pendingIntent = null
-                    onNewIntent(it)
-                }
+                // In the order they arrived; each is handled, and remembered as handled, by onNewIntent.
+                while (pendingIntents.isNotEmpty()) onNewIntent(pendingIntents.removeFirst())
             }
 
             TestIdlingResource.decrement()
@@ -216,10 +226,18 @@ class RootViewModel @Inject constructor(
     /** What the next saved state should carry for the first start: the unused offer, else the live one. */
     fun pendingRestore(): RestoredNavigation? = restoredNavigation
 
-    /** Fingerprint of the launch intent this app run has handled, saved with the back stack. */
-    @Volatile
-    var handledIntent: String? = null
-        private set
+    // Fingerprints of the intents this task has acted on or dropped (the launch intent, and every one
+    // that came through onNewIntent), most recent last; saved with the back stack so that an intent
+    // the system hands back after the process died isn't carried out a second time.
+    private val handled = ArrayDeque<String>()
+
+    fun handledIntents(): List<String> = synchronized(handled) { handled.toList() }
+
+    private fun rememberHandled(fingerprint: String): Unit = synchronized(handled) {
+        handled.remove(fingerprint)
+        handled.addLast(fingerprint)
+        while (handled.size > MAX_HANDLED_INTENTS) handled.removeFirst()
+    }
 
     /**
      * Whether [intent] is a new launch to act on. Not one when the system marks it as coming from the
@@ -227,7 +245,7 @@ class RootViewModel @Inject constructor(
      */
     private fun isFreshLaunchIntent(intent: Intent, restored: RestoredNavigation?): Boolean =
         intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
-            (restored == null || restored.handledIntent != intentFingerprint(intent))
+            (restored == null || intentFingerprint(intent) !in restored.handledIntents)
 
     // Entry states are handed out before the first entry is shown (the stack is set last), and are
     // dropped when the stack is not restored: they would meet new entries with the same ids.
@@ -265,9 +283,13 @@ class RootViewModel @Inject constructor(
     fun onNewIntent(intent: Intent) {
         // Arrived while the first start is still navigating: handled once it's done, or reset away.
         if (!startupNavigated) {
-            pendingIntent = intent
+            if (pendingIntents.size >= MAX_PENDING_INTENTS) pendingIntents.removeFirst()
+            pendingIntents.addLast(intent)
             return
         }
+        // From here the intent is spent, whatever the gates below say: after a restart it must not run.
+        rememberHandled(intentFingerprint(intent))
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return // only brought to the front
         viewModelScope.launch {
             val gatesPassed = isOnboardingCompleted() && legalRepo.isDisclaimerAccepted() &&
                 logoutLogic.state.value == null
@@ -305,7 +327,7 @@ class RootViewModel @Inject constructor(
     }
 
     private var startupNavigated = false
-    private var pendingIntent: Intent? = null
+    private val pendingIntents = ArrayDeque<Intent>()
 
     private fun isOnboardingCompleted(): Boolean {
         return sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)

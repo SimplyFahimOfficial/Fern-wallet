@@ -4,10 +4,9 @@ import com.ivy.base.threading.DispatchersProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.DeleteOperation
+import com.ivy.data.db.currentTransactionEnd
 import com.ivy.data.model.sync.Identifiable
 import com.ivy.data.model.sync.UniqueId
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
@@ -31,15 +30,19 @@ class RepositoryMemoFactory @Inject constructor(
  * A cache of one repository's items that is safe to use from any number of coroutines (ARCH-05).
  *
  * All state is one immutable [Snapshot] in an [AtomicReference]: readers see a consistent map that is
- * never modified afterwards, writers publish a new snapshot with compare-and-set. Every change bumps
- * the snapshot's version, and a read that went to the database installs its result only if no
- * write, delete or bulk invalidation happened while it was running, so a slow read can never bring
- * back a deleted item or overwrite a newer one. A bulk write (backup import, data wipe) shows up as
- * a new [DataObserver.allDataChangeGeneration] and empties the cache.
+ * never modified afterwards, and every change is a compare-and-set that bumps the snapshot's version.
+ * A read that went to the database installs its result only if nothing changed while it ran, so a
+ * slow read can never bring back a deleted item or overwrite a newer one. A bulk write (backup import,
+ * data wipe) shows up as a new [DataObserver.allDataChangeGeneration] and empties the cache.
  *
- * Writes (save, delete) run one at a time, so the order they reach the database is the order they
- * reach the cache, and a delete publishes its removal twice: before the database call, and after it,
- * which also invalidates a read that began in between and could still see the row.
+ * Writes never put their value into the cache and never wait for anything: they let go of what the
+ * cache holds for the item (and of the claim that it holds everything) once the database call
+ * returned, however it ended, and again when the enclosing database transaction is over, because a
+ * read that ran inside it could have seen data that was then rolled back, and a read that began
+ * before the commit could have seen the old data. Holding a lock across the database call is what
+ * this design avoids: inside a Room transaction, that lock and the database's writer lock were taken in
+ * opposite orders by two coroutines, which deadlocked. The next read of the item loads what was
+ * committed.
  */
 class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor(
     private val dataObserver: DataObserver,
@@ -54,11 +57,9 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         val complete: Boolean,
     )
 
-    private val writes = Mutex()
-
     private val state = AtomicReference(Snapshot<T, TID>(dataObserver.allDataChangeGeneration, 0, emptyMap(), false))
 
-    /** An immutable view; later writes don't change it. */
+    /** An immutable view; later changes don't change it. */
     val items: Map<TID, T>
         get() = current().items
 
@@ -76,12 +77,19 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         }
     }
 
-    private inline fun update(change: (Map<TID, T>) -> Map<TID, T>) {
+    /** Forgets [ids] (everything when null) and that the cache holds every item. */
+    private fun forget(ids: Collection<TID>?) {
         while (true) {
             val s = current()
-            val next = Snapshot(s.generation, s.version + 1, change(s.items), s.complete)
-            if (state.compareAndSet(s, next)) return
+            val items = if (ids == null) emptyMap() else s.items - ids.toSet()
+            if (state.compareAndSet(s, Snapshot(s.generation, s.version + 1, items, complete = false))) return
         }
+    }
+
+    /** Called after a write's database call returned or failed; and once more when its transaction ends. */
+    private suspend fun forgetAfterWrite(ids: Collection<TID>?) {
+        forget(ids)
+        currentTransactionEnd()?.afterEnd { forget(ids) }
     }
 
     suspend fun findAll(
@@ -90,8 +98,11 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
     ): List<T> {
         val before = current()
         if (before.complete) return sortMemo(before.items.values)
+        // What a read inside a transaction sees may still be rolled back: it is never kept.
+        val keep = currentTransactionEnd() == null
         return withContext(dispatchers.io) {
             findAllOperation().also { loaded ->
+                if (!keep) return@also
                 // Only if nothing changed meanwhile; otherwise the next call loads again.
                 val all = loaded.associateBy { it.id }
                 state.compareAndSet(before, Snapshot(before.generation, before.version + 1, all, true))
@@ -105,8 +116,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
     ): T? {
         val before = current()
         before.items[id]?.let { return it }
+        val keep = currentTransactionEnd() == null
         return withContext(dispatchers.io) {
             findByIdOperation(id)?.also { item ->
+                if (!keep) return@also
                 val items = before.items + (item.id to item)
                 state.compareAndSet(before, Snapshot(before.generation, before.version + 1, items, before.complete))
             }
@@ -123,9 +136,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (T) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writes.withLock {
+            try {
                 writeOperation(value)
-                update { it + (value.id to value) }
+            } finally {
+                forgetAfterWrite(listOf(value.id))
             }
             dataObserver.post(getDataWriteSaveEvent(listOf(value)))
         }
@@ -136,9 +150,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (List<T>) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writes.withLock {
+            try {
                 writeOperation(values)
-                update { it + values.map { v -> v.id to v } }
+            } finally {
+                forgetAfterWrite(values.map { it.id })
             }
             dataObserver.post(getDataWriteSaveEvent(values))
         }
@@ -149,11 +164,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteByIdOperation: suspend (TID) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writes.withLock {
-                update { it - id }
+            try {
                 deleteByIdOperation(id)
-                // A read that began after the first removal may have seen the row; this makes it lose.
-                update { it - id }
+            } finally {
+                forgetAfterWrite(listOf(id))
             }
             dataObserver.post(
                 getDataWriteDeleteEvent(DeleteOperation.Just(listOf(id)))
@@ -165,10 +179,10 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteAllOperation: suspend () -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writes.withLock {
-                update { emptyMap() }
+            try {
                 deleteAllOperation()
-                update { emptyMap() }
+            } finally {
+                forgetAfterWrite(null)
             }
             dataObserver.post(getDataWriteDeleteEvent(DeleteOperation.All))
         }

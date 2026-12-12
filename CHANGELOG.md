@@ -20,8 +20,8 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   ignores the portrait lock from 600 dp up); phones look the same. Keyboard and system-bar spacing now follow
   rotation and split screen at once.
 - **Back.** Onboarding and import no longer block the back preview on their first step, and an open dialog still gets back before a step does.
-- **Under the hood.** The repository cache is safe for several coroutines at once (it could fail or serve stale data when
-  Home, the widget and a worker overlapped), navigation arguments no longer carry lists of transactions, and the roadmap
+- **Under the hood.** The repository cache is safe for several coroutines at once and never waits on the database (it could
+  fail or serve stale data when Home, the widget and a worker overlapped, and rolled-back writes could stay in it), navigation arguments no longer carry lists of transactions, and the roadmap
   after this release was consolidated (see the master plan).
 - **Not checked on a device.** No emulator or phone was available: the smoke test on API 28 to 36, a tablet, a real
   process kill and the benchmarks have not been run.
