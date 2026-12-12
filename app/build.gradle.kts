@@ -9,11 +9,16 @@ plugins {
     id("androidx.baselineprofile")
 }
 
+val sdkLevel = libs.versions.compile.sdk.get().toInt()
+val sdkMinor = libs.versions.compile.api.minor.get().toInt()
+
 android {
     // Fern Wallet's own identity. Kotlin sources keep the upstream `com.ivy.*` packages
     // (see docs/Package-Identity.md); only the generated R/BuildConfig live here.
     namespace = "com.fernwallet.app"
-    compileSdk = libs.versions.compile.sdk.get().toInt()
+    compileSdk {
+        version = release(sdkLevel) { minorApiLevel = sdkMinor }
+    }
 
     defaultConfig {
         applicationId = "com.fernwallet.app"
@@ -247,6 +252,9 @@ dependencies {
     implementation(libs.bundles.kotlin.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.bundles.arrow)
+    val composeBom = platform(libs.compose.bom)
+    listOf("implementation", "debugImplementation", "testImplementation", "androidTestImplementation")
+        .forEach { add(it, composeBom) }
     implementation(libs.bundles.compose)
     debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release
     implementation(libs.bundles.activity)

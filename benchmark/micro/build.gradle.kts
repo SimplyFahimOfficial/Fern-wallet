@@ -5,9 +5,14 @@ plugins {
     id("androidx.benchmark")
 }
 
+val sdkLevel = libs.versions.compile.sdk.get().toInt()
+val sdkMinor = libs.versions.compile.api.minor.get().toInt()
+
 android {
     namespace = "com.ivy.benchmark.micro"
-    compileSdk = libs.versions.compile.sdk.get().toInt()
+    compileSdk {
+        version = release(sdkLevel) { minorApiLevel = sdkMinor }
+    }
 
     defaultConfig {
         minSdk = libs.versions.min.sdk.get().toInt()

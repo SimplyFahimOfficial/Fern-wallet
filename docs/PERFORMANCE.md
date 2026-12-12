@@ -368,6 +368,46 @@ waits for them; how long that is on a phone, and whether it matters, is not meas
 milliseconds of reads on the JVM, and deferred until a device run shows otherwise). The table above is JVM timing of the pure calculation and a count of queries, not a Home
 reload on a phone.
 
+## PR-08: Compose 1.13.1, Material 3 1.5.0
+
+### Measured here (JVM and build, not a device)
+
+Same machine and toolchain (JDK 21.0.13, AGP 9.5.0, Gradle 9.9.3), clean `:app:assembleRelease` and
+`:app:bundleRelease` with a throwaway signing key, as CI does. Before is `main` at `8a581265c` (PR-07
+merged), after is this branch.
+
+| | Before | After | Change |
+|---|---|---|---|
+| Release APK | 11,588,041 B | 12,189,724 B | +601,683 B (+5.2 %) |
+| Release AAB | 13,608,683 B | 14,508,682 B | +899,999 B (+6.6 %) |
+| Code (`classes.dex`), compressed | 6,425.0 KiB | 6,968.3 KiB | +556,380 B |
+| Resource table | 1,932.2 KiB | 1,958.7 KiB | +27,060 B |
+| Baseline profile in the APK (ours merged with the libraries') | 15.9 KiB | 17.3 KiB | +1,343 B |
+| Permissions in APK | 8 | 8 | identical, no `INTERNET`; `check_apk_policy.py` passes on APK and AAB, before and after |
+| JVM tests (app modules, `testDebugUnitTest` and Paparazzi) | 971 | 974 | +3 (`BalanceWidgetRenderTest`); 0 failed both |
+| Android lint | 0 errors, 914 warnings, 32 hints | 0 errors, 908 warnings, 38 hints | the new Compose lint errors were fixed in code |
+
+The size growth is the new Compose, Material 3, foundation and Glance code that R8 keeps for the
+components the app uses; it was not attributed per library, and nothing else changed for size.
+
+### Same behaviour, checked
+
+- Balance widget: `BalanceWidgetRenderTest` renders `WalletBalanceWidget` to `RemoteViews` through Glance's
+  public `compose()` and reads the text views: balance, income and expense; only the "Balance hidden" notice
+  when the setting or the app lock hides the amounts. It passes on Glance 1.1.0 (main) and 1.2.0 (this branch).
+- Container transform: `SharedContainerTransitionTest` renders real frames and `NavigationTest` runs the
+  back stack; both are unchanged and pass.
+- Screenshots: four goldens differed and were reviewed pixel by pixel (see `PLAT-01`): one component
+  default pinned to its old look, two goldens re-recorded for a Material 3 disabled-button token change.
+
+### Not measured
+
+No Android device or emulator was available, so the PR-04 macrobenchmarks and microbenchmarks were not run
+and there are no before and after startup, scroll or frame numbers. To compare, build `main` and this branch
+with `:app:assembleBenchmarkRelease` and run the commands in "Running the benchmarks" on the same device;
+the expectation in `PLAT-01` ("not worse than before") is open until someone does. Also not checked on a device:
+predictive back, its cancellation, the corner morph and reduced motion, and the widget on a launcher.
+
 ## Limitations
 
 - Everything under [Not measured](#not-measured).

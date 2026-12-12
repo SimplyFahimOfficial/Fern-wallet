@@ -31,6 +31,11 @@ composeCompiler {
 }
 
 dependencies {
+    // One BOM for main, debug and test classpaths, so no Compose artifact carries its own version.
+    val composeBom = platform(libs.compose.bom)
+    listOf("implementation", "debugImplementation", "testImplementation", "androidTestImplementation")
+        .forEach { add(it, composeBom) }
+
     implementation(libs.bundles.compose)
     debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release
 

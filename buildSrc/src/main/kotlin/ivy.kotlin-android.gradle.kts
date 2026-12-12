@@ -4,6 +4,9 @@ plugins {
     id("com.android.library")
 }
 
+val sdkLevel = catalog.version("compile-sdk").toInt()
+val sdkMinor = catalog.version("compile-api-minor").toInt()
+
 android {
     // Kotlin
     val javaVersion = catalog.version("jvm-target")
@@ -13,7 +16,9 @@ android {
     }
 
     // Android
-    compileSdk = catalog.version("compile-sdk").toInt()
+    compileSdk {
+        version = release(sdkLevel) { minorApiLevel = sdkMinor }
+    }
     defaultConfig {
         minSdk = catalog.version("min-sdk").toInt()
     }

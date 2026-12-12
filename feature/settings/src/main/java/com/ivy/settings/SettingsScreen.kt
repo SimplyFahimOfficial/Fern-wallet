@@ -78,7 +78,7 @@ import com.ivy.wallet.ui.theme.modal.CurrencyModal
 import com.ivy.wallet.ui.theme.modal.DeleteModal
 import com.ivy.wallet.ui.theme.modal.NameModal
 import com.ivy.wallet.ui.theme.modal.ProgressModal
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 @ExperimentalFoundationApi
 @Composable
@@ -365,7 +365,7 @@ private fun BoxWithConstraintsScope.UI(
                     icon = R.drawable.ic_vue_location_global,
                     iconPadding = 6.dp,
                     text = stringResource(R.string.language),
-                    description = Locale.getDefault().displayName
+                    description = LocalConfiguration.current.locales[0].displayName
                 ) {
                     onSwitchLanguage()
                 }

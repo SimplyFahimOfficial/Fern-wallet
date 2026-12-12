@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -50,6 +51,10 @@ class HubChevronTest {
         }
     }
 
+    // Two thirds of the window: the hub's travel is the window height minus about 108 px of margins and
+    // button, so this is past halfway whatever size the test window has.
+    private fun dragPx() = rule.onRoot().fetchSemanticsNode().size.height * 2f / 3f
+
     private val chevron get() = rule.onNodeWithTag(ChevronTag)
     private val hubContent get() = rule.onNodeWithText(QuickAccessTitle)
 
@@ -71,11 +76,11 @@ class HubChevronTest {
     fun dragOpensAndClosesTheHub() {
         setContent()
 
-        chevron.performTouchInput { swipeDown() }
+        chevron.performTouchInput { swipeDown(endY = top + dragPx()) }
         rule.waitForIdle()
         hubContent.assertIsDisplayed()
 
-        chevron.performTouchInput { swipeUp() }
+        chevron.performTouchInput { swipeUp(startY = bottom, endY = bottom - dragPx()) }
         rule.waitForIdle()
         hubContent.assertDoesNotExist()
     }
