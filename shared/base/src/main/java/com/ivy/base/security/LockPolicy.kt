@@ -25,6 +25,9 @@ class LockPolicy(private val now: () -> Long) {
     // setting is expected. Used up by the next lock-setting change, cleared when the app is left.
     private var authorizedLockChange = false
 
+    /** Out of sight since [onLeft] and not yet checked by the return ([shouldLockOnReturn]) or a new session. */
+    val isAway: Boolean get() = leftAt != null
+
     /** The app went out of sight. Not for configuration changes: the user never left. */
     fun onLeft() {
         leftAt = now()

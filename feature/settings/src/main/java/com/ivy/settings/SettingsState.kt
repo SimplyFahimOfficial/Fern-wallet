@@ -16,5 +16,7 @@ data class SettingsState(
     val treatTransfersAsIncomeExpense: Boolean,
     val startDateOfMonth: String,
     val progressState: Boolean,
-    val languageOptionVisible: Boolean
+    val languageOptionVisible: Boolean,
+    /** Planned-payment reminders: -1 off, 0 on the due day, N also N days before. */
+    val plannedReminderDays: Int,
 )

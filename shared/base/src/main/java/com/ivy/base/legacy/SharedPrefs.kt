@@ -34,6 +34,13 @@ class SharedPrefs @Inject constructor(
         const val NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         const val START_DATE_OF_MONTH = "start_date_of_month"
         const val SHOW_NOTIFICATIONS = "show_notifications"
+
+        /** Planned-payment reminders: -1 off, 0 on the due day, N > 0 also N days before. */
+        const val PLANNED_REMINDER_DAYS = "planned_reminder_days"
+
+        /** The values Settings offers for [PLANNED_REMINDER_DAYS]; anything else (a backup) is ignored. */
+        val PLANNED_REMINDER_DAY_OPTIONS = listOf(-1, 0, 1, 3, 7)
+        const val PLANNED_REMINDERS_SENT = "planned_reminders_sent"
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
         const val HIDE_INCOME = "hide_income"
         const val TRANSFERS_AS_INCOME_EXPENSE = "transfers_as_inc_exp"

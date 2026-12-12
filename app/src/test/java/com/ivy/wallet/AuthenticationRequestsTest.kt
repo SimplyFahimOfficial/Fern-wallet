@@ -39,6 +39,7 @@ class AuthenticationRequestsTest {
         appearanceDataSource = mockk(relaxed = true),
         logoutLogic = mockk(relaxed = true),
         cardNotifications = mockk(relaxed = true),
+        plannedPayments = mockk(relaxed = true),
     )
 
     @Test

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.ui.ComposeViewModel
 import com.ivy.data.model.Category
@@ -18,6 +19,7 @@ import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
+import com.ivy.wallet.domain.deprecated.logic.RecurringSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -33,6 +35,7 @@ class PlannedPaymentsViewModel @Inject constructor(
     private val categoriesRepository: CategoryRepository,
     private val accountsAct: AccountsAct,
     private val missingExchangeRatesAct: MissingExchangeRatesAct,
+    private val timeProvider: TimeProvider,
 ) : ComposeViewModel<PlannedPaymentsScreenState, PlannedPaymentsScreenEvent>() {
 
     private var currency by mutableStateOf("")
@@ -49,6 +52,7 @@ class PlannedPaymentsViewModel @Inject constructor(
     private var isOneTimePaymentsExpanded by mutableStateOf(true)
     private var isRecurringPaymentsExpanded by mutableStateOf(true)
     private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
+    private var summary by mutableStateOf<RecurringSummary?>(null)
 
     @Composable
     override fun uiState(): PlannedPaymentsScreenState {
@@ -69,6 +73,7 @@ class PlannedPaymentsViewModel @Inject constructor(
             isOneTimePaymentsExpanded = getOneTimePaymentsExpanded(),
             isRecurringPaymentsExpanded = getRecurringPaymentsExpanded(),
             missingRates = missingRates,
+            summary = summary,
         )
     }
 
@@ -155,6 +160,10 @@ class PlannedPaymentsViewModel @Inject constructor(
                 ioThread { plannedPaymentsLogic.recurring() }.toImmutableList()
             recurringIncome = ioThread { plannedPaymentsLogic.recurringIncome() }
             recurringExpenses = ioThread { plannedPaymentsLogic.recurringExpenses() }
+            summary = ioThread {
+                val today = timeProvider.localDateNow().atStartOfDay(timeProvider.getZoneId())
+                plannedPaymentsLogic.recurringSummary(today.toInstant())
+            }
             // Planned payments can be on any account, excluded ones too.
             missingRates = missingExchangeRatesAct(settings.currency, withExcluded = true).toImmutableList()
         }

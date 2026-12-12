@@ -62,6 +62,7 @@ import java.nio.file.Files
 import com.ivy.ui.R
 import com.ivy.ui.undo.UndoController
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
+import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -178,9 +179,13 @@ class AtomicWritesRoomTest {
             transactionMapper = transactionMapper,
             plannedPaymentRuleWriter = ruleWriter,
             transactionRepository = transactionRepository,
+            transactionWriter = db.writeTransactionDao,
             timeProvider = clock,
             transactionRunner = RoomDbTransactionRunner(db),
             toaster = toaster,
+            undoController = UndoController(),
+            dataObserver = DataObserver(),
+            notifications = CreditCardNotifications(context, SharedPrefs(context)),
         )
 
     private suspend fun givenPlannedPayment() {

@@ -135,7 +135,8 @@ class BackupDataUseCase @Inject constructor(
                 loans = loanDao.findAll(),
                 plannedPaymentRules = plannedPaymentRuleDao.findAll(),
                 settings = settingsDao.findAll(),
-                transactions = transactionDao.findAll(),
+                // Skipped occurrences travel as soft-deleted rows, so a restored wallet doesn't regenerate them.
+                transactions = transactionDao.findAll() + transactionDao.findAllSkippedOccurrences(),
                 sharedPrefs = getSharedPrefsData(),
                 tags = tagsReader.findAll(),
                 tagAssociations = tagAssociationReader.findAll(),
@@ -150,6 +151,9 @@ class BackupDataUseCase @Inject constructor(
         val hashmap = HashMap<String, String>()
         hashmap[SharedPrefs.SHOW_NOTIFICATIONS] =
             sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true).toString()
+
+        hashmap[SharedPrefs.PLANNED_REMINDER_DAYS] =
+            sharedPrefs.getInt(SharedPrefs.PLANNED_REMINDER_DAYS, 0).toString()
 
         hashmap[SharedPrefs.APP_LOCK_ENABLED] =
             sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false).toString()
@@ -287,8 +291,8 @@ class BackupDataUseCase @Inject constructor(
         onProgress(1.0)
 
         return ImportResult(
-            rowsFound = completeData.transactions.size,
-            transactionsImported = completeData.transactions.size,
+            rowsFound = completeData.transactions.count { !it.isDeleted },
+            transactionsImported = completeData.transactions.count { !it.isDeleted },
             accountsImported = completeData.accounts.size,
             categoriesImported = completeData.categories.size,
             failedRows = persistentListOf(),
@@ -613,6 +617,10 @@ class BackupDataUseCase @Inject constructor(
             SharedPrefs.SHOW_NOTIFICATIONS,
             (completeData.sharedPrefs[SharedPrefs.SHOW_NOTIFICATIONS] ?: "true").toBoolean()
         )
+
+        completeData.sharedPrefs[SharedPrefs.PLANNED_REMINDER_DAYS]?.toIntOrNull()
+            ?.takeIf { it in SharedPrefs.PLANNED_REMINDER_DAY_OPTIONS }
+            ?.let { sharedPrefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, it) }
 
         // Importing a backup may turn the app lock on, but must never silently turn it off
         // on a device where the user has enabled it.

@@ -2,6 +2,7 @@ package com.ivy.data.db.dao.fake
 
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.InvalidTransactionCounts
+import com.ivy.data.db.dao.read.NextDue
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.TransactionEntity
@@ -216,6 +217,18 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         return items.filter { it.recurringRuleId == recurringRuleId && !it.isDeleted }
             .sortedByDescending { it.dateTime }
     }
+
+    override suspend fun findAllOccurrencesByRuleId(recurringRuleId: UUID): List<TransactionEntity> =
+        items.filter { it.recurringRuleId == recurringRuleId }
+
+    override suspend fun findAllSkippedOccurrences(): List<TransactionEntity> =
+        items.filter { it.isDeleted && it.recurringRuleId != null && it.dateTime == null }
+
+    override suspend fun findNextDueByRule(from: Instant): List<NextDue> = items
+        .filter { it.recurringRuleId != null && !it.isDeleted && it.dateTime == null }
+        .filter { row -> row.dueDate?.let { it >= from } == true }
+        .groupBy { it.recurringRuleId!! }
+        .map { (rule, rows) -> NextDue(rule, rows.minOf { it.dueDate!! }) }
 
     override suspend fun findAllBetweenAndType(
         startDate: Instant,

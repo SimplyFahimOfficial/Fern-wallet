@@ -182,6 +182,22 @@ interface TransactionDao {
     )
     suspend fun findAllByRecurringRuleId(recurringRuleId: UUID): List<TransactionEntity>
 
+    /** Every row of a rule, skipped ones (soft-deleted) included: the identity of its occurrences. */
+    @Query("SELECT * FROM transactions WHERE recurringRuleId = :recurringRuleId")
+    suspend fun findAllOccurrencesByRuleId(recurringRuleId: UUID): List<TransactionEntity>
+
+    /** Skipped occurrences. They stay in the wallet (and its backups) so the rule never regenerates them. */
+    @Query("SELECT * FROM transactions WHERE isDeleted = 1 AND recurringRuleId IS NOT NULL AND dateTime IS NULL")
+    suspend fun findAllSkippedOccurrences(): List<TransactionEntity>
+
+    /** The earliest unpaid due date from [from] on, per rule. */
+    @Query(
+        "SELECT recurringRuleId AS ruleId, MIN(dueDate) AS nextDue FROM transactions " +
+            "WHERE isDeleted = 0 AND dateTime IS NULL AND recurringRuleId IS NOT NULL AND dueDate >= :from " +
+            "GROUP BY recurringRuleId"
+    )
+    suspend fun findNextDueByRule(from: Instant): List<NextDue>
+
     @Query(
         "SELECT * FROM transactions WHERE isDeleted = 0 AND dateTime >= :startDate AND dateTime <= :endDate AND type = :type ORDER BY dateTime DESC"
     )
@@ -275,3 +291,6 @@ interface TransactionDao {
         loanId: UUID
     ): List<TransactionEntity>
 }
+
+@Suppress("DataClassTypedIDs") // a Room query result: a rule id as stored
+data class NextDue(val ruleId: UUID, val nextDue: Instant)

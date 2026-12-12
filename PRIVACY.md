@@ -36,8 +36,9 @@ Firebase Crashlytics and Firestore integrations were removed.)
 
 ## What can be visible outside the app
 
-- **Notifications:** credit-card due reminders include the card name and the amount due. Whether they show on
-  the lock screen depends on your Android notification settings.
+- **Notifications:** credit-card and planned-payment reminders include the card or payment name and the amount due.
+  On the lock screen they show only "A card payment is due" or "A planned payment is due", and while the app lock is
+  on, everywhere. The "Mark paid" and "Skip" buttons open Fern Wallet, so the app lock applies before they act.
 - **Balance widget:** shows your balance, income and expense on the home screen unless the app lock is on.
 - Screenshots and screen recording of the app are allowed.
 

@@ -7,11 +7,14 @@ import com.fernwallet.app.BuildConfig
 import com.ivy.base.di.AppCoroutineScope
 import com.ivy.base.legacy.appContext
 import com.ivy.data.db.IvyRoomDatabase
+import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
 import com.ivy.widget.balance.WalletBalanceWidgetWorker
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import timber.log.Timber.DebugTree
@@ -31,6 +34,13 @@ class IvyAndroidApp : Application(), Configuration.Provider {
     @Inject
     @AppCoroutineScope
     lateinit var appScope: CoroutineScope
+
+    @Inject
+    lateinit var plannedReminders: PlannedPaymentReminders
+
+    private companion object {
+        const val REMINDER_SYNC_DELAY_MILLIS = 1_500L
+    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -60,6 +70,16 @@ class IvyAndroidApp : Application(), Configuration.Provider {
                     emitInitialState = false,
                 )
                 .enqueueOnEach { WalletBalanceWidgetWorker.enqueue(this@IvyAndroidApp) }
+        }
+
+        // NEW-02: paying, skipping, editing or deleting a planned payment (or restoring a backup) ends or
+        // moves its reminder, whichever screen did it. Run a moment after the last write.
+        appScope.launch {
+            @OptIn(FlowPreview::class)
+            db.invalidationTracker
+                .createFlow("transactions", "planned_payment_rules", emitInitialState = false)
+                .debounce(REMINDER_SYNC_DELAY_MILLIS)
+                .enqueueOnEach { appScope.launch { plannedReminders.syncSafely() } }
         }
     }
 }
