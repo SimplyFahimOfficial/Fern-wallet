@@ -25,7 +25,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.setStatusBarDarkTextCompat
-import com.ivy.navigation.navigation
+import com.ivy.navigation.backAction
 import com.ivy.ui.R
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.ui.theme.GradientIvy
@@ -56,11 +56,11 @@ fun BoxWithConstraintsScope.OnboardingSetCurrency(
             mutableStateOf(false)
         }
 
-        val nav = navigation()
+        val back = backAction()
         BackButton(
             modifier = Modifier.padding(start = 20.dp)
         ) {
-            nav.onBackPressed()
+            back()
         }
 
         if (!keyboardVisible) {

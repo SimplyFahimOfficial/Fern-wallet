@@ -31,6 +31,7 @@ import com.ivy.design.l0_system.style
 import com.ivy.importdata.csv.Spacer8
 import com.ivy.legacy.utils.format
 import com.ivy.navigation.CSVScreen
+import com.ivy.navigation.backAction
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.GradientIvy
@@ -60,11 +61,11 @@ fun ImportResultUI(
     ) {
         Spacer(Modifier.height(16.dp))
 
-        val nav = navigation()
+        val back = backAction()
         BackButton(
             modifier = Modifier.padding(start = 20.dp)
         ) {
-            nav.onBackPressed()
+            back()
         }
 
         Spacer(Modifier.height(24.dp))

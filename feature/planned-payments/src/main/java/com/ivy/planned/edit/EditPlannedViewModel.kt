@@ -1,6 +1,7 @@
 package com.ivy.planned.edit
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -40,6 +41,9 @@ import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.ui.theme.modal.RecurringRuleModalData
 import com.ivy.wallet.ui.theme.modal.edit.AccountModalData
 import com.ivy.wallet.ui.theme.modal.edit.CategoryModalData
+import android.os.Bundle
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.Job
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -72,6 +76,7 @@ class EditPlannedViewModel @Inject constructor(
     private val transactionRunner: DbTransactionRunner,
     private val logoutLogic: LogoutLogic,
     private val toaster: Toaster,
+    private val savedState: SavedStateHandle,
 ) : ComposeViewModel<EditPlannedScreenState, EditPlannedScreenEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.INCOME)
@@ -98,7 +103,8 @@ class EditPlannedViewModel @Inject constructor(
 
     private var loadedRule: PlannedPaymentRule? = null
     private var editMode = false
-    private var title: String? = null
+    private var title by mutableStateOf<String?>(null)
+    private var draftJob: Job? = null
     private var closedCardIds: Set<UUID> = emptySet()
     private var usedAccountIds: Set<UUID> = emptySet()
 
@@ -281,6 +287,8 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     fun start(screen: EditPlannedScreen) {
+        // Starting again (rotation) resets the state below; the draft in the handle must not be overwritten by it.
+        draftJob?.cancel()
         closing = false // the ViewModel outlives a closed screen
         viewModelScope.launch {
             transactionType = screen.type
@@ -308,7 +316,7 @@ class EditPlannedViewModel @Inject constructor(
                 intervalType = null,
                 oneTime = false,
                 type = screen.type,
-                amount = screen.amount ?: 0.0,
+                amount = screen.amount?.toDoubleOrNull() ?: 0.0,
                 accountId = screen.accountId?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.first().id,
                 categoryId = screen.categoryId,
                 title = screen.title,
@@ -316,7 +324,54 @@ class EditPlannedViewModel @Inject constructor(
             )
 
             display(loadedRule!!)
+            if (!editMode) restoreDraft()
         }
+    }
+
+    /**
+     * A new planned payment keeps what was typed in the entry's SavedStateHandle, so rotation, a
+     * resize and process death don't lose it. The existing update functions re-apply each part; ids
+     * that no longer exist are not applied. A saved rule never comes back (see [clearDraft]).
+     */
+    private fun restoreDraft() {
+        draftJob?.cancel()
+        EditPlannedDraft.fromBundle(savedState.get<Bundle>(EditPlannedDraft.KEY))?.let(::applyDraft)
+        draftJob = viewModelScope.launch {
+            snapshotFlow { currentDraft() }.collect { savedState[EditPlannedDraft.KEY] = it?.toBundle() }
+        }
+    }
+
+    private fun applyDraft(draft: EditPlannedDraft) {
+        val amount = draft.amountOrNull() ?: return
+        updateTransactionType(draft.type)
+        draft.accountId?.let { id -> accounts.find { it.id == id } }?.let(::updateAccount)
+        draft.categoryId?.let { id -> categories.find { it.id.value == id } }?.let(::updateCategory)
+        updateTitle(draft.title)
+        updateDescription(draft.description)
+        updateAmount(amount.toDouble())
+        draft.startDate?.let { updateRule(it, draft.oneTime, draft.intervalN, draft.intervalType) }
+    }
+
+    private fun currentDraft(): EditPlannedDraft? {
+        if (editMode || loadedRule == null) return null
+        return EditPlannedDraft(
+            type = transactionType,
+            amount = amount.toBigDecimal().toPlainString(),
+            title = title,
+            description = description,
+            accountId = account?.id,
+            categoryId = category?.id?.value,
+            startDate = startDate,
+            intervalN = intervalN,
+            intervalType = intervalType,
+            oneTime = oneTime,
+        )
+    }
+
+    /** Called once the rule is written: a saved rule must not come back as a draft. */
+    private fun clearDraft() {
+        draftJob?.cancel()
+        savedState.remove<Bundle>(EditPlannedDraft.KEY)
     }
 
     private suspend fun display(rule: PlannedPaymentRule) {
@@ -453,6 +508,8 @@ class EditPlannedViewModel @Inject constructor(
                 toaster.show(R.string.save_failed)
                 false
             }
+            // Before closing, so a process that dies in between can't restore a draft of what was saved.
+            if (saved) clearDraft()
             when {
                 saved && closeScreen -> nav.back()
                 !saved && closeScreen -> closing = false

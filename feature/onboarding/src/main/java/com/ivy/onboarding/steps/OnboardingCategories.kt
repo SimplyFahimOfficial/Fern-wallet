@@ -42,7 +42,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.toLowerCaseLocal
-import com.ivy.navigation.navigation
+import com.ivy.navigation.backAction
 import com.ivy.onboarding.components.OnboardingProgressSlider
 import com.ivy.onboarding.components.OnboardingToolbar
 import com.ivy.onboarding.components.Suggestions
@@ -80,7 +80,7 @@ fun BoxWithConstraintsScope.OnboardingCategories(
 ) {
     var categoryModalData: CategoryModalData? by remember { mutableStateOf(null) }
 
-    val nav = navigation()
+    val back = backAction()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -90,7 +90,7 @@ fun BoxWithConstraintsScope.OnboardingCategories(
         stickyHeader {
             OnboardingToolbar(
                 hasSkip = categories.isEmpty(),
-                onBack = { nav.onBackPressed() },
+                onBack = { back() },
                 onSkip = onSkip
             )
         }

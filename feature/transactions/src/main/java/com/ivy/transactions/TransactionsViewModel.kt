@@ -987,6 +987,7 @@ class TransactionsViewModel @Inject constructor(
             accounts.value = accountsAct(Unit)
             missingRates.value = missingRates(screen.accountId, baseCurrencyValue)
             initWithTransactions.value = false
+            val held = nav.heldTransactions(screen.selectionId)
             treatTransfersAsIncomeExpense.value =
                 sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
 
@@ -995,24 +996,24 @@ class TransactionsViewModel @Inject constructor(
                     initForAccount(screen.accountId!!)
                 }
 
-                screen.categoryId != null && screen.transactions.isEmpty() -> {
+                screen.categoryId != null && held.isEmpty() -> {
                     initForCategory(screen.categoryId!!, screen.accountIdFilterList)
                 }
                 // unspecifiedCategory==false is explicitly checked to accommodate for a temp
                 // AccountTransfers Category during Reports Screen
-                screen.categoryId != null && screen.transactions.isNotEmpty() &&
+                screen.categoryId != null && held.isNotEmpty() &&
                     screen.unspecifiedCategory == false -> {
                     initForCategoryWithTransactions(
                         screen.categoryId!!,
                         screen.accountIdFilterList,
-                        screen.transactions
+                        held
                     )
                 }
 
-                screen.unspecifiedCategory == true && screen.transactions.isNotEmpty() -> {
+                screen.unspecifiedCategory == true && held.isNotEmpty() -> {
                     initForAccountTransfersCategory(
                         screen.accountIdFilterList,
-                        screen.transactions
+                        held
                     )
                 }
 

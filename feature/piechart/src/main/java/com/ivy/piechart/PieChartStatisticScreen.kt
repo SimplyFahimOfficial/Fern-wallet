@@ -221,7 +221,7 @@ private fun BoxWithConstraintsScope.UI(
                             categoryId = item.category?.id?.value,
                             unspecifiedCategory = item.isCategoryUnspecified,
                             accountIdFilterList = state.accountIdFilterList,
-                            transactions = item.associatedTransactions
+                            selectionId = nav.holdTransactions(item.associatedTransactions)
                         )
                     )
                 }

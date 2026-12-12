@@ -3,12 +3,14 @@ package com.ivy.transaction
 import com.ivy.base.trace.traceAsync
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
@@ -59,6 +61,7 @@ import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLo
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.ivy.wallet.domain.pure.exchange.ExchangeMathContext
+import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
@@ -123,6 +126,7 @@ class EditTransactionViewModel @Inject constructor(
     private val dataObserver: DataObserver,
     private val transactionRunner: DbTransactionRunner,
     private val logoutLogic: LogoutLogic,
+    private val savedState: SavedStateHandle,
 ) : ComposeViewModel<EditTransactionViewState, EditTransactionViewEvent>() {
 
     private var transactionType by mutableStateOf(TransactionType.EXPENSE)
@@ -163,12 +167,15 @@ class EditTransactionViewModel @Inject constructor(
     // Used for optimising in updating all loan/loanRecords
     private var accountsChanged = false
 
-    private var title: String? = null
+    private var title by mutableStateOf<String?>(null)
+    private var draftJob: Job? = null
     private lateinit var baseUserCurrency: String
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
 
     fun start(screen: EditTransactionScreen) {
+        // Starting again (rotation) resets the state below; the draft in the handle must not be overwritten by it.
+        draftJob?.cancel()
         viewModelScope.launch {
             editMode = screen.initialTransactionId != null
 
@@ -209,7 +216,65 @@ class EditTransactionViewModel @Inject constructor(
                 tagRepository.findByAssociatedId(AssociationId(loadedTransaction().id)).map(Tag::id)
                     .toImmutableList()
             display(loadedTransaction!!)
+            if (!editMode) restoreDraft()
         }
+    }
+
+    /**
+     * A new transaction keeps what was typed in the entry's SavedStateHandle, so rotation, a resize
+     * and process death don't lose it. The existing handlers re-apply each part, so ids and amounts
+     * are validated like input; a draft that doesn't fit the data now (a deleted account) is partly or
+     * not applied. A transaction that was saved never comes back (see [clearDraft]).
+     */
+    private suspend fun restoreDraft() {
+        draftJob?.cancel()
+        val draft = EditTransactionDraft.fromBundle(savedState.get<Bundle>(EditTransactionDraft.KEY))
+        if (draft != null) applyDraft(draft)
+        draftJob = viewModelScope.launch {
+            snapshotFlow { currentDraft() }.collect { savedState[EditTransactionDraft.KEY] = it?.toBundle() }
+        }
+    }
+
+    private suspend fun applyDraft(draft: EditTransactionDraft) {
+        val amount = draft.amountOrNull() ?: return
+        onSetTransactionType(draft.type)
+        draft.accountId?.let { id -> accounts.find { it.id == id } }?.let(::onAccountChanged)
+        draft.toAccountId?.let { id -> accounts.find { it.id == id } }?.let(::onToAccountChanged)
+        draft.categoryId?.let { categoryRepository.findById(CategoryId(it)) }?.let(::onCategoryChanged)
+        onTitleChanged(draft.title)
+        onDescriptionChanged(draft.description)
+        draft.dateTime?.let {
+            loadedTransaction = loadedTransaction().copy(dateTime = it)
+            dateTime = it
+        }
+        draft.dueDate?.let {
+            loadedTransaction = loadedTransaction().copy(dueDate = it)
+            dueDate = it
+        }
+        onAmountChanged(amount.toDouble())
+        draft.exchangeRate?.toDoubleOrNull()?.let(::updateExchangeRate)
+    }
+
+    private fun currentDraft(): EditTransactionDraft? {
+        if (editMode || loadedTransaction == null) return null
+        return EditTransactionDraft(
+            type = transactionType,
+            amount = amount.toBigDecimal().toPlainString(),
+            title = title,
+            description = description,
+            accountId = account?.id,
+            toAccountId = toAccount?.id,
+            categoryId = category?.id?.value,
+            dateTime = dateTime,
+            dueDate = dueDate,
+            exchangeRate = customExchangeRateState.exchangeRate?.toBigDecimal()?.toPlainString(),
+        )
+    }
+
+    /** Called once the transaction is written: a saved transaction must not come back as a draft. */
+    private fun clearDraft() {
+        draftJob?.cancel()
+        savedState.remove<Bundle>(EditTransactionDraft.KEY)
     }
 
     @Composable
@@ -774,6 +839,8 @@ class EditTransactionViewModel @Inject constructor(
 
         viewModelScope.launch {
             val saved = saveLock.withLock { saveInternal(since) }
+            // Before closing, so a process that dies in between can't restore a draft of what was saved.
+            if (saved) clearDraft()
             when {
                 saved && closeScreen -> closeScreen()
                 !saved && closeScreen -> closing = false

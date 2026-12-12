@@ -35,7 +35,7 @@ import com.ivy.design.l0_system.style
 import com.ivy.importdata.csvimport.flow.ImportSteps
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.legacy.utils.drawColoredShadow
-import com.ivy.navigation.navigation
+import com.ivy.navigation.backAction
 import com.ivy.onboarding.components.OnboardingToolbar
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.GradientIvy
@@ -62,10 +62,10 @@ fun BoxWithConstraintsScope.ImportInstructions(
             .navigationBarsPadding()
     ) {
         stickyHeader {
-            val nav = navigation()
+            val back = backAction()
             OnboardingToolbar(
                 hasSkip = hasSkip,
-                onBack = { nav.onBackPressed() },
+                onBack = { back() },
                 onSkip = onSkip
             )
             // onboarding toolbar include paddingBottom 16.dp
