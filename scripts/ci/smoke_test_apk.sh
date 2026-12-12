@@ -128,7 +128,8 @@ trap restore_display EXIT
 adb logcat -c || fail "could not clear the log"
 adb_sh "tablet size" wm size 1600x2560
 adb_sh "tablet density" wm density 320
-adb_sh "tablet size applied" 'wm size | grep -q "Override size: 1600x2560"'
+adb_sh "read the display size" wm size
+grep -q "1600x2560" <<< "$ADB_OUT" || fail "the tablet-sized window was not applied; 'wm size' says: $(tr '\n' ' ' <<< "$ADB_OUT")"
 sleep 3
 start_activity "tablet-sized window" -n "$activity"
 sleep 6

@@ -165,13 +165,16 @@ case "$1" in
         case "$2" in "am kill"*) touch "$killed" ;; esac
         if [ -n "$FAIL_ON" ] && [[ "$2" == *"$FAIL_ON"* ]]; then echo "__rc=1"; exit 0; fi
         if [[ "$2" == "am start"* ]] && [ -z "$NO_START" ]; then echo "Status: ok"; fi
+        if [[ "$2" == "wm size ;"* ]] && [ -z "$NO_OVERRIDE" ]; then
+          echo "Physical size: 1080x2400"; echo "Override size: 1600x2560"
+        fi
         echo "__rc=0" ;;
     esac ;;
 esac
 ''')
         self.fake("sleep", "exit 0\n")
         os.environ["ADB_LOG"] = os.path.join(self.tmp, "adb.log")
-        for name in ("STEP_CRASH", "STEP_LOG", "STEP_DEAD", "FAIL_ON", "NO_START"):
+        for name in ("STEP_CRASH", "STEP_LOG", "STEP_DEAD", "FAIL_ON", "NO_START", "NO_OVERRIDE"):
             os.environ[name] = ""
 
     @staticmethod
@@ -210,6 +213,13 @@ esac
                 result = self.run_smoke()
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("failed", result.stdout)
+
+    def test_a_tablet_size_that_was_not_applied_fails_with_what_wm_says(self):
+        self.fake_adb(installed=False)
+        os.environ["NO_OVERRIDE"] = "1"
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("tablet-sized window was not applied", result.stdout)
 
     def test_an_activity_that_did_not_start_fails(self):
         self.fake_adb(installed=False)
