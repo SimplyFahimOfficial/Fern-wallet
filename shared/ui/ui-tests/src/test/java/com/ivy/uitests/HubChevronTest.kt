@@ -71,11 +71,11 @@ class HubChevronTest {
     fun dragOpensAndClosesTheHub() {
         setContent()
 
-        chevron.performTouchInput { swipeDown() }
+        chevron.performTouchInput { swipeDown(endY = top + DragPx) }
         rule.waitForIdle()
         hubContent.assertIsDisplayed()
 
-        chevron.performTouchInput { swipeUp() }
+        chevron.performTouchInput { swipeUp(startY = bottom, endY = bottom - DragPx) }
         rule.waitForIdle()
         hubContent.assertDoesNotExist()
     }
@@ -95,5 +95,9 @@ class HubChevronTest {
     private companion object {
         const val ChevronTag = "home_more_menu_arrow"
         const val QuickAccessTitle = "Quick access"
+
+        // A drag past halfway of the hub's travel (362 px here). The default swipe stays inside the 48 px
+        // chevron and only passed when the test window was 414 px tall (Compose 1.7.8); it is 470 px now.
+        const val DragPx = 240f
     }
 }

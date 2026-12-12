@@ -59,7 +59,7 @@ import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.Ivy
 import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.modal.DURATION_MODAL_ANIM
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Suppress("ParameterNaming")
@@ -121,7 +121,7 @@ fun CurrencyPicker(
         Spacer(Modifier.height(20.dp))
 
         CurrencyList(
-            searchQueryLowercase = searchTextFieldValue.text.lowercase(Locale.getDefault()),
+            searchQueryLowercase = searchTextFieldValue.text.lowercase(LocalConfiguration.current.locales[0]),
             selectedCurrency = selectedCurrency,
             lastItemSpacer = if (includeKeyboardShownInsetSpacer) {
                 keyboardShownInsetDp + lastItemSpacer
@@ -142,7 +142,7 @@ private fun SearchInput(
     searchTextFieldValue: TextFieldValue,
     onSetSearchTextFieldValue: (TextFieldValue) -> Unit
 ) {
-    val inputFocus = FocusRequester()
+    val inputFocus = remember { FocusRequester() }
 
     Row(
         modifier = Modifier

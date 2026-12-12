@@ -5,9 +5,14 @@ plugins {
     id("androidx.baselineprofile")
 }
 
+val sdkLevel = libs.versions.compile.sdk.get().toInt()
+val sdkMinor = libs.versions.compile.api.minor.get().toInt()
+
 android {
     namespace = "com.ivy.benchmark.macro"
-    compileSdk = libs.versions.compile.sdk.get().toInt()
+    compileSdk {
+        version = release(sdkLevel) { minorApiLevel = sdkMinor }
+    }
     targetProjectPath = ":app"
 
     defaultConfig {

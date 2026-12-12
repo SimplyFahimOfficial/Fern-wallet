@@ -37,6 +37,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.bundles.room) // Room on Robolectric for rollback tests
     testImplementation(libs.androidx.work.testing) // "Delete all data" cancels pending work
+    testImplementation(libs.bundles.glance) // renders the balance widget to RemoteViews
+    testImplementation(libs.datastore)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext)
     debugImplementation(libs.compose.ui.test.manifest)
