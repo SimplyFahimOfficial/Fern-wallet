@@ -149,7 +149,7 @@ androidx-baselineprofile-plugin = { module = "androidx.baselineprofile:androidx.
 androidx-benchmark-plugin = { module = "androidx.benchmark:androidx.benchmark.gradle.plugin", version.ref = "androidx-benchmark" }
 # Security floor for the benchmark libraries' transitive Wire (6.4.0 has GHSA-9rm7-3qhh-h2mc, fixed in 6.4.5);
 # 6.4.7 is the latest patch of the same minor line. Used only as a constraint in the benchmark modules.
-wire-runtime = { module = "com.squareup.wire:wire-runtime", version = "6.4.7" }
+wire-runtime = { module = "com.squareup.wire:wire-runtime", version = "7.2.2" }
 androidx-benchmark-micro = { module = "androidx.benchmark:benchmark-junit4", version.ref = "androidx-benchmark" }
 
 # QR codes: encoder only (pure Java, Apache-2.0, no network, no permissions). Used for the
