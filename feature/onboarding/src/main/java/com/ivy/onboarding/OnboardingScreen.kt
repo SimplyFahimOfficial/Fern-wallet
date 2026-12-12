@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.ivy.design.system.motion.IvyMotion
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,6 +34,9 @@ fun BoxWithConstraintsScope.OnboardingScreen(screen: OnboardingScreen) {
 
     val state by viewModel.state
     val uiState = viewModel.uiState()
+
+    // Every step but the first one handles back itself; the login step lets the system leave the app.
+    BackHandler(enabled = state != OnboardingState.LOGIN) { viewModel.onBackStep() }
 
     val isSystemDarkTheme = isSystemInDarkTheme()
     onScreenStart {

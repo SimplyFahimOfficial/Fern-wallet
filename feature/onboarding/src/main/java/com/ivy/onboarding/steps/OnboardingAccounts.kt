@@ -39,7 +39,7 @@ import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.utils.toLowerCaseLocal
-import com.ivy.navigation.navigation
+import com.ivy.navigation.backAction
 import com.ivy.onboarding.components.OnboardingProgressSlider
 import com.ivy.onboarding.components.OnboardingToolbar
 import com.ivy.onboarding.components.Suggestions
@@ -84,10 +84,10 @@ fun BoxWithConstraintsScope.OnboardingAccounts(
             .navigationBarsPadding()
     ) {
         stickyHeader {
-            val nav = navigation()
+            val back = backAction()
             OnboardingToolbar(
                 hasSkip = accounts.isEmpty(),
-                onBack = { nav.onBackPressed() },
+                onBack = { back() },
                 onSkip = onSkip
             )
         }

@@ -4,9 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ivy.base.legacy.Transaction
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import java.util.concurrent.ConcurrentHashMap
 import java.util.Stack
 import java.util.UUID
 import javax.inject.Inject
@@ -41,9 +45,6 @@ class Navigation @Inject constructor() {
 
   @Deprecated("Legacy code. Don't use it, please.")
   val modalBackHandling: Stack<ModalBackHandler> = ObservableStack { backStateVersion++ }
-
-  @Deprecated("Legacy code. Use Compose `BackHandler {}` instead.")
-  val onBackPressed: MutableMap<Screen, () -> Boolean> = mutableStateMapOf()
 
   /**
    * Side effects to run when the user goes back from a screen (e.g. restore the status bar).
@@ -107,8 +108,7 @@ class Navigation @Inject constructor() {
     if (modalBackHandling.isNotEmpty()) {
       return modalBackHandling.peek().onBackPressed()
     }
-    val specialHandling = onBackPressed.getOrDefault(currentScreen) { false }.invoke()
-    return specialHandling || back()
+    return back()
   }
 
   @Synchronized
@@ -128,8 +128,7 @@ class Navigation @Inject constructor() {
   @Suppress("DEPRECATION")
   fun handlesBack(): Boolean {
     backStateVersion // subscribe
-    return modalBackHandling.isNotEmpty() || onBackPressed.containsKey(currentScreen) ||
-      !backStack.empty()
+    return modalBackHandling.isNotEmpty() || !backStack.empty()
   }
 
   /** True while a legacy modal handles back. Observable from composition. */
@@ -146,7 +145,7 @@ class Navigation @Inject constructor() {
   @Suppress("DEPRECATION")
   @Synchronized
   fun predictiveBackTarget(): NavEntry? {
-    if (modalBackHandling.isNotEmpty() || onBackPressed.containsKey(currentScreen)) return null
+    if (modalBackHandling.isNotEmpty()) return null
     return if (backStack.empty()) null else backStack.peek()
   }
 
@@ -161,12 +160,89 @@ class Navigation @Inject constructor() {
   private fun switchTo(entry: NavEntry) {
     lastEntry = entry
     currentEntry = entry
+    pruneSelections()
   }
 
   @Synchronized
   fun resetBackStack() {
     backStack.clear()
     lastEntry = null
+    pruneSelections()
+  }
+
+  // --- Transaction selections (ARCH-03) ---
+
+  private val selections = ConcurrentHashMap<UUID, List<Transaction>>()
+
+  /**
+   * Keeps a list of transactions chosen on the Reports or pie chart screen for the screen being
+   * opened, and returns the small key that goes into its arguments instead of the list. The list
+   * is held while a screen using the key is on the back stack, and is not saved: after the process
+   * died the screens that needed it are not restored.
+   */
+  fun holdTransactions(transactions: List<Transaction>): UUID {
+    val id = UUID.randomUUID()
+    selections[id] = transactions
+    return id
+  }
+
+  fun heldTransactions(id: UUID?): List<Transaction> = id?.let { selections[it] }.orEmpty()
+
+  @Synchronized
+  private fun pruneSelections() {
+    val used = (backStack.map { it.screen } + listOfNotNull(currentScreen)).mapNotNull { it.selectionId() }.toSet()
+    selections.keys.retainAll(used)
+  }
+
+  // --- Saved back stack (ARCH-03) ---
+
+  @Serializable
+  private class SavedEntry(val id: Long, val screen: Screen)
+
+  @Serializable
+  private class SavedStack(val entries: List<SavedEntry>, val nextId: Long)
+
+  /** The back stack as text of ids and primitives, for the Activity's saved state. Null when empty. */
+  @Synchronized
+  fun saveState(): String? {
+    val entries = (backStack.toList() + listOfNotNull(currentEntry)).takeLast(MAX_SAVED_ENTRIES)
+    if (entries.isEmpty()) return null
+    return ScreenJson.encodeToString(SavedStack(entries.map { SavedEntry(it.id, it.screen) }, nextId))
+  }
+
+  /**
+   * Replaces the back stack with a saved one, keeping the entries' ids so their saved state is
+   * found again. Everything from the first screen whose selection is gone is dropped. Returns
+   * false (and changes nothing) when the text is unusable or nothing is left.
+   */
+  @Synchronized
+  @Suppress("TooGenericExceptionCaught")
+  fun restoreState(saved: String): Boolean {
+    val stack = try {
+      ScreenJson.decodeFromString<SavedStack>(saved)
+    } catch (e: Exception) {
+      null
+    }
+    val usable = stack?.entries.orEmpty().takeWhile { entry ->
+      entry.screen.selectionId()?.let { selections.containsKey(it) } ?: true
+    }
+    if (stack == null || usable.isEmpty()) return false
+    backStack.clear()
+    usable.dropLast(1).forEach { backStack.push(NavEntry(it.screen, it.id)) }
+    nextId = maxOf(nextId, stack.nextId, usable.maxOf { it.id } + 1)
+    switchTo(usable.last().let { NavEntry(it.screen, it.id) })
+    pruneSelections()
+    return true
+  }
+
+  private fun Screen.selectionId(): UUID? = when (this) {
+    is TransactionsScreen -> selectionId
+    is PieChartStatisticScreen -> selectionId
+    else -> null
+  }
+
+  private companion object {
+    const val MAX_SAVED_ENTRIES = 50
   }
 }
 

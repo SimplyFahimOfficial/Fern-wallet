@@ -17,6 +17,7 @@ import com.ivy.data.model.Category
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.utils.ioThread
+import com.ivy.navigation.Navigation
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.piechart.action.PieChartAct
 import com.ivy.ui.ComposeViewModel
@@ -39,6 +40,7 @@ class PieChartStatisticViewModel @Inject constructor(
     private val sharedPrefs: SharedPrefs,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val nav: Navigation,
 ) : ComposeViewModel<PieChartStatisticState, PieChartStatisticEvent>() {
 
     private var treatTransfersAsIncomeExpense by mutableStateOf(false)
@@ -148,7 +150,7 @@ class PieChartStatisticViewModel @Inject constructor(
                 type = screen.type,
                 accountIdFilterList = screen.accountList,
                 filterExclude = screen.filterExcluded,
-                transactions = screen.transactions,
+                transactions = nav.heldTransactions(screen.selectionId).toImmutableList(),
                 transfersAsIncomeExpenseValue = screen.treatTransfersAsIncomeExpense
             )
         }

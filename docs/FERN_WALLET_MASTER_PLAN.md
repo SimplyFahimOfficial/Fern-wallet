@@ -1,6 +1,6 @@
 # Fern Wallet: modernization, design and improvement master plan
 
-Status: **PR-01 to PR-08 are implemented** (PR-08: `PLAT-01` steps 1 to 5 (Coil stays on 2.7.0, step 6 not done) and `MOT-01` evaluated, see the status notes there; PR-07: `FIN-04`, `NEW-02`, `NEW-05` summary, `INT-02` for skipping a planned payment; PR-06: `ARCH-01` (stubs deleted), `ARCH-02` steps 1, 2 and the Accounts and account-screen part of 3, `FIN-03`, `FIN-07` short term for the ledger, `PERF-03` steps 1 and 2 (step 3 rejected), `PERF-05`, the `PERF-09` write trigger; PR-01: `FIN-01`, `FIN-02`, the PR-01 part of `TST-01`, the `ARCH-01` compile-time guard; PR-02: `FIN-05`, `FIN-06`, `INT-01`, `INT-04` save guards, `SEC-02`, `REL-02` step 1, `FIN-10`; PR-03: `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-07`, `SEC-09` reduced, `REL-01`; PR-04: `PERF-07` (no device run yet), `PERF-01`, `MOT-07`, `PERF-08` size reporting only, `PERF-06` stability configuration only; measurements are in `docs/PERFORMANCE.md`; PR-05: the permanent offline architecture (owner decision 3 in 24.4, superseding `NEW-07`, `SEC-06` and `PERF-10`), `PERF-02`, `FIN-08` revised for offline, `PERF-04`, `PERF-09`, `TST-02` migration part, and the minimum of `FIN-03` and `FIN-09` that an offline app needs: a missing-rate notice on totals, exchange rates in backups); see the status notes in those records and in section 21. Everything else is still plan only.
+Status: **PR-01 to PR-09 are implemented** (PR-09: `PLAT-02` (target 36, unverified on devices), `DSN-08` step 1, `ARCH-03` for the three editors, `ARCH-05` (the memo), `MOT-04`, part of `TST-04`; the roadmap after it was consolidated into PR-10 to PR-13, see section 22; PR-08: `PLAT-01` steps 1 to 5 (Coil stays on 2.7.0, step 6 not done) and `MOT-01` evaluated, see the status notes there; PR-07: `FIN-04`, `NEW-02`, `NEW-05` summary, `INT-02` for skipping a planned payment; PR-06: `ARCH-01` (stubs deleted), `ARCH-02` steps 1, 2 and the Accounts and account-screen part of 3, `FIN-03`, `FIN-07` short term for the ledger, `PERF-03` steps 1 and 2 (step 3 rejected), `PERF-05`, the `PERF-09` write trigger; PR-01: `FIN-01`, `FIN-02`, the PR-01 part of `TST-01`, the `ARCH-01` compile-time guard; PR-02: `FIN-05`, `FIN-06`, `INT-01`, `INT-04` save guards, `SEC-02`, `REL-02` step 1, `FIN-10`; PR-03: `SEC-01`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-07`, `SEC-09` reduced, `REL-01`; PR-04: `PERF-07` (no device run yet), `PERF-01`, `MOT-07`, `PERF-08` size reporting only, `PERF-06` stability configuration only; measurements are in `docs/PERFORMANCE.md`; PR-05: the permanent offline architecture (owner decision 3 in 24.4, superseding `NEW-07`, `SEC-06` and `PERF-10`), `PERF-02`, `FIN-08` revised for offline, `PERF-04`, `PERF-09`, `TST-02` migration part, and the minimum of `FIN-03` and `FIN-09` that an offline app needs: a missing-rate notice on totals, exchange rates in backups); see the status notes in those records and in section 21. Everything else is still plan only.
 Written from a read of the repository at commit `954c1f0e` (see section 2).
 Owner decisions recorded on 2026-12-05: Google Play is a future release channel, and account deletion asks the user what to do with transfers. On 2026-12-09: Fern Wallet is permanently offline. Section 24.4 lists them and what they changed.
 
@@ -51,7 +51,7 @@ The plan fixes money and data first, then privacy and performance, then upgrades
 | App version | `2025.07.17` (206), inherited from Ivy; first Fern release is still "Unreleased" in `CHANGELOG.md` |
 | Application ID | `com.fernwallet.app` (Kotlin packages remain `com.ivy.*`) |
 | Database | Room, version 132, file `ivywallet.db` |
-| SDK levels | `minSdk` 28, `targetSdk` 34, `compileSdk` 37.1 (since PR-08) |
+| SDK levels | `minSdk` 28, `targetSdk` 36 (34 before PR-09), `compileSdk` 37.1 (since PR-08) |
 | Toolchain | Kotlin 2.4.21, AGP 9.5.0, Gradle 9.9.3, KSP 2.3.14, JVM target 17 |
 | UI | Compose 1.13.1, Material 3 1.5.0, Glance 1.2.0, Coil 2.7.0 (1.7.8, 1.2.1 and 1.1.0 before PR-08) |
 | Data | Room 2.8.5, DataStore 1.3.0, kotlinx-serialization 1.13.0, Ktor 3.6.1 |
@@ -346,6 +346,7 @@ Decision: no blur behind amounts or forms. One optional use is acceptable after 
 - **Acceptance criteria**: On a 1280 x 800 dp emulator in landscape, every screen is readable with no clipped or stretched content, and rotating does not lose form input.
 - **Tests and verification**: Goldens at 840 dp and 1280 dp widths for five core screens; emulator smoke test on a tablet profile.
 - **Related / prerequisites**: `PLAT-02`, `ARCH-03`.
+- **Status**: **Step 1 implemented in PR-09; step 2 (rail, two panes) not built.** `CenteredContentColumn` (`shared/ui/core`) caps the whole app, lock screen included, at 600 dp and centres it on a backdrop of the theme's colour; every screen, legacy modal and sheet measures inside it, so sheets are never wider than 600 dp and `IvyUI`'s `BoxWithConstraints` (the only writer of `IvyContext.screenWidth` and `screenHeight`) reports the column, not the window. The users of those two values all read them during composition under `IvyUI`, so they follow a resize on the same pass. The legacy `statusBarInset`, `navigationBarInsets` and `keyboardOnlyWindowInsets` (in `temp/legacy-code` and `temp/old-design`) now read Compose's observable `WindowInsets` instead of `rootWindowInsets` at composition time, so rotation, split screen and the keyboard update them (no golden changed). The portrait lock stays on phones (it is ignored from 600 dp up on API 36). Tests: `WideWindowTest` (Robolectric: 1280 x 800 landscape and 840 x 1280 give a 600 dp column at the right offset, a phone uses the whole window). **Not done**: goldens at 840 and 1280 dp of the five core screens (the cap lives above the screens, so a Paparazzi golden of one screen would not show it), a look at every screen on a tablet or foldable, and the emulator smoke test, all of which need a device or the Paparazzi device configs per screen.
 
 #### DSN-09 Translations and right-to-left
 - **Priority / Category / Evidence**: P2 / Localization / Verified (code)
@@ -478,6 +479,7 @@ The architecture is right: one seekable transition state drives screens, shared 
 - **Problem**: A screen with an override loses the back preview (`Navigation.predictiveBackTarget` returns null).
 - **Proposal**: Replace with a composable back handler scoped to the step state, and animate step changes with the existing `IvyMotion.sharedAxisX`, seeked by back progress.
 - **Complexity**: S. **Acceptance criteria**: `Navigation.onBackPressed` map removed. **Tests**: Robolectric back tests for onboarding and import steps.
+- **Status**: **Implemented in PR-09.** `Navigation.onBackPressed` (the map) is removed, with its parts in `handlesBack` and `predictiveBackTarget`. Onboarding and the import flow use a composable `BackHandler` enabled for the steps that go back inside the screen (every onboarding step but the first, the import's instructions and result steps; loading ignores back as before), and their toolbar arrows call `backAction()` (the dispatcher), which reaches that handler or the root predictive handler. The first step of each now has no screen override, so the screen gets the back preview and, with nothing to go back to, the system's back-to-home. **Not done**: animating the step changes with `IvyMotion.sharedAxisX` seeked by back progress (the steps still change on commit); tests are `NavigationTest` (no override can hide the preview any more) and the existing `SystemBackTest`; a Robolectric test per step transition is open.
 
 #### MOT-05 More connected transitions, chosen by frequency of use
 - **Priority / Category / Evidence**: P2 / Continuity / Verified (code): `containerKey()` handles only `EditTransactionScreen` and `TransactionsScreen` (`SharedTransitions.kt:518-522`).
@@ -989,7 +991,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related**: `FIN-03`, `SEC-06`, `PERF-10`.
 
 #### FIN-09 Backups leave out manual rates, preferences and images
-- **Status**: **Exchange rates done in PR-05** (offline: they can't be downloaded again). `IvyWalletCompleteData.exchangeRates` holds every rate with `manualOverride` and `updatedAt`; null means the backup doesn't record rates (older versions), an empty list means the wallet had none. Import upserts them inside the import transaction and skips unusable rows (blank code, rate not finite and above zero); pre-restore copies include them, and undo replaces the wallet's rates only when the copy recorded them; "Delete all data" deletes them in the same transaction. A backup that records at least one rate is written as format 3, so older versions refuse it (`NEWER_VERSION`) instead of silently restoring without the rates; a wallet with no rates still writes format 2. Preferences and images stay with `PR-13`.
+- **Status**: **Exchange rates done in PR-05** (offline: they can't be downloaded again). `IvyWalletCompleteData.exchangeRates` holds every rate with `manualOverride` and `updatedAt`; null means the backup doesn't record rates (older versions), an empty list means the wallet had none. Import upserts them inside the import transaction and skips unusable rows (blank code, rate not finite and above zero); pre-restore copies include them, and undo replaces the wallet's rates only when the copy recorded them; "Delete all data" deletes them in the same transaction. A backup that records at least one rate is written as format 3, so older versions refuse it (`NEWER_VERSION`) instead of silently restoring without the rates; a wallet with no rates still writes format 2. Preferences and images stay with `PR-11`.
 - **Priority / Category / Evidence**: P2 / Backup completeness / Verified (code)
 - **Where**: `IvyWalletCompleteData` (`shared/data/core/.../backup/IvyWalletCompleteData.kt`) holds accounts, budgets, categories, loans, loan records, planned rules, settings, transactions, four SharedPreferences flags, tags, tag associations, cards and statements. It does not hold `exchange_rates` (including manual overrides), DataStore preferences (appearance, feature toggles, start day of month is in SharedPreferences but not among the four exported keys), or account logo and background image files. `accounts.customLogoPath` and `backgroundImagePath` store absolute file paths.
 - **Problem**: After a restore on a new phone, converted totals differ until rates sync and manual overrides are re-entered; the month start day, appearance and feature toggles reset; account images are gone and their paths point nowhere.
@@ -1002,7 +1004,7 @@ Mapping to OWASP MASVS v2 control groups, for orientation: `SEC-01` (AUTH), `SEC
 - **Related**: `NEW-01`, `SEC-08`.
 
 #### FIN-10 CSV export details
-- **Status**: **Implemented in PR-02.** Backslashes are kept (RFC 4180 quoting only). Every text cell that would start with `=`, `+`, `-`, `@`, tab, carriage return or line feed, after any apostrophes, gets one leading `'`; the import of a Fern export (recognised by its `Tags` column) removes exactly one and reads it with opencsv's `RFC4180Parser`, so a round trip is lossless. Older Ivy exports are read as before. A `Tags` column lists tag names (", " between them); the importer ignores it for now (tag import belongs with PR-12's importer work), and a header with `Tags` stops the importer from reading column 15 as old Ivy colours. Amounts keep every digit the stored `Double` has instead of rounding to cents. The file is written row by row through a buffered writer, and a missing file descriptor is a failure, not a silent success. Deviation: no "safe for spreadsheets" switch, because the prefix is lossless for Fern import and nobody has asked to turn it off. Tested by export-then-parse property tests and examples, and by an export-then-import test through the real `CSVImporter` on Room. A failed read before writing is reported like a failed write.
+- **Status**: **Implemented in PR-02.** Backslashes are kept (RFC 4180 quoting only). Every text cell that would start with `=`, `+`, `-`, `@`, tab, carriage return or line feed, after any apostrophes, gets one leading `'`; the import of a Fern export (recognised by its `Tags` column) removes exactly one and reads it with opencsv's `RFC4180Parser`, so a round trip is lossless. Older Ivy exports are read as before. A `Tags` column lists tag names (", " between them); the importer ignores it for now (tag import belongs with PR-10's importer work), and a header with `Tags` stops the importer from reading column 15 as old Ivy colours. Amounts keep every digit the stored `Double` has instead of rounding to cents. The file is written row by row through a buffered writer, and a missing file descriptor is a failure, not a silent success. Deviation: no "safe for spreadsheets" switch, because the prefix is lossless for Fern import and nobody has asked to turn it off. Tested by export-then-parse property tests and examples, and by an export-then-import test through the real `CSVImporter` on Room. A failed read before writing is reported like a failed write.
 - **Priority / Category / Evidence**: P3 / Data portability / Verified (code)
 - **Where**: `shared/domain/.../usecase/csv/ExportCsvUseCase.kt`: `escapeSpecialChars()` removes every backslash from titles and descriptions; cells starting with `=`, `+`, `-` or `@` are written as they are; tags are not exported; the whole file is built in one `String`.
 - **Proposal**: Keep backslashes (CSV quoting does not need them removed). Prefix cells that start with a formula character with a single quote, as OWASP's CSV injection guidance suggests, behind a "safe for spreadsheets" option that is on by default, and make the importer strip that prefix so a round trip is lossless. Add a Tags column. Write through a buffered writer.
@@ -1278,7 +1280,7 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 - **Tests**: detekt rule; existing `AccountStatsUseCasePropertyTest` and `BalanceBuilderTest` stay or move with the code.
 
 #### ARCH-02 One ledger: a single place that computes balances, totals and conversions
-- **Status**: **Steps 1 and 2, and part of 3, done in PR-06.** `temp/legacy-code/.../domain/ledger/Ledger.kt`: a pure core (`accountSums`, `ledgerSnapshot`, `LedgerTotal`) and one loader. It lives next to its inputs (`exchange()`, the legacy acts and models) because `shared/domain` cannot depend on `temp/legacy-code`; moving it with `Exchange.kt` belongs with the legacy removal (PR-12). Home, Accounts, the Balance screen (`CalcWalletBalanceAct` delegates to it) and the widget use it; the account screen (`CalcAccBalanceAct`, `CalcAccIncomeExpenseAct`) uses its per-account rule; the card tiles reuse its history. Deleted: `CalcIncomeExpenseAct`, `AccountDataAct`. Intended differences from the old path, both tested: a currency without a rate is reported instead of counted as 0, and a row that names its own account as destination, or an income or expense that still names one, counts once in its own account. Reports, Budgets, Planned payments and Loans are not on the ledger yet (step 3), and `WalletValueFunctions`, `ExchangeTrns` and `ExchangeRatesLogic` remain for them (step 4).
+- **Status**: **Steps 1 and 2, and part of 3, done in PR-06.** `temp/legacy-code/.../domain/ledger/Ledger.kt`: a pure core (`accountSums`, `ledgerSnapshot`, `LedgerTotal`) and one loader. It lives next to its inputs (`exchange()`, the legacy acts and models) because `shared/domain` cannot depend on `temp/legacy-code`; moving it with `Exchange.kt` belongs with the legacy removal (PR-10). Home, Accounts, the Balance screen (`CalcWalletBalanceAct` delegates to it) and the widget use it; the account screen (`CalcAccBalanceAct`, `CalcAccIncomeExpenseAct`) uses its per-account rule; the card tiles reuse its history. Deleted: `CalcIncomeExpenseAct`, `AccountDataAct`. Intended differences from the old path, both tested: a currency without a rate is reported instead of counted as 0, and a row that names its own account as destination, or an income or expense that still names one, counts once in its own account. Reports, Budgets, Planned payments and Loans are not on the ledger yet (step 3), and `WalletValueFunctions`, `ExchangeTrns` and `ExchangeRatesLogic` remain for them (step 4).
 - **Priority / Category / Evidence**: P1 / Domain consistency / Verified (code)
 - **Where**: Three transaction models (`com.ivy.base.legacy.Transaction`, `com.ivy.data.model.Transaction`, `TransactionEntity`); two exchange implementations (`Exchange.kt`, `ExchangeRatesLogic.kt`); balance logic in `AccountValueFunctions`, `WalletValueFunctions` and their `Legacy` twins, `WalletAccountLogic`, `AccountDataAct`, the card `CardLedger`, and the stubbed use cases; some readers go through `TransactionRepository` (which validates and drops rows) and some read `TransactionDao` directly (`PlannedPaymentsLogic`, `TrnsWithRangeAndAccFiltersAct`, `CategoryTrnsBetweenAct`, `TransactionReminderWorker`, `CSVImporterV2`).
 - **Problem**: The same question ("what is this account's balance", "what was spent this month") is answered by different code on different screens. `FIN-01`, `FIN-02`, `FIN-03` and `FIN-06` are all consequences. Every fix has to be made in several places and can be missed in one.
@@ -1314,6 +1316,7 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 - **Acceptance criteria**: With "Don't keep activities" on and after `am kill`, returning to the app restores the same screen with the same form input for the three editors. No `isLegacy = true` remains at the end.
 - **Tests and verification**: Robolectric `ActivityScenario.recreate()` tests; `NavigationTest` round-trip of a saved back stack; a manual process-death checklist per migrated screen.
 - **Related**: `DSN-08`, `MOT-03`.
+- **Status**: **Steps 1, 2, 4 and 5 implemented in PR-09 for the three editors; step 3 done for two screens, not "no `isLegacy` left".** (1) Every `Screen` is `@Serializable` (ids, enums and text; UUID, `List<UUID>` and `ImmutableList<UUID>` through small serializers, discriminator `screen` because `type` is a property of some screens); `Navigation.saveState()` and `restoreState()` write and read the stack with each entry's stable id and the id counter, `RootActivity` registers it with the saved-state registry (`fern.navigation`), and `RootViewModel.start` restores it instead of resetting only for an onboarded wallet with the disclaimer accepted and no wipe running (the app still starts locked, so nothing shows before unlocking, and the launch intent is not replayed: a widget, shortcut or "Mark paid" notification action that opened the app before is never carried out twice). (2) `NavigationRoot` wraps every entry in `SaveableStateHolder` keyed by `NavEntry.id` (released when the entry is gone), so `rememberSaveable` state, including list scroll, survives being under another screen and process death; the process-wide scroll map is deleted (`rememberScrollPositionListState` is now plain `rememberSaveable`, so two visits no longer share a scroll position). (3) `Screen.entryScopedViewModels` (default `!isLegacy`) lets a legacy screen opt in: `EditTransactionScreen` and `EditPlannedScreen` do, keeping their Surface; each entry has an `EntryViewModelStoreOwner` with its own `ViewModelStore`, lifecycle and `SavedStateRegistry` (`ScreenViewModelStores`), and the Activity's saved state carries every live entry's registry under its id, so `@HiltViewModel`s with a `SavedStateHandle` get the entry's own (Hilt's factory takes the handle from the creation extras, which carry the entry's registry; read in its code and exercised through a plain factory in `SavedEntryStateTest`, not through Hilt itself), restored after process death. Two visits do not share state (`SavedEntryStateTest`, `ScreenViewModelStoresTest`). The account screen (`TransactionsScreen`) is **not** flipped: it keeps shared state it resets on every visit, and flipping it needs the per-screen test from the finding. (4) `TransactionsScreen` and `PieChartStatisticScreen` no longer carry `List<Transaction>`; they carry `selectionId`, a UUID of a list that `Navigation.holdTransactions` keeps while a screen using it is on the back stack. This bounds the arguments and the saved text (a few hundred characters whatever the selection), but the list itself is **not** restorable: the Reports filter (types, period, accounts, categories, amounts, keywords, tags) lives inside `ReportViewModel` and could not be described by ids alone without moving that logic, so after process death a stack is restored only up to the first screen whose selection is gone (back at Reports). `EditPlannedScreen.amount` is exact decimal text instead of a `Double`. (5) The new-transaction, new-planned-payment and credit-card editors keep what was typed in their entry's `SavedStateHandle` (`EditTransactionDraft`, `EditPlannedDraft`, `CardForm` as bundles of text and ids): amounts are decimal text, ids and dates are validated when applied (a deleted account or category is skipped), the existing change handlers re-apply each part (no new write path, no write during restore), editing an existing transaction or rule keeps using the database as the source, and the draft is removed the moment the write succeeded, before the screen closes, so a saved transaction cannot come back and be saved twice. A wipe resets the stack and clears every entry, so a draft never outlives it. Tests: `NavigationStateTest` (9: round trip of every kind of screen, stable ids, bounded text, dropped selections, garbage input, wipe, double tap), `SavedEntryStateTest` (5: draft back after "process death" through a real `Parcel`, restored but not opened, independent visits, cleared entries), `DraftRoundTripTest` (4: exact 30-digit amounts, unusable parts dropped). **Not done**: `recreate()` tests of the three editors' ViewModels end to end and the manual process-death checklist ("Don't keep activities" and `am kill` on a device), the remaining 16 legacy screens, `IvyWalletCtx`'s remaining state (see `ARCH-05`).
 
 #### ARCH-04 One design system module
 - **Priority / Category / Evidence**: P2 / UI architecture / Verified (code). See `DSN-01`, `DSN-02`.
@@ -1326,6 +1329,7 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 - **Problem**: Unsynchronized map access can throw `ConcurrentModificationException` or return stale data under concurrent reloads (Home reload, widget update and a worker can overlap). The singleton keeps a reference to the last Activity's lambdas until the next Activity replaces them, and its in-memory period is what widgets read in a cold process (`PERF-09`).
 - **Proposal**: Guard `RepositoryMemo` with a `Mutex` or use a concurrent map plus an immutable snapshot for `findAll`. Split `IvyWalletCtx`: pickers and file launchers become Compose-side state (`rememberLauncherForActivityResult`, Material 3 pickers), period and start day move to a small repository with stored values, list states go with `ARCH-03`.
 - **Complexity**: S for the memo, M for the split. **Tests**: a concurrent stress test for the memo (many coroutines saving and reading); leak check with LeakCanary in debug builds (debug-only dependency, Apache-2.0).
+- **Status**: **The memo done in PR-09; the `IvyWalletCtx` split not started.** `RepositoryMemo` keeps one immutable snapshot (generation, version, map, complete flag) in an `AtomicReference`: reads never see a map that changes, writes publish a new snapshot with compare-and-set, `items` is a snapshot, and a bulk write (backup import, wipe: `DataObserver.allDataChangeGeneration`) empties it. A read that went to the database installs its result only if nothing changed while it ran, so a slow `findAll` or `findById` cannot bring back a deleted item or overwrite a newer write. Tests: `RepositoryMemoConcurrencyTest` (400 concurrent saves and reads with real threads, an old snapshot stays unchanged, slow read versus delete, slow `findAll` versus save, bulk invalidation while readers run) and the existing `RepositoryMemoInvalidationTest`. Public API unchanged. Open: the `IvyWalletCtx` split (pickers and launchers into Compose, period into a repository, list states), the leak check with LeakCanary.
 
 #### ARCH-06 Naming and module hygiene
 - **Priority / Category / Evidence**: P3 / Maintainability / Verified (code)
@@ -1377,6 +1381,7 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 130 test files outside `ci-actions`: JVM unit tests (Kotest assertions, MockK, Turbine, property tests), Paparazzi goldens (80 images), Robolectric Compose tests in `shared/ui/ui-tests`, emulator tests for data and domain including Room migrations, Python tests for CI scripts, a release APK smoke test. CI runs all of it on pull requests and gates on lint, detekt, CodeQL, dependency review and the APK policy.
 
 ### 17.2 Gaps, by risk
+- **Status**: **Implemented in PR-09, not exercised on a device.** `target-sdk` is 36 (it was 34; 35 was not shipped on its own: without a device or emulator the two steps cannot be told apart), `minSdk` 28 and `compileSdk` 37.1 are unchanged. Reviewed in code, one by one: edge-to-edge (`enableEdgeToEdge()` and `setDecorFitsSystemWindows(false)` were already there; the manifest and themes have no opt-out; `window.statusBarColor` in `IvyTheme` is a no-op now and harmless; the legacy inset readers are now Compose's observable insets, see `DSN-08`); predictive back (`enableOnBackInvokedCallback` was already true, nothing overrides `onBackPressed` or reads `KEYCODE_BACK`, the last two screen overrides are gone, see `MOT-04`); orientation and resizability (on 600 dp and wider the portrait lock stops applying; the content stays a 600 dp column, `DSN-08`); foreground services (the app declares none; the only one in the merged manifest is WorkManager's `SystemForegroundService`, and no worker calls `setForeground`); exact alarms and `SCHEDULE_EXACT_ALARM` (not used; reminders are WorkManager); notifications (`POST_NOTIFICATIONS` is requested since PR-03; actions use explicit immutable `PendingIntent`s from user taps); the quick-settings tile (already starts the Activity through the `PendingIntent` overload on API 34 and up); widgets (explicit, immutable intents; Glance rendering test passes); 16 KB page size (all eight native libraries have 16 KB `LOAD` alignment and the APK passes `zipalign -c -P 16`); release policy (`check_apk_policy.py` passes on the APK and the AAB: `targetSdk=36`, the same 8 permissions as before, no `INTERNET`, 13 exported components as before). `play-publish.yml`'s precondition (target 36) now passes. **Not done**: the smoke test and the manual checklist on API 28, 31, 34, 35 and 36 emulators, a tablet profile, the lock screen and notification actions on a real Android 15 and 16, and an emulator job above API 34 in CI (all still 34). They remain the acceptance criteria of this finding; run them before the first Play upload.
 
 #### REL-01 Notifications are never permitted on Android 13 and later
 - **Status**: **Implemented in PR-03.** Asked in context only: turning on "Show notifications" or card reminders, or tapping a *Notifications are off for Fern Wallet* notice shown under those switches while notifications are blocked. The system prompt is used while Android offers it; once refused for good (or switched off in system settings) the notice opens the app's notification settings. "Asked" is recorded only when the prompt returned an answer. Never at launch. Deviation: no separate explanation screen before the prompt; the switch or notice the user tapped is the explanation. Not done: the instrumented `GrantPermissionRule` worker test (needs an emulator).
@@ -1409,13 +1414,14 @@ Principle: finish one thing at a time, in place. No rewrite, no new layers. The 
 - **Complexity**: S to M.
 
 #### TST-03 Screenshot coverage where the redesign happens
-- **Deferred from PR-01 (tracked here)**: rendered tests of dialogs. Paparazzi doesn't capture dialog windows, so the account delete dialog (`DeleteModals`: loading, failed with Try again, transfer question, card) and `OrphanTransfersDialog` (nothing preselected, Continue disabled until chosen) are covered only by the pure `deleteStep` and `AccountDeletionSessions` unit tests. Also untested: the `TransactionsViewModel` write-event reload guard (stale screen, deleted account or category), because that ViewModel has too many dependencies to construct in a focused test; its pure helpers are covered. Add Robolectric Compose tests in `shared/ui/ui-tests` (or device screenshots) with the first PR that touches these dialogs, at the latest PR-11.
+- **Deferred from PR-01 (tracked here)**: rendered tests of dialogs. Paparazzi doesn't capture dialog windows, so the account delete dialog (`DeleteModals`: loading, failed with Try again, transfer question, card) and `OrphanTransfersDialog` (nothing preselected, Continue disabled until chosen) are covered only by the pure `deleteStep` and `AccountDeletionSessions` unit tests. Also untested: the `TransactionsViewModel` write-event reload guard (stale screen, deleted account or category), because that ViewModel has too many dependencies to construct in a focused test; its pure helpers are covered. Add Robolectric Compose tests in `shared/ui/ui-tests` (or device screenshots) with the first PR that touches these dialogs, at the latest PR-10.
 - **Priority / Category / Evidence**: P2 / Visual regression / Verified (code): no goldens for Edit transaction, Settings, Budgets, Planned payments, Onboarding, Balance, Pie chart, Import or the lock screen; 10 orphaned golden files.
 - **Proposal**: Delete orphans. Add goldens for each screen as it is touched, in light, dark, AMOLED, font scale 1.5 and, once `DSN-08` lands, one wide configuration. Keep the total reasonable: states that differ only by data do not need separate images.
 
 #### TST-04 Navigation, back and state restoration
 - **Priority / Category / Evidence**: P2 / Behaviour / Verified (code): `NavigationTest`, `ScreenViewModelStoresTest`, `SharedContainerTransitionTest`, `SystemBackTest`, `HubChevronTest` exist.
 - **Proposal**: Extend the Robolectric suite with: back from every sheet and nested sheet (`MOT-03`), `recreate()` on the three editors (`ARCH-03`), rapid double navigation (two taps on a row open one editor), and back during a transition.
+- **Status**: **Partly done in PR-09.** Added: saved back stack round trip, stable entry ids, process-death restoration of entry state through a real `Parcel`, two visits not sharing state, wipe and cleared entries, bounded arguments, double tap opens one entry (`NavigationStateTest`, `SavedEntryStateTest`), the wide-window column (`WideWindowTest`) and the memo stress test. Still open from the proposal: back from every sheet and nested sheet (`MOT-03`, with the sheet work in PR-10), `recreate()` of the three editors with their real ViewModels, back during a transition.
 
 #### TST-05 Accessibility checks
 - **Priority / Category / Evidence**: P2 / Accessibility / Verified (code): semantics work is under way (143 uses of `semantics` in 45 files); no automated check.
@@ -1566,9 +1572,9 @@ Rule: prefer what the platform and AndroidX already provide. Every row is either
 | 2. Measure and speed up | Numbers exist; startup and data paths are fast | PR-04, PR-05 | First benchmark baseline recorded; indexes in place |
 | 3. One core | One ledger; recurring payments that keep going | PR-06, PR-07 | Home, Accounts and widget on the ledger; old and new paths agree |
 | 4. Platform | Current toolkit and target SDK | PR-08, PR-09 | API 36, goldens re-recorded, tablet-safe |
-| 5. One look | Design system, core screens, secondary screens | PR-10, PR-11, PR-12 | No screen imports from `temp/old-design`; one sheet; one chrome |
-| 6. More value | Backups v3, insights and tools | PR-13, PR-14 | Scheduled backup restorable; trends and filters shipped |
-| 7. Ship | Localization, accessibility, FOSS flavor, release | PR-15 | Release checklist in section 23 passes |
+| 5. One look | Design system, core screens, secondary screens | PR-10 | No screen imports from `temp/old-design`; one sheet; one chrome |
+| 6. More value | Backups v3, insights and tools | PR-11, PR-12 | Scheduled backup restorable; trends and filters shipped |
+| 7. Ship | Localization, accessibility, FOSS flavor, release | PR-13 | Release checklist in section 23 passes |
 
 Phases 0 to 2 are independent of any visual decision and can start immediately; the decision phase 0 needed (how account deletion treats transfers) is made. Phase 5 needs the owner decisions still open in section 24.4.
 
@@ -1660,7 +1666,7 @@ Each blueprint is meant to be handed to an engineer or coding agent together wit
 - **Status**: **Implemented** (pull request "PR-06: financial ledger correctness and performance"). Verified: JVM unit tests of all modules (897 tests), Robolectric tests on the real app (`LedgerInvalidationTest`), Paparazzi verification, `detekt`, `lintRelease` with the lint gate, compilation of the microbenchmarks. Not verified: anything on a device (no benchmark run; the JVM measurements in `docs/PERFORMANCE.md` are not phone timings), the new notices and the "?" rate visually. Deviations, each explained in its finding record: the ledger is in `temp/legacy-code`, not `shared/domain`; no SQL aggregates (`PERF-03` step 3 rejected for precision); property tests replace the debug-build shadow comparison; `ExchangeRatesLogic` stays as an adapter; screens other than the widget are not reloaded on every write.
 - **Objective**: One calculation engine for balances, totals and conversion, adopted by the most-used surfaces.
 - **Findings**: `ARCH-02` (steps 1 and 2), `ARCH-01` (implement or delete), `FIN-03`, `FIN-07`, `PERF-03`, `PERF-05`.
-- **Modules and files**: `shared/domain` (new `ledger/*`, replacing the stub use cases), `shared/data/core` (aggregate DAO queries, invalidation signal), `feature/home`, `feature/accounts`, `feature/main`, `widget/balance`, `temp/legacy-code` (callers only; old code stays until PR-12).
+- **Modules and files**: `shared/domain` (new `ledger/*`, replacing the stub use cases), `shared/data/core` (aggregate DAO queries, invalidation signal), `feature/home`, `feature/accounts`, `feature/main`, `widget/balance`, `temp/legacy-code` (callers only; old code stays until PR-10).
 - **Sequence**: (1) Pure calculators and property tests. (2) Aggregate queries. (3) Explicit "no rate" result and the incomplete-total notice component. (4) Home on the ledger with a debug-build comparison against the old path. (5) Accounts and widget. (6) Lifecycle-aware collection and a single invalidation signal.
 - **Prerequisites**: PR-01, PR-05.
 - **Benefits**: The same number on Home, Accounts and the widget, computed once and quickly; honest totals when a rate is missing.
@@ -1696,6 +1702,7 @@ Each blueprint is meant to be handed to an engineer or coding agent together wit
 - **Capability**: B, high effort (breadth, many small judgement calls on deprecations).
 
 ### PR-09 API 36, large screens and state restoration
+- **Status**: **Implemented** (pull request "PR-09: platform modernization and lifecycle reliability"). Verified on a desktop JVM: all unit, Robolectric and Paparazzi tests (1,050 JVM tests, no golden changed), `detekt`, `lintRelease` and its gate, the release APK and AAB (policy, signature, `targetSdk=36`, 16 KB alignment), the CI tooling tests. **Not verified**: anything on a device or emulator (API 28 to 36 smoke tests, a tablet, process death with `am kill`, notification actions and widgets on Android 15 and 16), the PR-04 benchmarks. Per finding: `PLAT-02`, `DSN-08`, `ARCH-03`, `ARCH-05`, `MOT-04`, `TST-04`.
 - **Objective**: Meet the target-SDK requirement that the future Google Play release depends on, and behave correctly when the system rotates, resizes or kills the app.
 - **Findings**: `PLAT-02`, `DSN-08` (step 1), `ARCH-03`, `MOT-04`, `ARCH-05`, `TST-04`.
 - **Modules and files**: `gradle/libs.versions.toml` (`target-sdk`), `app` manifest, `shared/ui/navigation` (`Navigation`, `NavigationRoot`, `Screens.kt`), `temp/old-design` (`IvyUI.kt`), editors in `feature/edit-transaction`, `feature/planned-payments`, `feature/credit-cards`, `feature/onboarding`, `feature/import-data`, `shared/data/core` (`RepositoryMemo`).
@@ -1707,43 +1714,51 @@ Each blueprint is meant to be handed to an engineer or coding agent together wit
 - **Acceptance**: `PLAT-02`, `DSN-08` step 1 and `ARCH-03` criteria (the last for the three editors).
 - **Capability**: A, high effort. Needs emulators at several API levels and a tablet profile.
 
-### PR-10 Fern design system foundation
+### PR-10 Incremental UI/UX, motion, icon, component and secondary-screen refinement
+- **Status**: Not started. This is the old PR-10 to PR-12 combined (decision of 2026-12-12), because their findings share files, goldens and review.
+- **Objective**: Refine what exists, never redesign it: tokens, components, motion, icons, the daily screens and every secondary screen, in small focused commits, each keeping the screen's appearance unless its own acceptance list says otherwise. Split into several PRs only if one cannot be verified safely.
+- **Permanent UI/UX direction** (applies to this PR and everything after): inspect the real Compose source and goldens before touching a screen; **preserve** the Home and Accounts two-tab navigation with the scroll-aware bottom bar; the collapsing Home header, animated amounts, month swipes and privacy controls; the Quick Access circular reveal, draggable chevron, tile wave and gesture physics; the custom FAB fan-out, directional shortcuts, rubber-band resistance and planned-payment action; customizable account appearances, compact mode and the credit-card section; the transaction editor hierarchy, the draggable account and amount sheet and its interactions; FernTheme customization, the visual identity and `IvyMotion`. Change only what a finding names.
+- **Findings**: all of Part A, B and C below (`DSN-01`, `DSN-02`, `DSN-03`, `DSN-04`, `DSN-05`, `DSN-06`, `DSN-07`, `ARCH-04`, `MOT-02`, `MOT-03`, `MOT-05`, `ICO-01`, `ICO-03`, `ICO-04`, `INT-03`, `INT-05`, `INT-07`, `TST-03`, plus the section 7 rows, `ARCH-02` steps 3 to 5, `ARCH-03` for the remaining screens, section 15 removals, CSV preset consolidation, the widget merge and `INT-02`). Nothing from the three original entries is dropped; the financial, legacy-cleanup, CSV-compatibility and security requirements inside them (ledger numbers, import presets with a real sample per preset, `CSVImporter` removal only after that, the Reports-equals-ledger property test) stay in force.
+- **Order of work**: Part A, then B, then C, as focused commits; goldens are re-recorded once per part with reviewed diffs. Its prerequisites are the union of the three: PR-08 (done), PR-06 for data (done), PR-09 for state, and the owner decisions in section 24.4.
+- **Done in PR-09 for this entry**: `ARCH-03` (the three editors, serializable routes, saved back stack), `MOT-04`, `DSN-08` step 1 and `ARCH-05`. The remaining legacy screens still have `isLegacy = true`; flipping them is Part C.
+
+#### Part A (was PR-10): Fern design system foundation
 - **Objective**: One theme, one set of components, one icon family for chrome, one motion vocabulary.
 - **Findings**: `DSN-01`, `DSN-02` (components and lint rule), `DSN-04`, `DSN-06`, `DSN-07`, `ARCH-04`, `MOT-02`, `ICO-01`, `ICO-03`, `ICO-04`.
 - **Modules and files**: `shared/ui/core` (theme, tokens, `FernTopBar`, `FernBottomAction`, `FernAmount`, `FernEmptyState`, `FernLoading`, motion package, drawables), `temp/old-design` (aliases), detekt and module-graph rules, all goldens.
 - **Sequence**: (1) Tokens and theme mapping; re-record goldens once. (2) Components with their own goldens. (3) Motion consolidation. (4) Icon replacement from the usage list; `ICON_LICENSES.md`. (5) Dynamic colour preset.
-- **Prerequisites**: PR-08. Owner decisions in section 24.4.
+- **Prerequisites**: PR-08 (done). Owner decisions in section 24.4.
 - **Benefits**: Every later screen change draws from one set of tokens and components; the chosen accent and typeface apply everywhere.
 - **Risks**: Every screen shifts slightly; review cost of golden diffs.
 - **Tests**: Goldens; mapping unit tests; contrast tests.
 - **Acceptance**: Criteria of the listed findings.
 - **Capability**: B, high effort, with a human design review of the golden diffs.
 
-### PR-11 Core screens and one sheet
+#### Part B (was PR-11): core screens and one sheet
 - **Objective**: The screens used every day adopt the design system: Home list, Accounts, account screen, transaction editor, and the shared sheet.
 - **Findings**: `DSN-03`, `DSN-05`, `MOT-03`, `MOT-05` (card and category routes), `INT-03`, `INT-05`, `INT-07`, `TST-03`.
 - **Modules and files**: `shared/ui/core` (`FernTransactionRow`, `FernAccountTile`, `FernSheet`), `feature/home`, `feature/accounts`, `feature/transactions`, `feature/edit-transaction`, `feature/main`, `temp/legacy-code` (modals being ported).
 - **Sequence**: (1) `FernSheet` and three ported modals; device comparison; decide the engine. (2) Transaction rows on Home, then everywhere the list is used. (3) Account tiles and account screen header. (4) Editor layout and inline validation, with task timing before and after. (5) Remaining modals. (6) New container routes.
-- **Prerequisites**: PR-10; PR-06 for data; PR-09 for state.
+- **Prerequisites**: Part A; PR-06 for data (done); PR-09 for state (done).
 - **Benefits**: The daily screens become denser, more consistent and easier to scan, with one sheet behaviour.
 - **Risks**: Muscle memory in the editor; transition start and end bounds.
 - **Tests**: Goldens for every changed screen and state; back and nested-sheet tests; macrobenchmark scroll and transition.
 - **Acceptance**: Criteria of the listed findings; performance budgets in 11.1 hold.
 - **Capability**: B, high effort. Device required. Consider splitting into two PRs (sheets and editor; lists and accounts) if review size demands it.
 
-### PR-12 Secondary screens and legacy removal
+#### Part C (was PR-12): secondary screens and legacy removal
 - **Objective**: Every remaining screen on the design system and the ledger; delete what is no longer used.
 - **Findings**: Section 7 rows for Categories, Budgets, Planned payments, Loans, Reports, Pie chart, Exchange rates, Settings, Onboarding, Disclaimer, Import, lock screen visuals, pickers; `ARCH-02` (steps 3 to 5); `ARCH-03` (remaining screens); section 15 removals; CSV preset consolidation; widget merge; `INT-02`.
 - **Modules and files**: the remaining `feature/*` modules, `widget/*`, `temp/legacy-code`, `temp/old-design`.
 - **Sequence**: One feature at a time: move to the ledger, restyle, flip to a per-entry ViewModel, add goldens, delete the legacy pieces it used. Then delete `ExchangeRatesLogic`, legacy value functions, `CSVImporter`, `IvyModal`, the deprecated `Navigation` members and orphaned goldens. Fold what remains of `temp/old-design` into `shared/ui/core`.
-- **Prerequisites**: PR-06, PR-10, PR-11.
+- **Prerequisites**: PR-06 (done), Parts A and B.
 - **Benefits**: The whole app looks and calculates one way; about 30,000 lines of legacy code shrink toward zero.
 - **Risks**: Many small behaviour differences; import presets need real sample files per app before the old importer is removed.
 - **Tests**: Per-feature goldens and ViewModel tests; import tests with one sample per preset; property test that Reports totals equal ledger totals.
 - **Acceptance**: No `isLegacy = true`; no import from `temp/old-design` in `feature/*`; section 15 items gone or explicitly kept with a reason.
 - **Capability**: B, medium to high effort; may be delivered as a series of small PRs under this heading.
 
-### PR-13 Backup v3: complete, scheduled, optionally encrypted
+### PR-10 Backup v3: complete, scheduled, optionally encrypted
 - **Objective**: Backups contain everything, happen without the user remembering, and can be protected with a password.
 - **Findings**: `FIN-09`, `NEW-01`, `SEC-08` (A), `REL-03`.
 - **Modules and files**: `shared/data/core/backup/*`, `shared/data/core/media`, new backup worker, `feature/settings`, `feature/import-data`, test resources (backup corpus, crypto vectors).
@@ -1755,19 +1770,19 @@ Each blueprint is meant to be handed to an engineer or coding agent together wit
 - **Acceptance**: Criteria of the listed findings.
 - **Capability**: A, high effort.
 
-### PR-14 Insights and tools
+### PR-10 Insights and tools
 - **Objective**: The new features users would notice most.
 - **Findings**: `NEW-03`, `NEW-04`, `NEW-06` with `INT-08`, `NEW-08` (period and history), `MOT-06`.
 - **Modules and files**: `feature/reports`, `feature/balance` (replaced), `feature/search`, `feature/budgets`, `feature/home`, `shared/domain/ledger`, `shared/ui/core` (chart and filter components).
 - **Sequence**: (1) Filter model and SQL builder shared by Search and Reports. (2) Trend queries and the net-worth view. (3) Selection mode and bulk actions. (4) Budget period, history and calculator. One feature per commit so each can be reverted alone.
-- **Prerequisites**: PR-06, PR-11, PR-12.
+- **Prerequisites**: PR-06, PR-10, PR-10.
 - **Benefits**: Users can see trends, find any transaction, fix many at once and budget by period.
 - **Risks**: Scope growth. Each feature has its own acceptance list; anything not finished is cut, not half-shipped.
 - **Tests**: Calculator tests; ViewModel tests; goldens; benchmark for trend queries.
 - **Acceptance**: Per-feature criteria in section 14.
 - **Capability**: B, high effort.
 
-### PR-15 Localization, accessibility, FOSS flavor, release readiness
+### PR-11 Localization, accessibility, FOSS flavor, release readiness
 - **Objective**: Ship.
 - **Findings**: `DSN-09`, `TST-05`, `TST-07`, `SUP-02`, `SEC-09` if not done, `ICO-02`, `ICO-06`, `PERF-08`, documentation updates.
 - **Modules and files**: resources, `app/build.gradle.kts` (flavors), workflows, `docs/*`, `PRIVACY.md`, `fastlane/metadata`, `fdroid/`.
@@ -1785,16 +1800,15 @@ Each blueprint is meant to be handed to an engineer or coding agent together wit
 
 ```
 PR-01 ──┬─> PR-02 ──┬─> PR-07 ───────────────┐
-        │           └─> PR-13                │
-        ├─> PR-05 ──┬─> PR-06 ──┬─> PR-11 ──┬─> PR-12 ──> PR-14 ──> PR-15
-        │           └─> PR-13   │           │
-PR-03 ──┴──────────> PR-07      │           │
-PR-04 ──> PR-05 (numbers)       │           │
-PR-04 ──> PR-08 ──> PR-09 ──────┘           │
-          PR-08 ──> PR-10 ──────────────────┘
+        │           └─> PR-11                │
+        ├─> PR-05 ──┬─> PR-06 ──┬─> PR-10 ──> PR-12 ──> PR-13
+        │           └─> PR-11   │      ▲
+PR-03 ──┴──────────> PR-07      │      │
+PR-04 ──> PR-05 (numbers)       │      │
+PR-04 ──> PR-08 ──> PR-09 ──────┴──────┘
 ```
 
-Reading the graph:
+Reading the graph (PR-10 to PR-13 are the 2026-12-12 consolidation of the old PR-10 to PR-15):
 
 - PR-01, PR-03 and PR-04 have no prerequisites and can start in parallel.
 - PR-02 follows PR-01 because both touch transaction writes.
@@ -1802,9 +1816,9 @@ Reading the graph:
 - PR-06 needs PR-01's arithmetic and PR-05's indexes and rate metadata.
 - PR-07 needs atomic writes (PR-02) and the notification permission (PR-03).
 - PR-08 should land when no large UI PR is open, and before any design work, so goldens are recorded once.
-- PR-09 follows PR-08; PR-10 follows PR-08; PR-11 needs PR-06, PR-09 and PR-10.
-- PR-12 needs PR-06, PR-10 and PR-11. PR-13 needs PR-01, PR-02 and PR-05 and is otherwise independent of the design track, so it can run alongside PR-08 to PR-12.
-- PR-14 needs the ledger and the new components. PR-15 is last.
+- PR-09 follows PR-08. PR-10 (UI/UX refinement, the old PR-10 to PR-12) needs PR-06, PR-08 and PR-09.
+- PR-11 (encrypted local backups, the old PR-13) needs PR-01, PR-02 and PR-05 and is otherwise independent of the design track.
+- PR-12 (offline financial insights, the old PR-14) needs the ledger and the new components of PR-10. PR-13 (accessibility, localization, performance and release, the old PR-15) is last.
 
 Hard ordering rules:
 
@@ -1814,7 +1828,7 @@ Hard ordering rules:
 4. One database migration per release, however many PRs contribute to it.
 5. The Compose upgrade and the target SDK change are never combined with feature work.
 
-Suggested release cut points: after PR-01 (patch release), after PR-02 and PR-03 (trust release), after PR-04 to PR-07 (performance and correctness release), after PR-08 and PR-09 (platform release, the first that could go to Google Play; the `play` flavor from PR-15 can be pulled forward to here if the owner wants the first Play release at this point), after PR-10 to PR-12 (the redesign), after PR-13 to PR-15 (features).
+Suggested release cut points: after PR-01 (patch release), after PR-02 and PR-03 (trust release), after PR-04 to PR-07 (performance and correctness release), after PR-08 and PR-09 (platform release, the first that could go to Google Play; the `play` flavor from PR-13 can be pulled forward to here if the owner wants the first Play release at this point), after PR-10 to PR-10 (the redesign), after PR-11 to PR-13 (features).
 
 ---
 
@@ -1872,13 +1886,13 @@ Every PR is accepted only if:
 | The user picks the wrong answer for a deleted account's transfers, or does not understand the question | PR-01 | Low to medium | Wrong history or balances for a few rows | No preselected answer; each answer states its effect on every other account's balance before anything is deleted; operation-specific Undo for the one-time prompt; wording tested at large font sizes |
 | Users postpone the one-time prompt and keep inconsistent balances | PR-01 | Medium for affected users | Screens keep disagreeing | Settings notice until answered; read paths treat dangling transfers the same way everywhere (`FIN-06`) |
 | Migration fails or is slow on a large database | PR-05 | Low | App cannot start | Additive SQL only; `IF NOT EXISTS`; full-chain test; progress UI; no destructive fallback |
-| Ledger disagrees with legacy in a case tests missed | PR-06 | Medium | Wrong totals | Shadow comparison in debug and beta builds before the old path is removed; old path removed only in PR-12 |
+| Ledger disagrees with legacy in a case tests missed | PR-06 | Medium | Wrong totals | Shadow comparison in debug and beta builds before the old path is removed; old path removed only in PR-10 |
 | Compose upgrade causes scattered UI regressions | PR-08 | High, shallow | Visual glitches | Isolated PR; golden review; beta |
 | Target SDK 36 exposes inset or orientation problems | PR-09 | Medium | Broken layouts on some devices | Emulator matrix; width caps; staged rollout on Play |
-| Sheet migration changes the feel of the fastest flow | PR-11 | Medium | Slower entry | Port three modals first and compare on device; keep the custom engine if Material sheets are worse |
+| Sheet migration changes the feel of the fastest flow | PR-10 | Medium | Slower entry | Port three modals first and compare on device; keep the custom engine if Material sheets are worse |
 | Lock changes lock someone out | PR-03 | Low | Cannot open the app | Fail closed with clear guidance; data is untouched; backups remain exportable after unlocking |
-| Scheduled backups fill storage or leak through a synced folder | PR-13 | Low | Storage, privacy | Retention; clear wording; encryption recommended for synced folders |
-| Scope creep in design and feature PRs | PR-11, PR-12, PR-14 | High | Delay | Per-screen and per-feature acceptance lists; cut rather than half-ship |
+| Scheduled backups fill storage or leak through a synced folder | PR-11 | Low | Storage, privacy | Retention; clear wording; encryption recommended for synced folders |
+| Scope creep in design and feature PRs | PR-10, PR-10, PR-12 | High | Delay | Per-screen and per-feature acceptance lists; cut rather than half-ship |
 
 ### 24.2 Compatibility
 
@@ -1888,7 +1902,7 @@ Every PR is accepted only if:
 - **Preferences**: persisted enum names (`ColorToken`, `AppearancePreset`, `Theme`, feature keys) must not be renamed.
 - **Icons**: stored icon names must keep resolving (`ICO-01`, `ICO-02`).
 - **Ivy Wallet users**: importing Ivy backups must keep working; the corpus in `TST-02` includes one.
-- **Distribution**: GitHub releases today. Google Play is a planned future channel: not before PR-09, with the `play` flavor (`SUP-02`), and at whatever target level Play requires at that time (`PLAT-02`). F-Droid only after the `foss` flavor in PR-15.
+- **Distribution**: GitHub releases today. Google Play is a planned future channel: not before PR-09, with the `play` flavor (`SUP-02`), and at whatever target level Play requires at that time (`PLAT-02`). F-Droid only after the `foss` flavor in PR-13.
 - **Open compatibility questions** (to resolve at the start of the PR named): Paparazzi against Compose 1.13 (PR-08); Baseline Profile and benchmark plugins against AGP 9.5 (PR-04); status of `PredictiveBackHandler` in the chosen `activity-compose` (PR-08); Iconsax licence (PR-10); whether Dependabot can now maintain Gradle verification metadata (`SUP-01`).
 
 ### 24.3 Rollback
@@ -1901,11 +1915,11 @@ Every PR is accepted only if:
 | Atomic-write refactors (PR-02) | Revert; data model unchanged |
 | Lock and privacy (PR-03) | Revert; preferences are compatible in both directions |
 | Indexes and `updatedAt` (PR-05) | Code revert is safe only with a build that still declares schema 133. Ship a follow-up fix instead of going back to 132 |
-| Ledger (PR-06) | A debug or hidden setting switches surfaces back to the legacy path until PR-12 removes it |
+| Ledger (PR-06) | A debug or hidden setting switches surfaces back to the legacy path until PR-10 removes it |
 | Recurrence top-up (PR-07) | Generated future rows are ordinary planned rows; reverting the code leaves them harmlessly in place. Skipped ones stay as hidden (`isDeleted`) rows, which older versions ignore |
 | Compose and SDK upgrades (PR-08, PR-09) | Revert the PR; goldens revert with it |
-| Design PRs (PR-10 to PR-12) | Revert per screen; this is why legacy components stay until the end of PR-12 |
-| Backup v3 (PR-13) | "Export in previous format" remains for one release; importers for all versions stay |
+| Design PRs (PR-10) | Revert per screen; this is why legacy components stay until the end of PR-10 |
+| Backup v3 (PR-11) | "Export in previous format" remains for one release; importers for all versions stay |
 
 ### 24.4 Owner decisions
 

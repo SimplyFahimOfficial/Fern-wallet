@@ -69,27 +69,11 @@ class ImportViewModel @Inject constructor(
     // One import at a time: a second pick while one runs is ignored.
     private var importJob: Job? = null
 
-    fun start(screen: ImportScreen) {
-        nav.onBackPressed[screen] = {
-            when (importStep.value) {
-                ImportStep.IMPORT_FROM -> false
-                ImportStep.INSTRUCTIONS -> {
-                    _importStep.value = ImportStep.IMPORT_FROM
-                    true
-                }
-
-                ImportStep.LOADING -> {
-                    // do nothing, disable back
-                    true
-                }
-
-                ImportStep.RESULT -> {
-                    _importStep.value = ImportStep.IMPORT_FROM
-                    true
-                }
-
-                null -> false
-            }
+    fun onBackStep() {
+        when (importStep.value) {
+            ImportStep.INSTRUCTIONS, ImportStep.RESULT -> _importStep.value = ImportStep.IMPORT_FROM
+            // Loading: back is disabled until the import finishes.
+            else -> Unit
         }
     }
 

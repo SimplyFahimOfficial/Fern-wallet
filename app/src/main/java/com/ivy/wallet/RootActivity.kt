@@ -86,6 +86,7 @@ import com.ivy.legacy.utils.activityForResultLauncher
 import com.ivy.legacy.utils.simpleActivityForResultLauncher
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
+import com.ivy.ui.CenteredContentColumn
 import com.ivy.ui.R
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
@@ -151,16 +152,15 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The splash covers the window until the first real frame (the lock screen, the wipe
-        // screen or Home), so there is no blank frame and no frame in the wrong theme. Nothing is
-        // composed from the wallet before the lock state, an unfinished wipe and the theme are
-        // known: all three are settled by the time `appLocked` has a value (RootViewModel.start).
+        // The splash covers the window until the first real frame (lock screen, wipe screen or Home),
+        // so there is no blank frame and no frame in the wrong theme. Nothing is composed from the
+        // wallet before the lock state, an unfinished wipe and the theme are known: all three are
+        // settled by the time `appLocked` has a value (RootViewModel.start).
         installSplashScreen().setKeepOnScreenCondition { !contentShown && !splashTimedOut }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         releaseSplashAfterTimeout()
         setupApp()
-        setupAppLock()
         setContent {
             // `viewModel` is the Activity's instance, the one onResume/onPause use too.
             val isSystemInDarkTheme = isSystemInDarkTheme()
@@ -179,16 +179,18 @@ class RootActivity : AppCompatActivity(), RootScreen {
             when (appLocked) {
                 null -> Unit // display nothing
                 true -> {
-                    IvyUI(
-                        design = appDesign(ivyContext),
-                        timeConverter = timeConverter,
-                        timeProvider = timeProvider,
-                        timeFormatter = timeFormatter,
-                    ) {
-                        AppLockedScreen(
-                            onShowOSBiometricsModal = { authenticate {} },
-                            onOpenSecuritySettings = ::openSecuritySettings,
-                        )
+                    ThemedBackdrop(rootPalette(isSystemInDarkTheme)[ColorToken.Background]) {
+                        IvyUI(
+                            design = appDesign(ivyContext),
+                            timeConverter = timeConverter,
+                            timeProvider = timeProvider,
+                            timeFormatter = timeFormatter,
+                        ) {
+                            AppLockedScreen(
+                                onShowOSBiometricsModal = { authenticate {} },
+                                onOpenSecuritySettings = ::openSecuritySettings,
+                            )
+                        }
                     }
                 }
                 false -> {
@@ -255,7 +257,18 @@ class RootActivity : AppCompatActivity(), RootScreen {
         )
     }
 
+    // The back stack goes into the saved state as text of ids (ARCH-03), and comes back after the
+    // system killed the process; a plain recreation keeps it in memory.
+    private fun saveBackStack() {
+        savedStateRegistry.registerSavedStateProvider(NAV_STATE_KEY) {
+            Bundle().apply { putString(NAV_STACK_KEY, navigation.saveState()) }
+        }
+        viewModel.restoredNavigation =
+            savedStateRegistry.consumeRestoredStateForKey(NAV_STATE_KEY)?.getString(NAV_STACK_KEY)
+    }
+
     private fun setupApp() {
+        saveBackStack()
         setupActivityForResultLaunchers()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setupDatePicker()
@@ -263,11 +276,14 @@ class RootActivity : AppCompatActivity(), RootScreen {
         AddTransactionWidget.updateBroadcast(this)
         AddTransactionWidgetCompact.updateBroadcast(this)
         WalletBalanceWidgetReceiver.updateBroadcast(this)
+        setupAppLock()
     }
 
     private companion object {
         private const val MILLISECONDS_IN_DAY = 24 * 60 * 60 * 1000
         private const val SPLASH_MAX_MILLIS = 3_000L
+        private const val NAV_STATE_KEY = "fern.navigation"
+        private const val NAV_STACK_KEY = "stack"
     }
 
     // Both only touched on the main thread (composition, the splash's pre-draw check, lifecycleScope).
@@ -761,11 +777,5 @@ private fun UndoOverlay(controller: UndoController) {
 @Composable
 @Suppress("FunctionNaming") // composable
 private fun ThemedBackdrop(color: Color, content: @Composable () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(color)
-    ) {
-        content()
-    }
+    CenteredContentColumn(Modifier.background(color), content)
 }

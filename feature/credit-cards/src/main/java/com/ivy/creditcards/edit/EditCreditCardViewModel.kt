@@ -2,6 +2,8 @@ package com.ivy.creditcards.edit
 
 import com.ivy.data.model.AccountAppearance
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshotFlow
+import android.os.Bundle
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +35,8 @@ import com.ivy.navigation.EditCreditCardScreen
 import com.ivy.navigation.Navigation
 import com.ivy.ui.ComposeViewModel
 import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.Job
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -86,11 +90,13 @@ class EditCreditCardViewModel @Inject constructor(
     private val navigation: Navigation,
     private val reminderScheduler: CreditCardReminderScheduler,
     private val transactionRunner: DbTransactionRunner,
+    private val savedState: SavedStateHandle,
 ) : ComposeViewModel<EditCardState, EditCardEvent>() {
 
     private var accountId: AccountId? = null
     private var existingAccount: Account? = null
     private var started = false
+    private var draftJob: Job? = null
 
     private var loading by mutableStateOf(true)
     private var form by mutableStateOf(CardForm())
@@ -161,8 +167,27 @@ class EditCreditCardViewModel @Inject constructor(
                     )
                 }
             }
+            restoreDraft(screen)
             loading = false
         }
+    }
+
+    /**
+     * What was typed into the form is kept in the entry's SavedStateHandle (ARCH-03), so a resize or
+     * process death doesn't lose it. It applies only to a card that can still be added or edited.
+     */
+    private fun restoreDraft(screen: EditCreditCardScreen) {
+        val usable = screen.accountId == null || existingAccount != null
+        if (usable) cardFormFromBundle(savedState.get<Bundle>(CardFormDraftKey))?.let { form = it }
+        draftJob = viewModelScope.launch {
+            snapshotFlow { form }.collect { savedState[CardFormDraftKey] = it.toBundle() }
+        }
+    }
+
+    /** Called once the card is written: a saved card must not come back as a draft. */
+    private fun clearDraft() {
+        draftJob?.cancel()
+        savedState.remove<Bundle>(CardFormDraftKey)
     }
 
     @Composable
@@ -309,6 +334,7 @@ class EditCreditCardViewModel @Inject constructor(
                     creditCardRepository.save(result.card)
                     accountRepository.save(account)
                 }
+                clearDraft()
                 // Idempotent (KEEP); covers cards added before the app was restarted after onboarding.
                 reminderScheduler.schedule()
                 reminderScheduler.refreshNow()

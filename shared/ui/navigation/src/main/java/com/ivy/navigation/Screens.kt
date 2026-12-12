@@ -1,21 +1,27 @@
+@file:UseSerializers(UuidAsString::class, UuidListSerializer::class, ImmutableUuidListSerializer::class)
+
 package com.ivy.navigation
 
-import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import java.util.UUID
 
+@Serializable
 data object MainScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object OnboardingScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data class CSVScreen(
     val launchedFromOnboarding: Boolean
 ) : Screen {
@@ -23,6 +29,7 @@ data class CSVScreen(
         get() = true
 }
 
+@Serializable
 data class EditTransactionScreen(
     val initialTransactionId: UUID?,
     val type: TransactionType,
@@ -32,35 +39,44 @@ data class EditTransactionScreen(
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
+
+    // Its draft lives in the entry's SavedStateHandle; the Surface of legacy screens stays.
+    override val entryScopedViewModels: Boolean
+        get() = true
 }
 
+@Serializable
 data class TransactionsScreen(
     val accountId: UUID? = null,
     val categoryId: UUID? = null,
     val unspecifiedCategory: Boolean? = false,
     val transactionType: TransactionType? = null,
     val accountIdFilterList: List<UUID> = persistentListOf(),
-    val transactions: List<Transaction> = persistentListOf()
+    // Transactions picked on the Reports or pie chart screen: see [Navigation.holdTransactions].
+    val selectionId: UUID? = null
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data class PieChartStatisticScreen(
     val type: TransactionType,
     val filterExcluded: Boolean = true,
     val accountList: ImmutableList<UUID> = persistentListOf(),
-    val transactions: ImmutableList<Transaction> = persistentListOf(),
+    val selectionId: UUID? = null,
     val treatTransfersAsIncomeExpense: Boolean = false
 ) : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data class EditPlannedScreen(
     val plannedPaymentRuleId: UUID?,
     val type: TransactionType,
-    val amount: Double? = null,
+    // Exact decimal text ("12.30"), not a Double, so the amount survives saving the back stack unchanged.
+    val amount: String? = null,
     val accountId: UUID? = null,
     val categoryId: UUID? = null,
     val title: String? = null,
@@ -69,32 +85,41 @@ data class EditPlannedScreen(
     override val isLegacy: Boolean
         get() = true
 
+    // Its draft lives in the entry's SavedStateHandle; the Surface of legacy screens stays.
+    override val entryScopedViewModels: Boolean
+        get() = true
+
     fun mandatoryFilled(): Boolean {
-        return amount != null && amount > 0.0 &&
+        return amount?.toBigDecimalOrNull()?.signum() == 1 &&
             accountId != null
     }
 }
 
+@Serializable
 data object BalanceScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object PlannedPaymentsScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object CategoriesScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object SettingsScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data class ImportScreen(
     val launchedFromOnboarding: Boolean
 ) : Screen {
@@ -102,26 +127,31 @@ data class ImportScreen(
         get() = true
 }
 
+@Serializable
 data object ReportScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object BudgetScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object LoansScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object SearchScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data class LoanDetailsScreen(
     val loanId: UUID
 ) : Screen {
@@ -129,39 +159,54 @@ data class LoanDetailsScreen(
         get() = true
 }
 
+@Serializable
 data object ExchangeRatesScreen : Screen {
     override val isLegacy: Boolean
         get() = true
 }
 
+@Serializable
 data object FeaturesScreen : Screen
 
+@Serializable
 data object AttributionsScreen : Screen
 
 /** Help & Support: community, bug reports, project website, Support My Work and developer contact. */
+@Serializable
 data object HelpSupportScreen : Screen
 
 /** "Support My Work": UPI (with an on-device QR code) and a link to more ways to pay. */
+@Serializable
 data object SupportScreen : Screen
 
+@Serializable
 data object AppearanceScreen : Screen
 
+@Serializable
 data object ReleasesScreen : Screen
 
+@Serializable
 data object DisclaimerScreen : Screen
 
 /** Credit-card details: outstanding, statements, history, payment and settings. */
 @Suppress("DataClassTypedIDs") // screens take raw UUIDs like the existing ones
+@Serializable
 data class CreditCardDetailsScreen(val accountId: UUID) : Screen
 
 /** Add (accountId == null) or edit a credit card. */
 @Suppress("DataClassTypedIDs") // screens take raw UUIDs like the existing ones
+@Serializable
 data class EditCreditCardScreen(val accountId: UUID?) : Screen
 
 /** Record a bill payment (transfer from another account into the card). */
 @Suppress("DataClassTypedIDs") // screens take raw UUIDs like the existing ones
+@Serializable
 data class PayCreditCardScreen(val accountId: UUID) : Screen
 
 /** One closed statement, identified by its nominal closing date (epoch day). */
 @Suppress("DataClassTypedIDs") // screens take raw UUIDs like the existing ones
-data class CreditCardStatementScreen(val accountId: UUID, val nominalClosingEpochDay: Long) : Screen
+@Serializable
+data class CreditCardStatementScreen(
+    val accountId: UUID,
+    val nominalClosingEpochDay: Long,
+) : Screen

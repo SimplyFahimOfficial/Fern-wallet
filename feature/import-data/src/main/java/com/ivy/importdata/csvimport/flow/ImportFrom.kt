@@ -31,6 +31,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.navigation.CSVScreen
+import com.ivy.navigation.backAction
 import com.ivy.navigation.navigation
 import com.ivy.onboarding.components.OnboardingToolbar
 import com.ivy.ui.R
@@ -55,10 +56,10 @@ fun BoxWithConstraintsScope.ImportFrom(
             .navigationBarsPadding()
     ) {
         stickyHeader {
-            val nav = navigation()
+            val back = backAction()
             OnboardingToolbar(
                 hasSkip = hasSkip,
-                onBack = { nav.onBackPressed() },
+                onBack = { back() },
                 onSkip = onSkip
             )
             // onboarding toolbar include paddingBottom 16.dp

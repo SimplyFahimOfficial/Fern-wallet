@@ -7,6 +7,25 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Platform and lifecycle reliability (master plan PR-09)
+- **Targets Android 16.** `targetSdk` goes from 34 to 36 (`minSdk` 28 and `compileSdk` 37.1 are unchanged), which Google Play
+  requires. Not yet tried on an Android 15 or 16 device: the changes were reviewed in code and the release APK and bundle
+  pass the permission policy (same 8 permissions, still no `INTERNET`, native libraries aligned for 16 KB pages).
+- **Rotation and a killed app keep your place.** The screens you had open come back after the system recreated or killed
+  Fern Wallet (it still asks for your lock first), and a new transaction, a new planned payment and the credit-card form
+  keep what you typed, amounts exactly as typed. A saved item never comes back as a draft, and nothing runs twice (a
+  widget, shortcut or notification action that opened the app earlier is not repeated). Lists picked on Reports are not
+  restored: you land back on Reports. Scroll positions are kept per visit of a screen instead of being shared.
+- **Tablets, foldables and landscape.** The app is a column of at most 600 dp in the middle of wider windows (Android 16
+  ignores the portrait lock from 600 dp up); phones look the same. Keyboard and system-bar spacing now follow
+  rotation and split screen at once.
+- **Back.** Onboarding and import no longer block the back preview on their first step.
+- **Under the hood.** The repository cache is safe for several coroutines at once (it could fail or serve stale data when
+  Home, the widget and a worker overlapped), navigation arguments no longer carry lists of transactions, and the roadmap
+  after this release was consolidated (see the master plan).
+- **Not checked on a device.** No emulator or phone was available: the smoke test on API 28 to 36, a tablet, a real
+  process kill and the benchmarks have not been run.
+
 ### Newer Compose, Material 3 and AndroidX libraries (master plan PR-08)
 - **No feature or design change is intended.** Fern Wallet now builds on Compose 1.13.1 and Material 3 1.5.0
   (through the Compose BOM `2026.12.00`), Activity 1.13.0, Lifecycle 2.11.1 and Glance 1.2.0, up from

@@ -129,8 +129,16 @@ class RootViewModel @Inject constructor(
                     // A new Activity starts a fresh back stack. Navigation is an app singleton, so
                     // screens of a previous (finished) Activity could otherwise still be on it.
                     nav.resetBackStack()
+                    val restored = restoredNavigation
+                    restoredNavigation = null
                     if (isOnboardingCompleted()) {
-                        navigateOnboardedUser(intent)
+                        if (restored != null && canRestore(restored)) {
+                            // Back where the system killed the app: not the launch intent again (it could
+                            // be a widget, shortcut or notification action that was already carried out).
+                            scheduleReminders()
+                        } else {
+                            navigateOnboardedUser(intent)
+                        }
                     } else {
                         nav.navigateTo(OnboardingScreen)
                     }
@@ -168,12 +176,27 @@ class RootViewModel @Inject constructor(
         }
     }
 
+    /**
+     * The back stack the system's saved state held when it killed the process (ARCH-03). Set by the
+     * Activity before [start]. It is used only for a wallet that is onboarded, has its disclaimer
+     * accepted and isn't being wiped; the app still starts locked, so nothing shows before unlocking.
+     */
+    @Volatile
+    var restoredNavigation: String? = null
+
+    private suspend fun canRestore(saved: String): Boolean =
+        legalRepo.isDisclaimerAccepted() && logoutLogic.state.value == null && nav.restoreState(saved)
+
+    private fun scheduleReminders() {
+        transactionReminderLogic.scheduleReminder()
+        creditCardReminderScheduler.schedule()
+    }
+
     private fun navigateOnboardedUser(intent: Intent) {
         acceptPlannedRequest(intent)
         if (!handleSpecialStart(intent)) {
             nav.navigateTo(MainScreen)
-            transactionReminderLogic.scheduleReminder()
-            creditCardReminderScheduler.schedule()
+            scheduleReminders()
         }
     }
 
