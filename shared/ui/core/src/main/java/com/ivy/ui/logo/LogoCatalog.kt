@@ -1,15 +1,5 @@
 package com.ivy.ui.logo
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Payment
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material.icons.filled.Toll
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.ivy.ui.R
 
 // Generated from Simple Icons 16.36.0 by the logo import (see LOGO_LICENSES.md). Brands whose
@@ -401,17 +391,17 @@ internal val BrandLogos: List<LogoSpec> = listOf(
     ),
 )
 
-// Material Icons (Apache 2.0), tinted to contrast with the account colour.
+// Material Symbols Rounded, filled (Apache 2.0, see ICON_LICENSES.md), tinted to contrast with the account colour.
 internal val GenericLogos: List<LogoSpec> = listOf(
-    generic("generic_cash", "Cash", listOf("money", "notes"), Icons.Filled.Payments),
-    generic("generic_wallet", "Wallet", listOf("purse"), Icons.Filled.AccountBalanceWallet),
-    generic("generic_bank", "Bank", listOf("account"), Icons.Filled.AccountBalance),
-    generic("generic_card", "Card", listOf("debit card"), Icons.Filled.Payment),
-    generic("generic_credit_card", "Credit card", listOf("credit"), Icons.Filled.CreditCard),
-    generic("generic_piggy_bank", "Piggy bank", listOf("piggy"), Icons.Filled.Savings),
-    generic("generic_savings", "Savings", listOf("coins", "fund"), Icons.Filled.Toll),
-    generic("generic_investment", "Investment", listOf("stocks", "shares", "mutual fund"), Icons.Filled.ShowChart),
+    generic("generic_cash", "Cash", listOf("money", "notes"), R.drawable.ic_logo_payments),
+    generic("generic_wallet", "Wallet", listOf("purse"), R.drawable.ic_logo_wallet),
+    generic("generic_bank", "Bank", listOf("account"), R.drawable.ic_logo_bank),
+    generic("generic_card", "Card", listOf("debit card"), R.drawable.ic_logo_card),
+    generic("generic_credit_card", "Credit card", listOf("credit"), R.drawable.ic_logo_credit_card),
+    generic("generic_piggy_bank", "Piggy bank", listOf("piggy"), R.drawable.ic_logo_piggy_bank),
+    generic("generic_savings", "Savings", listOf("coins", "fund"), R.drawable.ic_logo_savings),
+    generic("generic_investment", "Investment", listOf("stocks", "shares", "mutual fund"), R.drawable.ic_logo_investment),
 )
 
-private fun generic(id: String, name: String, aliases: List<String>, icon: ImageVector): LogoSpec =
-    LogoSpec(id, name, aliases, LogoCategory.Generic, LogoArt.Vector(icon), brandColor = null)
+private fun generic(id: String, name: String, aliases: List<String>, drawable: Int): LogoSpec =
+    LogoSpec(id, name, aliases, LogoCategory.Generic, LogoArt.Glyph(drawable), brandColor = null)

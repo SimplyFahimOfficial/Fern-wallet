@@ -5,8 +5,9 @@ Account logos come from two sources. Nothing was drawn or recreated by hand.
 - **Brand glyphs:** [Simple Icons](https://simpleicons.org) 16.36.0. The icon data is released under
   CC0 1.0. Each mark is a trademark of its owner and is shown only to identify the user's own
   account (nominative use), with no endorsement implied.
-- **Generic icons:** [Material Icons](https://fonts.google.com/icons), Apache License 2.0, through the
-  `material-icons-extended` dependency the app already has.
+- **Generic icons:** [Material Symbols](https://fonts.google.com/icons) (Rounded, filled, weight 500), Apache License 2.0,
+  checked in as vector drawables (`ic_logo_*`, see `ICON_LICENSES.md`). Before PR-10 they were Material Icons from
+  the `material-icons-extended` dependency, which the app no longer has.
 
 A Simple Icons glyph is used only if its entry in `simple-icons.json` has no `guidelines` and
 no `license` field, and its `source` isn't a brand-guidelines or marketing page.

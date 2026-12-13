@@ -93,7 +93,6 @@ compose-animation = { module = "androidx.compose.animation:animation" }
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-material3-windowsize = { module = "androidx.compose.material3:material3-window-size-class" }
-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 compose-runtime = { module = "androidx.compose.runtime:runtime" }
 compose-runtime-livedate-temp = { module = "androidx.compose.runtime:runtime-livedata" }
 compose-ui = { module = "androidx.compose.ui:ui" }
@@ -231,7 +230,6 @@ compose = [
     "compose-foundation",
     "compose-material3",
     "compose-material3-windowsize",
-    "compose-material-icons-extended",
     "compose-runtime",
     "compose-ui",
     "compose-activity",

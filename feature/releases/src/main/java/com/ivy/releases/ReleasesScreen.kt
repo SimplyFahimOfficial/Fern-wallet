@@ -3,8 +3,6 @@ package com.ivy.releases
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -53,7 +51,7 @@ fun ReleasesScreenImpl(modifier: Modifier = Modifier) {
                 navigationIcon = {
                     IconButton(onClick = { nav.back() }) {
                         Icon(
-                            imageVector = Icons.Filled.ArrowBack,
+                            painter = painterResource(R.drawable.ic_chrome_arrow_back),
                             contentDescription = stringResource(R.string.cc_back),
                         )
                     }
