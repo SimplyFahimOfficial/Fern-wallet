@@ -1,7 +1,5 @@
 package com.ivy.wallet.ui.theme.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,7 +56,6 @@ import com.ivy.wallet.ui.theme.GradientGreen
 import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.Ivy
 import com.ivy.wallet.ui.theme.White
-import com.ivy.wallet.ui.theme.modal.DURATION_MODAL_ANIM
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Suppress("ParameterNaming")
@@ -85,12 +82,8 @@ fun CurrencyPicker(
         }
     }
 
-    val keyboardShownInsetDp by animateDpAsState(
-        targetValue = densityScope {
-            if (keyboardShown) keyboardOnlyWindowInsets().bottom.toDp() else 0.dp
-        },
-        animationSpec = tween(DURATION_MODAL_ANIM)
-    )
+    // The keyboard's own animation, frame by frame (INT-07), not a timed chase after it.
+    val keyboardShownInsetDp = densityScope { keyboardOnlyWindowInsets().bottom.toDp() }
 
     Column(
         modifier = modifier
