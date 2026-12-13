@@ -2,19 +2,25 @@ package com.ivy.design.system.appearance
 
 import android.content.Context
 import android.os.Build
+import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 
 /** "System colours" (the wallpaper's Material You scheme) exist from Android 12. */
-val systemColorsSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+val systemColorsSupported: Boolean get() = testScheme != null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+/** Screenshot tests set a fixed scheme here (the real one needs a device wallpaper); null otherwise. */
+@set:VisibleForTesting
+var testScheme: ColorScheme? = null
 
 /**
  * The wallpaper scheme, or null below Android 12. A plain function: a composable that returns a value
  * can't be skipped, which the compose-stability check rejects.
  */
 fun systemColorScheme(context: Context, dark: Boolean): ColorScheme? = when {
+    testScheme != null -> testScheme
     !systemColorsSupported -> null
     dark -> dynamicDarkColorScheme(context)
     else -> dynamicLightColorScheme(context)
@@ -53,3 +59,21 @@ internal fun FernPalette.withSystemColors(scheme: ColorScheme, keepBlack: Boolea
             palette.copy(colors = palette.colors + (token to opaque))
         }
     }
+
+/**
+ * Adds the user's stored [overrides] on top of the wallpaper colours, except those that no longer read:
+ * a colour picked against yesterday's wallpaper can be unreadable on today's. Such an override is only
+ * not applied (the settings keep it, and it applies again when it reads), and the token keeps this
+ * palette's colour, which for money and progress colours is Fern's.
+ */
+internal fun FernPalette.withReadableOverrides(overrides: Map<ColorToken, Color>): FernPalette {
+    var kept = overrides
+    var result = copy(colors = colors + kept)
+    while (true) {
+        val unreadable = ColorToken.entries.firstOrNull { token ->
+            token in kept && result.contrastChecks(token, result[token]).any { !it.passes }
+        } ?: return result
+        kept = kept - unreadable
+        result = result.copy(colors = result.colors + (unreadable to this[unreadable]))
+    }
+}

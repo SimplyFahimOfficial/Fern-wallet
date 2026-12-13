@@ -164,4 +164,46 @@ class AppearanceTest {
         val palette = custom.resolve(dark = false, trueBlack = false, systemScheme = lightColorScheme())
         palette[ColorToken.Income] shouldBe Color(0xFF00AA00)
     }
+
+    @Test
+    fun `a custom colour that no longer reads on a new wallpaper is not applied but stays stored`() {
+        // Light text picked for a dark wallpaper, then the wallpaper turns light.
+        val custom = systemSettings
+            .withColor(dark = false, ColorToken.TextPrimary, Color(0xFFF2F2F2))
+            .withColor(dark = false, ColorToken.Income, Color(0xFFF8F8F0))
+            .withColor(dark = false, ColorToken.Accent, Color(0xFF7A00C8))
+        val lightWallpaper = lightColorScheme(surface = Color(0xFFF4FBF8), onSurface = Color(0xFF161D1C))
+        val fern = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
+
+        val palette = custom.resolve(dark = false, trueBlack = false, systemScheme = lightWallpaper)
+
+        palette[ColorToken.TextPrimary] shouldBe Color(0xFF161D1C) // the wallpaper's text, not the stale override
+        palette[ColorToken.Income] shouldBe fern[ColorToken.Income] // Fern's money colour, not unreadable
+        palette[ColorToken.Accent] shouldBe Color(0xFF7A00C8) // readable overrides are kept
+        custom.lightOverrides[ColorToken.TextPrimary] shouldBe Color(0xFFF2F2F2) // settings untouched
+        decodeAppearance(custom.encode()) shouldBe custom
+
+        // And it applies again when it reads: the same light text on a dark wallpaper in dark mode.
+        val dark = systemSettings.withColor(dark = true, ColorToken.TextPrimary, Color(0xFFF2F2F2))
+        val darkWallpaper = darkColorScheme(surface = Color(0xFF101414), onSurface = Color(0xFFDDE4E2))
+        dark.resolve(dark = true, trueBlack = false, systemScheme = darkWallpaper)[ColorToken.TextPrimary] shouldBe
+            Color(0xFFF2F2F2)
+    }
+
+    @Test
+    fun `whatever overrides are stored, System colours pass the readability rules after any wallpaper change`() {
+        val overrides = ColorToken.entries.associateWith { Color(0xFF808080) }
+        val settings = AppearanceSettings(AppearancePreset.System, overrides, overrides)
+        val wallpapers = listOf(lightColorScheme(), darkColorScheme(), lightColorScheme(surface = Color(0xFF808080)))
+        val failures = wallpapers.flatMap { scheme ->
+            listOf(false to false, true to false, true to true).flatMap { (dark, amoled) ->
+                val palette = settings.resolve(dark, amoled, scheme)
+                ColorToken.entries.flatMap { token ->
+                    palette.contrastChecks(token, palette[token]).filterNot { it.passes }
+                        .map { "dark=$dark amoled=$amoled $token vs ${it.against}: ${it.ratio}" }
+                }
+            }
+        }
+        failures shouldBe emptyList()
+    }
 }

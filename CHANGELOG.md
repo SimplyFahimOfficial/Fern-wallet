@@ -11,7 +11,8 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - **"System colours" appearance preset (`DSN-06`)** on Android 12 and newer (hidden below it). Surfaces, text, accent, FAB and
   navigation follow the wallpaper's Material You scheme; income, expense, transfer, upcoming, overdue and progress colours
   stay Fern's. Each wallpaper colour is applied only if it passes the existing readability rules against what is already
-  in place, otherwise that token keeps Fern's colour. True black stays black; your own colour overrides still win. Not
+  in place, otherwise that token keeps Fern's colour. True black stays black; your own colour overrides still win while they read: an override that is unreadable on the current wallpaper
+  is not applied (Fern's colour is used for money colours) and stays stored, so it applies again when it reads. Not
   tried on a device (no emulator here); the wallpaper scheme is read when the screen is composed, so a wallpaper change
   shows after the app is reopened.
 

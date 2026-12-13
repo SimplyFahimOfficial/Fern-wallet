@@ -412,10 +412,10 @@ private fun AccountsAndCategoriesCard(onOpenCategories: () -> Unit) {
 
 /** For screenshot testing */
 @Composable
-fun AppearanceScreenUiTest(isDark: Boolean) {
-    IvyWalletPreview(theme = if (isDark) Theme.DARK else Theme.LIGHT) {
+fun AppearanceScreenUiTest(isDark: Boolean, appearance: AppearanceSettings = AppearanceSettings.Default) {
+    IvyWalletPreview(theme = if (isDark) Theme.DARK else Theme.LIGHT, appearance = appearance) {
         AppearanceUi(
-            appearance = AppearanceSettings.Default,
+            appearance = appearance,
             theme = if (isDark) Theme.DARK else Theme.LIGHT,
             palette = FernTheme.palette,
             actions = AppearanceActions(onBack = {}, onTheme = {}, onUpdate = {}, onOpenCategories = {}),

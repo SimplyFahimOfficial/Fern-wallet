@@ -89,9 +89,9 @@ fun AppearanceSettings.resolve(dark: Boolean, trueBlack: Boolean, systemScheme: 
         base[ColorToken.Background] = Color.Black
         base[ColorToken.NavBar] = Color.Black
     }
-    var palette = FernPalette(base, isLight = !dark)
+    val palette = FernPalette(base, isLight = !dark)
     if (preset == AppearancePreset.System && systemScheme != null) {
-        palette = palette.withSystemColors(systemScheme, keepBlack)
+        return palette.withSystemColors(systemScheme, keepBlack).withReadableOverrides(overrides(dark))
     }
     return palette.copy(colors = palette.colors + overrides(dark))
 }
