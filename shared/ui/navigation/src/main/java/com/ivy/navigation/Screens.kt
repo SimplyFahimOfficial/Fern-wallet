@@ -99,6 +99,10 @@ data class EditPlannedScreen(
 data object BalanceScreen : Screen {
     override val isLegacy: Boolean
         get() = true
+
+    // Used by this screen only and started on every visit: no more "months ahead" kept from the last visit (ARCH-03).
+    override val entryScopedViewModels: Boolean
+        get() = true
 }
 
 @Serializable
@@ -162,6 +166,10 @@ data class LoanDetailsScreen(
 @Serializable
 data object ExchangeRatesScreen : Screen {
     override val isLegacy: Boolean
+        get() = true
+
+    // Nothing else shares its ViewModel and it loads on every visit: each visit gets a fresh one (ARCH-03).
+    override val entryScopedViewModels: Boolean
         get() = true
 }
 
