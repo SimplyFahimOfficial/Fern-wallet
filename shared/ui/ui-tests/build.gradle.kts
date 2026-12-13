@@ -25,6 +25,7 @@ dependencies {
     testImplementation(projects.feature.budgets)
     testImplementation(projects.feature.home)
     testImplementation(projects.feature.main)
+    testImplementation(projects.widget.addTransaction)
     testImplementation(projects.widget.balance)
     testImplementation(projects.shared.base)
     testImplementation(projects.shared.data.core)
