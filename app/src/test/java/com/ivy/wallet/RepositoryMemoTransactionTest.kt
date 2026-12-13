@@ -112,7 +112,7 @@ class RepositoryMemoTransactionTest {
     }
 
     @Test
-    fun `a transaction reads its own update while an outside reader caches the old committed value`() = runBlocking<Unit> {
+    fun `a transaction reads its update while an outside reader caches the old value`() = runBlocking<Unit> {
         save(Row(id(1), "old"))
         val updated = CompletableDeferred<Unit>()
         val outsideCached = CompletableDeferred<Unit>()
