@@ -7,6 +7,20 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Secondary screens and cleanup, Part C (master plan PR-10, in progress)
+- **Reports and transfers.** A transfer that arrives with a different amount than left (a fee, or a custom rate), or one
+  that comes from an account outside the Reports filter, is now counted by what arrived, in the receiving account's
+  currency. Before, Reports used the amount that left. A test now checks that Home's balance, the sum of the accounts and
+  Reports' all-time net figure are the same number for generated ledgers.
+- **Colours you saved.** A custom colour that cannot be read on the theme you are using is kept in your settings but not
+  used (the theme's own colour shows, and the editor says "Custom, not used: hard to read here"), on every preset, not
+  only System colours.
+- **Icons.** The icon IDs your categories and accounts store are pinned in a permanent list with a test, so no later
+  change can drop one.
+- **Exchange rates and Balance screens** start fresh on every visit.
+- **Housekeeping.** The two add-transaction widgets share one implementation (both stay, so widgets you placed keep
+  working). The old `PLAN.md` moved to `docs/archive/`.
+
 ### UI/UX refinement, Part B, core screens (master plan PR-10, in progress)
 - **Compact transaction rows (optional).** Settings > Appearance > "Compact transaction rows" turns each history item
   into one line: type icon, title, account and category, and the amount. Off by default; planned payments keep their
