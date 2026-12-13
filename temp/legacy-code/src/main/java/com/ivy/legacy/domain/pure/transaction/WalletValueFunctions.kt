@@ -1,5 +1,6 @@
 package com.ivy.wallet.domain.pure.transaction
 
+import arrow.core.toOption
 import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
@@ -8,6 +9,7 @@ import com.ivy.data.model.Transfer
 import com.ivy.data.temp.migration.getAccountId
 import com.ivy.frp.SideEffect
 import com.ivy.legacy.datamodel.Account
+import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.wallet.domain.pure.exchange.ExchangeEffect
 import com.ivy.wallet.domain.pure.exchange.LegacyExchangeTrns
 import com.ivy.wallet.domain.pure.exchange.exchangeInBaseCurrency
@@ -48,12 +50,18 @@ object WalletValueFunctions {
         }
 
         when (this) {
-            is Transfer -> exchangeInBaseCurrency(
-                transaction = this,
-                accounts = arg.accounts,
-                baseCurrency = arg.baseCurrency,
-                exchange = arg.exchange
-            )
+            // What arrived (toValue), in the currency of the account it arrived in. Converting the amount that
+            // left, in the sender's currency, gave a wrong figure for a transfer with a fee, a custom rate or a
+            // sender outside the selection. The legacy twin below has always done it this way ("Do not remove copy()").
+            is Transfer -> arg.exchange(
+                ExchangeData(
+                    baseCurrency = arg.baseCurrency,
+                    fromCurrency = (arg.accounts.find { it.id == toAccount.value }?.currency ?: arg.baseCurrency)
+                        .toOption(),
+                    toCurrency = arg.baseCurrency,
+                ),
+                toValue.amount.value.toBigDecimal(),
+            ).getOrNull() ?: BigDecimal.ZERO // no usable rate: left out; the screen shows the notice (FIN-03)
 
             else -> BigDecimal.ZERO
         }
