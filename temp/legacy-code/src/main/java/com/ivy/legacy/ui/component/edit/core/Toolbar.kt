@@ -98,7 +98,7 @@ fun Toolbar(
                     Icon(
                         modifier = Modifier.padding(6.dp),
                         imageVector = Icons.Sharp.CopyAll,
-                        contentDescription = "duplicate_button",
+                        contentDescription = stringResource(R.string.action_duplicate),
                         tint = UI.colors.pureInverse
                     )
                 }

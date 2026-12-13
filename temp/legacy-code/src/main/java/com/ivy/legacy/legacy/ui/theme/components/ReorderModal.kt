@@ -257,7 +257,7 @@ private class Adapter<T : Reorderable>(
                                 .testTag("reorder_drag_handle"),
                             icon = R.drawable.ic_drag_handle,
                             tint = UI.colors.gray,
-                            contentDescription = "reorder_$position"
+                            contentDescription = stringResource(R.string.reorder)
                         )
 
                         Spacer(Modifier.width(4.dp))

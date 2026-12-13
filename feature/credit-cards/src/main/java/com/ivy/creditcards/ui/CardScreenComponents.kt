@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.design.system.motion.IvyMotion
+import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Ivy
 
 /** Root of every card screen: own background + system-bar insets (non-legacy screen). */
@@ -320,11 +322,12 @@ fun ColumnScope.CardLoading(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         alpha.animateTo(1f, IvyMotion.standard(IvyMotion.Duration.Medium, delayMillis = LoadingFadeInDelay))
     }
+    val loading = stringResource(R.string.loading)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .weight(1f)
-            .semantics { contentDescription = "Loading" },
+            .semantics { contentDescription = loading },
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator(

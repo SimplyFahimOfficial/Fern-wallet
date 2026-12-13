@@ -85,7 +85,7 @@ fun OnboardingSetName(
                 ),
             painter = painterResource(id = R.drawable.ivy_wallet_logo),
             contentScale = ContentScale.FillBounds,
-            contentDescription = "Fern Wallet logo"
+            contentDescription = stringResource(R.string.fern_wallet_logo)
         )
 
         Spacer(Modifier.height(40.dp))

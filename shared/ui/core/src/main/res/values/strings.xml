@@ -755,6 +755,11 @@
     <string name="backup_error_save_failed">Saving the imported data failed. Your existing data wasn\'t changed.</string>
     <string name="undo">Undo</string>
     <string name="close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="action_previous">Previous</string>
+    <string name="cc_statement_day_description">Statement day %1$d</string>
     <string name="add_transaction">Add transaction</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>

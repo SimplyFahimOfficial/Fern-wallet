@@ -64,7 +64,7 @@ fun RateItem(
             SpacerHor(width = 16.dp)
             Icon(
                 imageVector = Icons.Filled.ArrowForward,
-                contentDescription = "arrow to next"
+                contentDescription = null // decorative
             )
             SpacerHor(width = 16.dp)
             RateColumn(

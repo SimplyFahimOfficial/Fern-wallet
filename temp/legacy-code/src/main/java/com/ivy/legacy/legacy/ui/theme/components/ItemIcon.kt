@@ -59,7 +59,7 @@ fun ItemIconMDefaultIcon(
                 modifier = modifier,
                 painter = painterResource(id = defaultIcon),
                 colorFilter = ColorFilter.tint(tint),
-                contentDescription = "item icon"
+                contentDescription = null
             )
         }
     )
@@ -102,7 +102,7 @@ fun ItemIconSDefaultIcon(
                 modifier = modifier,
                 painter = painterResource(id = defaultIcon),
                 colorFilter = ColorFilter.tint(tint),
-                contentDescription = "item icon"
+                contentDescription = null
             )
         }
     )

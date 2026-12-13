@@ -84,7 +84,7 @@ private fun BackButton(nav: Navigation) {
     }) {
         Icon(
             imageVector = Icons.Filled.ArrowBack,
-            contentDescription = "Back"
+            contentDescription = stringResource(R.string.action_back)
         )
     }
 }
