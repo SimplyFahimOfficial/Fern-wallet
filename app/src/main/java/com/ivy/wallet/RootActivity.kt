@@ -2,6 +2,7 @@ package com.ivy.wallet
 
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import kotlinx.coroutines.launch
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.legacy.utils.hasLockScreen
@@ -256,9 +257,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val accountColors by remember {
             features.showAccountColorsInTransactions.enabledFlow(applicationContext)
         }.collectAsStateWithLifecycle(initialValue = false)
+        val compactRows by remember {
+            features.compactTransactionRows.enabledFlow(applicationContext)
+        }.collectAsStateWithLifecycle(initialValue = false)
         CompositionLocalProvider(
             LocalAccountMediaStore provides accountMediaStore,
             LocalAccountColorsInTransactions provides (accountColors == true),
+            LocalCompactTransactionRows provides (compactRows == true),
             content = content,
         )
     }

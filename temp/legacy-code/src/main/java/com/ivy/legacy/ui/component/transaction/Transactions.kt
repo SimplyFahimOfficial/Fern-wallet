@@ -21,6 +21,7 @@ import com.ivy.design.l0_system.style
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
@@ -271,18 +272,32 @@ private fun LazyListScope.historySection(
             when (item) {
                 is Transaction -> {
                     val nav = navigation()
+                    val compact = LocalCompactTransactionRows.current
                     val card = @Composable {
-                        TransactionCard(
-                            baseData = baseData,
+                        if (compact) {
+                            CompactTransactionRow(
+                                baseData = baseData,
+                                transaction = item,
+                                highlight = highlight,
+                            ) { trn ->
+                                onTransactionClick(
+                                    nav = nav,
+                                    transaction = trn
+                                )
+                            }
+                        } else {
+                            TransactionCard(
+                                baseData = baseData,
 
-                            transaction = item,
-                            onPayOrGet = onPayOrGet,
-                            highlight = highlight,
-                        ) { trn ->
-                            onTransactionClick(
-                                nav = nav,
-                                transaction = trn
-                            )
+                                transaction = item,
+                                onPayOrGet = onPayOrGet,
+                                highlight = highlight,
+                            ) { trn ->
+                                onTransactionClick(
+                                    nav = nav,
+                                    transaction = trn
+                                )
+                            }
                         }
                     }
                     AnimatedItem(Modifier.animateHistoryItem(this).historyMotion(motion, index)) {
@@ -290,6 +305,7 @@ private fun LazyListScope.historySection(
                             SwipeableTransaction(
                                 onEdit = { onTransactionClick(nav, item) },
                                 onDelete = { onDeleteTransaction(item) },
+                                topPadding = if (compact) CompactRowTopPadding else CardTopPadding,
                                 content = card,
                             )
                         } else {

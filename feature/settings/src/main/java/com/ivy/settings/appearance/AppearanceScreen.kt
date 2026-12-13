@@ -68,6 +68,7 @@ import com.ivy.design.system.appearance.resetGroup
 import com.ivy.design.system.appearance.withColor
 import com.ivy.design.system.appearance.withPreset
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
@@ -81,6 +82,7 @@ internal class AppearanceActions(
     val onUpdate: ((AppearanceSettings) -> AppearanceSettings) -> Unit,
     val onOpenCategories: () -> Unit,
     val onAccountColors: (Boolean) -> Unit = {},
+    val onCompactRows: (Boolean) -> Unit = {},
     val onSupportCard: (Boolean) -> Unit = {},
 )
 
@@ -102,6 +104,7 @@ fun AppearanceScreenImpl() {
                 onUpdate = viewModel::update,
                 onOpenCategories = { nav.navigateTo(CategoriesScreen) },
                 onAccountColors = viewModel::setAccountColorsInTransactions,
+                onCompactRows = viewModel::setCompactTransactionRows,
                 onSupportCard = viewModel::setSupportCardEnabled,
             )
         },
@@ -157,6 +160,13 @@ private fun AppearanceUi(
             checked = accountColors,
             testTag = "appearance_account_colors",
             onChange = actions.onAccountColors,
+        )
+        AppearanceSwitch(
+            title = R.string.appearance_compact_rows,
+            description = R.string.appearance_compact_rows_description,
+            checked = LocalCompactTransactionRows.current,
+            testTag = "appearance_compact_rows",
+            onChange = actions.onCompactRows,
         )
 
         SectionTitle(R.string.appearance_home_menu)

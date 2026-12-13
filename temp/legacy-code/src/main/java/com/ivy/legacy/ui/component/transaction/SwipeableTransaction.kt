@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.system.appearance.ColorToken
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.drop
 internal fun SwipeableTransaction(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    topPadding: Dp = CardTopPadding,
     content: @Composable () -> Unit,
 ) {
     val view = LocalView.current
@@ -107,7 +109,7 @@ internal fun SwipeableTransaction(
                         .fillMaxSize()
                         // Same insets as the card, so the colour shows only where the card was.
                         .padding(horizontal = 16.dp)
-                        .padding(top = 10.dp)
+                        .padding(top = topPadding)
                         .graphicsLayer { alpha = (state.progress * RevealSpeed).coerceIn(0f, 1f) }
                         .clip(UI.shapes.r4)
                         .background(color, UI.shapes.r4)
@@ -125,6 +127,9 @@ internal fun SwipeableTransaction(
         content()
     }
 }
+
+/** The gap above a transaction card; the swipe reveal has to match it. */
+internal val CardTopPadding: Dp = 10.dp
 
 // The colour is fully in by a third of the way, well before the commit point.
 private const val RevealSpeed = 3f

@@ -924,6 +924,8 @@
     <string name="appearance_home_menu">Home menu</string>
     <string name="appearance_support_card">Show Support My Work card</string>
     <string name="appearance_support_card_description">Keeps a Support My Work shortcut in the Home menu. The one-time Help &amp; Support and Support My Work cards shown after an install or update are not affected.</string>
+    <string name="appearance_compact_rows">Compact transaction rows</string>
+    <string name="appearance_compact_rows_description">One line per transaction in lists. Planned payments keep their cards.</string>
     <string name="appearance_account_colors">Use account colours on transactions</string>
     <string name="appearance_account_colors_description">Fill each transaction\'s account chip with the account\'s colour and logo; transfers blend from one account to the other.</string>
     <string name="appearance_preview_account">Wallet</string>

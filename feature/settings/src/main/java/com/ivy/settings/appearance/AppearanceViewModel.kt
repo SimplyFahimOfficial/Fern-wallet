@@ -85,6 +85,11 @@ class AppearanceViewModel @Inject constructor(
         applicationScope.launch { features.showAccountColorsInTransactions.set(appContext, enabled) }
     }
 
+    /** "Compact transaction rows": the same kind of setting, collected at the app root. */
+    fun setCompactTransactionRows(enabled: Boolean) {
+        applicationScope.launch { features.compactTransactionRows.set(appContext, enabled) }
+    }
+
     fun setSupportCardEnabled(enabled: Boolean) {
         applicationScope.launch { supportCardsDataSource.setPermanentSupportCard(enabled) }
     }
