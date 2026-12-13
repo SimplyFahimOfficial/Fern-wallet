@@ -355,7 +355,7 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - Cards fade and collapse in and out (instantly with reduced motion).
 
 ### Fixes, connected motion, account logos and backgrounds
-Root causes are in `PLAN.md`.
+Root causes are in `docs/archive/PLAN-pr46-bug-fixes-motion-logos.md`.
 
 - **Hub chevron:** taps work again; it was under Home's root, which took every touch. The
   chevron now sits above the tabs, and a tap or a drag opens and closes the hub. On Accounts it
@@ -388,7 +388,7 @@ Root causes are in `PLAN.md`.
 All motion uses the shared `IvyMotion` tokens (150/250/300 ms, M3 easings, springs). With
 "Remove animations" on, every animation finishes at once or is skipped: Compose follows the
 animator scale, and the stagger, count-up, pulse and confetti effects check `MotionPreferences`.
-See `PLAN.md` for the decisions behind each item.
+See `docs/archive/PLAN-pr46-bug-fixes-motion-logos.md` for the decisions behind each item.
 
 - **Foundations.** New tokens: stagger and a bouncy spring. `MotionPreferences` is observable
   state. Haptics gain success and error. New `AnimatedAmountText` and tabular figures for all

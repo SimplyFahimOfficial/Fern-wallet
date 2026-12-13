@@ -2418,7 +2418,7 @@
     <ID>InvalidPackageDeclaration:Category.kt$package com.ivy.wallet.ui.edit.core</ID>
     <ID>InvalidPackageDeclaration:CategoryByIdAct.kt$package com.ivy.wallet.domain.action.category</ID>
     <ID>InvalidPackageDeclaration:CategoryCreator.kt$package com.ivy.wallet.domain.deprecated.logic</ID>
-    <ID>InvalidPackageDeclaration:CategoryIncomeWithAccountFiltersAct.kt$package com.ivy.wallet.domain.action.category</ID>
+    <ID>InvalidPackageDeclaration:LegacyCategoryIncomeWithAccountFiltersAct.kt$package com.ivy.wallet.domain.action.category</ID>
     <ID>InvalidPackageDeclaration:CategoryModal.kt$package com.ivy.wallet.ui.theme.modal.edit</ID>
     <ID>InvalidPackageDeclaration:CategoryTrnsBetweenAct.kt$package com.ivy.wallet.domain.action.category</ID>
     <ID>InvalidPackageDeclaration:ChangeTransactionTypeModal.kt$package com.ivy.wallet.ui.theme.components</ID>
