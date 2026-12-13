@@ -31,7 +31,13 @@ fun IvyMaterial3Theme(
 ) {
     val colorScheme = remember(palette) { palette.toColorScheme() }
     CompositionLocalProvider(LocalFernPalette provides palette) {
-        MaterialTheme(colorScheme = colorScheme, motionScheme = FernMotionScheme, content = content)
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = FernMaterialTypography,
+            shapes = FernMaterialShapes,
+            motionScheme = FernMotionScheme,
+            content = content,
+        )
     }
 }
 
