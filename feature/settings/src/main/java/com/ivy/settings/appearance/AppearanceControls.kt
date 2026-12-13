@@ -37,7 +37,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -55,7 +57,7 @@ import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.colors
 import com.ivy.design.system.appearance.contentColor
 import com.ivy.design.system.appearance.get
-import com.ivy.design.system.appearance.rememberSystemColorScheme
+import com.ivy.design.system.appearance.systemColorScheme
 import com.ivy.design.system.appearance.resolve
 import com.ivy.design.system.appearance.systemColorsSupported
 import com.ivy.design.system.appearance.withPreset
@@ -182,7 +184,8 @@ internal fun PresetRow(
             .padding(start = 16.dp, end = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val scheme = rememberSystemColorScheme(dark)
+        val context = LocalContext.current
+        val scheme = remember(context, dark) { systemColorScheme(context, dark) }
         AppearancePreset.entries.filter { it != AppearancePreset.System || systemColorsSupported }.forEach { preset ->
             PresetCard(
                 preset = preset,

@@ -8,6 +8,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -20,7 +21,7 @@ import com.ivy.design.system.appearance.AppearanceSettings
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.appearance.get
-import com.ivy.design.system.appearance.rememberSystemColorScheme
+import com.ivy.design.system.appearance.systemColorScheme
 import com.ivy.design.system.appearance.resolve
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -65,7 +66,8 @@ fun IvyTheme(
         Theme.DARK, Theme.AMOLED_DARK -> true
         Theme.AUTO -> isDarkTheme
     }
-    val scheme = rememberSystemColorScheme(dark)
+    val context = LocalContext.current
+    val scheme = remember(context, dark) { systemColorScheme(context, dark) }
     val palette = remember(appearance, dark, isTrueBlack, scheme) { appearance.resolve(dark, isTrueBlack, scheme) }
     // `design` is a new object on every call site recomposition and colors()/typography()/shapes()
     // build new objects each time. Providing a new instance through the CompositionLocals would

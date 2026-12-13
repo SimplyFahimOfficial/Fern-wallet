@@ -74,7 +74,7 @@ import com.ivy.design.system.IvyMaterial3Theme
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.appearance.get
-import com.ivy.design.system.appearance.rememberSystemColorScheme
+import com.ivy.design.system.appearance.systemColorScheme
 import com.ivy.design.system.appearance.resolve
 import com.ivy.domain.RootScreen
 import com.ivy.domain.appicon.AppIcon
@@ -376,7 +376,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val dark = isDarkThemeEnabled(appDesign(ivyContext), systemDarkTheme)
         val trueBlack = ivyContext.theme == Theme.AMOLED_DARK
         val appearance = ivyContext.appearance
-        val scheme = rememberSystemColorScheme(dark)
+        val scheme = remember(dark) { systemColorScheme(this, dark) }
         return remember(appearance, dark, trueBlack, scheme) { appearance.resolve(dark, trueBlack, scheme) }
     }
 

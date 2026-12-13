@@ -1,25 +1,23 @@
 package com.ivy.design.system.appearance
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 
 /** "System colours" (the wallpaper's Material You scheme) exist from Android 12. */
 val systemColorsSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** The wallpaper scheme, or null below Android 12. */
-@Composable
-fun rememberSystemColorScheme(dark: Boolean): ColorScheme? {
-    if (!systemColorsSupported) return null
-    val context = LocalContext.current
-    return remember(context, dark) {
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    }
+/**
+ * The wallpaper scheme, or null below Android 12. A plain function: a composable that returns a value
+ * can't be skipped, which the compose-stability check rejects.
+ */
+fun systemColorScheme(context: Context, dark: Boolean): ColorScheme? = when {
+    !systemColorsSupported -> null
+    dark -> dynamicDarkColorScheme(context)
+    else -> dynamicLightColorScheme(context)
 }
 
 // Only these tokens follow the wallpaper; the money, progress and nav-bar-text colours stay Fern's, so
