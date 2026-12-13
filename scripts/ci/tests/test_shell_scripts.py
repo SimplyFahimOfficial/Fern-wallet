@@ -139,39 +139,138 @@ class SmokeTestApkTest(ShellScriptTestCase):
     PKG = "com.fernwallet.app"
 
     def fake_adb(self, installed: bool) -> None:
-        # Records install/uninstall calls; answers the shell queries the script makes.
+        # Records install/uninstall calls and answers what the script asks, like the real adb: a command
+        # run through `adb shell "<cmd> ; echo __rc=$?"` ends with its status. After `am kill` (the first
+        # platform step) the log can show a crash or an ANR, and the app can be dead; FAIL_ON makes a
+        # command fail, NO_START makes `am start` print no "Status: ok".
         listed = f"package:{self.PKG}" if installed else ""
-        self.fake("adb", f'''case "$1" in
+        self.fake("adb", f'''killed="$ADB_LOG.killed"
+case "$1" in
   install|uninstall) echo "$@" >> "$ADB_LOG" ;;
-  logcat) ;;
+  logcat)
+    if [ -e "$killed" ]; then
+      case "$*" in
+        *"-b crash"*) echo "$STEP_CRASH" ;;
+        *) echo "$STEP_LOG" ;;
+      esac
+    fi ;;
   shell)
     case "$2 $3" in
       "pm list") echo "{listed}" ;;
       "cmd package") echo "{self.PKG}/com.ivy.wallet.RootActivity" ;;
       "am start") echo "Status: ok" ;;
-      "pidof "*) echo 1234 ;;
+      "pidof "*) if [ -e "$killed" ] && [ -n "$STEP_DEAD" ]; then exit 1; fi; echo 1234 ;;
+      *"__rc="*)
+        echo "$2" >> "$ADB_LOG.cmds"
+        case "$2" in "am kill"*) touch "$killed" ;; esac
+        if [ -n "$FAIL_ON" ] && [[ "$2" == *"$FAIL_ON"* ]]; then echo "__rc=1"; exit 0; fi
+        if [[ "$2" == "am start"* ]] && [ -z "$NO_START" ]; then echo "Status: ok"; fi
+        if [[ "$2" == "wm size; wm density ;"* ]]; then
+          echo "Physical size: 1080x2400"; echo "Physical density: 420"
+          if [ -z "$NO_OVERRIDE" ]; then
+            echo "Override size: ${{OVERRIDE_SIZE:-1600x2560}}"; echo "Override density: ${{OVERRIDE_DENSITY:-320}}"
+          fi
+        fi
+        echo "__rc=0" ;;
     esac ;;
 esac
 ''')
         self.fake("sleep", "exit 0\n")
         os.environ["ADB_LOG"] = os.path.join(self.tmp, "adb.log")
+        for name in ("STEP_CRASH", "STEP_LOG", "STEP_DEAD", "FAIL_ON", "NO_START", "NO_OVERRIDE", "OVERRIDE_SIZE", "OVERRIDE_DENSITY"):
+            os.environ[name] = ""
 
     @staticmethod
     def adb_calls() -> list[str]:
         with open(os.environ["ADB_LOG"], encoding="utf-8") as f:
             return f.read().split("\n")[:-1]
 
+    def run_smoke(self):
+        return self.run_script("smoke_test_apk.sh", "app.apk", self.PKG, "out")
+
     def test_removes_previous_install_before_installing(self):
         self.fake_adb(installed=True)
-        result = self.run_script("smoke_test_apk.sh", "app.apk", self.PKG, "out")
+        result = self.run_smoke()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.adb_calls(), [f"uninstall {self.PKG}", "install app.apk"])
 
     def test_fresh_emulator_installs_without_uninstall(self):
         self.fake_adb(installed=False)
-        result = self.run_script("smoke_test_apk.sh", "app.apk", self.PKG, "out")
+        result = self.run_smoke()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.adb_calls(), ["install app.apk"])
+
+    def test_runs_every_platform_step(self):
+        self.fake_adb(installed=False)
+        self.assertEqual(self.run_smoke().returncode, 0)
+        with open(os.environ["ADB_LOG"] + ".cmds", encoding="utf-8") as f:
+            commands = f.read()
+        for expected in ("am kill", "wm size 1600x2560", "wm density 320", "wm size reset", "ADD_TRANSACTION"):
+            self.assertIn(expected, commands)
+
+    def test_a_failing_command_fails_the_smoke_test_in_every_step(self):
+        for failing in ("input keyevent", "am kill", "wm size 1600x2560", "wm density 320", "wm density reset"):
+            with self.subTest(failing=failing):
+                self.fake_adb(installed=False)
+                os.environ["FAIL_ON"] = failing
+                result = self.run_smoke()
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("failed", result.stdout)
+
+    def test_a_window_narrower_than_600dp_fails_with_what_wm_says(self):
+        # (override size, override density): not applied, too dense, and the shorter side too narrow
+        for case in ((None, None), ("1600x2560", "640"), ("2560x1000", "320")):
+            with self.subTest(case=case):
+                self.fake_adb(installed=False)
+                os.environ["NO_OVERRIDE"] = "1" if case[0] is None else ""
+                os.environ["OVERRIDE_SIZE"], os.environ["OVERRIDE_DENSITY"] = case if case[0] else ("", "")
+                result = self.run_smoke()
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("not a tablet", result.stdout)
+                self.assertIn("Physical size: 1080x2400", result.stdout)
+
+    def test_any_effective_width_of_600dp_or_more_passes(self):
+        for size, density in (("1200x1920", "240"), ("1000x2000", "266"), ("1600x2560", "320")):
+            with self.subTest(size=size, density=density):
+                self.fake_adb(installed=False)
+                os.environ["OVERRIDE_SIZE"], os.environ["OVERRIDE_DENSITY"] = size, density
+                result = self.run_smoke()
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_an_unreadable_display_fails(self):
+        self.fake_adb(installed=False)
+        os.environ["OVERRIDE_SIZE"] = "huge"
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("could not read the display size", result.stdout)
+
+    def test_an_activity_that_did_not_start_fails(self):
+        self.fake_adb(installed=False)
+        os.environ["NO_START"] = "1"
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Status: ok", result.stdout)
+
+    def test_a_crash_after_the_kill_fails(self):
+        self.fake_adb(installed=False)
+        os.environ["STEP_CRASH"] = f"FATAL EXCEPTION: main\nProcess: {self.PKG}, PID: 1"
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("crashed during 'restart after kill'", result.stdout)
+
+    def test_an_anr_after_the_kill_fails(self):
+        self.fake_adb(installed=False)
+        os.environ["STEP_LOG"] = f"E ActivityManager: ANR in {self.PKG} (com.ivy.wallet/.RootActivity)"
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("ANR", result.stdout)
+
+    def test_a_dead_app_after_a_step_fails(self):
+        self.fake_adb(installed=False)
+        os.environ["STEP_DEAD"] = "1"
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("is not running after", result.stdout)
 
 
 if __name__ == "__main__":

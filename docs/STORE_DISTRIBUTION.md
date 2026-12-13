@@ -17,7 +17,7 @@ One-time setup:
 
 The Play upload uses the AAB already signed and verified by `release.yml`; it does not have access to the APK release-signing secrets.
 
-**Current blocker:** Fern's `target-sdk` is currently 34. Google Play requires API 36 for new apps and app updates submitted from 31 August 2026. The workflow reads the target SDK from the selected release tag and fails before authentication if it is below 36. Complete and test an Android 16 / API 36 migration before the first Play upload. Do not just change the number: exercise Android 16 behavior changes first.
+**Target SDK:** Fern's `target-sdk` is 36 since PR-09 (it was 34), which is what Google Play requires for new apps and app updates submitted from 31 August 2026. The workflow reads the target SDK from the selected release tag and fails before authentication if it is below 36. The platform changes were reviewed in code and covered by JVM tests (see the master plan, `PLAT-02`); they have **not** been exercised on API 35 and 36 devices or emulators, so run the release smoke test and the checklist in `PLAT-02` on those before the first Play upload. The other blocker below (the Google dependency bundle) is separate.
 
 ### Narrow Workload Identity Federation trust
 

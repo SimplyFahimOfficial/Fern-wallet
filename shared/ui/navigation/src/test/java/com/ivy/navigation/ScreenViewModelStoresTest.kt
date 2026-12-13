@@ -45,9 +45,7 @@ class ScreenViewModelStoresTest {
     }
 
     private fun ScreenViewModelStores.viewModelOf(entryId: Long): ScreenViewModel =
-        ViewModelProvider(
-            EntryViewModelStoreOwner(storeFor(entryId), activityOwner)
-        )[ScreenViewModel::class.java]
+        ViewModelProvider(ownerFor(entryId, activityOwner))[ScreenViewModel::class.java]
 
     @Test
     fun `each entry gets its own ViewModel and keeps it until cleared`() {

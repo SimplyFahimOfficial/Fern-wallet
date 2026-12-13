@@ -15,6 +15,7 @@ import com.ivy.data.model.Category
 import com.ivy.legacy.data.model.AccountBalance
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.navigation.OnboardingScreen
+import com.ivy.navigation.StepBackHandler
 import com.ivy.onboarding.steps.OnboardingAccounts
 import com.ivy.onboarding.steps.OnboardingCategories
 import com.ivy.onboarding.steps.OnboardingSetCurrency
@@ -33,6 +34,9 @@ fun BoxWithConstraintsScope.OnboardingScreen(screen: OnboardingScreen) {
 
     val state by viewModel.state
     val uiState = viewModel.uiState()
+
+    // Every step but the first one handles back itself; the login step lets the system leave the app.
+    StepBackHandler(enabled = state != OnboardingState.LOGIN) { viewModel.onBackStep() }
 
     val isSystemDarkTheme = isSystemInDarkTheme()
     onScreenStart {
