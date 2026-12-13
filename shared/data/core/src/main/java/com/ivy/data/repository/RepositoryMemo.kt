@@ -4,9 +4,11 @@ import com.ivy.base.threading.DispatchersProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
 import com.ivy.data.DeleteOperation
+import com.ivy.data.db.currentTransactionEnd
 import com.ivy.data.model.sync.Identifiable
 import com.ivy.data.model.sync.UniqueId
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 class RepositoryMemoFactory @Inject constructor(
@@ -24,51 +26,87 @@ class RepositoryMemoFactory @Inject constructor(
     )
 }
 
+/**
+ * A cache of one repository's items that is safe to use from any number of coroutines (ARCH-05).
+ *
+ * All state is one immutable [Snapshot] in an [AtomicReference]: readers see a consistent map that is
+ * never modified afterwards, and every change is a compare-and-set that bumps the snapshot's version.
+ * A read that went to the database installs its result only if nothing changed while it ran, so a
+ * slow read can never bring back a deleted item or overwrite a newer one. A bulk write (backup import,
+ * data wipe) shows up as a new [DataObserver.allDataChangeGeneration] and empties the cache.
+ *
+ * Writes never put their value into the cache and never wait for anything: they let go of what the
+ * cache holds for the item (and of the claim that it holds everything) once the database call
+ * returned, however it ended, and again when the enclosing database transaction is over, because a
+ * read that ran inside it could have seen data that was then rolled back, and a read that began
+ * before the commit could have seen the old data. Holding a lock across the database call is what
+ * this design avoids: inside a Room transaction, that lock and the database's writer lock were taken in
+ * opposite orders by two coroutines, which deadlocked. The next read of the item loads what was
+ * committed.
+ */
 class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor(
     private val dataObserver: DataObserver,
     private val dispatchers: DispatchersProvider,
     private val getDataWriteSaveEvent: (List<T>) -> DataWriteEvent,
     private val getDataWriteDeleteEvent: (DeleteOperation<TID>) -> DataWriteEvent,
 ) {
+    private class Snapshot<T, TID>(
+        val generation: Int,
+        val version: Long,
+        val items: Map<TID, T>,
+        val complete: Boolean,
+    )
 
-    private val _memo = mutableMapOf<TID, T>()
+    private val state = AtomicReference(Snapshot<T, TID>(dataObserver.allDataChangeGeneration, 0, emptyMap(), false))
+
+    /** An immutable view; later changes don't change it. */
     val items: Map<TID, T>
-        get() {
-            clearIfBulkWriteHappened()
-            return _memo
-        }
-    var findAllMemoized = false
-        private set
-        get() {
-            clearIfBulkWriteHappened()
-            return field
-        }
+        get() = current().items
 
-    private var seenGeneration = dataObserver.allDataChangeGeneration
+    val findAllMemoized: Boolean
+        get() = current().complete
 
-    // Bulk writes (backup import, data wipe) bypass the repositories; forget everything then.
-    private fun clearIfBulkWriteHappened() {
-        val generation = dataObserver.allDataChangeGeneration
-        if (generation != seenGeneration) {
-            _memo.clear()
-            findAllMemoized = false
-            seenGeneration = generation
+    // The current snapshot, emptied first if a bulk write bypassed the repositories.
+    private fun current(): Snapshot<T, TID> {
+        while (true) {
+            val s = state.get()
+            val generation = dataObserver.allDataChangeGeneration
+            if (s.generation == generation) return s
+            val fresh = Snapshot<T, TID>(generation, s.version + 1, emptyMap(), false)
+            if (state.compareAndSet(s, fresh)) return fresh
         }
+    }
+
+    /** Forgets [ids] (everything when null) and that the cache holds every item. */
+    private fun forget(ids: Collection<TID>?) {
+        while (true) {
+            val s = current()
+            val items = if (ids == null) emptyMap() else s.items - ids.toSet()
+            if (state.compareAndSet(s, Snapshot(s.generation, s.version + 1, items, complete = false))) return
+        }
+    }
+
+    /** Called after a write's database call returned or failed; and once more when its transaction ends. */
+    private suspend fun forgetAfterWrite(ids: Collection<TID>?) {
+        forget(ids)
+        currentTransactionEnd()?.afterEnd { forget(ids) }
     }
 
     suspend fun findAll(
         findAllOperation: suspend () -> List<T>,
         sortMemo: Collection<T>.() -> List<T>,
     ): List<T> {
-        clearIfBulkWriteHappened()
-        return if (findAllMemoized) {
-            sortMemo(_memo.values)
-        } else {
-            withContext(dispatchers.io) {
-                findAllOperation().also {
-                    memoize(it)
-                    findAllMemoized = true
-                }
+        // Inside a transaction the cache is neither read nor written: it holds committed data, the
+        // transaction sees its own uncommitted changes, and what it sees may still be rolled back.
+        val keep = currentTransactionEnd() == null
+        val before = current()
+        if (keep && before.complete) return sortMemo(before.items.values)
+        return withContext(dispatchers.io) {
+            findAllOperation().also { loaded ->
+                if (!keep) return@also
+                // Only if nothing changed meanwhile; otherwise the next call loads again.
+                val all = loaded.associateBy { it.id }
+                state.compareAndSet(before, Snapshot(before.generation, before.version + 1, all, true))
             }
         }
     }
@@ -77,9 +115,15 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         id: TID,
         findByIdOperation: suspend (TID) -> T?
     ): T? {
-        clearIfBulkWriteHappened()
-        return _memo[id] ?: withContext(dispatchers.io) {
-            findByIdOperation(id)?.also(::memoize)
+        val keep = currentTransactionEnd() == null
+        val before = current()
+        if (keep) before.items[id]?.let { return it }
+        return withContext(dispatchers.io) {
+            findByIdOperation(id)?.also { item ->
+                if (!keep) return@also
+                val items = before.items + (item.id to item)
+                state.compareAndSet(before, Snapshot(before.generation, before.version + 1, items, before.complete))
+            }
         }
     }
 
@@ -93,8 +137,11 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (T) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writeOperation(value)
-            memoize(value)
+            try {
+                writeOperation(value)
+            } finally {
+                forgetAfterWrite(listOf(value.id))
+            }
             dataObserver.post(getDataWriteSaveEvent(listOf(value)))
         }
     }
@@ -104,8 +151,11 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         writeOperation: suspend (List<T>) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            writeOperation(values)
-            memoize(values)
+            try {
+                writeOperation(values)
+            } finally {
+                forgetAfterWrite(values.map { it.id })
+            }
             dataObserver.post(getDataWriteSaveEvent(values))
         }
     }
@@ -115,8 +165,11 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteByIdOperation: suspend (TID) -> Unit,
     ) {
         withContext(dispatchers.io) {
-            _memo.remove(id)
-            deleteByIdOperation(id)
+            try {
+                deleteByIdOperation(id)
+            } finally {
+                forgetAfterWrite(listOf(id))
+            }
             dataObserver.post(
                 getDataWriteDeleteEvent(DeleteOperation.Just(listOf(id)))
             )
@@ -127,17 +180,12 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         deleteAllOperation: suspend () -> Unit,
     ) {
         withContext(dispatchers.io) {
-            _memo.clear()
-            deleteAllOperation()
+            try {
+                deleteAllOperation()
+            } finally {
+                forgetAfterWrite(null)
+            }
             dataObserver.post(getDataWriteDeleteEvent(DeleteOperation.All))
         }
-    }
-
-    private fun memoize(items: List<T>) {
-        items.forEach(::memoize)
-    }
-
-    private fun memoize(item: T) {
-        _memo[item.id] = item
     }
 }

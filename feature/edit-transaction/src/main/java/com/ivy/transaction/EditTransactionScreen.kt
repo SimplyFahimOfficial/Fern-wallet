@@ -467,7 +467,7 @@ private fun BoxWithConstraintsScope.UI(
                         EditPlannedScreen(
                             plannedPaymentRuleId = null,
                             type = transactionType,
-                            amount = amount,
+                            amount = amount.toBigDecimal().toPlainString(),
                             accountId = account?.id,
                             categoryId = category?.id?.value,
                             title = titleTextFieldValue.text,

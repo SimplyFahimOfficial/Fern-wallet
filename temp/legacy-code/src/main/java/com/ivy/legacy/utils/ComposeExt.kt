@@ -18,6 +18,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import com.ivy.navigation.LocalHostScreen
@@ -33,10 +39,7 @@ fun windowInsets(): WindowInsetsCompat {
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun statusBarInset(): Int {
-    val windowInsets = windowInsets()
-    return windowInsets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-}
+fun statusBarInset(): Int = WindowInsets.statusBars.getTop(LocalDensity.current)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -46,19 +49,13 @@ fun navigationBarInset(): Int {
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun navigationBarInsets(): Insets {
-    val windowInsets = windowInsets()
-    return windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
-}
+fun navigationBarInsets(): Insets =
+    WindowInsets.navigationBars.toInsets(LocalDensity.current, LocalLayoutDirection.current)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun keyboardOnlyWindowInsets(): Insets {
-    val windowInsets = windowInsets()
-    return windowInsets.getInsets(
-        WindowInsetsCompat.Type.ime()
-    )
-}
+fun keyboardOnlyWindowInsets(): Insets =
+    WindowInsets.ime.toInsets(LocalDensity.current, LocalLayoutDirection.current)
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
@@ -170,4 +167,15 @@ fun openUrl(uriHandler: UriHandler, url: String) {
     } catch (e: IllegalArgumentException) {
         timber.log.Timber.w(e, "No app can open URL")
     }
+}
+
+// Read through Compose's insets, which are observable: they follow rotation, split screen and the
+// keyboard, where the root view's `rootWindowInsets` was only read when something else recomposed.
+private fun WindowInsets.toInsets(density: Density, direction: LayoutDirection): Insets {
+    return Insets.of(
+        getLeft(density, direction),
+        getTop(density),
+        getRight(density, direction),
+        getBottom(density),
+    )
 }

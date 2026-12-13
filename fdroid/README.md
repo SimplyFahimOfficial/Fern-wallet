@@ -8,7 +8,7 @@ This repository keeps its existing Google Play and GitHub release variants uncha
 
 ## Current blockers
 
-Google Play dependency bundle and targetSdk 34. The Google dependency bundle must be split by source set/flavor after auditing all call sites. Do not delete it from the Play variant. Upgrade and test targetSdk 36 separately.
+Google Play dependency bundle. The Google dependency bundle must be split by source set/flavor after auditing all call sites. Do not delete it from the Play variant. (`targetSdk` is 36 since PR-09.)
 
 ## What the workflow does
 

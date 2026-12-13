@@ -12,7 +12,6 @@ import com.ivy.legacy.utils.ioThread
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
-import com.ivy.navigation.OnboardingScreen
 import com.ivy.onboarding.OnboardingState
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.PreloadDataLogic
@@ -46,12 +45,16 @@ class OnboardingRouter(
 
     var isLoginCache = false
 
+    // What back does on the current step; true when the step consumed it (see OnboardingScreen).
+    private var backStep: () -> Boolean = { true }
+
+    fun back(): Boolean = backStep()
+
     fun initBackHandling(
-        screen: OnboardingScreen,
         viewModelScope: CoroutineScope,
         restartOnboarding: () -> Unit
     ) {
-        nav.onBackPressed[screen] = {
+        backStep = {
             when (state.value) {
                 OnboardingState.SPLASH -> {
                     // do nothing, consume back

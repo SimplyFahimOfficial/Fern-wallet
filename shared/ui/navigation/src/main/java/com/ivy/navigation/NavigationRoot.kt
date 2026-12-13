@@ -10,6 +10,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import android.annotation.SuppressLint
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -23,6 +25,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -79,8 +84,11 @@ fun NavigationRoot(
     onUnhandledBack: () -> Unit = {},
     navGraph: @Composable (screen: Screen?) -> Unit
 ) {
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val backAction = remember(dispatcher) { { dispatcher?.onBackPressed() ?: Unit } }
     CompositionLocalProvider(
         LocalNavigation provides navigation,
+        LocalBackAction provides backAction,
     ) {
         val entry = navigation.currentEntry
         if (entry == null) {
@@ -91,6 +99,9 @@ fun NavigationRoot(
             val stores: ScreenViewModelStores? = parentOwner?.let {
                 viewModel<ScreenViewModelStores>(viewModelStoreOwner = it)
             }
+            val saveableStates = rememberSaveableStateHolder()
+            // First composition (also after the lock screen or a wipe): nothing of entries that are gone survives.
+            remember(stores, navigation) { stores?.also { it.retainOnly(navigation.liveEntryIds()) } }
             val seekState = remember { SeekableTransitionState(entry) }
             LaunchedEffect(entry) {
                 // Also finishes a predictive back from the fraction the gesture reached.
@@ -145,7 +156,7 @@ fun NavigationRoot(
                             Box(
                                 Modifier.applyPreviousScreenRecedeEffect(behind, covered),
                             ) {
-                                ScreenContent(shown, navigation, stores, parentOwner, navGraph)
+                                ScreenContent(shown, navigation, stores, parentOwner, saveableStates, navGraph)
                             }
                         }
                     }
@@ -179,29 +190,36 @@ private fun ScreenContent(
     navigation: Navigation,
     stores: ScreenViewModelStores?,
     parentOwner: ViewModelStoreOwner?,
+    saveableStates: SaveableStateHolder,
     navGraph: @Composable (screen: Screen?) -> Unit,
 ) {
-    // Legacy screens keep using the Activity's ViewModels (their historic behaviour).
-    // Every other screen gets ViewModels of its own, kept while it's on the back stack.
-    if (!shown.screen.isLegacy && stores != null && parentOwner != null) {
-        val owner = remember(shown, stores, parentOwner) {
-            EntryViewModelStoreOwner(stores.storeFor(shown.id), parentOwner)
-        }
-        DisposableEffect(shown, stores) {
-            onDispose {
-                // Runs after the exit transition. Release only if it can't be returned to.
-                if (!navigation.isAlive(shown)) stores.clear(shown.id)
+    // Saved with the entry (scroll positions, text fields), kept while the entry is off screen under
+    // another one and restored after process death with the entry's stable id.
+    saveableStates.SaveableStateProvider(shown.id) {
+        // Legacy screens keep using the Activity's ViewModels (their historic behaviour), unless they
+        // opt in. Every other screen gets ViewModels of its own, kept while it's on the back stack.
+        if (shown.screen.entryScopedViewModels && stores != null && parentOwner != null) {
+            val owner = remember(shown, stores, parentOwner) { stores.ownerFor(shown.id, parentOwner) }
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner provides owner,
+                LocalSavedStateRegistryOwner provides owner,
+                LocalHostScreen provides shown.screen,
+            ) {
+                navGraph(shown.screen)
+            }
+        } else {
+            CompositionLocalProvider(LocalHostScreen provides shown.screen) {
+                navGraph(shown.screen)
             }
         }
-        CompositionLocalProvider(
-            LocalViewModelStoreOwner provides owner,
-            LocalHostScreen provides shown.screen,
-        ) {
-            navGraph(shown.screen)
-        }
-    } else {
-        CompositionLocalProvider(LocalHostScreen provides shown.screen) {
-            navGraph(shown.screen)
+    }
+    DisposableEffect(shown, stores) {
+        onDispose {
+            // Runs after the exit transition. Release only if it can't be returned to.
+            if (!navigation.isAlive(shown)) {
+                stores?.clear(shown.id)
+                saveableStates.removeState(shown.id)
+            }
         }
     }
 }
@@ -268,4 +286,22 @@ inline fun <reified T : ViewModel> screenScopedViewModel(
         ViewModelProvider(viewModelStoreOwner, it)
     } ?: ViewModelProvider(viewModelStoreOwner)
     return viewModelProvider[T::class.java]
+}
+
+/**
+ * Performs a system back, like the toolbar's back arrow of a screen: it goes to the screen's own
+ * back handler if it has one, else through [NavigationRoot]'s predictive back handler. Provided by
+ * [NavigationRoot]; it is a no-op where there is none (previews).
+ */
+@SuppressLint("ComposeCompositionLocalUsage")
+val LocalBackAction = staticCompositionLocalOf<() -> Unit> { {} }
+
+/**
+ * A back handler of a screen's own step (a wizard, a multi-step flow). It stands aside while a
+ * legacy modal is open, so back closes the modal first (through [NavigationRoot]), and it is not a
+ * predictive handler: back is committed on release, as before.
+ */
+@Composable
+fun StepBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    BackHandler(enabled = enabled && !navigation().hasOpenModal(), onBack = onBack)
 }

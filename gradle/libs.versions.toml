@@ -21,8 +21,8 @@ min-sdk = "28"
 compile-sdk = "37"
 # Compose 1.13 libraries require API 37.1 (a minor SDK release); this changes no runtime behaviour.
 compile-api-minor = "1"
-# Kept separate from compile-sdk: raising targetSdk changes runtime behaviour and needs its own testing.
-target-sdk = "34"
+# Kept separate from compile-sdk: raising targetSdk changes runtime behaviour (PR-09 moved it from 34 to 36).
+target-sdk = "36"
 version-name = "2025.07.17"
 version-code = "206"
 jvm-target = "17"

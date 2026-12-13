@@ -124,9 +124,6 @@ class NavigationTest {
         nav.modalBackHandling.pop()
         nav.hasOpenModal().shouldBeFalse()
 
-        nav.onBackPressed[cardA] = { false }
-        nav.predictiveBackTarget() shouldBe null
-        nav.onBackPressed.remove(cardA)
         nav.predictiveBackTarget()!!.screen shouldBe MainScreen
     }
 

@@ -102,12 +102,15 @@ class OnboardingViewModel @Inject constructor(
         logoutLogic = logoutLogic,
     )
 
+    fun onBackStep() {
+        router.back()
+    }
+
     fun start(screen: OnboardingScreen, isSystemDarkMode: Boolean) {
         viewModelScope.launch {
             initiateSettings(isSystemDarkMode)
 
             router.initBackHandling(
-                screen = screen,
                 viewModelScope = viewModelScope,
                 restartOnboarding = {
                     start(screen, isSystemDarkMode)
