@@ -51,3 +51,11 @@ PR-10 Part A.
 | Category, onboarding and logo artwork | category picker, onboarding | inherited from the Ivy Wallet project (GPL-3.0); provenance of individual files not audited |
 
 Categories use their own artwork and are never replaced by chrome icons.
+
+## What the 305 Iconsax drawables are (checked 2026-12-13, PR-10 Part B)
+
+Only 12 of the 305 `ic_vue_*` files were ever drawn as app chrome (Settings rows, the Home menu cards, the theme
+switcher, Help and Support, the category sort button). Those 12 now use Material Symbols Rounded (`ic_chrome_*`).
+The other 293 are the **icon picker's artwork**: `ChooseIconModal` lists them by name and categories and accounts
+store the chosen name, so they are user data and must keep working. All 305 files stay, which also means the open
+licence question above still stands for them.

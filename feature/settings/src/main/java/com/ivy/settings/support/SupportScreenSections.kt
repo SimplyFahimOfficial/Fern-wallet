@@ -128,7 +128,7 @@ internal fun PaymentOptionsSection(actions: SupportScreenActions) {
         Spacer(Modifier.height(12.dp))
 
         SupportDestinationLinkRow(
-            icon = R.drawable.ic_vue_money_card,
+            icon = R.drawable.ic_chrome_money_card,
             title = stringResource(R.string.support_more_ways_to_pay),
             description = stringResource(R.string.support_more_ways_to_pay_description),
             external = true,

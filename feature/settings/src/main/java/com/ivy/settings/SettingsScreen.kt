@@ -281,7 +281,7 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(12.dp))
 
             SettingsDefaultButton(
-                icon = R.drawable.ic_vue_security_shield,
+                icon = R.drawable.ic_chrome_security_shield,
                 text = stringResource(R.string.backup_data),
                 iconPadding = 8.dp
             ) {
@@ -309,7 +309,7 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(16.dp))
 
             SettingsDefaultButton(
-                icon = R.drawable.ic_vue_design_color_swatch,
+                icon = R.drawable.ic_chrome_design_color_swatch,
                 iconPadding = 6.dp,
                 text = stringResource(R.string.appearance),
                 description = stringResource(R.string.appearance_entry_description),
@@ -362,7 +362,7 @@ private fun BoxWithConstraintsScope.UI(
 
             if (languageOptionVisible) {
                 SettingsDefaultButton(
-                    icon = R.drawable.ic_vue_location_global,
+                    icon = R.drawable.ic_chrome_location_global,
                     iconPadding = 6.dp,
                     text = stringResource(R.string.language),
                     description = LocalConfiguration.current.locales[0].displayName
@@ -552,7 +552,7 @@ private fun BoxWithConstraintsScope.UI(
 
             // The one entry for help and support, so it stands out from the plain rows around it.
             SupportDestinationLinkRow(
-                icon = R.drawable.ic_vue_messages_msg,
+                icon = R.drawable.ic_chrome_messages_msg,
                 title = stringResource(R.string.help_support),
                 description = stringResource(R.string.help_support_entry_description),
                 external = false,
@@ -730,7 +730,7 @@ private fun CustomFeatures(
 @Composable
 private fun Releases(nav: Navigation) {
     SettingsDefaultButton(
-        icon = R.drawable.ic_vue_money_tag,
+        icon = R.drawable.ic_chrome_money_tag,
         text = stringResource(R.string.releases),
         iconPadding = 8.dp
     ) {
@@ -743,7 +743,7 @@ private fun Attributions() {
     val nav = navigation()
 
     SettingsDefaultButton(
-        icon = R.drawable.ic_vue_location_global,
+        icon = R.drawable.ic_chrome_location_global,
         text = stringResource(R.string.attributions),
         iconPadding = 6.dp
     ) {
@@ -926,7 +926,7 @@ private fun ExportCSV(
     onExportToCSV: () -> Unit
 ) {
     SettingsDefaultButton(
-        icon = R.drawable.ic_vue_pc_printer,
+        icon = R.drawable.ic_chrome_pc_printer,
         text = stringResource(R.string.export_to_csv),
         iconPadding = 6.dp,
         description = stringResource(R.string.do_not_use_for_backup_purposes)

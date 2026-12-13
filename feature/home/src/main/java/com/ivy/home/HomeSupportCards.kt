@@ -123,7 +123,7 @@ internal fun SupportCards(
         ) {
             Column {
                 CompactCard(
-                    icon = R.drawable.ic_vue_messages_msg,
+                    icon = R.drawable.ic_chrome_messages_msg,
                     title = stringResource(R.string.help_support),
                     subtitle = stringResource(R.string.home_help_card_description),
                     highlighted = true,
@@ -156,7 +156,7 @@ internal fun SupportCards(
                 SupportSlot.None -> Spacer(Modifier)
                 SupportSlot.Highlighted -> Column {
                     CompactCard(
-                        icon = R.drawable.ic_vue_support_heart,
+                        icon = R.drawable.ic_chrome_support_heart,
                         title = stringResource(R.string.support_my_work),
                         subtitle = stringResource(R.string.home_support_card_description),
                         highlighted = true,

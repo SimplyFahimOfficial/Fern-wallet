@@ -149,8 +149,8 @@ private val ThemeChipHeight = 48.dp
 
 private val ThemeModes = listOf(
     Triple(Theme.AUTO, R.string.appearance_mode_system, R.drawable.home_more_menu_auto_mode),
-    Triple(Theme.LIGHT, R.string.appearance_mode_light, R.drawable.ic_vue_weather_sun),
-    Triple(Theme.DARK, R.string.appearance_mode_dark, R.drawable.ic_vue_weather_moon),
+    Triple(Theme.LIGHT, R.string.appearance_mode_light, R.drawable.ic_chrome_weather_sun),
+    Triple(Theme.DARK, R.string.appearance_mode_dark, R.drawable.ic_chrome_weather_moon),
     Triple(Theme.AMOLED_DARK, R.string.appearance_mode_amoled, R.drawable.home_more_menu_amoled_dark_mode),
 )
 

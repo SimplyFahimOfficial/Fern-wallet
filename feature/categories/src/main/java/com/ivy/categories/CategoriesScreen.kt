@@ -600,7 +600,7 @@ fun BoxWithConstraintsScope.SortModal(
                 text = it.displayName,
                 icon = when (it) {
                     SortOrder.DEFAULT -> R.drawable.ic_custom_star_s
-                    SortOrder.BALANCE_AMOUNT -> R.drawable.ic_vue_money_coins
+                    SortOrder.BALANCE_AMOUNT -> R.drawable.ic_chrome_money_coins
                     SortOrder.EXPENSES -> R.drawable.ic_expense
                     SortOrder.ALPHABETICAL -> R.drawable.ic_sort_by_alpha_24
                 },

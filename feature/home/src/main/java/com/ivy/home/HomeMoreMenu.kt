@@ -508,7 +508,7 @@ internal fun SupportMyWork() {
     val nav = navigation()
     LinkCard(
         content = LinkCardData(
-            icon = R.drawable.ic_vue_support_heart,
+            icon = R.drawable.ic_chrome_support_heart,
             iconTint = SupportHeart,
             title = stringResource(R.string.support_my_work),
             subtitle = stringResource(R.string.support_my_work_home_description),
