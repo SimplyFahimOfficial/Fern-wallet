@@ -48,6 +48,34 @@ class SharedContainerTransitionTest : PaparazziRenderTest() {
     }
 
     @Test
+    fun `opened credit card grows out of its own tile`() {
+        val frames = transition(
+            cardKey = SharedKeys.creditCard(tapped),
+            destination = CreditCardDetailsScreen(accountId = tapped),
+        )
+        val first = frames.firstDestinationFrame()
+
+        check(first.width < first.screenWidth * GrowingMaxWidth) { firstFrameMessage(first) }
+        frames.last().destinationBounds().assertFullScreen()
+    }
+
+    @Test
+    fun `an account card doesn't connect to a credit card with the same id`() {
+        assertScreenTransition(
+            cardKey = SharedKeys.account(tapped),
+            destination = CreditCardDetailsScreen(accountId = tapped),
+        )
+    }
+
+    @Test
+    fun `a different credit card's tile doesn't connect`() {
+        assertScreenTransition(
+            cardKey = SharedKeys.creditCard(other),
+            destination = CreditCardDetailsScreen(accountId = tapped),
+        )
+    }
+
+    @Test
     fun `a different transaction's card doesn't connect, the screen transition plays`() {
         assertScreenTransition(cardKey = SharedKeys.transaction(other), destination = editTransaction(tapped))
     }

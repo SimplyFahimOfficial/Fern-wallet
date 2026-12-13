@@ -36,6 +36,7 @@ internal val LocalScreenAnimationScope = staticCompositionLocalOf<AnimatedVisibi
 object SharedKeys {
     fun transaction(id: UUID): Any = "transaction-$id"
     fun account(id: UUID): Any = "account-$id"
+    fun creditCard(id: UUID): Any = "credit-card-$id"
 }
 
 /** The opened transaction's card grows into this screen; a new transaction has no card. */
@@ -46,10 +47,15 @@ val EditTransactionScreen.sharedKey: Any?
 val TransactionsScreen.sharedKey: Any?
     get() = accountId?.let(SharedKeys::account)
 
+/** A credit card's tile in the Accounts list grows into its details screen. */
+val CreditCardDetailsScreen.sharedKey: Any
+    get() = SharedKeys.creditCard(accountId)
+
 /** The key this screen's container would grow out of, or null when it has none. */
 internal fun Screen.containerKey(): Any? = when (this) {
     is EditTransactionScreen -> sharedKey
     is TransactionsScreen -> sharedKey
+    is CreditCardDetailsScreen -> sharedKey
     else -> null
 }
 

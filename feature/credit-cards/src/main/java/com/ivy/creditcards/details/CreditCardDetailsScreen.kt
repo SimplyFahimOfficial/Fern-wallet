@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,6 +64,8 @@ import com.ivy.domain.creditcard.CardOverview
 import com.ivy.domain.creditcard.CardStatement
 import com.ivy.navigation.CreditCardDetailsScreen
 import com.ivy.navigation.navigation
+import com.ivy.navigation.sharedContainer
+import com.ivy.navigation.sharedKey
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Red
 import java.time.LocalDate
@@ -72,16 +75,25 @@ import java.time.temporal.ChronoUnit
 fun CreditCardDetailsScreenImpl(screen: CreditCardDetailsScreen) {
     val viewModel: CreditCardDetailsViewModel = viewModel()
     LaunchedEffect(screen) { viewModel.start(screen) }
-    CreditCardDetailsUi(state = viewModel.uiState(), onEvent = viewModel::onEvent)
+    CreditCardDetailsUi(
+        state = viewModel.uiState(),
+        onEvent = viewModel::onEvent,
+        modifier = Modifier.sharedContainer(screen.sharedKey, RectangleShape),
+    )
 }
 
 @Composable
-internal fun CreditCardDetailsUi(state: CardDetailsState, onEvent: (CardDetailsEvent) -> Unit) {
+internal fun CreditCardDetailsUi(
+    state: CardDetailsState,
+    onEvent: (CardDetailsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val nav = navigation()
     var confirmClose by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     CardScreen(
+        modifier = modifier,
         title = state.name.ifBlank { stringResource(R.string.cc_credit_card) },
         onBack = { nav.back() },
         backDescription = stringResource(R.string.cc_back),

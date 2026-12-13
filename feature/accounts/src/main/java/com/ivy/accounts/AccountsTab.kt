@@ -290,7 +290,8 @@ private fun LazyListScope.creditCardsSection(
             tile = tile,
             today = state.today,
             hideAmounts = false,
-            onClick = { onCardClick(tile.accountId) }
+            onClick = { onCardClick(tile.accountId) },
+            containerKey = SharedKeys.creditCard(tile.accountId),
         )
     }
 }
