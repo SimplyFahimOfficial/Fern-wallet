@@ -1,7 +1,6 @@
 package com.ivy.search
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.design.utils.IvyComponentPreview
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.ui.SearchInput
@@ -115,7 +115,7 @@ private fun SearchUi(
                     targetValue = densityScope {
                         if (keyboardVisible) keyboardOnlyWindowInsets().bottom.toDp() else 0.dp
                     },
-                    animationSpec = tween(DURATION_MODAL_ANIM)
+                    animationSpec = IvyMotion.standard(DURATION_MODAL_ANIM)
                 )
 
                 Spacer(Modifier.height(keyboardShownInsetDp))

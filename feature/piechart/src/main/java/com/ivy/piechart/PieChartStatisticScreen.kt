@@ -48,6 +48,7 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.design.utils.thenIf
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.drawColoredShadow
@@ -117,7 +118,7 @@ private fun BoxWithConstraintsScope.UI(
     val expanded = lazyState.firstVisibleItemIndex < 1
     val percentExpanded by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = com.ivy.legacy.utils.springBounce(),
+        animationSpec = com.ivy.design.system.motion.IvyMotion.Springs.landing(),
         label = "percent expanded"
     )
 

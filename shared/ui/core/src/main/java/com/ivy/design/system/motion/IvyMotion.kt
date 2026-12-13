@@ -7,6 +7,7 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -84,6 +85,32 @@ object IvyMotion {
         /** A small, visible bounce for a selection landing (nav icons, sliding thumbs). */
         fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.55f, response = 0.3f)
 
+        /** Stiffness steps of [landing], from quick to slow (Compose's own constants, plus one slower). */
+        object Stiffness {
+            const val Fast = 2000f
+            const val Default = 500f
+            const val Medium = androidx.compose.animation.core.Spring.StiffnessLow
+            const val Slow = androidx.compose.animation.core.Spring.StiffnessVeryLow
+            const val VerySlow = 20f
+        }
+
+        /**
+         * Something that settles into place and may be interrupted (the Home header collapsing, the FAB
+         * menu opening, onboarding steps): a small, almost invisible overshoot (damping 0.85, under 1%).
+         * Without bounce when the user removes animations.
+         */
+        fun <T> landing(stiffness: Float = Stiffness.Default): SpringSpec<T> = if (MotionPreferences.reduceMotion) {
+            androidx.compose.animation.core.spring(
+                dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                stiffness = ReducedMotionStiffness,
+            )
+        } else {
+            androidx.compose.animation.core.spring(dampingRatio = LandingDamping, stiffness = stiffness)
+        }
+
+        private const val LandingDamping = 0.85f
+        private const val ReducedMotionStiffness = 10_000f
+
         /** @param response seconds to (approximately) reach the target; not a fixed duration. */
         fun <T> spring(dampingRatio: Float, response: Float): SpringSpec<T> {
             val omega = 2f * PI.toFloat() / response
@@ -103,6 +130,9 @@ object IvyMotion {
      */
     fun projectedDistance(velocity: Float, decelerationRate: Float = ScrollDecelerationRate): Float =
         velocity / MillisPerSecond * decelerationRate / (1f - decelerationRate)
+
+    /** For things that must move at a constant rate (the confetti fall). */
+    fun <T> linear(durationMillis: Int): FiniteAnimationSpec<T> = tween(durationMillis, easing = LinearEasing)
 
     fun <T> standard(durationMillis: Int = Duration.Medium, delayMillis: Int = 0): FiniteAnimationSpec<T> =
         tween(durationMillis = durationMillis, delayMillis = delayMillis, easing = Easings.Standard)

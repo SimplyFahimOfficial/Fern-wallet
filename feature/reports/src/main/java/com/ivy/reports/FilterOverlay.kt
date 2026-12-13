@@ -51,6 +51,7 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.domain.legacy.ui.theme.components.ListItem
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
@@ -58,7 +59,6 @@ import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.tags.AddTagButton
 import com.ivy.legacy.ui.component.tags.ShowTagModal
 import com.ivy.legacy.utils.capitalizeLocal
-import com.ivy.legacy.utils.springBounce
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.GradientGreen
 import com.ivy.wallet.ui.theme.Green
@@ -108,7 +108,7 @@ fun BoxWithConstraintsScope.FilterOverlay(
 ) {
     val percentVisible by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = springBounce()
+        animationSpec = IvyMotion.Springs.landing()
     )
 
     var localFilter by remember(filter) {

@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.IvyWalletPreview
@@ -53,7 +54,6 @@ import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.legacy.utils.lerp
 import com.ivy.legacy.utils.openUrl
-import com.ivy.legacy.utils.springBounceSlow
 import com.ivy.design.utils.thenIf
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.toDensityDp
@@ -81,7 +81,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
 
     val logoWidth by transition.animateDp(
         transitionSpec = {
-            springBounceSlow()
+            IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Slow)
         },
         label = "logoWidth"
     ) {
@@ -93,7 +93,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
 
     val logoHeight by transition.animateDp(
         transitionSpec = {
-            springBounceSlow()
+            IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Slow)
         },
         label = "logoHeight"
     ) {
@@ -107,7 +107,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
 
     val spacerTop by transition.animateDp(
         transitionSpec = {
-            springBounceSlow()
+            IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Slow)
         },
         label = "spacerTop"
     ) {
@@ -122,7 +122,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
 
     val percentTransition by transition.animateFloat(
         transitionSpec = {
-            springBounceSlow()
+            IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Slow)
         },
         label = "percentTransition"
     ) {
@@ -134,7 +134,7 @@ fun BoxWithConstraintsScope.OnboardingSplashLogin(
 
     val marginTextTop by transition.animateDp(
         transitionSpec = {
-            springBounceSlow()
+            IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Slow)
         },
         label = "marginTextTop"
     ) {

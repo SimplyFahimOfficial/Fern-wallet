@@ -19,7 +19,6 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -98,7 +97,7 @@ fun Modifier.sharedContainer(key: Any?, shape: Shape): Modifier {
     }
     // 1 while this end is the one on screen; seekable, so predictive back scrubs the corners too.
     val shown = animationScope.transition.animateFloat(
-        transitionSpec = { tween(IvyMotion.Duration.Long, easing = IvyMotion.Easings.Standard) },
+        transitionSpec = { IvyMotion.standard(IvyMotion.Duration.Long) },
         label = "container_corners",
     ) { if (it == EnterExitState.Visible) 1f else 0f }
     val clip = remember(shape, shapes, key) {
@@ -147,5 +146,5 @@ private class MorphingCornerShape(
 
 private val ContainerBoundsTransform = BoundsTransform { _, _ ->
     // Same length as the screen transition, so the container and the screens land together.
-    tween(durationMillis = IvyMotion.Duration.Long, easing = IvyMotion.Easings.Standard)
+    IvyMotion.standard(IvyMotion.Duration.Long)
 }

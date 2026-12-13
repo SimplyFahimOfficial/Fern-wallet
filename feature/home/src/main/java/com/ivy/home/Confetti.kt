@@ -1,8 +1,6 @@
 package com.ivy.home
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.design.system.motion.MotionPreferences
 import kotlin.random.Random
 
@@ -52,7 +51,7 @@ internal fun Confetti(modifier: Modifier = Modifier, onFinished: () -> Unit) {
     val progress = remember { Animatable(0f) }
     val finished by rememberUpdatedState(onFinished)
     LaunchedEffect(Unit) {
-        if (!MotionPreferences.reduceMotion) progress.animateTo(1f, tween(ConfettiMillis, easing = LinearEasing))
+        if (!MotionPreferences.reduceMotion) progress.animateTo(1f, IvyMotion.linear(ConfettiMillis))
         finished()
     }
     Canvas(modifier) {
