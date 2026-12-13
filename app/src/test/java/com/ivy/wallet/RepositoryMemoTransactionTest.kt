@@ -112,6 +112,37 @@ class RepositoryMemoTransactionTest {
     }
 
     @Test
+    fun `a transaction reads its own update while an outside reader caches the old committed value`() = runBlocking<Unit> {
+        save(Row(id(1), "old"))
+        val updated = CompletableDeferred<Unit>()
+        val outsideCached = CompletableDeferred<Unit>()
+
+        withTimeout(20_000) {
+            val inside = launch(Dispatchers.Default) {
+                runner.run {
+                    write(Row(id(1), "new")) // not through the memo: nothing evicts the old entry
+                    updated.complete(Unit)
+                    outsideCached.await()
+                    // The cache holds "old" now; the transaction must neither get it nor publish its own read.
+                    find(id(1))?.name shouldBe "new"
+                    memo.findAll({ listOfNotNull(read(id(1))) }, { toList() }).map { it.name } shouldBe listOf("new")
+                }
+            }
+            launch(Dispatchers.Default) {
+                updated.await()
+                find(id(1))?.name shouldBe "old" // the committed value, cached
+                memo.items[id(1)]?.name shouldBe "old"
+                outsideCached.complete(Unit)
+            }.join()
+            inside.join()
+        }
+
+        // Nothing the transaction read was published (the direct write left "old" in place on purpose).
+        memo.items[id(1)]?.name shouldBe "old"
+        memo.findAllMemoized shouldBe false
+    }
+
+    @Test
     fun `a rolled back transaction leaves nothing in the cache, even what was read inside it`() = runBlocking<Unit> {
         save(Row(id(1), "old"))
         find(id(1))?.name shouldBe "old"

@@ -165,8 +165,11 @@ case "$1" in
         case "$2" in "am kill"*) touch "$killed" ;; esac
         if [ -n "$FAIL_ON" ] && [[ "$2" == *"$FAIL_ON"* ]]; then echo "__rc=1"; exit 0; fi
         if [[ "$2" == "am start"* ]] && [ -z "$NO_START" ]; then echo "Status: ok"; fi
-        if [[ "$2" == "wm size ;"* ]] && [ -z "$NO_OVERRIDE" ]; then
-          echo "Physical size: 1080x2400"; echo "Override size: 1600x2560"
+        if [[ "$2" == "wm size; wm density ;"* ]]; then
+          echo "Physical size: 1080x2400"; echo "Physical density: 420"
+          if [ -z "$NO_OVERRIDE" ]; then
+            echo "Override size: ${{OVERRIDE_SIZE:-1600x2560}}"; echo "Override density: ${{OVERRIDE_DENSITY:-320}}"
+          fi
         fi
         echo "__rc=0" ;;
     esac ;;
@@ -174,7 +177,7 @@ esac
 ''')
         self.fake("sleep", "exit 0\n")
         os.environ["ADB_LOG"] = os.path.join(self.tmp, "adb.log")
-        for name in ("STEP_CRASH", "STEP_LOG", "STEP_DEAD", "FAIL_ON", "NO_START", "NO_OVERRIDE"):
+        for name in ("STEP_CRASH", "STEP_LOG", "STEP_DEAD", "FAIL_ON", "NO_START", "NO_OVERRIDE", "OVERRIDE_SIZE", "OVERRIDE_DENSITY"):
             os.environ[name] = ""
 
     @staticmethod
@@ -214,12 +217,32 @@ esac
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("failed", result.stdout)
 
-    def test_a_tablet_size_that_was_not_applied_fails_with_what_wm_says(self):
+    def test_a_window_narrower_than_600dp_fails_with_what_wm_says(self):
+        # (override size, override density): not applied, too dense, and the shorter side too narrow
+        for case in ((None, None), ("1600x2560", "640"), ("2560x1000", "320")):
+            with self.subTest(case=case):
+                self.fake_adb(installed=False)
+                os.environ["NO_OVERRIDE"] = "1" if case[0] is None else ""
+                os.environ["OVERRIDE_SIZE"], os.environ["OVERRIDE_DENSITY"] = case if case[0] else ("", "")
+                result = self.run_smoke()
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn("not a tablet", result.stdout)
+                self.assertIn("Physical size: 1080x2400", result.stdout)
+
+    def test_any_effective_width_of_600dp_or_more_passes(self):
+        for size, density in (("1200x1920", "240"), ("1000x2000", "266"), ("1600x2560", "320")):
+            with self.subTest(size=size, density=density):
+                self.fake_adb(installed=False)
+                os.environ["OVERRIDE_SIZE"], os.environ["OVERRIDE_DENSITY"] = size, density
+                result = self.run_smoke()
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_an_unreadable_display_fails(self):
         self.fake_adb(installed=False)
-        os.environ["NO_OVERRIDE"] = "1"
+        os.environ["OVERRIDE_SIZE"] = "huge"
         result = self.run_smoke()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("tablet-sized window was not applied", result.stdout)
+        self.assertIn("could not read the display size", result.stdout)
 
     def test_an_activity_that_did_not_start_fails(self):
         self.fake_adb(installed=False)

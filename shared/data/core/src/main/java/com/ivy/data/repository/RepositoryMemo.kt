@@ -96,10 +96,11 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         findAllOperation: suspend () -> List<T>,
         sortMemo: Collection<T>.() -> List<T>,
     ): List<T> {
-        val before = current()
-        if (before.complete) return sortMemo(before.items.values)
-        // What a read inside a transaction sees may still be rolled back: it is never kept.
+        // Inside a transaction the cache is neither read nor written: it holds committed data, the
+        // transaction sees its own uncommitted changes, and what it sees may still be rolled back.
         val keep = currentTransactionEnd() == null
+        val before = current()
+        if (keep && before.complete) return sortMemo(before.items.values)
         return withContext(dispatchers.io) {
             findAllOperation().also { loaded ->
                 if (!keep) return@also
@@ -114,9 +115,9 @@ class RepositoryMemo<T : Identifiable<TID>, TID : UniqueId> internal constructor
         id: TID,
         findByIdOperation: suspend (TID) -> T?
     ): T? {
-        val before = current()
-        before.items[id]?.let { return it }
         val keep = currentTransactionEnd() == null
+        val before = current()
+        if (keep) before.items[id]?.let { return it }
         return withContext(dispatchers.io) {
             findByIdOperation(id)?.also { item ->
                 if (!keep) return@also

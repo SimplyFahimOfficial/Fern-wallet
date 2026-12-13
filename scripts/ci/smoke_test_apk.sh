@@ -128,8 +128,18 @@ trap restore_display EXIT
 adb logcat -c || fail "could not clear the log"
 adb_sh "tablet size" wm size 1600x2560
 adb_sh "tablet density" wm density 320
-adb_sh "read the display size" wm size
-grep -q "1600x2560" <<< "$ADB_OUT" || fail "the tablet-sized window was not applied; 'wm size' says: $(tr '\n' ' ' <<< "$ADB_OUT")"
+adb_sh "read the display" "wm size; wm density"
+# The effective values: an "Override" line wins over the "Physical" one. The width is the shorter side
+# in pixels, so the check holds in either orientation; dp = px * 160 / density.
+display_value() { sed -n "s/^$1: //p" <<< "$ADB_OUT" | tail -n 1; }
+size="$(display_value "Override size")"; size="${size:-$(display_value "Physical size")}"
+density="$(display_value "Override density")"; density="${density:-$(display_value "Physical density")}"
+display_says="$(tr '\n' ' ' <<< "$ADB_OUT")"
+[[ "$size" =~ ^([0-9]+)x([0-9]+)$ ]] || fail "could not read the display size; 'wm size; wm density' says: $display_says"
+width_px=$(( BASH_REMATCH[1] < BASH_REMATCH[2] ? BASH_REMATCH[1] : BASH_REMATCH[2] ))
+[[ "$density" =~ ^[0-9]+$ && "$density" -gt 0 ]] || fail "could not read the display density; 'wm size; wm density' says: $display_says"
+width_dp=$(( width_px * 160 / density ))
+[ "$width_dp" -ge 600 ] || fail "the window is $width_dp dp wide ($size at $density dpi), not a tablet (>= 600 dp); 'wm size; wm density' says: $display_says"
 sleep 3
 start_activity "tablet-sized window" -n "$activity"
 sleep 6
