@@ -1,0 +1,146 @@
+package com.ivy.design.system.appearance
+
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+import io.kotest.matchers.shouldBe
+import org.junit.Test
+
+/**
+ * WCAG 2 AA for the colours the user reads text and tabs in, spelled out here with the numbers so that nobody can
+ * relax the picker's rules without a test saying so: 4.5:1 for secondary text on every surface and for the
+ * selected tab (its label is 12 sp text), 3:1 for the unselected tab icon.
+ */
+class ContrastAaTest {
+    private val text = 4.5f
+    private val graphic = 3f
+
+    private val modes = listOf(
+        Triple("light", false, false),
+        Triple("dark", true, false),
+        Triple("AMOLED", true, true),
+    )
+    private val named = AppearancePreset.entries.filter { it != AppearancePreset.System }
+    private val surfaces = listOf(ColorToken.Background, ColorToken.Card, ColorToken.Elevated)
+
+    private fun FernPalette.ratio(foreground: ColorToken, background: ColorToken) =
+        contrastRatio(this[foreground], this[background])
+
+    @Test
+    fun `secondary text reads on every surface in every preset and mode`() {
+        val failures = named.flatMap { preset ->
+            modes.flatMap { (mode, dark, amoled) ->
+                val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark, amoled)
+                surfaces.mapNotNull { surface ->
+                    val ratio = palette.ratio(ColorToken.TextSecondary, surface)
+                    "$preset $mode on $surface: $ratio".takeIf { ratio < text }
+                }
+            }
+        }
+        failures shouldBe emptyList()
+    }
+
+    @Test
+    fun `the selected tab reads as text and the unselected one as an icon`() {
+        val failures = named.flatMap { preset ->
+            modes.flatMap { (mode, dark, amoled) ->
+                val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark, amoled)
+                listOfNotNull(
+                    palette.ratio(ColorToken.NavSelected, ColorToken.NavBar).takeIf { it < text }
+                        ?.let { "$preset $mode selected: $it" },
+                    palette.ratio(ColorToken.NavUnselected, ColorToken.NavBar).takeIf { it < graphic }
+                        ?.let { "$preset $mode unselected: $it" },
+                )
+            }
+        }
+        failures shouldBe emptyList()
+    }
+
+    @Test
+    fun `only secondary text and the selected tab moved, nothing else of the shipped palettes`() {
+        val fernLight = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
+        fernLight[ColorToken.Accent] shouldBe Color(0xFF13876A)
+        fernLight[ColorToken.Income] shouldBe Color(0xFF14CC9E)
+        fernLight[ColorToken.Overdue] shouldBe Color(0xFFFF4060)
+        fernLight[ColorToken.Card] shouldBe Color(0xFFEFEEF0)
+        fernLight[ColorToken.NavUnselected] shouldBe Color(0xFF111114)
+
+        val fernDark = AppearanceSettings.Default.resolve(dark = true, trueBlack = false)
+        fernDark[ColorToken.Accent] shouldBe Color(0xFF13876A)
+        fernDark[ColorToken.Fab] shouldBe Color(0xFF13876A)
+        // A hair lighter than the shipped 939199: it was 4.4976:1 on a card, now above 4.5.
+        fernDark[ColorToken.TextSecondary] shouldBe Color(0xFF94929A)
+    }
+
+    @Test
+    fun `cards and sheets stay apart from pure black in every preset`() {
+        val failures = named.flatMap { preset ->
+            val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark = true, trueBlack = true)
+            listOf(ColorToken.Card, ColorToken.Elevated).mapNotNull { token ->
+                val ratio = contrastRatio(palette[token], Color.Black)
+                "$preset $token on black: $ratio".takeIf { ratio < DistinctFromBlack }
+            }
+        }
+        failures shouldBe emptyList()
+    }
+
+    private val system = AppearanceSettings.Default.withPreset(AppearancePreset.System)
+
+    @Test
+    fun `a wallpaper whose secondary text or selected tab is too faint falls back to the Fern colour`() {
+        val fern = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
+        // Secondary text at about 3:1 on the surface and a primary that is barely darker than the nav bar.
+        val faint = lightColorScheme(
+            surface = Color(0xFFF4FBF8),
+            onSurfaceVariant = Color(0xFF8A9490),
+            primary = Color(0xFF7FA79B),
+        )
+        val palette = system.resolve(dark = false, trueBlack = false, systemScheme = faint)
+
+        palette[ColorToken.TextSecondary] shouldBe fern[ColorToken.TextSecondary]
+        palette[ColorToken.NavSelected] shouldBe fern[ColorToken.NavSelected]
+        // ...while the readable parts of the same wallpaper are used.
+        palette[ColorToken.Background] shouldBe Color(0xFFF4FBF8)
+    }
+
+    @Test
+    fun `a wallpaper that reads is used for secondary text and the selected tab`() {
+        val scheme = lightColorScheme(
+            surface = Color(0xFFF4FBF8),
+            onSurfaceVariant = Color(0xFF3F4947),
+            primary = Color(0xFF006A60),
+        )
+        val palette = system.resolve(dark = false, trueBlack = false, systemScheme = scheme)
+
+        palette[ColorToken.TextSecondary] shouldBe Color(0xFF3F4947)
+        palette[ColorToken.NavSelected] shouldBe Color(0xFF006A60)
+    }
+
+    @Test
+    fun `System colours on AMOLED keep black, and a stored override applies only while it reads on black`() {
+        val unreadable = Color(0xFF1A1A1A)
+        val readable = Color(0xFFFFE082)
+        val custom = system
+            .withColor(dark = true, ColorToken.TextPrimary, unreadable)
+            .withColor(dark = true, ColorToken.Income, readable)
+        val palette = custom.resolve(dark = true, trueBlack = true, systemScheme = darkColorScheme())
+
+        palette[ColorToken.Background] shouldBe Color.Black
+        palette[ColorToken.NavBar] shouldBe Color.Black
+        palette[ColorToken.TextPrimary] shouldBe system.resolve(true, true, darkColorScheme())[ColorToken.TextPrimary]
+        palette[ColorToken.Income] shouldBe readable
+        // The settings still hold both, so a lighter wallpaper or theme brings the first one back.
+        custom.darkOverrides[ColorToken.TextPrimary] shouldBe unreadable
+    }
+
+    @Test
+    fun `without a wallpaper scheme (before Android 12) System is Fern in every mode`() {
+        modes.forEach { (_, dark, amoled) ->
+            system.resolve(dark, amoled) shouldBe AppearanceSettings.Default.resolve(dark, amoled)
+        }
+    }
+
+    private companion object {
+        const val DistinctFromBlack = 1.1f
+    }
+}

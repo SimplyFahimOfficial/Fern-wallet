@@ -28,6 +28,15 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   Material Symbols Rounded. The icon picker for categories and accounts is unchanged.
 
 ### UI/UX refinement, Part A, design system (master plan PR-10, in progress)
+- **Readable secondary text and tabs.** Grey secondary text (labels under amounts, hints) and the selected tab now reach
+  the WCAG AA contrast on every theme: in the light themes the grey is darker (Fern and Ivy `#939199` to `#6D6B71`),
+  the dark ones and the selected tab changed by a few percent, and nothing else moved. Custom colours you chose are
+  not touched; the colour picker now asks for the same contrast.
+- **Large text.** A transaction row puts its amount under the text from 150% font size, so a long title is no longer
+  cut to a few letters. The shared components have golden and measured tests at 150% and 200%.
+- **Same numbers on the widget and in notifications.** The balance widget and the reminders use the app's amount
+  formatter; what they show does not change. The credit-card reminder formats its amount without going through a
+  floating-point number.
 - **One type scale and radius scale for Material components too.** Pickers, fields and dialogs that used Roboto now use
   Raleway and the same corner radii as the rest of the app. Fern's own text did not change.
 - **One motion vocabulary.** Every animation outside the legacy screens uses `IvyMotion`; Material components move with
