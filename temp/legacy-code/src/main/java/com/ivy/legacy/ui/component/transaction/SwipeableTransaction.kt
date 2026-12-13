@@ -2,8 +2,10 @@ package com.ivy.legacy.ui.component.transaction
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -15,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -28,6 +32,7 @@ import com.ivy.design.system.appearance.contentColor
 import com.ivy.design.system.appearance.get
 import com.ivy.design.system.motion.IvyHaptics
 import com.ivy.ui.R
+import com.ivy.ui.component.ignoreSwipesFromEdges
 import com.ivy.wallet.ui.theme.components.IvyIcon
 import kotlinx.coroutines.flow.drop
 
@@ -71,8 +76,15 @@ internal fun SwipeableTransaction(
 
     val editLabel = stringResource(R.string.edit)
     val deleteLabel = stringResource(R.string.delete)
+    // The strips where the system's own back gesture starts: a swipe from there is not a row swipe (INT-05).
+    val gestureInsets = WindowInsets.systemGestures
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
     SwipeToDismissBox(
-        modifier = Modifier.semantics {
+        modifier = Modifier.ignoreSwipesFromEdges(
+            startPx = { gestureInsets.getLeft(density, direction) },
+            endPx = { gestureInsets.getRight(density, direction) },
+        ).semantics {
             customActions = listOf(
                 CustomAccessibilityAction(editLabel) {
                     onEdit()
