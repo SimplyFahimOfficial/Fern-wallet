@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivy.design.system.appearance.contrastRatio
 import com.ivy.legacy.ui.component.account.AccountPaint
 import com.ivy.legacy.ui.component.account.accountPaint
+import com.ivy.wallet.ui.theme.findContrastTextColor
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,18 +30,31 @@ class AccountPaintContrastTest {
         for (step in 0..16) add(Color(step / 16f, step / 16f, step / 16f))
     }
 
-    private fun failures(style: AccountBackgroundStyle, ratioOf: (AccountPaint, Color) -> Float): List<String> =
+    private fun failures(
+        style: AccountBackgroundStyle,
+        minimum: Float = MinContrast,
+        ratioOf: (AccountPaint, Color) -> Float,
+    ): List<String> =
         surfaces.flatMap { surface ->
             colors.mapNotNull { color ->
                 val paint = accountPaint(AccountAppearance(backgroundStyle = style), color, surface)
                 val ratio = ratioOf(paint, color)
-                "$style color=${color.value} surface=${surface.value}: $ratio".takeIf { ratio < MinContrast }
+                "$style color=${color.value} surface=${surface.value}: $ratio".takeIf { ratio < minimum }
             }
         }
 
     @Test
-    fun `solid cards read in the account colour`() {
-        failures(AccountBackgroundStyle.Solid) { paint, color -> contrastRatio(paint.ink, color) } shouldBe emptyList()
+    fun `solid cards read in the account colour at the large-text floor`() {
+        // Names and balances on the coloured part are large and bold: WCAG AA for that is 3:1.
+        failures(AccountBackgroundStyle.Solid, LargeTextContrast) { paint, color ->
+            contrastRatio(paint.ink, color)
+        } shouldBe emptyList()
+    }
+
+    @Test
+    fun `a solid card keeps the original ink wherever it already read`() {
+        val teal = Color(0xFF00897B) // white on it is 4.4:1: the original look stays
+        accountPaint(AccountAppearance(), teal, surfaces.first()).ink shouldBe findContrastTextColor(teal)
     }
 
     @Test

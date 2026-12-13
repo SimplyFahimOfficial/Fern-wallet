@@ -72,13 +72,13 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 @Composable
-fun CreditCardDetailsScreenImpl(screen: CreditCardDetailsScreen) {
+fun CreditCardDetailsScreenImpl(screen: CreditCardDetailsScreen, modifier: Modifier = Modifier) {
     val viewModel: CreditCardDetailsViewModel = viewModel()
     LaunchedEffect(screen) { viewModel.start(screen) }
     CreditCardDetailsUi(
         state = viewModel.uiState(),
         onEvent = viewModel::onEvent,
-        modifier = Modifier.sharedContainer(screen.sharedKey, RectangleShape),
+        modifier = modifier.sharedContainer(screen.sharedKey, RectangleShape),
     )
 }
 

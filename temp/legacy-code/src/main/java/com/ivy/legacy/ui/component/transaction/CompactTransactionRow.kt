@@ -63,6 +63,7 @@ internal fun CompactTransactionRow(
         transactionType = transaction.type,
         dueDate = with(LocalTimeConverter.current) { transaction.dueDate?.toLocalDateTime() },
         background = UI.colors.medium,
+        palette = FernTheme.palette,
     )
 
     val mark = SpanStyle(

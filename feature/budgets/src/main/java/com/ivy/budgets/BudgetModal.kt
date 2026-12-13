@@ -44,7 +44,6 @@ import com.ivy.legacy.legacy.ui.theme.modal.ModalNameInput
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.ui.component.FernFieldError
-import com.ivy.ui.component.message
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Purple1Dark
@@ -180,7 +179,7 @@ fun BoxWithConstraintsScope.BudgetModal(
             },
             focusRequester = nameFocus,
         )
-        FernFieldError(if (showErrors) issues.errorFor(FormField.Name).message() else null)
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Name) else null)
 
         Spacer(Modifier.height(24.dp))
 
@@ -203,7 +202,7 @@ fun BoxWithConstraintsScope.BudgetModal(
         ) {
             amountModalVisible = true
         }
-        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount).message() else null)
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount) else null)
     }
 
     val amountModalId = remember(modal, amount) {

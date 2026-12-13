@@ -53,7 +53,6 @@ import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
 import com.ivy.ui.component.FernFieldError
-import com.ivy.ui.component.message
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanRecordData
 import com.ivy.wallet.domain.deprecated.logic.model.EditLoanRecordData
@@ -261,7 +260,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
             },
             childrenTestTag = "amount_modal_account"
         )
-        FernFieldError(if (showErrors) issues.errorFor(FormField.Account).message() else null)
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Account) else null)
         Spacer(Modifier.height(16.dp))
 
         Text(
@@ -327,7 +326,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         ) {
             amountModalVisible = true
         }
-        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount).message() else null)
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount) else null)
     }
 
     val amountModalId = remember(modal, amount) {

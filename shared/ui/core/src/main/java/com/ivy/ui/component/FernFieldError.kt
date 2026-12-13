@@ -41,11 +41,18 @@ fun FernFieldError(
     )
 }
 
-/** The text for an editor's [FormError]; null when the field is fine. */
+/** The same, for an editor's [FormError]: resolves the text here, so callers pass the error they have. */
 @Composable
-fun FormError?.message(): String? = when (this) {
-    null -> null
-    FormError.NameRequired -> stringResource(R.string.form_error_name_required)
-    FormError.AccountRequired -> stringResource(R.string.form_error_account_required)
-    FormError.AmountRequired -> stringResource(R.string.save_enter_amount)
+fun FernFieldError(
+    error: FormError?,
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 32.dp,
+) {
+    val message = when (error) {
+        null -> null
+        FormError.NameRequired -> stringResource(R.string.form_error_name_required)
+        FormError.AccountRequired -> stringResource(R.string.form_error_account_required)
+        FormError.AmountRequired -> stringResource(R.string.save_enter_amount)
+    }
+    FernFieldError(message = message, modifier = modifier, horizontalPadding = horizontalPadding)
 }

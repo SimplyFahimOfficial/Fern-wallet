@@ -3,6 +3,7 @@ package com.ivy.legacy.ui.component.transaction
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.drawBehind
+import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.ui.component.account.AccountMark
 import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
@@ -685,7 +686,7 @@ fun TypeAmountCurrency(
     ) {
         Spacer(Modifier.width(24.dp))
 
-        val style = amountTypeStyle(transactionType, dueDate, UI.colors.medium)
+        val style = amountTypeStyle(transactionType, dueDate, UI.colors.medium, FernTheme.palette)
 
         IvyIcon(
             modifier = Modifier
@@ -717,14 +718,12 @@ fun TypeAmountCurrency(
 }
 
 /** Colours and icon of an amount by what kind of transaction it is (shared by the card and the compact row). */
-@Composable
 internal fun amountTypeStyle(
     transactionType: TransactionType,
     dueDate: LocalDateTime?,
     background: Color,
+    palette: FernPalette,
 ): AmountTypeStyle {
-    val palette = FernTheme.palette
-
     // Colours come from Settings > Appearance; text is nudged until it reads on the card.
     fun styleOf(@DrawableRes icon: Int, token: ColorToken) = palette[token].let { color ->
         AmountTypeStyle(

@@ -58,7 +58,6 @@ import com.ivy.design.utils.thenIf
 import com.ivy.legacy.legacy.ui.theme.modal.ModalNameInput
 import com.ivy.ui.R
 import com.ivy.ui.component.FernFieldError
-import com.ivy.ui.component.message
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
@@ -230,7 +229,7 @@ fun BoxWithConstraintsScope.LoanModal(
             },
             focusRequester = nameFocus,
         )
-        FernFieldError(if (showErrors) issues.errorFor(FormField.Name).message() else null)
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Name) else null)
 
         Spacer(Modifier.height(24.dp))
 
@@ -305,7 +304,7 @@ fun BoxWithConstraintsScope.LoanModal(
             },
             childrenTestTag = "amount_modal_account"
         )
-        FernFieldError(if (showErrors) issues.errorFor(FormField.Account).message() else null)
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Account) else null)
 
         Spacer(Modifier.height(16.dp))
 
@@ -330,7 +329,7 @@ fun BoxWithConstraintsScope.LoanModal(
         ) {
             amountModalVisible = true
         }
-        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount).message() else null)
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount) else null)
     }
 
     val amountModalId = remember(modal, amount) {
