@@ -7,6 +7,26 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### UI/UX refinement, Part B, core screens (master plan PR-10, in progress)
+- **Compact transaction rows (optional).** Settings > Appearance > "Compact transaction rows" turns each history item
+  into one line: type icon, title, account and category, and the amount. Off by default; planned payments keep their
+  cards. A compact row does not show the description or the tags, the category and account chips (a dot of the account
+  colour stays) or their taps to open the category or the account, or the transfer gradient; search highlights only the
+  title.
+- **Say what is missing.** In the budget, loan and loan-record editors Save no longer sits greyed out: tapping it names
+  what is missing under each field, moves to the first one and saves nothing until it is fixed. An amount must be a
+  finite number above zero.
+- **A card's tile grows into its details** (credit cards), reversing with back.
+- **Readable account cards.** On a solid account card the name and balance keep their colour unless it is hard to read
+  (white on orange now becomes black); small text such as "excluded" and the converted balance is always readable
+  (black or white where the old colour was not). Other cards look as before.
+- **Row swipes and the back gesture.** A mostly sideways swipe that starts in the strip the system keeps for back no
+  longer edits or deletes a transaction; scrolling from there, straight or at an angle, still scrolls. Escape closes a
+  sheet on a hardware keyboard. The keyboard space in Search and the currency picker follows the keyboard instead of
+  chasing it.
+- **Icons.** The 12 remaining outline icons in Settings, Help and Support, the Home menu and the theme switcher are
+  Material Symbols Rounded. The icon picker for categories and accounts is unchanged.
+
 ### UI/UX refinement, Part A, design system (master plan PR-10, in progress)
 - **One type scale and radius scale for Material components too.** Pickers, fields and dialogs that used Roboto now use
   Raleway and the same corner radii as the rest of the app. Fern's own text did not change.

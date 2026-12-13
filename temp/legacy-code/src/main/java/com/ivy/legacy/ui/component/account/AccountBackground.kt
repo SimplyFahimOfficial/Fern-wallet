@@ -19,6 +19,7 @@ import coil.request.ImageRequest
 import com.ivy.base.media.AccountMedia
 import com.ivy.data.model.AccountAppearance
 import com.ivy.data.model.AccountBackgroundStyle
+import com.ivy.design.system.appearance.MinTextContrast
 import com.ivy.design.system.appearance.cardInk
 import com.ivy.design.system.appearance.contentColor
 import com.ivy.design.system.appearance.contrastRatio
@@ -30,7 +31,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-// WCAG AA for large or bold text, which is all that is drawn on the coloured part of a card.
+// WCAG AA for large text (18.66 sp bold or 24 sp), the size of the name and balance on the coloured part.
 private const val MinLargeTextContrast = 3f
 
 /** What an account card is painted with, and the ink (text/icon colour) that reads on it. */
@@ -57,18 +58,22 @@ fun accountPaint(appearance: AccountAppearance, accountColor: Color, surface: Co
     val style = appearance.backgroundStyle
     return when (style) {
         AccountBackgroundStyle.None -> solidPaint(style, surface)
-        // The original look: legacy text colours on the account colour, wherever they read. Card text is
-        // large and bold (names and balances), so the floor is the large-text 3:1; where the legacy colour
-        // falls below it (orange gave 2.1:1) the better of black and white is used instead.
+        // The original look: legacy text colours on the account colour, wherever they read.
+        // - `ink` is for the account name (20 sp, extra bold), the balance (30 sp) and the icon: large text,
+        //   so WCAG AA is 3:1. Below that (orange gave 2.1:1) the better of black and white is used.
+        // - `secondaryInk` is for small text (the "excluded" label, the converted balance): 4.5:1, using the
+        //   legacy colour if it gets there, else the main ink if it does, else the better of black and white.
         AccountBackgroundStyle.Solid -> {
+            val betterOfBlackAndWhite = maxOf(Color.Black, Color.White, compareBy { contrastRatio(it, accountColor) })
             val legacyInk = findContrastTextColor(accountColor)
             val ink = legacyInk.takeIf { contrastRatio(it, accountColor) >= MinLargeTextContrast }
-                ?: maxOf(Color.Black, Color.White, compareBy { contrastRatio(it, accountColor) })
+                ?: betterOfBlackAndWhite
             val legacySecondary = accountColor.dynamicContrast()
             solidPaint(style, accountColor).copy(
                 ink = ink,
-                secondaryInk = legacySecondary.takeIf { contrastRatio(it, accountColor) >= MinLargeTextContrast }
-                    ?: ink,
+                secondaryInk = listOf(legacySecondary, ink).firstOrNull {
+                    contrastRatio(it, accountColor) >= MinTextContrast
+                } ?: betterOfBlackAndWhite,
             )
         }
         AccountBackgroundStyle.Gradient -> {

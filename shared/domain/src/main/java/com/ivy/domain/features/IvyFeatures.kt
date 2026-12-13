@@ -82,7 +82,7 @@ class IvyFeatures @Inject constructor() : Features {
         key = "compact_transaction_rows",
         group = FeatureGroup.Other,
         name = "Compact transaction rows",
-        description = "One line per transaction in lists; planned payments keep their cards",
+        description = "One line per transaction; hides descriptions, tags and the category and account chips",
         defaultValue = false
     )
 

@@ -64,16 +64,25 @@ class AccountPaintContrastTest {
     }
 
     @Test
-    fun `secondary text on a solid card is at least as readable as the large-text floor`() {
-        // Secondary text is smaller and lighter than the main ink: 3:1 is the floor for large or bold text.
+    fun `small text on a solid card reads at 4_5 to 1 whatever the colour`() {
+        // The "excluded" label and the converted balance are not large text: the full AA ratio.
         val bad = surfaces.flatMap { surface ->
             colors.mapNotNull { color ->
                 val paint = accountPaint(AccountAppearance(), color, surface)
                 val ratio = contrastRatio(paint.secondaryInk, color)
-                "${color.value}: $ratio".takeIf { ratio < LargeTextContrast }
+                "${color.value}: $ratio".takeIf { ratio < MinContrast }
             }
         }
         bad shouldBe emptyList()
+    }
+
+    @Test
+    fun `a teal card keeps its white name and balance but its small text is black`() {
+        // White on this teal is 4.4:1: fine for the large name and balance, not for 12 sp text.
+        val teal = Color(0xFF00897B)
+        val paint = accountPaint(AccountAppearance(), teal, surfaces.first())
+        paint.ink shouldBe findContrastTextColor(teal)
+        (contrastRatio(paint.secondaryInk, teal) >= MinContrast) shouldBe true
     }
 
     private companion object {

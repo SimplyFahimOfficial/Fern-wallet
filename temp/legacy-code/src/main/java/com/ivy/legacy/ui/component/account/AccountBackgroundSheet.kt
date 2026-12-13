@@ -126,7 +126,13 @@ private fun CardPreview(appearance: AccountAppearance, name: String, color: Colo
         )
         Spacer(Modifier.width(8.dp))
         Column {
-            Text(text = name.ifBlank { " " }, color = paint.ink, fontWeight = FontWeight.ExtraBold)
+            Text(
+                text = name.ifBlank { " " },
+                color = paint.ink,
+                // 20 sp, like the name on the card: large text, which the solid ink is chosen for.
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
+            )
             Text(text = PreviewBalance, color = paint.ink, style = MaterialTheme.typography.headlineSmall)
         }
     }

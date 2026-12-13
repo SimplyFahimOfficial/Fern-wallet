@@ -35,9 +35,9 @@ object FormValidators {
     private fun accountIssue(hasAccount: Boolean): FormIssue? =
         if (!hasAccount) FormIssue(FormField.Account, FormError.AccountRequired) else null
 
-    // `!(amount > 0)` also catches NaN, which `amount <= 0` would let through.
+    // Finite and strictly positive: NaN and infinity are not amounts (positive infinity passes `> 0`).
     private fun amountIssue(amount: Double): FormIssue? =
-        if (!(amount > 0.0)) FormIssue(FormField.Amount, FormError.AmountRequired) else null
+        if (!(amount.isFinite() && amount > 0.0)) FormIssue(FormField.Amount, FormError.AmountRequired) else null
 }
 
 fun List<FormIssue>.errorFor(field: FormField): FormError? = firstOrNull { it.field == field }?.error

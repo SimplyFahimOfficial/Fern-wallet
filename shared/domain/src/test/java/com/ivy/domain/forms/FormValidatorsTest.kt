@@ -30,11 +30,22 @@ class FormValidatorsTest {
     }
 
     @Test
-    fun `negative, zero and NaN amounts are all invalid`() {
-        listOf(-1.0, -0.0, 0.0, Double.NaN).forEach {
+    fun `negative, zero, NaN and infinite amounts are all invalid`() {
+        listOf(-1.0, -0.0, 0.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).forEach {
             FormValidators.budget("Food", it).map { issue -> issue.field } shouldBe listOf(FormField.Amount)
+            FormValidators.loan("Car", it, hasAccount = true).map { issue -> issue.field } shouldBe
+                listOf(FormField.Amount)
+            FormValidators.loanRecord(it, hasAccount = true).map { issue -> issue.field } shouldBe
+                listOf(FormField.Amount)
         }
+    }
+
+    @Test
+    fun `the smallest and the largest finite amounts are valid`() {
         FormValidators.budget("Food", Double.MIN_VALUE).shouldBeEmpty()
+        FormValidators.budget("Food", Double.MAX_VALUE).shouldBeEmpty()
+        FormValidators.loan("Car", Double.MAX_VALUE, hasAccount = true).shouldBeEmpty()
+        FormValidators.loanRecord(Double.MIN_VALUE, hasAccount = true).shouldBeEmpty()
     }
 
     @Test

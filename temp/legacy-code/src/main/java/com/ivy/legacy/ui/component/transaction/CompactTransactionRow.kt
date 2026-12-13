@@ -39,9 +39,20 @@ import com.ivy.wallet.ui.theme.components.IvyIcon
 internal val CompactRowTopPadding: Dp = 4.dp
 
 /**
- * The compact density of a history row (DSN-03): the same facts as [TransactionCard], one line high. Same
- * amount, same sign and colour rules, same shared container, click and return pulse. Upcoming and overdue items
- * keep their cards, which carry the Pay and Skip actions.
+ * The compact density of a history row (DSN-03): the main facts of [TransactionCard], one line high. Same
+ * amount, same colour rules, same shared container, click and return pulse. Upcoming and overdue items keep
+ * their cards, which carry the Pay and Skip actions.
+ *
+ * What a row does NOT show, compared with the card (a choice the user makes with the Appearance switch, whose
+ * text says so):
+ * - the description and the tags;
+ * - the category badge (its icon and colour) and the account chip (its icon, logo and colour; only a dot of the
+ *   account colour is kept when "account colours" is on), and the two shortcuts they are: tapping the category
+ *   opens its transactions, tapping the account opens its screen. Open the transaction to reach them;
+ * - the gradient of a transfer's From and To chips (the line says "From → To");
+ * - search highlighting in the description (the title is still highlighted), so a match found only in a
+ *   description is not visible in the list.
+ * An untitled row leads with its category name or time, as the card does.
  */
 @Composable
 internal fun CompactTransactionRow(
