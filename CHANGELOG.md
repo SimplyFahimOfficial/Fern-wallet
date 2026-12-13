@@ -7,6 +7,25 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### UI/UX refinement, Part A, design system (master plan PR-10, in progress)
+- **One type scale and radius scale for Material components too.** Pickers, fields and dialogs that used Roboto now use
+  Raleway and the same corner radii as the rest of the app. Fern's own text did not change.
+- **One motion vocabulary.** Every animation outside the legacy screens uses `IvyMotion`; Material components move with
+  the same springs and fades and never overshoot. With "Remove animations" settling springs have no bounce.
+- **Icons.** Back, search, check, copy and the generic account logos are Material Symbols Rounded drawables, and the
+  `material-icons-extended` library is gone. The generic "Card" account logo now uses the contactless symbol.
+  `ICON_LICENSES.md` records where the 305 Iconsax icons came from; whether their licence fits this repository is an open
+  question for the owner.
+- **Accessibility.** Typed-in English content descriptions are now translatable strings or decorative (a CI check keeps
+  it so). The Disclaimer's accept button is now at least 48 dp tall.
+- **Shared components.** `FernTopBar` (Attributions, Features, Releases; Features' title is no longer centred),
+  `FernBottomAction`, `FernEmptyState` (replaces six copies; titles are a step darker than the sentence and follow your
+  colours), `FernErrorState`, `FernLoading` and `FernAmount` (the old `AmountCurrency*` functions use it; no amount
+  looks different). One amount formatter now serves them all (tested against the code it replaced; `-0.0` now shows
+  `0.00`). The CSV import review lists amounts before currency codes.
+- **Build.** A module-graph check in CI keeps migrated modules from depending on `temp/` again; a detekt rule keeps new
+  animation specs inside `IvyMotion`.
+
 ### UI/UX refinement, first step (master plan PR-10, in progress)
 - **"System colours" appearance preset (`DSN-06`)** on Android 12 and newer (hidden below it). Surfaces, text, accent, FAB and
   navigation follow the wallpaper's Material You scheme; income, expense, transfer, upcoming, overdue and progress colours

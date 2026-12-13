@@ -1,5 +1,6 @@
 package com.ivy.legacy.utils
 
+import com.ivy.ui.amount.AmountFormat
 import com.ivy.wallet.domain.data.IvyCurrency
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -55,46 +56,17 @@ fun Double.format(currencyCode: String): String {
 }
 
 fun Double.format(currency: IvyCurrency?): String {
-    return if (currency?.isCrypto == true) {
-        val result = this.formatCrypto()
-        return when {
-            result.lastOrNull() == localDecimalSeparator().firstOrNull() -> {
-                val newResult = result.dropLast(1)
-                if (newResult.isEmpty()) "0" else newResult
-            }
-
-            result.isEmpty() -> {
-                "0"
-            }
-
-            else -> result
-        }
-    } else {
-        formatFIAT()
-    }
+    if (!isFinite()) return formatFIAT()
+    val isCrypto = currency?.isCrypto == true
+    return AmountFormat.format(AmountFormat.decimalOf(this, if (isCrypto) CryptoDecimals else 2), isCrypto)
 }
 
-fun Double.formatCrypto(): String {
-    val pattern = "###,###,##0.${"0".repeat(9)}"
-    val format = DecimalFormat(pattern)
-    val numberStringWithZeros = format.format(this)
+fun Double.formatCrypto(): String =
+    if (isFinite()) AmountFormat.crypto(AmountFormat.decimalOf(this, CryptoDecimals)) else formatFIAT()
 
-    var lastTrailingZeroIndex: Int? = null
-    for (i in numberStringWithZeros.lastIndex.downTo(0)) {
-        if (numberStringWithZeros[i] == '0') {
-            lastTrailingZeroIndex = i
-        } else {
-            break
-        }
-    }
+private const val CryptoDecimals = 9
 
-    return if (lastTrailingZeroIndex != null) {
-        numberStringWithZeros.substring(0, lastTrailingZeroIndex)
-    } else {
-        numberStringWithZeros
-    }
-}
-
+// NaN and infinities have no BigDecimal; DecimalFormat prints them as it always did.
 private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)
 
 private const val BILLION = 1_000_000_000L

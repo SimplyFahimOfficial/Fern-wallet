@@ -178,11 +178,11 @@ private fun TransactionType.label(): String = when (this) {
     TransactionType.TRANSFER -> "Transfer"
 }
 
-/** "Wallet: USD 100" or, for a transfer, "Wallet → Bank: USD 100 → INR 8,300". */
+/** "Wallet: 100 USD" or, for a transfer, "Wallet → Bank: 100 USD → 8,300 INR" (amount first, DSN-04). */
 private fun PlannedRow.describe(): String {
-    val amount = "$currency ${transaction.amount.format()}"
+    val amount = "${transaction.amount.format()} $currency"
     return if (toAccountName != null) {
-        "$accountName → $toAccountName: $amount → $toCurrency ${transaction.toAmount.format()}"
+        "$accountName → $toAccountName: $amount → ${transaction.toAmount.format()} $toCurrency"
     } else {
         "$accountName: $amount"
     }
