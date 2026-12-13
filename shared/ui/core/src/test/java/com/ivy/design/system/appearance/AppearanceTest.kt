@@ -1,5 +1,7 @@
 package com.ivy.design.system.appearance
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.maps.shouldContainExactly
@@ -91,5 +93,75 @@ class AppearanceTest {
                 preset.colors(dark).keys shouldBe ColorToken.entries.toSet()
             }
         }
+    }
+
+    private val systemSettings = AppearanceSettings.Default.withPreset(AppearancePreset.System)
+    private val moneyTokens = ColorToken.entries.filter {
+        it.group == ColorGroup.Money || it.group == ColorGroup.Progress
+    }
+
+    @Test
+    fun `system colours follow the scheme and keep the money colours`() {
+        val scheme = lightColorScheme(
+            primary = Color(0xFF006A60),
+            surface = Color(0xFFF4FBF8),
+            onSurface = Color(0xFF161D1C),
+        )
+        val palette = systemSettings.resolve(dark = false, trueBlack = false, systemScheme = scheme)
+        val fern = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
+
+        palette[ColorToken.Accent] shouldBe Color(0xFF006A60)
+        palette[ColorToken.Fab] shouldBe Color(0xFF006A60)
+        palette[ColorToken.Background] shouldBe Color(0xFFF4FBF8)
+        moneyTokens.forEach { palette[it] shouldBe fern[it] }
+    }
+
+    @Test
+    fun `a scheme token that would be unreadable keeps the Fern colour`() {
+        // Text the same colour as the surface: the text must stay Fern's, the surface may follow.
+        val scheme = darkColorScheme(surface = Color(0xFF202020), onSurface = Color(0xFF202020))
+        val palette = systemSettings.resolve(dark = true, trueBlack = false, systemScheme = scheme)
+        val fern = AppearanceSettings.Default.resolve(dark = true, trueBlack = false)
+
+        palette[ColorToken.Background] shouldBe Color(0xFF202020)
+        palette[ColorToken.TextPrimary] shouldBe fern[ColorToken.TextPrimary]
+    }
+
+    @Test
+    fun `system colours pass the readability rules in light, dark and AMOLED`() {
+        val schemes = listOf(
+            lightColorScheme(primary = Color(0xFFFFEB3B), surface = Color(0xFFFFFFFF), onSurface = Color(0xFFFFFFE0)),
+            darkColorScheme(primary = Color(0xFF101010), surface = Color(0xFF101010), onSurface = Color(0xFF181818)),
+            darkColorScheme(),
+            lightColorScheme(),
+        )
+        val failures = schemes.flatMap { scheme ->
+            listOf(false to false, true to false, true to true).flatMap { (dark, amoled) ->
+                val palette = systemSettings.resolve(dark, amoled, scheme)
+                ColorToken.entries.flatMap { token ->
+                    palette.contrastChecks(token, palette[token]).filterNot { it.passes }
+                        .map { "dark=$dark amoled=$amoled $token vs ${it.against}: ${it.ratio}" }
+                }
+            }
+        }
+        failures shouldBe emptyList()
+    }
+
+    @Test
+    fun `true black wins over the wallpaper and without a scheme System is Fern`() {
+        val amoled = systemSettings.resolve(dark = true, trueBlack = true, systemScheme = darkColorScheme())
+        amoled[ColorToken.Background] shouldBe Color.Black
+        amoled[ColorToken.NavBar] shouldBe Color.Black
+
+        systemSettings.resolve(dark = true, trueBlack = false) shouldBe
+            AppearanceSettings.Default.resolve(dark = true, trueBlack = false)
+    }
+
+    @Test
+    fun `the System preset survives persistence and a user colour still wins`() {
+        val custom = systemSettings.withColor(dark = false, ColorToken.Income, Color(0xFF00AA00))
+        decodeAppearance(custom.encode()) shouldBe custom
+        val palette = custom.resolve(dark = false, trueBlack = false, systemScheme = lightColorScheme())
+        palette[ColorToken.Income] shouldBe Color(0xFF00AA00)
     }
 }

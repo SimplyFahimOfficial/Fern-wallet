@@ -55,6 +55,10 @@ import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.colors
 import com.ivy.design.system.appearance.contentColor
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.rememberSystemColorScheme
+import com.ivy.design.system.appearance.resolve
+import com.ivy.design.system.appearance.systemColorsSupported
+import com.ivy.design.system.appearance.withPreset
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.design.system.motion.pressScale
 import com.ivy.legacy.utils.rememberInteractionSource
@@ -178,10 +182,17 @@ internal fun PresetRow(
             .padding(start = 16.dp, end = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AppearancePreset.entries.forEach { preset ->
+        val scheme = rememberSystemColorScheme(dark)
+        AppearancePreset.entries.filter { it != AppearancePreset.System || systemColorsSupported }.forEach { preset ->
             PresetCard(
                 preset = preset,
-                colors = preset.colors(dark),
+                colors = if (preset == AppearancePreset.System && scheme != null) {
+                    AppearanceSettings.Default.withPreset(preset)
+                        .resolve(dark, trueBlack = false, systemScheme = scheme)
+                        .colors
+                } else {
+                    preset.colors(dark)
+                },
                 selected = preset == selected,
                 showCustom = preset == selected && hasCustomColours,
             ) { onSelect(preset) }

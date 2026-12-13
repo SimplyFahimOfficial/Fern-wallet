@@ -806,6 +806,7 @@
     <string name="appearance_preset_ivy">Ivy Classic</string>
     <string name="appearance_preset_midnight">Midnight</string>
     <string name="appearance_preset_ember">Ember</string>
+    <string name="appearance_preset_system">System colours</string>
     <string name="appearance_group_surfaces">Backgrounds and surfaces</string>
     <string name="appearance_group_surfaces_description">Screens, cards, dialogs and sheets</string>
     <string name="appearance_group_text">Text and lines</string>

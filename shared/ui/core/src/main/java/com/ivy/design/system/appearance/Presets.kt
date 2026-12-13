@@ -26,6 +26,8 @@ fun AppearancePreset.colors(dark: Boolean): Map<ColorToken, Color> = when (this)
     AppearancePreset.Ivy -> if (dark) IvyDark else IvyLight
     AppearancePreset.Midnight -> if (dark) MidnightDark else MidnightLight
     AppearancePreset.Ember -> if (dark) EmberDark else EmberLight
+    // Fern is the base of System colours (and what they fall back to below Android 12).
+    AppearancePreset.System -> if (dark) FernDark else FernLight
 }
 
 private data class PaletteColors(

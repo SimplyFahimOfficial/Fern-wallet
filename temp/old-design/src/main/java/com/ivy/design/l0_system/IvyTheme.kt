@@ -20,6 +20,7 @@ import com.ivy.design.system.appearance.AppearanceSettings
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.rememberSystemColorScheme
 import com.ivy.design.system.appearance.resolve
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
@@ -64,7 +65,8 @@ fun IvyTheme(
         Theme.DARK, Theme.AMOLED_DARK -> true
         Theme.AUTO -> isDarkTheme
     }
-    val palette = remember(appearance, dark, isTrueBlack) { appearance.resolve(dark, isTrueBlack) }
+    val scheme = rememberSystemColorScheme(dark)
+    val palette = remember(appearance, dark, isTrueBlack, scheme) { appearance.resolve(dark, isTrueBlack, scheme) }
     // `design` is a new object on every call site recomposition and colors()/typography()/shapes()
     // build new objects each time. Providing a new instance through the CompositionLocals would
     // recompose every UI.colors/UI.typo/UI.shapes reader in the screen, so build them once per theme.

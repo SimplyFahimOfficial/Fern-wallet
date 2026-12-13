@@ -1,5 +1,6 @@
 package com.ivy.design.system.appearance
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -60,7 +61,7 @@ data class FernPalette(
 operator fun FernPalette.get(token: ColorToken): Color = colors.getValue(token)
 
 /** Built-in starting points. The name is persisted. */
-enum class AppearancePreset { Fern, Ivy, Midnight, Ember }
+enum class AppearancePreset { Fern, Ivy, Midnight, Ember, System }
 
 /**
  * The user's appearance choice: a preset plus their own colours on top of it. Light and dark
@@ -80,14 +81,19 @@ data class AppearanceSettings(
 fun AppearanceSettings.overrides(dark: Boolean): Map<ColorToken, Color> =
     if (dark) darkOverrides else lightOverrides
 
-fun AppearanceSettings.resolve(dark: Boolean, trueBlack: Boolean): FernPalette {
+/** [systemScheme] is the wallpaper scheme; only the System preset reads it (Fern's colours without it). */
+fun AppearanceSettings.resolve(dark: Boolean, trueBlack: Boolean, systemScheme: ColorScheme? = null): FernPalette {
     val base = preset.colors(dark).toMutableMap()
-    if (dark && trueBlack) {
+    val keepBlack = dark && trueBlack
+    if (keepBlack) {
         base[ColorToken.Background] = Color.Black
         base[ColorToken.NavBar] = Color.Black
     }
-    base.putAll(overrides(dark))
-    return FernPalette(base, isLight = !dark)
+    var palette = FernPalette(base, isLight = !dark)
+    if (preset == AppearancePreset.System && systemScheme != null) {
+        palette = palette.withSystemColors(systemScheme, keepBlack)
+    }
+    return palette.copy(colors = palette.colors + overrides(dark))
 }
 
 /** Pass null to go back to the preset's colour. */

@@ -7,6 +7,14 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### UI/UX refinement, first step (master plan PR-10, in progress)
+- **"System colours" appearance preset (`DSN-06`)** on Android 12 and newer (hidden below it). Surfaces, text, accent, FAB and
+  navigation follow the wallpaper's Material You scheme; income, expense, transfer, upcoming, overdue and progress colours
+  stay Fern's. Each wallpaper colour is applied only if it passes the existing readability rules against what is already
+  in place, otherwise that token keeps Fern's colour. True black stays black; your own colour overrides still win. Not
+  tried on a device (no emulator here); the wallpaper scheme is read when the screen is composed, so a wallpaper change
+  shows after the app is reopened.
+
 ### Platform and lifecycle reliability (master plan PR-09)
 - **Targets Android 16.** `targetSdk` goes from 34 to 36 (`minSdk` 28 and `compileSdk` 37.1 are unchanged), which Google Play
   requires. Not yet tried on an Android 15 or 16 device: the changes were reviewed in code and the release APK and bundle
