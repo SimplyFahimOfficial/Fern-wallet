@@ -8,7 +8,7 @@ enum class LogoCategory { Banks, Wallets, Investing, Cards, Global, Generic }
 /** What a logo is drawn with. */
 @Immutable
 sealed interface LogoArt {
-    /** A single-colour glyph (vector drawable): a brand mark on its colour, or a generic icon on the account's colour. */
+    /** A single-colour glyph (vector drawable): a brand mark, or a generic icon on the account's colour. */
     data class Glyph(@DrawableRes val drawable: Int) : LogoArt
 
     /** The brand's initials on its colour: used where no artwork could be licensed cleanly. */

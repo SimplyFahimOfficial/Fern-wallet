@@ -3,14 +3,11 @@ package com.ivy.releases
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -25,11 +22,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.component.FernTopBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** What changed in each version: the CHANGELOG.md bundled into the app. Nothing is downloaded. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReleasesScreenImpl(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -46,17 +43,7 @@ fun ReleasesScreenImpl(modifier: Modifier = Modifier) {
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(text = stringResource(R.string.releases)) },
-                navigationIcon = {
-                    IconButton(onClick = { nav.back() }) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chrome_arrow_back),
-                            contentDescription = stringResource(R.string.cc_back),
-                        )
-                    }
-                },
-            )
+            FernTopBar(title = stringResource(R.string.releases), onBack = { nav.back() })
         },
         floatingActionButton = {
             // Only on the user's request, in their browser: Fern itself never connects.

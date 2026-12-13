@@ -41,14 +41,14 @@ object FernTypography {
         Font(R.font.raleway_extrabold, FontWeight.ExtraBold),
     )
 
-    private fun words(weight: FontWeight, size: Int) = TextStyle(
+    private fun words(weight: FontWeight, size: Int): TextStyle = TextStyle(
         fontFamily = raleway,
         fontWeight = weight,
         fontSize = size.sp,
         baselineShift = BaselineShift(RalewayBaselineShift),
     )
 
-    private fun numbers(weight: FontWeight, size: Int) = TextStyle(
+    private fun numbers(weight: FontWeight, size: Int): TextStyle = TextStyle(
         fontFamily = openSans,
         fontWeight = weight,
         fontSize = size.sp,

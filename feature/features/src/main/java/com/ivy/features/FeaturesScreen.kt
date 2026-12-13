@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -24,15 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ivy.design.system.colors.IvyColors.Gray
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
-import com.ivy.ui.R
+import com.ivy.ui.component.FernTopBar
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -45,21 +38,17 @@ fun FeaturesScreenImpl(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeaturesUi(
     uiState: FeaturesUiState,
     onEvent: (FeaturesUiEvent) -> Unit,
 ) {
+    val nav = navigation()
     Scaffold(
         topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Title()
-                },
-                navigationIcon = {
-                    BackButton()
-                },
+            FernTopBar(
+                title = "Features",
+                onBack = { nav.back() },
             )
         },
         content = { innerPadding ->
@@ -71,36 +60,6 @@ private fun FeaturesUi(
                 }
             )
         }
-    )
-}
-
-@Composable
-private fun BackButton(
-    modifier: Modifier = Modifier,
-) {
-    val nav = navigation()
-    IconButton(
-        modifier = modifier,
-        onClick = {
-            nav.back()
-        }
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_chrome_arrow_back),
-            contentDescription = stringResource(R.string.action_back)
-        )
-    }
-}
-
-@Composable
-private fun Title(
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        modifier = modifier,
-        text = "Features",
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
     )
 }
 

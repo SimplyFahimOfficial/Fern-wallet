@@ -222,7 +222,6 @@ private class Adapter<T : Reorderable>(
         holder.display(
             item = data[position],
             ItemContent = ItemContent,
-            position = position
         )
     }
 
@@ -235,7 +234,6 @@ private class Adapter<T : Reorderable>(
         fun display(
             item: Any,
             ItemContent: @Composable RowScope.(Int, Any) -> Unit,
-            position: Int
         ) {
             (itemView as ComposeView).setContent {
                 Row(

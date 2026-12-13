@@ -400,7 +400,12 @@ internal val GenericLogos: List<LogoSpec> = listOf(
     generic("generic_credit_card", "Credit card", listOf("credit"), R.drawable.ic_logo_credit_card),
     generic("generic_piggy_bank", "Piggy bank", listOf("piggy"), R.drawable.ic_logo_piggy_bank),
     generic("generic_savings", "Savings", listOf("coins", "fund"), R.drawable.ic_logo_savings),
-    generic("generic_investment", "Investment", listOf("stocks", "shares", "mutual fund"), R.drawable.ic_logo_investment),
+    generic(
+        id = "generic_investment",
+        name = "Investment",
+        aliases = listOf("stocks", "shares", "mutual fund"),
+        drawable = R.drawable.ic_logo_investment,
+    ),
 )
 
 private fun generic(id: String, name: String, aliases: List<String>, drawable: Int): LogoSpec =
