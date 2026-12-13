@@ -140,6 +140,57 @@ class ContrastAaTest {
         }
     }
 
+    // Colours saved before the rules were tightened (or for another theme) are kept, but never make a screen
+    // unreadable.
+
+    @Test
+    fun `a saved custom colour that does not read is not applied on any preset, and is not deleted`() {
+        val faintText = Color(0xFFCCCCCC) // secondary text at about 1.6:1 on a light card
+        val faintTab = Color(0xFFDDDDDD)
+        named.forEach { preset ->
+            val custom = AppearanceSettings.Default.withPreset(preset)
+                .withColor(dark = false, ColorToken.TextSecondary, faintText)
+                .withColor(dark = false, ColorToken.NavSelected, faintTab)
+            val base = AppearanceSettings.Default.withPreset(preset).resolve(dark = false, trueBlack = false)
+            val palette = custom.resolve(dark = false, trueBlack = false)
+
+            palette[ColorToken.TextSecondary] shouldBe base[ColorToken.TextSecondary]
+            palette[ColorToken.NavSelected] shouldBe base[ColorToken.NavSelected]
+            palette.ignoredOverrides(custom.lightOverrides) shouldBe
+                setOf(ColorToken.TextSecondary, ColorToken.NavSelected)
+            // Nothing is lost: the stored text is as saved, and survives a round trip through storage.
+            custom.lightOverrides[ColorToken.TextSecondary] shouldBe faintText
+            decodeAppearance(custom.encode()) shouldBe custom
+        }
+    }
+
+    @Test
+    fun `a saved custom colour that reads is applied on every preset in every mode`() {
+        val readable = Color(0xFF3A3A3A)
+        named.forEach { preset ->
+            modes.forEach { (_, dark, amoled) ->
+                // Dark ink on a dark theme would not read, so use what reads on that theme's own surfaces.
+                val color = if (dark) Color(0xFFE0E0E0) else readable
+                val custom = AppearanceSettings.Default.withPreset(preset)
+                    .withColor(dark, ColorToken.TextSecondary, color)
+                val palette = custom.resolve(dark, amoled)
+                palette[ColorToken.TextSecondary] shouldBe color
+                palette.ignoredOverrides(custom.overrides(dark)) shouldBe emptySet()
+            }
+        }
+    }
+
+    @Test
+    fun `an old save that mixes readable and unreadable colours keeps the readable ones`() {
+        val custom = AppearanceSettings.Default
+            .withColor(dark = false, ColorToken.Accent, Color(0xFF7A00C8))
+            .withColor(dark = false, ColorToken.TextSecondary, Color(0xFFCCCCCC))
+        val palette = custom.resolve(dark = false, trueBlack = false)
+
+        palette[ColorToken.Accent] shouldBe Color(0xFF7A00C8)
+        palette.ignoredOverrides(custom.lightOverrides) shouldBe setOf(ColorToken.TextSecondary)
+    }
+
     private companion object {
         const val DistinctFromBlack = 1.1f
     }

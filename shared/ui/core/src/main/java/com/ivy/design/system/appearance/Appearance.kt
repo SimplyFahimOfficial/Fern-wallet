@@ -90,11 +90,19 @@ fun AppearanceSettings.resolve(dark: Boolean, trueBlack: Boolean, systemScheme: 
         base[ColorToken.NavBar] = Color.Black
     }
     val palette = FernPalette(base, isLight = !dark)
-    if (preset == AppearancePreset.System && systemScheme != null) {
-        return palette.withSystemColors(systemScheme, keepBlack).withReadableOverrides(overrides(dark))
+    val themed = if (preset == AppearancePreset.System && systemScheme != null) {
+        palette.withSystemColors(systemScheme, keepBlack)
+    } else {
+        palette
     }
-    return palette.copy(colors = palette.colors + overrides(dark))
+    // A stored colour that can't be read on this theme (after the rules were tightened, a theme or a wallpaper
+    // changed) is not applied and not deleted: the preset's colour is used, and the setting stays as it is.
+    return themed.withReadableOverrides(overrides(dark))
 }
+
+/** The stored colours of [overrides] that [this] (a resolved palette) is not showing because they would not read. */
+fun FernPalette.ignoredOverrides(overrides: Map<ColorToken, Color>): Set<ColorToken> =
+    overrides.filter { (token, color) -> this[token] != color }.keys
 
 /** Pass null to go back to the preset's colour. */
 fun AppearanceSettings.withColor(dark: Boolean, token: ColorToken, color: Color?): AppearanceSettings {

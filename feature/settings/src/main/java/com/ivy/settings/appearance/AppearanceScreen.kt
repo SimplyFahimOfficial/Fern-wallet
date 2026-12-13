@@ -5,6 +5,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import com.ivy.design.system.appearance.ignoredOverrides
 import com.ivy.design.system.motion.IvyHaptics
 import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
 import androidx.compose.animation.AnimatedContent
@@ -123,6 +124,7 @@ private fun AppearanceUi(
     // The colours being edited are those of the theme on screen now.
     val dark = !palette.isLight
     val overrides = appearance.overrides(dark)
+    val ignored = remember(palette, overrides) { palette.ignoredOverrides(overrides) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmResetAll by rememberSaveable { mutableStateOf(false) }
 
@@ -183,6 +185,7 @@ private fun AppearanceUi(
                 group = group,
                 palette = palette,
                 overrides = overrides,
+                ignored = ignored,
                 onTokenClick = { editing = it.name },
                 onReset = { actions.onUpdate { it.resetGroup(dark, group) } },
             )
