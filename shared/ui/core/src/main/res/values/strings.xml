@@ -756,6 +756,8 @@
     <string name="undo">Undo</string>
     <string name="close">Close</string>
     <string name="action_back">Back</string>
+    <string name="form_error_name_required">Enter a name</string>
+    <string name="form_error_account_required">Choose an account</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="action_duplicate">Duplicate</string>
     <string name="action_previous">Previous</string>

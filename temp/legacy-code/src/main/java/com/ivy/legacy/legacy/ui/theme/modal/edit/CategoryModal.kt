@@ -182,12 +182,13 @@ fun IconNameRow(
     nameTextFieldValue: TextFieldValue,
     setNameTextFieldValue: (TextFieldValue) -> Unit,
 
-    showChooseIconModal: () -> Unit
+    showChooseIconModal: () -> Unit,
+    focusRequester: FocusRequester? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val nameFocus = remember { FocusRequester() }
+        val nameFocus = focusRequester ?: remember { FocusRequester() }
 
         onScreenStart {
             if (autoFocusKeyboard) {
