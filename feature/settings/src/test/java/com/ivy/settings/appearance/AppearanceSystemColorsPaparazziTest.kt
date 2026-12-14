@@ -1,5 +1,13 @@
 package com.ivy.settings.appearance
 
+import com.ivy.legacy.IvyWalletPreview
+import com.ivy.design.l0_system.UI
+import com.ivy.base.legacy.Theme
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
@@ -58,6 +66,19 @@ class AppearanceSystemColorsPaparazziTest(
             .withColor(dark, ColorToken.Fab, Color(0xFF7A00C8))
         snapshot(theme) {
             AppearanceScreenUiTest(isDark = dark, appearance = appearance)
+        }
+    }
+
+    @Test
+    fun `snapshot preset row with a saved System choice on a phone before Android 12`() {
+        val dark = theme == PaparazziTheme.Dark
+        val appearance = AppearanceSettings.Default.withPreset(AppearancePreset.System)
+        snapshot(theme) {
+            IvyWalletPreview(theme = if (dark) Theme.DARK else Theme.LIGHT, appearance = appearance) {
+                Column(Modifier.background(UI.colors.pure).padding(vertical = 16.dp)) {
+                    PresetRow(appearance = appearance, dark = dark, systemSupported = false) {}
+                }
+            }
         }
     }
 }

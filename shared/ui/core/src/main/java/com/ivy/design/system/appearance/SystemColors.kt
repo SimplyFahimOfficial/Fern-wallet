@@ -8,10 +8,14 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/** "System colours" (the wallpaper's Material You scheme) exist from Android 12. */
-val systemColorsSupported: Boolean get() = testScheme != null || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+/** "System colours" (the wallpaper's Material You scheme) exist from Android 12. The platform decides, nothing else. */
+val systemColorsSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** Screenshot tests set a fixed scheme here (the real one needs a device wallpaper); null otherwise. */
+/**
+ * Screenshot tests set a fixed scheme here (the real one needs a device wallpaper); null otherwise. Public only
+ * because the settings module's screenshot test sets it (`internal` is not visible across modules); nothing but
+ * [systemColorScheme] reads it, and the test that sets it clears it afterwards.
+ */
 @set:VisibleForTesting
 var testScheme: ColorScheme? = null
 
@@ -31,12 +35,14 @@ fun systemColorScheme(context: Context, dark: Boolean): ColorScheme? = when {
 // first, then the colours that must read on them.
 private fun ColorScheme.systemTokens(): List<Pair<ColorToken, Color>> = listOf(
     ColorToken.Background to surface,
-    ColorToken.Card to surfaceContainerHigh,
-    ColorToken.Elevated to surfaceContainerHighest,
+    // The same roles as IvyMaterial3Theme publishes them back: cards are the highest container, sheets one below.
+    ColorToken.Card to surfaceContainerHighest,
+    ColorToken.Elevated to surfaceContainerHigh,
     ColorToken.NavBar to surfaceContainer,
     ColorToken.TextPrimary to onSurface,
     ColorToken.TextSecondary to onSurfaceVariant,
-    ColorToken.Outline to outlineVariant,
+    // `outline` draws borders of fields, checkboxes and switches (about 4.5:1); `outlineVariant` is the faint divider.
+    ColorToken.Outline to outline,
     ColorToken.Accent to primary,
     ColorToken.Fab to primary,
     ColorToken.AccentSecondary to secondary,
