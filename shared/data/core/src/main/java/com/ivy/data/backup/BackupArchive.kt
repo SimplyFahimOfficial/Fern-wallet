@@ -2,6 +2,7 @@ package com.ivy.data.backup
 
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.io.FilterOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -91,12 +92,11 @@ object BackupArchive {
      * exporter, kept for versions that don't know format 4. [output] is flushed but left open.
      */
     fun writeZip(output: OutputStream, json: String) {
-        val zip = ZipOutputStream(output)
-        zip.putNextEntry(ZipEntry(JSON_ENTRY_NAME))
-        zip.write(json.toByteArray(Charsets.UTF_16))
-        zip.closeEntry()
-        zip.finish()
-        zip.flush()
+        ZipOutputStream(KeepOpen(output)).use { zip ->
+            zip.putNextEntry(ZipEntry(JSON_ENTRY_NAME))
+            zip.write(json.toByteArray(Charsets.UTF_16))
+            zip.closeEntry()
+        }
     }
 
     /**
@@ -105,19 +105,31 @@ object BackupArchive {
      * it). [output] is flushed but left open, so the caller can sync and close it.
      */
     fun write(output: OutputStream, media: List<BackupMediaSource>, writeJson: (OutputStream) -> Unit) {
-        val zip = ZipOutputStream(output)
-        zip.putNextEntry(ZipEntry(JSON_ENTRY_NAME))
-        writeJson(zip)
-        zip.closeEntry()
-        for (source in media) {
-            require(BackupImages.isValidEntryName(source.name)) { "Not a media entry name: ${source.name}" }
-            val bytes = readOrNull(source) ?: continue
-            zip.putNextEntry(ZipEntry(source.name))
-            zip.write(bytes)
+        ZipOutputStream(KeepOpen(output)).use { zip ->
+            zip.putNextEntry(ZipEntry(JSON_ENTRY_NAME))
+            writeJson(zip)
             zip.closeEntry()
+            for (source in media) {
+                require(BackupImages.isValidEntryName(source.name)) { "Not a media entry name: ${source.name}" }
+                val bytes = readOrNull(source) ?: continue
+                zip.putNextEntry(ZipEntry(source.name))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
         }
-        zip.finish()
-        zip.flush()
+    }
+
+    // Closing the ZIP releases its deflater; the caller's stream stays open to be synced and closed by them.
+    @Suppress("UnnecessaryPassThroughClass") // it is the point: close() must not close the caller's stream
+    private class KeepOpen(target: OutputStream) : FilterOutputStream(target) {
+        // FilterOutputStream writes byte by byte unless told otherwise.
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            out.write(b, off, len)
+        }
+
+        override fun close() {
+            flush()
+        }
     }
 
     // An image that vanished, or is larger than a backup may hold, is left out like a missing file.
