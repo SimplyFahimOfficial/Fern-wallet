@@ -1015,6 +1015,8 @@
     <string name="import_orphans_deleted">%1$d transfers to a missing account were not imported.</string>
     <string name="backup_error_changed">Your data changed while you were deciding. Nothing was imported; please try again.</string>
     <string name="backup_error_cancelled">Import cancelled. Your data wasn\'t changed.</string>
+    <string name="backup_error_password_required">This backup is protected with a password. Enter the password to restore it. Nothing was imported.</string>
+    <string name="backup_error_wrong_password">The password is wrong, or the file was changed or damaged. Fern can\'t tell which. Nothing was imported.</string>
     <!-- Save outcomes, data wipe and unreadable rows (PR-02) -->
     <string name="app_lock_needs_screen_lock">Set a screen lock (PIN, pattern or password) first. The app lock uses it.</string>
     <string name="app_lock_no_screen_lock">This device no longer has a screen lock, so Fern Wallet stays locked. Set a PIN, pattern or password in system settings, then come back to unlock.</string>
