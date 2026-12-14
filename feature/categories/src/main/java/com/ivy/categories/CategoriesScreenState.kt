@@ -16,5 +16,6 @@ data class CategoriesScreenState(
     val sortOrder: SortOrder = SortOrder.DEFAULT,
     val compactCategoriesModeEnabled: Boolean,
     val showCategorySearchBar: Boolean,
-
+    /** False until the categories were read, so an empty list isn't shown as "nothing here" while loading. */
+    val loaded: Boolean,
 )

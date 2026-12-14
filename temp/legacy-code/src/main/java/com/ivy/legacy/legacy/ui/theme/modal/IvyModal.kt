@@ -70,6 +70,7 @@ import com.ivy.legacy.utils.consumeClicks
 import com.ivy.legacy.utils.densityScope
 import com.ivy.legacy.utils.hideKeyboard
 import com.ivy.navigation.navigation
+import com.ivy.ui.component.dismissOnEscape
 import com.ivy.wallet.ui.theme.components.ActionsRow
 import com.ivy.wallet.ui.theme.components.CloseButton
 import com.ivy.wallet.ui.theme.gradientCutBackgroundTop
@@ -185,6 +186,7 @@ fun BoxScope.IvyModal(
                     )
                 }
                 .consumeClicks(rememberInteractionSource())
+                .dismissOnEscape { sheet.onDismiss() }
                 .nestedScroll(sheet.dragConnection)
                 .thenIf(scrollState != null) {
                     verticalScroll(scrollState!!)

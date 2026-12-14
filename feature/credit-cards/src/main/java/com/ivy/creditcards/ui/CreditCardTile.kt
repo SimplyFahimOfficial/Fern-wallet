@@ -35,6 +35,7 @@ import com.ivy.data.model.creditcard.CardStatus
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.domain.creditcard.StatementStatus
+import com.ivy.navigation.sharedContainer
 import com.ivy.ui.R
 import java.time.LocalDate
 
@@ -46,6 +47,7 @@ fun CreditCardTile(
     hideAmounts: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    containerKey: Any? = null,
 ) {
     val palette = tile.visual.appearance.palette()
     val closed = tile.status == CardStatus.CLOSED
@@ -62,7 +64,11 @@ fun CreditCardTile(
         modifier = modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
+            // Grows into the details screen (MOT-05); nothing happens without a key.
+            .sharedContainer(containerKey, UI.shapes.r4)
             .clip(UI.shapes.r4)
+            // Opaque under the translucent wash, or the list would show through the tile while it moves.
+            .background(UI.colors.pure)
             .background(wash)
             .border(1.dp, identity.copy(alpha = if (closed) BorderAlphaClosed else BorderAlpha), UI.shapes.r4)
             .clickable(role = Role.Button, onClick = onClick)

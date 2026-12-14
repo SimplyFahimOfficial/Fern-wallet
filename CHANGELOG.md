@@ -7,6 +7,85 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Secondary screens and cleanup, Part C (master plan PR-10, in progress)
+- **Reports match Home.** The balance, income and expenses at the top of Reports, its history list and the pie chart now
+  count only transactions that happened, like Home and Accounts. Planned payments that were also counted there stay in
+  Upcoming and Overdue, and a new line under the balance, "Net with planned payments", shows the net if they were all
+  paid. A caption says the figure is the net of the filtered transactions, not your wallet balance (credit card opening
+  balances are not in it). Amounts use the same currency formatting as everywhere else, crypto included. Upcoming and overdue are now told apart correctly in any time zone.
+- **Screen readers and empty screens.** Icon buttons, pickers, cards and the Import review have real names and roles
+  (no more "icon"); Categories, Exchange Rates and the Pie chart explain themselves when empty, and Budgets, Loans and
+  Planned payments no longer flash "nothing here" while loading. The Import review screen is translatable.
+- **Reports and transfers.** A transfer that arrives with a different amount than left (a fee, or a custom rate), or one
+  that comes from an account outside the Reports filter, is now counted by what arrived, in the receiving account's
+  currency. Before, Reports used the amount that left. A test now checks that Home's balance, the sum of the accounts and
+  Reports' all-time net figure are the same number for generated ledgers.
+- **Colours you saved.** A custom colour that cannot be read on the theme you are using is kept in your settings but not
+  used (the theme's own colour shows, and the editor says "Custom, not used: hard to read here"), on every preset, not
+  only System colours.
+- **Icons.** The icon IDs your categories and accounts store are pinned in a permanent list with a test, so no later
+  change can drop one.
+- **Exchange rates and Balance screens** start fresh on every visit.
+- **Housekeeping.** The two add-transaction widgets share one implementation (both stay, so widgets you placed keep
+  working). The old `PLAN.md` moved to `docs/archive/`.
+
+### UI/UX refinement, Part B, core screens (master plan PR-10, in progress)
+- **Compact transaction rows (optional).** Settings > Appearance > "Compact transaction rows" turns each history item
+  into one line: type icon, title, account and category, and the amount. Off by default; planned payments keep their
+  cards. A compact row does not show the description or the tags, the category and account chips (a dot of the account
+  colour stays) or their taps to open the category or the account, or the transfer gradient; search highlights only the
+  title.
+- **Say what is missing.** In the budget, loan and loan-record editors Save no longer sits greyed out: tapping it names
+  what is missing under each field, moves to the first one and saves nothing until it is fixed. An amount must be a
+  finite number above zero.
+- **A card's tile grows into its details** (credit cards), reversing with back.
+- **Readable account cards.** On a solid account card the name and balance keep their colour unless it is hard to read
+  (white on orange now becomes black); small text such as "excluded" and the converted balance is always readable
+  (black or white where the old colour was not). Other cards look as before.
+- **Row swipes and the back gesture.** A mostly sideways swipe that starts in the strip the system keeps for back no
+  longer edits or deletes a transaction; scrolling from there, straight or at an angle, still scrolls. Escape closes a
+  sheet on a hardware keyboard. The keyboard space in Search and the currency picker follows the keyboard instead of
+  chasing it.
+- **Icons.** The 12 remaining outline icons in Settings, Help and Support, the Home menu and the theme switcher are
+  Material Symbols Rounded. The icon picker for categories and accounts is unchanged.
+
+### UI/UX refinement, Part A, design system (master plan PR-10, in progress)
+- **Readable secondary text and tabs.** Grey secondary text (labels under amounts, hints) and the selected tab now reach
+  the WCAG AA contrast on every theme: in the light themes the grey is darker (Fern and Ivy `#939199` to `#6D6B71`),
+  the dark ones and the selected tab changed by a few percent, and nothing else moved. Custom colours you chose are
+  not touched; the colour picker now asks for the same contrast.
+- **Large text.** A transaction row puts its amount under the text from 150% font size, so a long title is no longer
+  cut to a few letters. The shared components have golden and measured tests at 150% and 200%.
+- **Same numbers on the widget and in notifications.** The balance widget and the reminders use the app's amount
+  formatter; what they show does not change. The credit-card reminder formats its amount without going through a
+  floating-point number.
+- **One type scale and radius scale for Material components too.** Pickers, fields and dialogs that used Roboto now use
+  Raleway and the same corner radii as the rest of the app. Fern's own text did not change.
+- **One motion vocabulary.** Every animation outside the legacy screens uses `IvyMotion`; Material components move with
+  the same springs and fades and never overshoot. With "Remove animations" settling springs have no bounce.
+- **Icons.** Back, search, check, copy and the generic account logos are Material Symbols Rounded drawables, and the
+  `material-icons-extended` library is gone. The generic "Card" account logo now uses the contactless symbol.
+  `ICON_LICENSES.md` records where the 305 Iconsax icons came from; whether their licence fits this repository is an open
+  question for the owner.
+- **Accessibility.** Typed-in English content descriptions are now translatable strings or decorative (a CI check keeps
+  it so). The Disclaimer's accept button is now at least 48 dp tall.
+- **Shared components.** `FernTopBar` (Attributions, Features, Releases; Features' title is no longer centred),
+  `FernBottomAction`, `FernEmptyState` (replaces six copies; titles are a step darker than the sentence and follow your
+  colours), `FernErrorState`, `FernLoading` and `FernAmount` (the old `AmountCurrency*` functions use it; no amount
+  looks different). One amount formatter now serves them all (tested against the code it replaced; `-0.0` now shows
+  `0.00`). The CSV import review lists amounts before currency codes.
+- **Build.** A module-graph check in CI keeps migrated modules from depending on `temp/` again; a detekt rule keeps new
+  animation specs inside `IvyMotion`.
+
+### UI/UX refinement, first step (master plan PR-10, in progress)
+- **"System colours" appearance preset (`DSN-06`)** on Android 12 and newer (hidden below it). Surfaces, text, accent, FAB and
+  navigation follow the wallpaper's Material You scheme; income, expense, transfer, upcoming, overdue and progress colours
+  stay Fern's. Each wallpaper colour is applied only if it passes the existing readability rules against what is already
+  in place, otherwise that token keeps Fern's colour. True black stays black; your own colour overrides still win while they read: an override that is unreadable on the current wallpaper
+  is not applied (Fern's colour is used for money colours) and stays stored, so it applies again when it reads. Not
+  tried on a device (no emulator here); the wallpaper scheme is read when the screen is composed, so a wallpaper change
+  shows after the app is reopened.
+
 ### Platform and lifecycle reliability (master plan PR-09)
 - **Targets Android 16.** `targetSdk` goes from 34 to 36 (`minSdk` 28 and `compileSdk` 37.1 are unchanged), which Google Play
   requires. Not yet tried on an Android 15 or 16 device: the changes were reviewed in code and the release APK and bundle
@@ -298,7 +377,7 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - Cards fade and collapse in and out (instantly with reduced motion).
 
 ### Fixes, connected motion, account logos and backgrounds
-Root causes are in `PLAN.md`.
+Root causes are in `docs/archive/PLAN-pr46-bug-fixes-motion-logos.md`.
 
 - **Hub chevron:** taps work again; it was under Home's root, which took every touch. The
   chevron now sits above the tabs, and a tap or a drag opens and closes the hub. On Accounts it
@@ -331,7 +410,7 @@ Root causes are in `PLAN.md`.
 All motion uses the shared `IvyMotion` tokens (150/250/300 ms, M3 easings, springs). With
 "Remove animations" on, every animation finishes at once or is skipped: Compose follows the
 animator scale, and the stagger, count-up, pulse and confetti effects check `MotionPreferences`.
-See `PLAN.md` for the decisions behind each item.
+See `docs/archive/PLAN-pr46-bug-fixes-motion-logos.md` for the decisions behind each item.
 
 - **Foundations.** New tokens: stagger and a bouncy spring. `MotionPreferences` is observable
   state. Haptics gain success and error. New `AnimatedAmountText` and tabular figures for all

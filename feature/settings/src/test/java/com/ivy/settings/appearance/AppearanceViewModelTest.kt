@@ -61,7 +61,11 @@ class AppearanceViewModelTest {
     private val settingsAct = mockk<SettingsAct> { coEvery { getSettings() } returns settings }
     private val updateSettingsAct = mockk<UpdateSettingsAct>(relaxed = true)
     private val accountColorsFlag = mockk<BoolFeature>(relaxed = true)
-    private val features = mockk<Features> { every { showAccountColorsInTransactions } returns accountColorsFlag }
+    private val compactRowsFlag = mockk<BoolFeature>(relaxed = true)
+    private val features = mockk<Features> {
+        every { showAccountColorsInTransactions } returns accountColorsFlag
+        every { compactTransactionRows } returns compactRowsFlag
+    }
 
     /** Defaults of a fresh install; [SupportCardsPrefs] itself has none. */
     private fun prefs(permanentSupportCard: Boolean = true) = SupportCardsPrefs(permanentSupportCard, null, null)
@@ -186,5 +190,17 @@ class AppearanceViewModelTest {
     @Test
     fun `account colours on transactions are off by default`() {
         IvyFeatures().showAccountColorsInTransactions.defaultValue shouldBe false
+    }
+
+    @Test
+    fun `the compact rows switch writes its own feature flag and not the account colours one`() {
+        viewModel.setCompactTransactionRows(true)
+        coVerify { compactRowsFlag.set(any(), true) }
+        coVerify(exactly = 0) { accountColorsFlag.set(any(), any()) }
+    }
+
+    @Test
+    fun `compact transaction rows are off by default, so nothing changes until the user asks`() {
+        IvyFeatures().compactTransactionRows.defaultValue shouldBe false
     }
 }

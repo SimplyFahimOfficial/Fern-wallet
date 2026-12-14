@@ -147,7 +147,7 @@ private fun UpiActionsButtons(actions: SupportScreenActions) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CopyUpiIdButton(onCopy = actions.onCopyUpiId)
             SupportPillButton(
-                icon = R.drawable.ic_vue_support_heart,
+                icon = R.drawable.ic_chrome_support_heart,
                 text = stringResource(R.string.support_open_upi_app),
                 primary = true,
                 onClick = actions.onOpenUpiApp,

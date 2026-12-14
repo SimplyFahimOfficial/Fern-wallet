@@ -17,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,14 +32,18 @@ import com.ivy.data.model.primitive.IconAsset
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyHaptics
+import com.ivy.domain.forms.FormField
+import com.ivy.domain.forms.FormValidators
+import com.ivy.domain.forms.errorFor
 import com.ivy.domain.legacy.ui.theme.components.ListItem
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Budget
 import com.ivy.legacy.legacy.ui.theme.modal.ModalNameInput
-import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.component.FernFieldError
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Purple1Dark
@@ -91,15 +97,27 @@ fun BoxWithConstraintsScope.BudgetModal(
     var amountModalVisible by remember(modal) { mutableStateOf(false) }
     var deleteModalVisible by remember(modal) { mutableStateOf(false) }
 
+    // Save always answers: when something is missing it says what, and moves to the first such field (INT-03).
+    var showErrors by remember(modal) { mutableStateOf(false) }
+    val issues = FormValidators.budget(nameTextFieldValue.text, amount)
+    val nameFocus = remember(modal) { FocusRequester() }
+    val view = LocalView.current
+
     IvyModal(
         id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
         PrimaryAction = {
-            ModalAddSave(
-                item = modal?.budget,
-                enabled = nameTextFieldValue.text.isNotNullOrBlank() && amount > 0.0
-            ) {
+            ModalAddSave(item = modal?.budget) {
+                if (issues.isNotEmpty()) {
+                    showErrors = true
+                    IvyHaptics.error(view)
+                    when (issues.first().field) {
+                        FormField.Name -> nameFocus.requestFocus()
+                        else -> amountModalVisible = true
+                    }
+                    return@ModalAddSave
+                }
                 if (initialBudget != null) {
                     onEdit(
                         initialBudget.copy(
@@ -158,8 +176,10 @@ fun BoxWithConstraintsScope.BudgetModal(
             textFieldValue = nameTextFieldValue,
             setTextFieldValue = {
                 nameTextFieldValue = it
-            }
+            },
+            focusRequester = nameFocus,
         )
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Name) else null)
 
         Spacer(Modifier.height(24.dp))
 
@@ -182,6 +202,7 @@ fun BoxWithConstraintsScope.BudgetModal(
         ) {
             amountModalVisible = true
         }
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount) else null)
     }
 
     val amountModalId = remember(modal, amount) {

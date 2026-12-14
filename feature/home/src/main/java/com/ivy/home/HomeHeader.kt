@@ -5,7 +5,6 @@ import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.get
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +40,7 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.transaction.TransactionsDividerLine
@@ -50,7 +50,6 @@ import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.rememberInteractionSource
 import com.ivy.legacy.utils.rememberSwipeListenerState
-import com.ivy.legacy.utils.springBounce
 import com.ivy.legacy.utils.verticalSwipeListener
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.navigation
@@ -107,9 +106,7 @@ internal fun HomeHeader(
         // doesn't recompose it on every animation frame.
         val percentExpanded = animateFloatAsState(
             targetValue = if (expanded) 1f else 0f,
-            animationSpec = springBounce(
-                stiffness = Spring.StiffnessLow
-            ),
+            animationSpec = IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Medium),
             label = "Home Header Expand Collapse"
         )
 

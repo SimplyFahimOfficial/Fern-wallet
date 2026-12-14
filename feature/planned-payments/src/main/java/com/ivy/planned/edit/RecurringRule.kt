@@ -1,5 +1,6 @@
 package com.ivy.planned.edit
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -90,7 +91,7 @@ private fun RecurringRuleCard(
             .padding(horizontal = 16.dp)
             .clip(UI.shapes.r4)
             .background(UI.colors.medium, UI.shapes.r4)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

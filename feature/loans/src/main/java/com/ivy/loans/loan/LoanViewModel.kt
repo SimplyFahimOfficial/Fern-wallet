@@ -75,6 +75,7 @@ class LoanViewModel @Inject constructor(
     private var reorderModalVisible by mutableStateOf(false)
     private var dateTime by mutableStateOf<Instant>(timeProvider.utcNow())
     private var selectedTab by mutableStateOf(LoanTab.PENDING)
+    private var loaded by mutableStateOf(false)
 
     /** If true paid off loans will be visible */
     private var paidOffLoanVisibility by mutableStateOf(true)
@@ -103,7 +104,8 @@ class LoanViewModel @Inject constructor(
             dateTime = dateTime,
             selectedTab = getSelectedTab(),
             completedLoans = getCompletedLoans(),
-            pendingLoans = getPendingLoans()
+            pendingLoans = getPendingLoans(),
+            loaded = loaded,
         )
     }
 
@@ -249,6 +251,7 @@ class LoanViewModel @Inject constructor(
             }
             loadPendingLoans()
             loadCompletedLoans()
+            loaded = true
 
             TestIdlingResource.decrement()
         }

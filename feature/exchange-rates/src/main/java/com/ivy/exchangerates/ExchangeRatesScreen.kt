@@ -1,5 +1,6 @@
 package com.ivy.exchangerates
 
+import com.ivy.ui.component.FernEmptyState
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -91,6 +92,17 @@ private fun BoxWithConstraintsScope.UI(
                     onDelete = { onEvent(RatesEvent.DeleteRate(rate)) },
                     onClick = { onRateClick(rate) }
                 )
+            }
+            if (state.manual.isEmpty() && state.savedEarlier.isEmpty()) {
+                item(key = "empty") {
+                    FernEmptyState(
+                        icon = R.drawable.ic_currency,
+                        title = stringResource(R.string.exchange_rates_empty_title),
+                        body = stringResource(R.string.exchange_rates_empty_body),
+                        topSpace = 16.dp,
+                        bottomSpace = 0.dp,
+                    )
+                }
             }
             if (state.savedEarlier.isNotEmpty()) ratesSection(text = savedEarlier)
             items(items = state.savedEarlier) { rate ->
@@ -185,7 +197,7 @@ private fun SearchField(
 
     SearchInput(
         searchQueryTextFieldValue = searchQueryTextFieldValue,
-        hint = "Search currency",
+        hint = stringResource(R.string.exchange_rates_search_hint),
         focus = false,
         showClearIcon = searchQueryTextFieldValue.text.isNotEmpty(),
         onSetSearchQueryTextField = {

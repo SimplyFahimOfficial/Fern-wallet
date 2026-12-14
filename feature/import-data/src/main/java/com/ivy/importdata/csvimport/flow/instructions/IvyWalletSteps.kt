@@ -33,8 +33,8 @@ fun IvyWalletSteps(
 
     UploadFileStep(
         stepNumber = 2,
-        text = "Upload Backup (ZIP/CSV/JSON) file",
-        btnTitle = "Upload Backup file",
+        text = stringResource(R.string.import_upload_backup_step),
+        btnTitle = stringResource(R.string.import_upload_backup_button),
         onUploadClick = onUploadClick
     )
 }

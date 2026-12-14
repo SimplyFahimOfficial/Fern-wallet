@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,7 +35,7 @@ fun CloseButton(
     CircleButton(
         modifier = modifier,
         icon = R.drawable.ic_dismiss,
-        contentDescription = "close",
+        contentDescription = stringResource(R.string.close),
         onClick = onClick,
     )
 }
@@ -41,9 +43,9 @@ fun CloseButton(
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun CircleButton(
-    modifier: Modifier = Modifier,
     @DrawableRes icon: Int,
-    contentDescription: String = "icon",
+    contentDescription: String,
+    modifier: Modifier = Modifier,
     backgroundColor: Color = UI.colors.pure,
     borderColor: Color = UI.colors.medium,
     tint: Color? = UI.colors.pureInverse,
@@ -59,6 +61,7 @@ fun CircleButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                role = Role.Button,
                 onClick = onClick,
             ) // enlarge click area
             .padding(6.dp),
@@ -71,9 +74,9 @@ fun CircleButton(
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun CircleButtonFilled(
-    modifier: Modifier = Modifier,
     @DrawableRes icon: Int,
-    contentDescription: String = "icon",
+    contentDescription: String,
+    modifier: Modifier = Modifier,
     backgroundColor: Color = UI.colors.medium,
     tint: Color? = UI.colors.pureInverse,
     clickAreaPadding: Dp = 8.dp,
@@ -88,6 +91,7 @@ fun CircleButtonFilled(
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                role = Role.Button,
                 onClick = onClick,
             ) // enlarge click area
             .padding(clickAreaPadding),
@@ -100,9 +104,9 @@ fun CircleButtonFilled(
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun CircleButtonFilledGradient(
-    modifier: Modifier = Modifier,
     @DrawableRes icon: Int,
-    contentDescription: String = "icon",
+    contentDescription: String,
+    modifier: Modifier = Modifier,
     iconPadding: Dp = 8.dp,
     backgroundGradient: Gradient = Gradient.solid(UI.colors.medium),
     tint: Color? = UI.colors.pureInverse,
@@ -117,6 +121,7 @@ fun CircleButtonFilledGradient(
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                role = Role.Button,
                 onClick = onClick,
             ) // enlarge click area
             .padding(iconPadding),
@@ -135,7 +140,7 @@ fun BackButton(
     CircleButton(
         modifier = modifier,
         icon = R.drawable.ic_back,
-        contentDescription = "back",
+        contentDescription = stringResource(R.string.action_back),
         onClick = onClick,
     )
 }
@@ -164,6 +169,7 @@ private fun PreviewCircleButtonFilled() {
     IvyWalletComponentPreview {
         CircleButtonFilled(
             icon = R.drawable.ic_sort_by_alpha_24,
+            contentDescription = stringResource(R.string.sort_by),
             onClick = {},
             clickAreaPadding = 12.dp,
         )
@@ -176,6 +182,7 @@ private fun PreviewCircleButtonFilledGradient() {
     IvyWalletComponentPreview {
         CircleButtonFilledGradient(
             icon = R.drawable.ic_sort_by_alpha_24,
+            contentDescription = stringResource(R.string.sort_by),
             onClick = {},
             iconPadding = 12.dp,
         )

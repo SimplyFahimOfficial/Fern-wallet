@@ -82,13 +82,6 @@ fun AccountLogo(
                 tint = tint,
             )
 
-            is LogoArt.Vector -> Icon(
-                modifier = Modifier.size(size * GlyphFraction),
-                imageVector = art.image,
-                contentDescription = null,
-                tint = tint,
-            )
-
             LogoArt.Initials, null -> Initials(spec?.name ?: name, tint, size)
         }
         if (file != null) {

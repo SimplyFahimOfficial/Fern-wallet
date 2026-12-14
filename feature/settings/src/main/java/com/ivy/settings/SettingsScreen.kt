@@ -1,5 +1,6 @@
 package com.ivy.settings
 
+import androidx.compose.ui.semantics.Role
 import android.os.Build
 import com.ivy.base.security.LockPolicy
 import com.ivy.ui.notifications.NotificationsOffNotice
@@ -220,9 +221,11 @@ private fun BoxWithConstraintsScope.UI(
 
                 val rootScreen = rootScreen()
                 Text(
-                    modifier = Modifier.clickable {
-                        nav.navigateTo(ReleasesScreen)
-                    },
+                    modifier = Modifier
+                        .clickable(role = Role.Button) {
+                            nav.navigateTo(ReleasesScreen)
+                        }
+                        .padding(vertical = 12.dp), // a 48 dp tall target for a one-line label
                     text = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
                     style = UI.typo.nC.style(
                         color = UI.colors.gray,
@@ -281,7 +284,7 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(12.dp))
 
             SettingsDefaultButton(
-                icon = R.drawable.ic_vue_security_shield,
+                icon = R.drawable.ic_chrome_security_shield,
                 text = stringResource(R.string.backup_data),
                 iconPadding = 8.dp
             ) {
@@ -309,7 +312,7 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(16.dp))
 
             SettingsDefaultButton(
-                icon = R.drawable.ic_vue_design_color_swatch,
+                icon = R.drawable.ic_chrome_design_color_swatch,
                 iconPadding = 6.dp,
                 text = stringResource(R.string.appearance),
                 description = stringResource(R.string.appearance_entry_description),
@@ -362,7 +365,7 @@ private fun BoxWithConstraintsScope.UI(
 
             if (languageOptionVisible) {
                 SettingsDefaultButton(
-                    icon = R.drawable.ic_vue_location_global,
+                    icon = R.drawable.ic_chrome_location_global,
                     iconPadding = 6.dp,
                     text = stringResource(R.string.language),
                     description = LocalConfiguration.current.locales[0].displayName
@@ -552,7 +555,7 @@ private fun BoxWithConstraintsScope.UI(
 
             // The one entry for help and support, so it stands out from the plain rows around it.
             SupportDestinationLinkRow(
-                icon = R.drawable.ic_vue_messages_msg,
+                icon = R.drawable.ic_chrome_messages_msg,
                 title = stringResource(R.string.help_support),
                 description = stringResource(R.string.help_support_entry_description),
                 external = false,
@@ -730,7 +733,7 @@ private fun CustomFeatures(
 @Composable
 private fun Releases(nav: Navigation) {
     SettingsDefaultButton(
-        icon = R.drawable.ic_vue_money_tag,
+        icon = R.drawable.ic_chrome_money_tag,
         text = stringResource(R.string.releases),
         iconPadding = 8.dp
     ) {
@@ -743,7 +746,7 @@ private fun Attributions() {
     val nav = navigation()
 
     SettingsDefaultButton(
-        icon = R.drawable.ic_vue_location_global,
+        icon = R.drawable.ic_chrome_location_global,
         text = stringResource(R.string.attributions),
         iconPadding = 6.dp
     ) {
@@ -926,7 +929,7 @@ private fun ExportCSV(
     onExportToCSV: () -> Unit
 ) {
     SettingsDefaultButton(
-        icon = R.drawable.ic_vue_pc_printer,
+        icon = R.drawable.ic_chrome_pc_printer,
         text = stringResource(R.string.export_to_csv),
         iconPadding = 6.dp,
         description = stringResource(R.string.do_not_use_for_backup_purposes)
@@ -951,10 +954,10 @@ private fun TCAndPrivacyPolicy() {
                 .weight(1f)
                 .clip(UI.shapes.rFull)
                 .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-                .clickable {
+                .clickable(role = Role.Button) {
                     rootScreen.openUrlInBrowser(Constants.URL_TC)
                 }
-                .padding(vertical = 14.dp),
+                .padding(vertical = 16.dp),
             text = stringResource(R.string.terms_conditions),
             style = UI.typo.c.style(
                 fontWeight = FontWeight.ExtraBold,
@@ -970,10 +973,10 @@ private fun TCAndPrivacyPolicy() {
                 .weight(1f)
                 .clip(UI.shapes.rFull)
                 .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-                .clickable {
+                .clickable(role = Role.Button) {
                     rootScreen.openUrlInBrowser(Constants.URL_PRIVACY_POLICY)
                 }
-                .padding(vertical = 14.dp),
+                .padding(vertical = 16.dp),
             text = stringResource(R.string.privacy_policy),
             style = UI.typo.c.style(
                 fontWeight = FontWeight.ExtraBold,

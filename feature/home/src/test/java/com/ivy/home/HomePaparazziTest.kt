@@ -18,4 +18,11 @@ class HomePaparazziTest(
             HomeUiTest(theme == PaparazziTheme.Dark)
         }
     }
+
+    @Test
+    fun `snapshot Home Screen with compact rows`() {
+        snapshot(theme) {
+            HomeUiTest(theme == PaparazziTheme.Dark, compactRows = true)
+        }
+    }
 }

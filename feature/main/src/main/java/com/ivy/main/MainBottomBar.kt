@@ -63,7 +63,6 @@ import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.lerp
 import com.ivy.legacy.utils.navigationBarInset
 import com.ivy.legacy.utils.rememberInteractionSource
-import com.ivy.legacy.utils.springBounceFast
 import com.ivy.legacy.utils.toDensityDp
 import com.ivy.legacy.utils.toDensityPx
 import com.ivy.ui.R
@@ -169,13 +168,13 @@ fun BoxWithConstraintsScope.BottomBar(
     // opening moves and fades things without recomposing the bar on every frame.
     val fabRotation = animateFloatAsState(
         targetValue = if (expanded) 45f else 0f,
-        animationSpec = springBounceFast(),
+        animationSpec = IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Fast),
         label = "fab_rotation",
     )
 
     val buttonsShown = animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = springBounceFast(),
+        animationSpec = IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Fast),
         label = "fab_menu",
     )
     val menuOnScreen by remember { derivedStateOf { buttonsShown.value > MenuVisibleThreshold } }

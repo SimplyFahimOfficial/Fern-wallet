@@ -55,6 +55,7 @@ class PieChartStatisticViewModel @Inject constructor(
     private var filterExcluded by mutableStateOf(false)
     private var transactions by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
     private var choosePeriodModal by mutableStateOf<ChoosePeriodModalData?>(null)
+    private var loaded by mutableStateOf(false)
 
     @Composable
     override fun uiState(): PieChartStatisticState {
@@ -69,7 +70,8 @@ class PieChartStatisticViewModel @Inject constructor(
             showCloseButtonOnly = getShowCloseButtonOnly(),
             filterExcluded = getFilterExcluded(),
             transactions = getTransactions(),
-            choosePeriodModal = getChoosePeriodModal()
+            choosePeriodModal = getChoosePeriodModal(),
+            loaded = loaded,
         )
     }
 
@@ -224,6 +226,7 @@ class PieChartStatisticViewModel @Inject constructor(
         totalAmount = totalAmountValue
         categoryAmounts = categoryAmountsValue
         selectedCategory = null
+        loaded = true
     }
 
     private suspend fun onSetPeriod(periodValue: TimePeriod) {

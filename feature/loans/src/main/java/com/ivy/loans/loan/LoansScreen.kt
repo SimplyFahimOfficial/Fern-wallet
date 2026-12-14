@@ -1,5 +1,6 @@
 package com.ivy.loans.loan
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,13 +50,12 @@ import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.component.FernEmptyState
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Blue
-import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.components.BalanceRow
 import com.ivy.wallet.ui.theme.components.CircleButtonFilled
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
-import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.components.ProgressBar
 import com.ivy.wallet.ui.theme.components.ReorderButton
 import com.ivy.wallet.ui.theme.components.ReorderModalSingleType
@@ -143,7 +143,7 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
 
-        if (loans.isEmpty()) {
+        if (state.loaded && loans.isEmpty()) {
             Spacer(Modifier.weight(1f))
 
             NoLoansEmptyState(
@@ -257,6 +257,7 @@ private fun Toolbar(
         CircleButtonFilled(
             modifier = Modifier,
             icon = R.drawable.ic_dismiss,
+            contentDescription = stringResource(R.string.close),
             onClick = onDismiss
         )
 
@@ -286,6 +287,7 @@ private fun LoanItem(
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
             .testTag("loan_item")
             .clickable(
+                role = Role.Button,
                 onClick = onClick
             )
     ) {
@@ -401,41 +403,12 @@ private fun NoLoansEmptyState(
     emptyStateText: String,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(32.dp))
-
-        IvyIcon(
-            icon = R.drawable.ic_custom_loan_l,
-            tint = Gray
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            text = emptyStateTitle,
-            style = UI.typo.b1.style(
-                color = Gray,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = emptyStateText,
-            style = UI.typo.b2.style(
-                color = Gray,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
-        )
-
-        Spacer(Modifier.height(96.dp))
-    }
+    FernEmptyState(
+        modifier = modifier,
+        icon = R.drawable.ic_custom_loan_l,
+        title = emptyStateTitle,
+        body = emptyStateText,
+    )
 }
 
 /** For Preview purpose **/
@@ -447,6 +420,7 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
     val state = LoanScreenState(
         baseCurrency = "BGN",
         selectedTab = LoanTab.PENDING,
+        loaded = true,
         completedLoans = persistentListOf(
             DisplayLoan(
                 loan = Loan(

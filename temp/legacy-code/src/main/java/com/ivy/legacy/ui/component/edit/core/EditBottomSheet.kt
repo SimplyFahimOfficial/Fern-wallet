@@ -10,6 +10,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.get
@@ -439,10 +440,14 @@ private fun BottomBar(
         Spacer(Modifier.width(24.dp))
 
         val rootView = LocalView.current
+        val state = stringResource(if (internalExpanded) R.string.expanded else R.string.collapsed)
         CircleButton(
             // Turns with the sheet, also while it is being dragged.
-            modifier = Modifier.graphicsLayer { rotationZ = CollapsedArrowRotation * (1f - expansionProgress()) },
+            modifier = Modifier
+                .semantics { stateDescription = state }
+                .graphicsLayer { rotationZ = CollapsedArrowRotation * (1f - expansionProgress()) },
             icon = R.drawable.ic_expand_more,
+            contentDescription = stringResource(R.string.more_details),
         ) {
             setInternalExpanded(!internalExpanded || keyboardShown)
             hideKeyboard(rootView)

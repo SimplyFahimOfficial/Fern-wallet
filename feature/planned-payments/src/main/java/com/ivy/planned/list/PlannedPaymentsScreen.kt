@@ -90,6 +90,8 @@ private fun BoxWithConstraintsScope.UI(
         setRecurringExpanded = {
             onEvent(PlannedPaymentsScreenEvent.OnRecurringPaymentsExpanded(it))
         },
+        // The summary is the last thing the ViewModel loads: until it is there the empty lists are not final.
+        loaded = state.summary != null,
         listState = rememberScrollPositionListState(key = "plannedPayments")
     )
 

@@ -2,7 +2,6 @@ package com.ivy.widget.balance
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.icu.text.DecimalFormat
 import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,11 +37,13 @@ import com.ivy.domain.AppStarter
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.utils.shortenAmount
+import com.ivy.ui.amount.AmountFormat
 import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.widgets.WidgetBase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.AndroidEntryPoint
+import java.math.BigDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +78,7 @@ class WalletBalanceWidget(
     fun formatBalance(balance: Double): String {
         val formattedBalance = remember(balance) {
             if (abs(balance) < THOUSAND) {
-                DecimalFormat("###,###.##").format(balance)
+                AmountFormat.upTo(BigDecimal.valueOf(balance), maxDecimals = 2)
             } else {
                 shortenAmount(balance)
             }

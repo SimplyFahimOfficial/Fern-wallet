@@ -1,5 +1,8 @@
 package com.ivy.categories
 
+import com.ivy.ui.component.FernEmptyState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -105,7 +108,8 @@ fun BoxWithConstraintsScope.CategoriesScreen(screen: CategoriesScreen) {
 private fun BoxWithConstraintsScope.UI(
     state: CategoriesScreenState = CategoriesScreenState(
         compactCategoriesModeEnabled = false,
-        showCategorySearchBar = false
+        showCategorySearchBar = false,
+        loaded = false,
     ),
     onEvent: (CategoriesScreenEvent) -> Unit = {}
 ) {
@@ -149,6 +153,7 @@ private fun BoxWithConstraintsScope.UI(
 
                 CircleButtonFilled(
                     icon = R.drawable.ic_sort_by_alpha_24,
+                    contentDescription = stringResource(R.string.sort_by),
                     onClick = {
                         onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = true))
                     },
@@ -169,6 +174,18 @@ private fun BoxWithConstraintsScope.UI(
                 SearchField(onSearch = { onEvent(CategoriesScreenEvent.OnSearchQueryUpdate(it)) })
             }
             Spacer(Modifier.height(16.dp))
+        }
+
+        if (state.loaded && state.categories.isEmpty()) {
+            item(key = "empty") {
+                FernEmptyState(
+                    icon = R.drawable.ic_custom_category_l,
+                    title = stringResource(R.string.categories_empty_title),
+                    body = stringResource(R.string.categories_empty_body),
+                    topSpace = 16.dp,
+                    bottomSpace = 0.dp,
+                )
+            }
         }
 
         items(state.categories, key = { it.category.id.value }) { categoryData ->
@@ -290,6 +307,7 @@ private fun DefaultCategoryCard(
             .clip(UI.shapes.r4)
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
             .clickable(
+                role = Role.Button,
                 onClick = onClick
             )
     ) {
@@ -330,6 +348,7 @@ private fun CompactCategoryCard(
             .padding(horizontal = 16.dp)
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
             .clickable(
+                role = Role.Button,
                 onClick = onClick
             ),
     ) {
@@ -523,7 +542,7 @@ private fun CategoryHeader(
 
             ItemIconSDefaultIcon(
                 iconName = category.icon?.id,
-                defaultIcon = R.drawable.ic_custom_category_s,
+                defaultIcon = R.drawable.ic_custom_category_l,
                 tint = contrastColor
             )
 
@@ -600,7 +619,7 @@ fun BoxWithConstraintsScope.SortModal(
                 text = it.displayName,
                 icon = when (it) {
                     SortOrder.DEFAULT -> R.drawable.ic_custom_star_s
-                    SortOrder.BALANCE_AMOUNT -> R.drawable.ic_vue_money_coins
+                    SortOrder.BALANCE_AMOUNT -> R.drawable.ic_chrome_money_coins
                     SortOrder.EXPENSES -> R.drawable.ic_expense
                     SortOrder.ALPHABETICAL -> R.drawable.ic_sort_by_alpha_24
                 },
@@ -627,7 +646,7 @@ private fun SelectTypeButton(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .height(64.dp)
+            .heightIn(min = 64.dp) // grows with the font size instead of clipping the label
             .clip(UI.shapes.r4)
             .background(
                 brush = if (selected) selectedGradient.asHorizontalBrush() else SolidColor(UI.colors.medium),
@@ -705,6 +724,7 @@ private fun Preview(
             baseCurrency = "BGN",
             compactCategoriesModeEnabled = compactModeEnabled,
             showCategorySearchBar = displaySearchBarEnabled,
+            loaded = true,
             categories = persistentListOf(
                 CategoryData(
                     category = Category(
@@ -785,6 +805,7 @@ private fun PreviewWithSearchBarEnabled(
             baseCurrency = "BGN",
             compactCategoriesModeEnabled = compactModeEnabled,
             showCategorySearchBar = displaySearchBarEnabled,
+            loaded = true,
             categories = persistentListOf(
                 CategoryData(
                     category = Category(
@@ -863,7 +884,7 @@ private fun SearchField(
 
     SearchInput(
         searchQueryTextFieldValue = searchQueryTextFieldValue,
-        hint = "Search categories",
+        hint = stringResource(R.string.categories_search_hint),
         focus = false,
         showClearIcon = searchQueryTextFieldValue.text.isNotEmpty(),
         onSetSearchQueryTextField = {

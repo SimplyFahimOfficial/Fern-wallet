@@ -1,5 +1,6 @@
 package com.ivy.planned.list
 
+import androidx.compose.ui.semantics.Role
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,7 +79,7 @@ fun LazyItemScope.PlannedPaymentCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(UI.shapes.r4)
-            .clickable {
+            .clickable(role = Role.Button) {
                 if (accounts.find { it.id == plannedPayment.accountId } != null) {
                     onClick(plannedPayment)
                 }

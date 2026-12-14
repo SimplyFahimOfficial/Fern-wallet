@@ -26,6 +26,16 @@ plugins {
     alias(libs.plugins.cyclonedx) apply false
 }
 
+// ARCH-04: the design system lives in :shared:ui:core. Modules that no longer use the old design system
+// or the legacy code can't start using them again; the rest leave this list as they migrate.
+moduleGraphAssert {
+    restricted = arrayOf(
+        ":feature:(attributions|disclaimer|features|releases) -X> :temp:.*",
+        ":shared:.* -X> :temp:.*",
+        ":widget:(add-transaction|shared-base) -X> :temp:.*",
+    )
+}
+
 subprojects {
     apply(plugin = "org.jetbrains.kotlinx.kover")
     kover {

@@ -1,5 +1,6 @@
 package com.ivy.piechart
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -48,6 +49,7 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.design.utils.thenIf
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.utils.drawColoredShadow
@@ -60,6 +62,7 @@ import com.ivy.navigation.TransactionsScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.FernEmptyState
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.Green
@@ -117,7 +120,7 @@ private fun BoxWithConstraintsScope.UI(
     val expanded = lazyState.firstVisibleItemIndex < 1
     val percentExpanded by animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = com.ivy.legacy.utils.springBounce(),
+        animationSpec = com.ivy.design.system.motion.IvyMotion.Springs.landing(),
         label = "percent expanded"
     )
 
@@ -190,14 +193,30 @@ private fun BoxWithConstraintsScope.UI(
         item {
             Spacer(Modifier.height(40.dp))
 
-            PieChart(
-                type = state.transactionType,
-                categoryAmounts = state.categoryAmounts,
-                selectedCategory = state.selectedCategory,
-                onCategoryClick = { clickedCategory ->
-                    onEvent(PieChartStatisticEvent.OnCategoryClicked(clickedCategory))
-                }
-            )
+            if (state.loaded && state.categoryAmounts.isEmpty()) {
+                FernEmptyState(
+                    icon = R.drawable.ic_custom_stats_l,
+                    title = stringResource(R.string.piechart_empty_title),
+                    body = stringResource(
+                        if (state.transactionType == TransactionType.EXPENSE) {
+                            R.string.piechart_empty_expenses
+                        } else {
+                            R.string.piechart_empty_income
+                        }
+                    ),
+                    topSpace = 0.dp,
+                    bottomSpace = 0.dp,
+                )
+            } else {
+                PieChart(
+                    type = state.transactionType,
+                    categoryAmounts = state.categoryAmounts,
+                    selectedCategory = state.selectedCategory,
+                    onCategoryClick = { clickedCategory ->
+                        onEvent(PieChartStatisticEvent.OnCategoryClicked(clickedCategory))
+                    }
+                )
+            }
 
             Spacer(Modifier.height(48.dp))
         }
@@ -329,6 +348,9 @@ private fun Header(
                         .size(com.ivy.legacy.utils.lerp(1, 40, percentExpanded).dp),
                     iconPadding = 4.dp,
                     icon = R.drawable.ic_plus,
+                    contentDescription = stringResource(
+                        if (transactionType == TransactionType.EXPENSE) R.string.add_expense else R.string.add_income
+                    ),
                     backgroundGradient = backgroundGradient,
                     tint = if (transactionType == TransactionType.EXPENSE) {
                         UI.colors.pure
@@ -388,7 +410,7 @@ private fun CategoryAmountCard(
             }
             .clip(UI.shapes.r3)
             .background(backgroundColor, UI.shapes.r3)
-            .clickable {
+            .clickable(role = Role.Button) {
                 onClick()
             }
             .padding(vertical = 16.dp),
@@ -556,6 +578,7 @@ private fun Preview_Expense() {
             selectedCategory = null,
             accountIdFilterList = persistentListOf(),
             choosePeriodModal = null,
+            loaded = true,
             filterExcluded = false,
             showCloseButtonOnly = false,
             transactions = persistentListOf()
@@ -647,6 +670,7 @@ private fun Preview_Income() {
             selectedCategory = null,
             accountIdFilterList = persistentListOf(),
             choosePeriodModal = null,
+            loaded = true,
             filterExcluded = false,
             showCloseButtonOnly = false,
             transactions = persistentListOf()

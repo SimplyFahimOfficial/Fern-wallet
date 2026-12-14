@@ -222,7 +222,6 @@ private class Adapter<T : Reorderable>(
         holder.display(
             item = data[position],
             ItemContent = ItemContent,
-            position = position
         )
     }
 
@@ -235,7 +234,6 @@ private class Adapter<T : Reorderable>(
         fun display(
             item: Any,
             ItemContent: @Composable RowScope.(Int, Any) -> Unit,
-            position: Int
         ) {
             (itemView as ComposeView).setContent {
                 Row(
@@ -257,7 +255,7 @@ private class Adapter<T : Reorderable>(
                                 .testTag("reorder_drag_handle"),
                             icon = R.drawable.ic_drag_handle,
                             tint = UI.colors.gray,
-                            contentDescription = "reorder_$position"
+                            contentDescription = stringResource(R.string.reorder)
                         )
 
                         Spacer(Modifier.width(4.dp))
@@ -357,6 +355,7 @@ fun ReorderButton(
         modifier = modifier
             .testTag("reorder_button"),
         icon = R.drawable.ic_reorder,
+        contentDescription = stringResource(R.string.reorder),
         onClick = onClick
     )
 }

@@ -19,7 +19,6 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -37,6 +36,7 @@ internal val LocalScreenAnimationScope = staticCompositionLocalOf<AnimatedVisibi
 object SharedKeys {
     fun transaction(id: UUID): Any = "transaction-$id"
     fun account(id: UUID): Any = "account-$id"
+    fun creditCard(id: UUID): Any = "credit-card-$id"
 }
 
 /** The opened transaction's card grows into this screen; a new transaction has no card. */
@@ -47,10 +47,15 @@ val EditTransactionScreen.sharedKey: Any?
 val TransactionsScreen.sharedKey: Any?
     get() = accountId?.let(SharedKeys::account)
 
+/** A credit card's tile in the Accounts list grows into its details screen. */
+val CreditCardDetailsScreen.sharedKey: Any
+    get() = SharedKeys.creditCard(accountId)
+
 /** The key this screen's container would grow out of, or null when it has none. */
 internal fun Screen.containerKey(): Any? = when (this) {
     is EditTransactionScreen -> sharedKey
     is TransactionsScreen -> sharedKey
+    is CreditCardDetailsScreen -> sharedKey
     else -> null
 }
 
@@ -98,7 +103,7 @@ fun Modifier.sharedContainer(key: Any?, shape: Shape): Modifier {
     }
     // 1 while this end is the one on screen; seekable, so predictive back scrubs the corners too.
     val shown = animationScope.transition.animateFloat(
-        transitionSpec = { tween(IvyMotion.Duration.Long, easing = IvyMotion.Easings.Standard) },
+        transitionSpec = { IvyMotion.standard(IvyMotion.Duration.Long) },
         label = "container_corners",
     ) { if (it == EnterExitState.Visible) 1f else 0f }
     val clip = remember(shape, shapes, key) {
@@ -147,5 +152,5 @@ private class MorphingCornerShape(
 
 private val ContainerBoundsTransform = BoundsTransform { _, _ ->
     // Same length as the screen transition, so the container and the screens land together.
-    tween(durationMillis = IvyMotion.Duration.Long, easing = IvyMotion.Easings.Standard)
+    IvyMotion.standard(IvyMotion.Duration.Long)
 }

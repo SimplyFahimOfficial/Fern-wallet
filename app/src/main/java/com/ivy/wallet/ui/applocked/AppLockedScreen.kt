@@ -1,5 +1,7 @@
 package com.ivy.wallet.ui.applocked
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,7 +39,6 @@ import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.hasLockScreen
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.components.IvyButton
 
@@ -67,6 +68,7 @@ fun BoxWithConstraintsScope.AppLockedScreen(
 
         Text(
             modifier = Modifier
+                .semantics { heading() }
                 .background(UI.colors.medium, UI.shapes.rFull)
                 .padding(vertical = 12.dp)
                 .padding(horizontal = 32.dp),
@@ -84,7 +86,7 @@ fun BoxWithConstraintsScope.AppLockedScreen(
             painter = painterResource(id = R.drawable.ic_fingerprint),
             colorFilter = ColorFilter.tint(UI.colors.medium),
             contentScale = ContentScale.FillBounds,
-            contentDescription = "unlock icon"
+            contentDescription = null // decorative: the screen says "Unlock" in text
         )
 
         Spacer(Modifier.weight(1f))
@@ -96,7 +98,7 @@ fun BoxWithConstraintsScope.AppLockedScreen(
             textAlign = TextAlign.Center,
             style = UI.typo.b2.style(
                 fontWeight = FontWeight.SemiBold,
-                color = Gray
+                color = UI.colors.gray // follows the palette and keeps its contrast; the fixed Gray did neither
             )
         )
 

@@ -35,13 +35,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.utils.addKeyboardListener
 import com.ivy.legacy.utils.densityScope
 import com.ivy.legacy.utils.isNotNullOrBlank
 import com.ivy.legacy.utils.keyboardOnlyWindowInsets
 import com.ivy.legacy.utils.onScreenStart
-import com.ivy.legacy.utils.springBounceSlow
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.GradientIvy
 import com.ivy.wallet.ui.theme.White
@@ -65,7 +65,7 @@ fun OnboardingSetName(
         targetValue = densityScope {
             if (keyboardShown) keyboardOnlyWindowInsets().bottom.toDp() else 24.dp
         },
-        animationSpec = springBounceSlow()
+        animationSpec = IvyMotion.Springs.landing(IvyMotion.Springs.Stiffness.Slow)
     )
 
     Column(
@@ -85,7 +85,7 @@ fun OnboardingSetName(
                 ),
             painter = painterResource(id = R.drawable.ivy_wallet_logo),
             contentScale = ContentScale.FillBounds,
-            contentDescription = "Fern Wallet logo"
+            contentDescription = stringResource(R.string.fern_wallet_logo)
         )
 
         Spacer(Modifier.height(40.dp))

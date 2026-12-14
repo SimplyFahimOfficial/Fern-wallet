@@ -57,6 +57,7 @@ internal fun GroupSection(
     group: ColorGroup,
     palette: FernPalette,
     overrides: Map<ColorToken, Color>,
+    ignored: Set<ColorToken>,
     onTokenClick: (ColorToken) -> Unit,
     onReset: () -> Unit,
 ) {
@@ -110,7 +111,12 @@ internal fun GroupSection(
         ) {
             Column(Modifier.padding(bottom = 8.dp)) {
                 tokens.forEach { token ->
-                    TokenRow(token, palette[token], customised = token in overrides) { onTokenClick(token) }
+                    TokenRow(
+                        token = token,
+                        color = palette[token],
+                        customised = token in overrides,
+                        ignored = token in ignored,
+                    ) { onTokenClick(token) }
                 }
             }
         }
@@ -152,7 +158,7 @@ private fun GroupTitle(group: ColorGroup, customised: Int, accent: Color, modifi
 }
 
 @Composable
-private fun TokenRow(token: ColorToken, color: Color, customised: Boolean, onClick: () -> Unit) {
+private fun TokenRow(token: ColorToken, color: Color, customised: Boolean, ignored: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -180,7 +186,10 @@ private fun TokenRow(token: ColorToken, color: Color, customised: Boolean, onCli
             Text(text = "#${color.toHex()}", style = UI.typo.nC.style(fontWeight = FontWeight.Bold))
             if (customised) {
                 Text(
-                    text = stringResource(R.string.appearance_custom),
+                    // A stored colour that is too hard to read here is kept but not used: say so.
+                    text = stringResource(
+                        if (ignored) R.string.appearance_custom_ignored else R.string.appearance_custom
+                    ),
                     style = UI.typo.c.style(color = FernTheme.palette[ColorToken.Accent], fontWeight = FontWeight.Bold),
                 )
             }

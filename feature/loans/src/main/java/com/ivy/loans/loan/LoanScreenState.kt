@@ -18,5 +18,8 @@ data class LoanScreenState(
     val totalOwedAmount: String,
     val paidOffLoanVisibility: Boolean,
     val dateTime: Instant,
-    val selectedTab: LoanTab
+    val selectedTab: LoanTab,
+    /** False until the loans were read, so an empty list isn't shown as "no loans" while loading. */
+    val loaded: Boolean,
+
 )

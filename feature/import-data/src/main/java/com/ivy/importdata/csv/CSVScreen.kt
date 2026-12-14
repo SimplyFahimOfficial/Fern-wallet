@@ -267,7 +267,7 @@ private fun <M> LazyListScope.mappingRow(
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = mapping.helpInfo, style = UI.typo.c.colorAs(UI.colors.gray))
             Spacer8()
-            Text(text = "Choose a matching CSV column:", style = UI.typo.b2)
+            Text(text = stringResource(R.string.import_csv_choose_column), style = UI.typo.b2)
             Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier
@@ -396,7 +396,7 @@ private fun AmountMetadata(
     multiplier: Int,
     onMetaChange: (Int) -> Unit,
 ) {
-    Text(text = "Multiplier", style = UI.typo.nB2)
+    Text(text = stringResource(R.string.import_csv_multiplier), style = UI.typo.nB2)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Button(onClick = {
             onMetaChange(
@@ -414,7 +414,7 @@ private fun AmountMetadata(
             text = when {
                 multiplier < 0 -> "/${abs(multiplier)}"
                 multiplier > 1 -> "*${abs(multiplier)}"
-                else -> "None"
+                else -> stringResource(R.string.import_csv_multiplier_none)
             },
             style = UI.typo.nB2,
             color = UI.colors.primary,
@@ -446,7 +446,7 @@ private fun TypeMetadata(
     }
 
     LabelContainsField(
-        label = "Income",
+        label = stringResource(R.string.income),
         value = metadata.income,
         onValueChange = {
             onTypeMetaEvent(metadata.copy(income = it))
@@ -454,7 +454,7 @@ private fun TypeMetadata(
     )
     Spacer8()
     LabelContainsField(
-        label = "Expense",
+        label = stringResource(R.string.expense),
         value = metadata.expense,
         onValueChange = {
             onTypeMetaEvent(metadata.copy(expense = it))
@@ -463,7 +463,7 @@ private fun TypeMetadata(
     Spacer8()
     Text(text = "(optional)", style = UI.typo.c)
     LabelContainsField(
-        label = "Transfer",
+        label = stringResource(R.string.transfer),
         value = metadata.transfer ?: "",
         onValueChange = {
             onTypeMetaEvent(metadata.copy(transfer = it))
@@ -502,11 +502,11 @@ private fun DateMetadataUI(
     metadata: DateMetadata,
     onEvent: (CSVEvent) -> Unit,
 ) {
-    Text(text = "Which is first in the format?")
+    Text(text = stringResource(R.string.import_csv_which_first))
     Row {
         EnabledButton(
             enabled = metadata == DateMetadata.DateFirst,
-            text = "Date/Day (1,2,3...31)",
+            text = stringResource(R.string.import_csv_date_first),
             onClick = {
                 onEvent(CSVEvent.DataMetaChange(DateMetadata.DateFirst))
             }
@@ -514,7 +514,7 @@ private fun DateMetadataUI(
         Spacer8(horizontal = true)
         EnabledButton(
             enabled = metadata == DateMetadata.MonthFirst,
-            text = "Month (1,2..12 / Jan, Feb..Dec)",
+            text = stringResource(R.string.import_csv_month_first),
             onClick = {
                 onEvent(CSVEvent.DataMetaChange(DateMetadata.MonthFirst))
             }

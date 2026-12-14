@@ -25,8 +25,9 @@ fun ModalNameInput(
     textFieldValue: TextFieldValue,
     setTextFieldValue: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
 ) {
-    val nameFocus = remember { FocusRequester() }
+    val nameFocus = focusRequester ?: remember { FocusRequester() }
 
     onScreenStart {
         if (autoFocusKeyboard) {

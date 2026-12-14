@@ -1,8 +1,11 @@
 package com.ivy.wallet.ui.theme.modal
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -289,9 +292,8 @@ private fun Icon(
             .thenIf(selected) {
                 background(color, CircleShape)
             }
-            .clickable {
-                onClick()
-            }
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = icon.removePrefix("ic_vue_").replace('_', ' ') }
             .padding(all = 8.dp)
             .testTag(icon),
         iconName = icon,

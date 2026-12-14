@@ -2,8 +2,10 @@ package com.ivy.legacy.ui.component.transaction
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -15,11 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.system.appearance.ColorToken
@@ -28,6 +33,7 @@ import com.ivy.design.system.appearance.contentColor
 import com.ivy.design.system.appearance.get
 import com.ivy.design.system.motion.IvyHaptics
 import com.ivy.ui.R
+import com.ivy.ui.component.ignoreSwipesFromEdges
 import com.ivy.wallet.ui.theme.components.IvyIcon
 import kotlinx.coroutines.flow.drop
 
@@ -42,6 +48,7 @@ import kotlinx.coroutines.flow.drop
 internal fun SwipeableTransaction(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    topPadding: Dp = CardTopPadding,
     content: @Composable () -> Unit,
 ) {
     val view = LocalView.current
@@ -71,8 +78,15 @@ internal fun SwipeableTransaction(
 
     val editLabel = stringResource(R.string.edit)
     val deleteLabel = stringResource(R.string.delete)
+    // The strips where the system's own back gesture starts: a swipe from there is not a row swipe (INT-05).
+    val gestureInsets = WindowInsets.systemGestures
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
     SwipeToDismissBox(
-        modifier = Modifier.semantics {
+        modifier = Modifier.ignoreSwipesFromEdges(
+            startPx = { gestureInsets.getLeft(density, direction) },
+            endPx = { gestureInsets.getRight(density, direction) },
+        ).semantics {
             customActions = listOf(
                 CustomAccessibilityAction(editLabel) {
                     onEdit()
@@ -95,7 +109,7 @@ internal fun SwipeableTransaction(
                         .fillMaxSize()
                         // Same insets as the card, so the colour shows only where the card was.
                         .padding(horizontal = 16.dp)
-                        .padding(top = 10.dp)
+                        .padding(top = topPadding)
                         .graphicsLayer { alpha = (state.progress * RevealSpeed).coerceIn(0f, 1f) }
                         .clip(UI.shapes.r4)
                         .background(color, UI.shapes.r4)
@@ -113,6 +127,9 @@ internal fun SwipeableTransaction(
         content()
     }
 }
+
+/** The gap above a transaction card; the swipe reveal has to match it. */
+internal val CardTopPadding: Dp = 10.dp
 
 // The colour is fully in by a third of the way, well before the commit point.
 private const val RevealSpeed = 3f

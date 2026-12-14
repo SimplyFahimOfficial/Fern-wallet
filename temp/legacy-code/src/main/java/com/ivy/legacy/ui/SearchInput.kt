@@ -1,5 +1,7 @@
 package com.ivy.legacy.ui
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,10 +69,11 @@ fun SearchInput(
             IvyIcon(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         onSetSearchQueryTextField(selectEndTextFieldValue(""))
                     },
-                icon = R.drawable.ic_outline_clear_24
+                icon = R.drawable.ic_outline_clear_24,
+                contentDescription = stringResource(R.string.clear)
             )
         }
     }

@@ -1,7 +1,5 @@
 package com.ivy.search
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,15 +23,12 @@ import com.ivy.design.utils.IvyComponentPreview
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.ui.SearchInput
 import com.ivy.legacy.ui.component.transaction.transactions
-import com.ivy.legacy.utils.densityScope
-import com.ivy.legacy.utils.keyboardOnlyWindowInsets
-import com.ivy.legacy.utils.keyboardVisibleState
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.IvyPreview
 import com.ivy.navigation.SearchScreen
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
-import com.ivy.wallet.ui.theme.modal.DURATION_MODAL_ANIM
+import com.ivy.ui.component.ImeSpacer
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -110,16 +105,8 @@ private fun SearchUi(
             )
 
             item {
-                val keyboardVisible by keyboardVisibleState()
-                val keyboardShownInsetDp by animateDpAsState(
-                    targetValue = densityScope {
-                        if (keyboardVisible) keyboardOnlyWindowInsets().bottom.toDp() else 0.dp
-                    },
-                    animationSpec = tween(DURATION_MODAL_ANIM)
-                )
-
-                Spacer(Modifier.height(keyboardShownInsetDp))
-                // add keyboard height margin at bototm so the list can scroll to bottom
+                // Keyboard height at the bottom so the list can scroll to its end.
+                ImeSpacer()
             }
         }
     }

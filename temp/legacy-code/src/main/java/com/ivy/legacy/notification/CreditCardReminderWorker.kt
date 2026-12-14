@@ -27,8 +27,10 @@ import com.ivy.domain.creditcard.CreditCardWithOverview
 import com.ivy.domain.creditcard.dedupKey
 import com.ivy.legacy.utils.format
 import com.ivy.ui.R
+import com.ivy.ui.amount.AmountFormat
 import com.ivy.wallet.android.notification.IvyNotificationChannel
 import com.ivy.wallet.android.notification.NotificationService
+import com.ivy.wallet.domain.data.IvyCurrency
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -109,7 +111,9 @@ class CreditCardReminderWorker @AssistedInject constructor(
     }
 
     private fun show(cardId: UUID, cardName: String, currency: String, reminder: CardReminder): Boolean {
-        val amount = "${reminder.remainingDue.toDouble().format(currency)} $currency"
+        // The exact BigDecimal, not a Double that was made from it.
+        val isCrypto = IvyCurrency.fromCode(currency)?.isCrypto == true
+        val amount = "${AmountFormat.format(reminder.remainingDue, isCrypto)} $currency"
         val date = reminder.dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
         val text = when (reminder.kind) {
             CardReminder.Kind.DUE_TODAY ->

@@ -81,4 +81,5 @@ internal fun AppearancePreset.nameRes(): Int = when (this) {
     AppearancePreset.Ivy -> R.string.appearance_preset_ivy
     AppearancePreset.Midnight -> R.string.appearance_preset_midnight
     AppearancePreset.Ember -> R.string.appearance_preset_ember
+    AppearancePreset.System -> R.string.appearance_preset_system
 }

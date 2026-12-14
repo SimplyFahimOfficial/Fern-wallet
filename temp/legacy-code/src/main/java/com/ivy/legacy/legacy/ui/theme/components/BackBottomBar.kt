@@ -1,5 +1,6 @@
 package com.ivy.wallet.ui.theme.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -36,7 +37,8 @@ fun BoxWithConstraintsScope.BackBottomBar(
 
         CircleButton(
             modifier = Modifier.rotate(180f),
-            icon = R.drawable.ic_arrow_right
+            icon = R.drawable.ic_arrow_right,
+            contentDescription = stringResource(R.string.action_back),
         ) {
             onBack()
         }

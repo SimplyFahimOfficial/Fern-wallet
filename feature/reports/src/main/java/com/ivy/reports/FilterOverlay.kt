@@ -1,5 +1,6 @@
 package com.ivy.reports
 
+import androidx.compose.ui.semantics.Role
 import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -51,6 +52,7 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyMotion
 import com.ivy.domain.legacy.ui.theme.components.ListItem
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
@@ -58,7 +60,6 @@ import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.tags.AddTagButton
 import com.ivy.legacy.ui.component.tags.ShowTagModal
 import com.ivy.legacy.utils.capitalizeLocal
-import com.ivy.legacy.utils.springBounce
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.GradientGreen
 import com.ivy.wallet.ui.theme.Green
@@ -108,7 +109,7 @@ fun BoxWithConstraintsScope.FilterOverlay(
 ) {
     val percentVisible by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = springBounce()
+        animationSpec = IvyMotion.Springs.landing()
     )
 
     var localFilter by remember(filter) {
@@ -196,11 +197,11 @@ fun BoxWithConstraintsScope.FilterOverlay(
 
                 Text(
                     modifier = Modifier
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             localFilter = null
                             onSetFilter(null)
                         }
-                        .padding(all = 4.dp), // expand click area
+                        .padding(horizontal = 4.dp, vertical = 12.dp), // expand click area to the 48 dp minimum
                     text = stringResource(R.string.clean_filter),
                     style = UI.typo.b2.style(
                         fontWeight = FontWeight.Bold,
@@ -817,14 +818,14 @@ private fun ListFilterTitle(
 
         Text(
             modifier = Modifier
-                .clickable {
+                .clickable(role = Role.Button) {
                     if (itemsSelected > 0) {
                         onClearAll()
                     } else {
                         onSelectAll()
                     }
                 }
-                .padding(all = 4.dp), // expand click area
+                .padding(horizontal = 4.dp, vertical = 12.dp), // expand click area to the 48 dp minimum
             text = if (itemsSelected > 0) stringResource(R.string.clear_all) else stringResource(R.string.select_all),
             style = UI.typo.b2.style(
                 fontWeight = FontWeight.Bold,
@@ -858,7 +859,7 @@ private fun AmountFilter(
         Spacer(modifier = Modifier.width(32.dp))
 
         Column(
-            modifier = Modifier.clickable {
+            modifier = Modifier.clickable(role = Role.Button) {
                 onShowMinAmountModal()
             },
             horizontalAlignment = Alignment.Start
@@ -879,7 +880,7 @@ private fun AmountFilter(
         Spacer(modifier = Modifier.weight(1f))
 
         Column(
-            modifier = Modifier.clickable {
+            modifier = Modifier.clickable(role = Role.Button) {
                 onShowMaxAmountModal()
             },
             horizontalAlignment = Alignment.End

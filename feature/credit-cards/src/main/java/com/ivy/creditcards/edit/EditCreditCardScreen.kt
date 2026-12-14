@@ -347,8 +347,9 @@ private fun BillingSection(state: EditCardState, onEvent: (EditCardEvent) -> Uni
                 onClick = { update(onEvent) { it.copy(statementDay = null) } }
             )
             for (day in 1..CardForm.MAX_DAY_OF_MONTH) {
+                val dayDescription = stringResource(R.string.cc_statement_day_description, day)
                 ChoiceChip(
-                    modifier = Modifier.semantics { contentDescription = "Statement day $day" },
+                    modifier = Modifier.semantics { contentDescription = dayDescription },
                     text = day.toString(),
                     selected = form.statementDay == day,
                     onClick = { update(onEvent) { it.copy(statementDay = day) } }
