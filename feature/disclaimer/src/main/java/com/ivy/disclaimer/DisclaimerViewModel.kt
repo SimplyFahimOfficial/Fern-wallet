@@ -56,7 +56,8 @@ class DisclaimerViewModel @Inject constructor(
     }
 
     companion object {
-        // LEGAL text - do NOT extract or translate
+        // LEGAL text - do NOT extract or translate: the four clauses are what the user agrees to, so they stay as
+        // reviewed (English) until the owner supplies reviewed translations. The screen around them is localized.
         val LegalCheckboxes = listOf(
             CheckboxViewState(
                 text = "I recognize this app is open-source and provided 'as-is' " +

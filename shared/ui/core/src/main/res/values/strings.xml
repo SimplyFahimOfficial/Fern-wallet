@@ -265,6 +265,9 @@
     <string name="categories_search_hint">Search categories</string>
     <string name="categories_empty_title">No categories to show</string>
     <string name="categories_empty_body">Add a category to group your income and expenses. If you searched, try another word.</string>
+    <string name="disclaimer_title">Important User Agreement</string>
+    <string name="disclaimer_intro">Please read and agree to the following terms before using the app:</string>
+    <string name="disclaimer_agree">I accept and agree</string>
     <string name="clear">Clear</string>
     <string name="clear_all">Clear all</string>
     <string name="select_all">Select all</string>
