@@ -102,7 +102,7 @@ to the change; open items are tracked here until fixed.
 | F10 | Low | `allowBackup=false`, but no `dataExtractionRules`, so Android 12+ device-to-device transfer can still copy app data. | Fixed in PR-03 (SEC-07): `dataExtractionRules` exclude cloud backup and device transfer. |
 | F11 | Low | Release logcat isn't stripped (`Log.w`, many `printStackTrace()`); no user data seen in them. | Fixed in PR-03 (SEC-07): Timber only (no tree in release); R8 strips `Log.v/d/i`. |
 | F12 | Low | Exchange rates come from an unpinned `@latest` CDN path, with no timeouts and no sanity checks on values. | Fixed (PR-05): Fern is offline, nothing is downloaded; the `INTERNET` permission is removed and forbidden by the APK/AAB policy check. |
-| F13 | Low | Backup/CSV import reads whole files, decodes JSON twice, has no size limits and disables CSV validators. | Open. |
+| F13 | Low | Backup/CSV import reads whole files, decodes JSON twice, has no size limits and disables CSV validators. | Backups: fixed earlier (size limits) and in PR-11 (UTF-8 streaming, one decode, `OutOfMemoryError` mapped to `TOO_LARGE`); CSV import: open. |
 | F14 | Info | `debug.jks` and its password are public; `demo` builds are signed with it. | Accepted (documented). |
 | F15 | Info | Default `taskAffinity` on minSdk 28 (task-hijacking class issues on Android 9/10). | Open. |
 | F16 | Info | `androidx.security:security-crypto` and `com.google.android.play:app-update` are declared but unused. | Fixed in PR-03 (SEC-07): both removed. |
