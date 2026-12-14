@@ -1,5 +1,6 @@
 package com.ivy.ui.component
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,13 +41,12 @@ fun FernFieldError(
     )
 }
 
-/** The text of an editor's [FormError], in the user's language; null for no error. */
-@Composable
-fun FormError?.text(): String? = when (this) {
-    null -> null
-    FormError.NameRequired -> stringResource(R.string.form_error_name_required)
-    FormError.AccountRequired -> stringResource(R.string.form_error_account_required)
-    FormError.AmountRequired -> stringResource(R.string.save_enter_amount)
+/** The string resource of an editor's [FormError]. Not composable: a composable that returns a value can't skip. */
+@StringRes
+fun FormError.messageRes(): Int = when (this) {
+    FormError.NameRequired -> R.string.form_error_name_required
+    FormError.AccountRequired -> R.string.form_error_account_required
+    FormError.AmountRequired -> R.string.save_enter_amount
 }
 
 /** The same, for an editor's [FormError]: resolves the text here, so callers pass the error they have. */
@@ -56,7 +56,11 @@ fun FernFieldError(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 32.dp,
 ) {
-    FernFieldError(message = error.text(), modifier = modifier, horizontalPadding = horizontalPadding)
+    FernFieldError(
+        message = error?.let { stringResource(it.messageRes()) },
+        modifier = modifier,
+        horizontalPadding = horizontalPadding,
+    )
 }
 
 /**

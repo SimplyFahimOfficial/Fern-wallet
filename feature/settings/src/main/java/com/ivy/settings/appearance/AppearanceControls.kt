@@ -1,5 +1,6 @@
 package com.ivy.settings.appearance
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -159,6 +160,7 @@ internal fun PresetRow(
     appearance: AppearanceSettings,
     dark: Boolean,
     systemSupported: Boolean = systemColorsSupported,
+    scroll: ScrollState = rememberScrollState(),
     onSelect: (AppearancePreset) -> Unit,
 ) {
     val selected = appearance.preset
@@ -181,7 +183,7 @@ internal fun PresetRow(
                     size = Size(fade, size.height),
                 )
             }
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(start = 16.dp, end = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -189,7 +191,9 @@ internal fun PresetRow(
         val scheme = remember(context, dark) { systemColorScheme(context, dark) }
         // System colours need Android 12. A saved choice of them (a backup from a newer phone) stays visible, selected,
         // with a note, so the screen never shows a state with nothing chosen; every other card still works.
-        val shown = AppearancePreset.entries.filter { it != AppearancePreset.System || systemSupported || it == selected }
+        val shown = AppearancePreset.entries.filter {
+            it != AppearancePreset.System || systemSupported || it == selected
+        }
         shown.forEach { preset ->
             PresetCard(
                 unavailable = preset == AppearancePreset.System && !systemSupported,

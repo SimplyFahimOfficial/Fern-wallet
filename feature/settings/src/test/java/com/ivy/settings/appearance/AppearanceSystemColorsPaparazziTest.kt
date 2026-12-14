@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
@@ -76,7 +77,13 @@ class AppearanceSystemColorsPaparazziTest(
         snapshot(theme) {
             IvyWalletPreview(theme = if (dark) Theme.DARK else Theme.LIGHT, appearance = appearance) {
                 Column(Modifier.background(UI.colors.pure).padding(vertical = 16.dp)) {
-                    PresetRow(appearance = appearance, dark = dark, systemSupported = false) {}
+                    // scrolled to the end, where the System card is
+                    PresetRow(
+                        appearance = appearance,
+                        dark = dark,
+                        systemSupported = false,
+                        scroll = rememberScrollState(initial = Int.MAX_VALUE),
+                    ) {}
                 }
             }
         }

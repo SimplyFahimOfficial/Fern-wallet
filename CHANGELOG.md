@@ -7,6 +7,18 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Review fixes (PR-10.1)
+- **Keyboard.** Escape closes a sheet also when a button at its bottom has the focus.
+- **Amounts never get cut.** A compact row shrinks a long amount, then puts the currency on its own line, instead of
+  clipping digits; it also says "Income", "Expense" or "Transfer" to a screen reader.
+- **Search** keeps unpaid transactions as full cards with their due date and Pay or Skip.
+- **Reports** amount limits (and the CSV export) compare what arrived for a transfer from an account outside the
+  selection.
+- **System colours** use the wallpaper's outline and container roles correctly; if you restore a backup that chose
+  System colours on a phone older than Android 12, the choice stays visible with a note.
+- **Screens** tell "still loading", "nothing yet" and "nothing matches your search" apart (Categories, Exchange Rates);
+  field errors are read on the field; the Disclaimer's title and button are translatable.
+
 ### Secondary screens and cleanup, Part C (master plan PR-10, in progress)
 - **Reports match Home.** The balance, income and expenses at the top of Reports, its history list and the pie chart now
   count only transactions that happened, like Home and Accounts. Planned payments that were also counted there stay in

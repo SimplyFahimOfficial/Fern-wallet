@@ -1,6 +1,6 @@
 package com.ivy.wallet.ui.theme.modal
 
-import com.ivy.ui.component.text
+import com.ivy.ui.component.messageRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -155,7 +155,7 @@ fun BoxWithConstraintsScope.LoanModal(
     var showErrors by remember(modal) { mutableStateOf(false) }
     val issues = FormValidators.loan(nameTextFieldValue.text, amount, hasAccount = selectedAcc != null)
     val nameFocus = remember(modal) { FocusRequester() }
-    val amountError = (if (showErrors) issues.errorFor(FormField.Amount) else null).text()
+    val amountError = issues.errorFor(FormField.Amount)?.takeIf { showErrors }?.let { stringResource(it.messageRes()) }
     val view = LocalView.current
 
     IvyModal(

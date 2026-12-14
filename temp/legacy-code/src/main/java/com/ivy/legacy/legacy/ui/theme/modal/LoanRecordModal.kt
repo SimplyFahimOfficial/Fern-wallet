@@ -1,6 +1,6 @@
 package com.ivy.wallet.ui.theme.modal
 
-import com.ivy.ui.component.text
+import com.ivy.ui.component.messageRes
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -135,7 +135,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
     // Save always answers: when something is missing it says what, and moves to the first such field (INT-03).
     var showErrors by remember(modal) { mutableStateOf(false) }
     val issues = FormValidators.loanRecord(amount, hasAccount = selectedAcc != null)
-    val amountError = (if (showErrors) issues.errorFor(FormField.Amount) else null).text()
+    val amountError = issues.errorFor(FormField.Amount)?.takeIf { showErrors }?.let { stringResource(it.messageRes()) }
     val view = LocalView.current
 
     IvyModal(

@@ -1,6 +1,6 @@
 package com.ivy.budgets
 
-import com.ivy.ui.component.text
+import com.ivy.ui.component.messageRes
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -103,8 +103,8 @@ fun BoxWithConstraintsScope.BudgetModal(
     val issues = FormValidators.budget(nameTextFieldValue.text, amount)
     val nameFocus = remember(modal) { FocusRequester() }
     val view = LocalView.current
-    val nameError = (if (showErrors) issues.errorFor(FormField.Name) else null).text()
-    val amountError = (if (showErrors) issues.errorFor(FormField.Amount) else null).text()
+    val nameError = issues.errorFor(FormField.Name)?.takeIf { showErrors }?.let { stringResource(it.messageRes()) }
+    val amountError = issues.errorFor(FormField.Amount)?.takeIf { showErrors }?.let { stringResource(it.messageRes()) }
 
     IvyModal(
         id = modal?.id,

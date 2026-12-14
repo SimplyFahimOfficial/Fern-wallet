@@ -239,10 +239,14 @@ class ReportsVsLedgerRoomTest {
         )
 
         // only the receiving account: 85 EUR (it was 100, taken as USD because the sender is not selected)
-        filterAmount(euro).let { (amount, currency) -> near(amount, BigDecimal(85)); currency shouldBe "EUR" }
+        val received = filterAmount(euro)
+        near(received.first, BigDecimal(85))
+        received.second shouldBe "EUR"
         // the sending side, alone or with the receiver, is what left
-        filterAmount(wallet).let { (amount, currency) -> near(amount, BigDecimal(100)); currency shouldBe "USD" }
-        filterAmount(wallet, euro).let { (amount, currency) -> near(amount, BigDecimal(100)); currency shouldBe "USD" }
+        listOf(filterAmount(wallet), filterAmount(wallet, euro)).forEach { (amount, currency) ->
+            near(amount, BigDecimal(100))
+            currency shouldBe "USD"
+        }
     }
 
     // ---- the real paths ----

@@ -99,8 +99,10 @@ private fun BoxWithConstraintsScope.UI(
             if (empty == ListEmpty.NoItems || empty == ListEmpty.NoMatches) {
                 item(key = "empty") {
                     val noMatches = empty == ListEmpty.NoMatches
-                    val title = if (noMatches) R.string.exchange_rates_no_match_title else R.string.exchange_rates_empty_title
-                    val body = if (noMatches) R.string.exchange_rates_no_match_body else R.string.exchange_rates_empty_body
+                    val title =
+                        if (noMatches) R.string.exchange_rates_no_match_title else R.string.exchange_rates_empty_title
+                    val body =
+                        if (noMatches) R.string.exchange_rates_no_match_body else R.string.exchange_rates_empty_body
                     FernEmptyState(
                         icon = R.drawable.ic_currency,
                         title = stringResource(title),
