@@ -54,7 +54,7 @@ class SupportCardsDataSource @Inject constructor(
     }
 
     companion object {
-        private val PermanentSupportCardKey = booleanPreferencesKey("home_support_card_enabled")
+        internal val PermanentSupportCardKey = booleanPreferencesKey("home_support_card_enabled")
 
         // New key names: the version-code ints saved by the first release of these cards are ignored,
         // so the cards show once more after this update.

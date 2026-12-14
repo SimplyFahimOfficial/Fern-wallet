@@ -19,6 +19,6 @@ class AppearanceDataSource @Inject constructor(
     }
 
     companion object {
-        private val AppearanceKey = stringPreferencesKey("appearance_v1")
+        internal val AppearanceKey = stringPreferencesKey("appearance_v1")
     }
 }
