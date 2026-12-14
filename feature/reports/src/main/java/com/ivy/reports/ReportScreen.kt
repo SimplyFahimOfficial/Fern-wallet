@@ -47,6 +47,7 @@ import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.amount.AmountFormat
 import com.ivy.ui.component.FernEmptyState
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
@@ -66,6 +67,7 @@ import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
 import com.ivy.wallet.ui.theme.components.IvyToolbar
 import com.ivy.wallet.ui.theme.pureBlur
 import kotlinx.collections.immutable.persistentListOf
+import java.math.BigDecimal
 import java.util.UUID
 
 @ExperimentalFoundationApi
@@ -160,6 +162,14 @@ private fun BoxWithConstraintsScope.UI(
                     else -> null
                 }
             )
+
+            if (state.hasPlanned) {
+                ProjectedBalance(
+                    modifier = Modifier.padding(start = 32.dp, top = 4.dp),
+                    balance = state.projectedBalance,
+                    currency = state.baseCurrency,
+                )
+            }
 
             MissingRatesNotice(currencies = state.missingRates)
 
@@ -308,6 +318,21 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
+/** The settled balance above is what Home counts; this is that balance if every planned transaction were paid. */
+@Composable
+private fun ProjectedBalance(balance: Double, currency: String, modifier: Modifier = Modifier) {
+    val sign = if (balance > 0) "+" else ""
+    Text(
+        modifier = modifier,
+        text = stringResource(
+            R.string.reports_projected_balance,
+            sign + AmountFormat.fiat(BigDecimal.valueOf(balance)),
+            currency
+        ),
+        style = UI.typo.c.style(color = UI.colors.gray),
+    )
+}
+
 @Composable
 private fun NoFilterEmptyState(
     setFilterOverlayVisible: (Boolean) -> Unit
@@ -384,6 +409,8 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
         val state = ReportScreenState(
             baseCurrency = "BGN",
             balance = -6405.66,
+            projectedBalance = -6405.66 + 4800.23 + 2335.12,
+            hasPlanned = true,
             income = 2000.0,
             expenses = 8405.66,
             upcomingIncome = 4800.23,

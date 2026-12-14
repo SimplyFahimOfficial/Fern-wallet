@@ -11,7 +11,11 @@ import java.util.*
 @Suppress("DataClassDefaultValues")
 data class ReportScreenState(
     val baseCurrency: String = "",
+    /** Settled balance of the filtered transactions: what Home and Accounts count for the same accounts. */
     val balance: Double = 0.0,
+    /** [balance] with every planned (upcoming and overdue) transaction applied; shown only when [hasPlanned]. */
+    val projectedBalance: Double = 0.0,
+    val hasPlanned: Boolean = false,
     val income: Double = 0.0,
     val expenses: Double = 0.0,
     val upcomingIncome: Double = 0.0,
