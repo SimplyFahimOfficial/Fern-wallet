@@ -26,6 +26,7 @@ fun ModalNameInput(
     setTextFieldValue: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
+    error: String? = null,
 ) {
     val nameFocus = focusRequester ?: remember { FocusRequester() }
 
@@ -54,6 +55,7 @@ fun ModalNameInput(
                 hideKeyboard(view)
             }
         ),
+        error = error,
     ) { newValue ->
         setTextFieldValue(newValue)
     }

@@ -38,8 +38,19 @@ class MotionSpecsTest {
     }
 
     @Test
-    fun `the legacy spring names are the same springs as landing`() {
-        IvyMotion.Springs.landing<Float>(IvyMotion.Springs.Stiffness.Medium) shouldBe
-            IvyMotion.Springs.landing<Float>(Spring.StiffnessLow)
+    fun `every stiffness step is a landing spring with its own value and the same small overshoot`() {
+        mapOf(
+            IvyMotion.Springs.Stiffness.Fast to 2000f,
+            IvyMotion.Springs.Stiffness.Default to 500f,
+            IvyMotion.Springs.Stiffness.Medium to Spring.StiffnessLow, // 200
+            IvyMotion.Springs.Stiffness.Slow to Spring.StiffnessVeryLow, // 50
+            IvyMotion.Springs.Stiffness.VerySlow to 20f,
+        ).forEach { (step, expected) ->
+            val spec = IvyMotion.Springs.landing<Float>(step)
+            spec.stiffness shouldBe expected
+            spec.dampingRatio shouldBe 0.85f
+        }
+        Spring.StiffnessLow shouldBe 200f
+        Spring.StiffnessVeryLow shouldBe 50f
     }
 }

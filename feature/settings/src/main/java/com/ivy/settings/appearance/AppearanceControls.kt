@@ -1,5 +1,6 @@
 package com.ivy.settings.appearance
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -158,6 +159,8 @@ private val ThemeModes = listOf(
 internal fun PresetRow(
     appearance: AppearanceSettings,
     dark: Boolean,
+    systemSupported: Boolean = systemColorsSupported,
+    scroll: ScrollState = rememberScrollState(),
     onSelect: (AppearancePreset) -> Unit,
 ) {
     val selected = appearance.preset
@@ -180,14 +183,20 @@ internal fun PresetRow(
                     size = Size(fade, size.height),
                 )
             }
-            .horizontalScroll(rememberScrollState())
+            .horizontalScroll(scroll)
             .padding(start = 16.dp, end = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val context = LocalContext.current
         val scheme = remember(context, dark) { systemColorScheme(context, dark) }
-        AppearancePreset.entries.filter { it != AppearancePreset.System || systemColorsSupported }.forEach { preset ->
+        // System colours need Android 12. A saved choice of them (a backup from a newer phone) stays visible, selected,
+        // with a note, so the screen never shows a state with nothing chosen; every other card still works.
+        val shown = AppearancePreset.entries.filter {
+            it != AppearancePreset.System || systemSupported || it == selected
+        }
+        shown.forEach { preset ->
             PresetCard(
+                unavailable = preset == AppearancePreset.System && !systemSupported,
                 preset = preset,
                 colors = if (preset == AppearancePreset.System && scheme != null) {
                     AppearanceSettings.Default.withPreset(preset)
@@ -206,6 +215,7 @@ internal fun PresetRow(
 @Composable
 private fun PresetCard(
     preset: AppearancePreset,
+    unavailable: Boolean,
     colors: Map<ColorToken, Color>,
     selected: Boolean,
     showCustom: Boolean,
@@ -264,12 +274,15 @@ private fun PresetCard(
             overflow = TextOverflow.Ellipsis,
         )
         // Always laid out, so every card has the same height whether or not it says "Custom".
-        val customAlpha by animateFloatAsState(if (showCustom) 1f else 0f, IvyMotion.standard(), label = "custom_tag")
+        val showNote = showCustom || unavailable
+        val customAlpha by animateFloatAsState(if (showNote) 1f else 0f, IvyMotion.standard(), label = "custom_tag")
         Text(
             modifier = Modifier
                 .graphicsLayer { alpha = customAlpha }
-                .then(if (showCustom) Modifier else Modifier.clearAndSetSemantics { }),
-            text = stringResource(R.string.appearance_custom),
+                .then(if (showNote) Modifier else Modifier.clearAndSetSemantics { }),
+            text = stringResource(
+                if (unavailable) R.string.appearance_system_unavailable else R.string.appearance_custom
+            ),
             style = UI.typo.c.style(color = accent, fontWeight = FontWeight.Bold),
             maxLines = 1,
         )

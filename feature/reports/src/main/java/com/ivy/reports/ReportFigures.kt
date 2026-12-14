@@ -2,6 +2,10 @@ package com.ivy.reports
 
 import com.ivy.legacy.utils.format
 import com.ivy.data.model.Expense
+import com.ivy.data.temp.migration.getAccountId
+import com.ivy.data.temp.migration.getValue
+import com.ivy.legacy.datamodel.Account
+import com.ivy.wallet.domain.pure.account.accountCurrency
 import com.ivy.data.model.Income
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.Transfer
@@ -23,6 +27,28 @@ fun Transaction.isInAccounts(accountIds: Collection<UUID>): Boolean = when (this
  */
 fun signedAmount(balance: Double, currency: String): String =
     (if (balance > 0) "+" else "") + balance.format(currency)
+
+/**
+ * The amount a Reports amount filter compares, and the currency it is in. Same side as the figures: a transfer into a
+ * selected account from one outside the selection counts what arrived (`toValue`, the receiving account's currency,
+ * as `transferIncome` does); everything else counts the amount that left or was spent, in its account's currency.
+ * Without this, 100 EUR sent into the selected USD account as 110 USD was compared as 100 USD.
+ */
+fun Transaction.amountForFilter(
+    selectedAccountIds: Collection<UUID>,
+    accounts: List<Account>,
+    baseCurrency: String,
+): Pair<BigDecimal, String> {
+    val (amount, accountId) = if (this is Transfer &&
+        toAccount.value in selectedAccountIds && fromAccount.value !in selectedAccountIds
+    ) {
+        toValue.amount.value.toBigDecimal() to toAccount.value
+    } else {
+        getValue() to getAccountId()
+    }
+    val account = accounts.find { it.id == accountId }
+    return amount to (account?.let { accountCurrency(it, baseCurrency) } ?: baseCurrency)
+}
 
 /** Income + transfers in - expenses - transfers out. */
 fun IncomeExpenseTransferPair.net(): BigDecimal = income + transferIncome - expense - transferExpense

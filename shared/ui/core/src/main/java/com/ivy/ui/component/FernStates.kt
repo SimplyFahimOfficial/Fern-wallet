@@ -43,6 +43,20 @@ import com.ivy.design.system.appearance.get
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.ui.R
 
+/** Why a list shows nothing (or that it does not): what a screen puts in its place. */
+enum class ListEmpty { None, Loading, NoItems, NoMatches }
+
+/**
+ * Tells "still loading" from "nothing yet" from "nothing matches the search". [shown] is what the list displays
+ * after the search; [hasAny] is whether there is anything at all before it.
+ */
+fun listEmpty(loaded: Boolean, shown: Int, hasAny: Boolean): ListEmpty = when {
+    !loaded -> ListEmpty.Loading
+    shown > 0 -> ListEmpty.None
+    hasAny -> ListEmpty.NoMatches
+    else -> ListEmpty.NoItems
+}
+
 private val StateTextPadding = 32.dp
 private const val SkeletonRowAlpha = 0.6f
 
