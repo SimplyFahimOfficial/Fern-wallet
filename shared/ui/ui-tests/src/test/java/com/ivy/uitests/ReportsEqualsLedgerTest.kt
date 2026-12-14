@@ -1,4 +1,4 @@
-package com.ivy.legacy.domain.ledger
+package com.ivy.uitests
 
 import arrow.core.nonEmptyListOf
 import com.ivy.data.model.Account
@@ -15,8 +15,11 @@ import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.model.primitive.PositiveDouble
-import com.ivy.data.temp.migration.getAccountId
 import com.ivy.legacy.datamodel.ExchangeRate
+import com.ivy.legacy.domain.ledger.ledgerSnapshot
+import com.ivy.reports.isInAccounts
+import com.ivy.reports.net
+import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import com.ivy.wallet.domain.pure.exchange.exchange
 import com.ivy.wallet.domain.pure.transaction.WalletValueFunctions
 import com.ivy.wallet.domain.pure.transaction.foldTransactionsSuspend
@@ -39,12 +42,13 @@ import com.ivy.legacy.datamodel.Account as LegacyAccount
 
 /**
  * ARCH-02 acceptance (PR-10 Part C): for generated ledgers, Home's balance, the sum of the account balances and
- * Reports' net figure for all time are the same number.
+ * Reports' net figure for all time are the same number. Every generated transfer has its own amount on each side
+ * (a fee, a custom rate), the case the old Reports path got wrong.
  *
- * Reports' net is what [com.ivy.wallet.domain.action.transaction.CalcTrnsIncomeExpenseAct] folds from the
- * transactions that [com.ivy.reports.ReportViewModel] lets through for a filter of "all accounts, all time": income
- * and expenses of the selected accounts, and the transfers into or out of them. Every generated transfer has its own
- * amount on each side (a fee, a custom rate), the case the old Reports path got wrong.
+ * What is the production code here: the ledger, Reports' account filter ([isInAccounts]), the four value functions
+ * `CalcTrnsIncomeExpenseAct` folds, and the net formula ([net]). What is not: the exchange rates come from a map
+ * instead of the DAO, and the Reports ViewModel itself is not run (it needs the repositories). The whole path, on
+ * Room, is in `ReportsVsLedgerRoomTest`; this test adds the many generated cases that one cannot afford.
  */
 class ReportsEqualsLedgerTest {
     private val usd = account(1, "USD")
@@ -107,13 +111,8 @@ class ReportsEqualsLedgerTest {
                 id = it.id.value,
             )
         }
-        // ReportViewModel.filterTransactions: income and expense by their account, a transfer if either side is in.
-        val passed = history.filter { trn ->
-            when (trn) {
-                is Transfer -> trn.fromAccount in selected.map { it.id } || trn.toAccount in selected.map { it.id }
-                else -> trn.getAccountId() in selected.map { it.id.value }
-            }
-        }
+        // The Reports ViewModel's own account filter.
+        val passed = history.filter { it.isInAccounts(selected.map { account -> account.id.value }) }
         val values = foldTransactionsSuspend(
             transactions = passed,
             valueFunctions = nonEmptyListOf(
@@ -128,9 +127,8 @@ class ReportsEqualsLedgerTest {
                 exchange = { data, amount -> exchange(data, amount) { b, c -> rates[b to c] } },
             ),
         )
-        // ReportViewModel.calculateBalance: income + transfers in - expenses - transfers out
-        val (income, expense) = values
-        return income + values[2] - expense - values[3]
+        // The ViewModel's own formula: income + transfers in - expenses - transfers out.
+        return IncomeExpenseTransferPair(values[0], values[1], values[2], values[3]).net()
     }
 
     // ---- generators and fixtures (as in LedgerTest) ----

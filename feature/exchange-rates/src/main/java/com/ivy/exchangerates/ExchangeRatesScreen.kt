@@ -1,5 +1,7 @@
 package com.ivy.exchangerates
 
+import com.ivy.ui.component.listEmpty
+import com.ivy.ui.component.ListEmpty
 import com.ivy.ui.component.FernEmptyState
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
@@ -93,12 +95,16 @@ private fun BoxWithConstraintsScope.UI(
                     onClick = { onRateClick(rate) }
                 )
             }
-            if (state.manual.isEmpty() && state.savedEarlier.isEmpty()) {
+            val empty = listEmpty(state.loaded, state.manual.size + state.savedEarlier.size, state.hasAnyRates)
+            if (empty == ListEmpty.NoItems || empty == ListEmpty.NoMatches) {
                 item(key = "empty") {
+                    val noMatches = empty == ListEmpty.NoMatches
+                    val title = if (noMatches) R.string.exchange_rates_no_match_title else R.string.exchange_rates_empty_title
+                    val body = if (noMatches) R.string.exchange_rates_no_match_body else R.string.exchange_rates_empty_body
                     FernEmptyState(
                         icon = R.drawable.ic_currency,
-                        title = stringResource(R.string.exchange_rates_empty_title),
-                        body = stringResource(R.string.exchange_rates_empty_body),
+                        title = stringResource(title),
+                        body = stringResource(body),
                         topSpace = 16.dp,
                         bottomSpace = 0.dp,
                     )
@@ -216,6 +222,8 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
         UI(
             state = RatesState(
                 baseCurrency = "BGN",
+                loaded = true,
+                hasAnyRates = true,
                 manual = persistentListOf(
                     RateUi("BGN", "USD", 1.85, updatedAt = PreviewDay, mayBeOutdated = false),
                     RateUi("BGN", "EUR", 1.96, updatedAt = PreviewDay, mayBeOutdated = true),

@@ -1,5 +1,7 @@
 package com.ivy.categories
 
+import com.ivy.ui.component.listEmpty
+import com.ivy.ui.component.ListEmpty
 import com.ivy.ui.component.FernEmptyState
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
@@ -110,6 +112,7 @@ private fun BoxWithConstraintsScope.UI(
         compactCategoriesModeEnabled = false,
         showCategorySearchBar = false,
         loaded = false,
+        hasCategories = false,
     ),
     onEvent: (CategoriesScreenEvent) -> Unit = {}
 ) {
@@ -176,12 +179,18 @@ private fun BoxWithConstraintsScope.UI(
             Spacer(Modifier.height(16.dp))
         }
 
-        if (state.loaded && state.categories.isEmpty()) {
+        val empty = listEmpty(state.loaded, state.categories.size, state.hasCategories)
+        if (empty == ListEmpty.NoItems || empty == ListEmpty.NoMatches) {
             item(key = "empty") {
+                val noMatches = empty == ListEmpty.NoMatches
                 FernEmptyState(
                     icon = R.drawable.ic_custom_category_l,
-                    title = stringResource(R.string.categories_empty_title),
-                    body = stringResource(R.string.categories_empty_body),
+                    title = stringResource(
+                        if (noMatches) R.string.categories_no_match_title else R.string.categories_empty_title
+                    ),
+                    body = stringResource(
+                        if (noMatches) R.string.categories_no_match_body else R.string.categories_empty_body
+                    ),
                     topSpace = 16.dp,
                     bottomSpace = 0.dp,
                 )
@@ -725,6 +734,7 @@ private fun Preview(
             compactCategoriesModeEnabled = compactModeEnabled,
             showCategorySearchBar = displaySearchBarEnabled,
             loaded = true,
+            hasCategories = true,
             categories = persistentListOf(
                 CategoryData(
                     category = Category(
@@ -806,6 +816,7 @@ private fun PreviewWithSearchBarEnabled(
             compactCategoriesModeEnabled = compactModeEnabled,
             showCategorySearchBar = displaySearchBarEnabled,
             loaded = true,
+            hasCategories = true,
             categories = persistentListOf(
                 CategoryData(
                     category = Category(
