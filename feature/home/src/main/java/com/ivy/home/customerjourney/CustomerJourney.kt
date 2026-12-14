@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -113,7 +114,7 @@ fun CustomerJourneyCard(
                         .padding(8.dp), // enlarge click area
                     icon = R.drawable.ic_dismiss,
                     tint = cardData.background.startColor.dynamicContrast(),
-                    contentDescription = "prompt_dismiss",
+                    contentDescription = stringResource(R.string.action_dismiss),
                 )
 
                 Spacer(Modifier.width(20.dp))

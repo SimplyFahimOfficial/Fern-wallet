@@ -89,7 +89,7 @@ internal fun HelpSupportUi(onOpenUrl: (String) -> Unit) {
 
         HelpSection(R.string.help_project) {
             SupportDestinationLinkRow(
-                icon = R.drawable.ic_vue_location_global,
+                icon = R.drawable.ic_chrome_location_global,
                 title = stringResource(R.string.help_project_website),
                 description = stringResource(R.string.help_project_website_description),
                 external = true,
@@ -104,7 +104,7 @@ internal fun HelpSupportUi(onOpenUrl: (String) -> Unit) {
 
         HelpSection(R.string.help_support_development) {
             SupportDestinationLinkRow(
-                icon = R.drawable.ic_vue_support_heart,
+                icon = R.drawable.ic_chrome_support_heart,
                 title = stringResource(R.string.support_my_work),
                 description = stringResource(R.string.support_my_work_entry_description),
                 external = false,
@@ -116,7 +116,7 @@ internal fun HelpSupportUi(onOpenUrl: (String) -> Unit) {
 
         HelpSection(R.string.help_developer) {
             SupportDestinationLinkRow(
-                icon = R.drawable.ic_vue_people_person,
+                icon = R.drawable.ic_chrome_people_person,
                 title = stringResource(R.string.help_contact_developer),
                 description = stringResource(R.string.help_contact_developer_description),
                 external = true,

@@ -16,6 +16,7 @@ import com.ivy.design.system.appearance.contentColor
 import com.ivy.design.system.appearance.get
 import com.ivy.design.system.appearance.resolve
 import com.ivy.design.system.colors.IvyColors
+import com.ivy.design.system.motion.FernMotionScheme
 
 /**
  * Material3 theme built from the same [FernPalette] as the old design system, so both kinds of
@@ -30,7 +31,13 @@ fun IvyMaterial3Theme(
 ) {
     val colorScheme = remember(palette) { palette.toColorScheme() }
     CompositionLocalProvider(LocalFernPalette provides palette) {
-        MaterialTheme(colorScheme = colorScheme, content = content)
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = FernMaterialTypography,
+            shapes = FernMaterialShapes,
+            motionScheme = FernMotionScheme,
+            content = content,
+        )
     }
 }
 

@@ -37,7 +37,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -55,6 +57,10 @@ import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.colors
 import com.ivy.design.system.appearance.contentColor
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.systemColorScheme
+import com.ivy.design.system.appearance.resolve
+import com.ivy.design.system.appearance.systemColorsSupported
+import com.ivy.design.system.appearance.withPreset
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.design.system.motion.pressScale
 import com.ivy.legacy.utils.rememberInteractionSource
@@ -143,8 +149,8 @@ private val ThemeChipHeight = 48.dp
 
 private val ThemeModes = listOf(
     Triple(Theme.AUTO, R.string.appearance_mode_system, R.drawable.home_more_menu_auto_mode),
-    Triple(Theme.LIGHT, R.string.appearance_mode_light, R.drawable.ic_vue_weather_sun),
-    Triple(Theme.DARK, R.string.appearance_mode_dark, R.drawable.ic_vue_weather_moon),
+    Triple(Theme.LIGHT, R.string.appearance_mode_light, R.drawable.ic_chrome_weather_sun),
+    Triple(Theme.DARK, R.string.appearance_mode_dark, R.drawable.ic_chrome_weather_moon),
     Triple(Theme.AMOLED_DARK, R.string.appearance_mode_amoled, R.drawable.home_more_menu_amoled_dark_mode),
 )
 
@@ -178,10 +184,18 @@ internal fun PresetRow(
             .padding(start = 16.dp, end = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        AppearancePreset.entries.forEach { preset ->
+        val context = LocalContext.current
+        val scheme = remember(context, dark) { systemColorScheme(context, dark) }
+        AppearancePreset.entries.filter { it != AppearancePreset.System || systemColorsSupported }.forEach { preset ->
             PresetCard(
                 preset = preset,
-                colors = preset.colors(dark),
+                colors = if (preset == AppearancePreset.System && scheme != null) {
+                    AppearanceSettings.Default.withPreset(preset)
+                        .resolve(dark, trueBlack = false, systemScheme = scheme)
+                        .colors
+                } else {
+                    preset.colors(dark)
+                },
                 selected = preset == selected,
                 showCustom = preset == selected && hasCustomColours,
             ) { onSelect(preset) }

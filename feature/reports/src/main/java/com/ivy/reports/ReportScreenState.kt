@@ -11,7 +11,15 @@ import java.util.*
 @Suppress("DataClassDefaultValues")
 data class ReportScreenState(
     val baseCurrency: String = "",
+    /**
+     * Net of the filtered, settled transactions (income + transfers in - expenses - transfers out). Not a wallet
+     * balance: a credit card's opening outstanding is not a transaction and is not in it. Home and Accounts show the
+     * wallet balance.
+     */
     val balance: Double = 0.0,
+    /** [balance] with every planned (upcoming and overdue) transaction applied; shown only when [hasPlanned]. */
+    val projectedBalance: Double = 0.0,
+    val hasPlanned: Boolean = false,
     val income: Double = 0.0,
     val expenses: Double = 0.0,
     val upcomingIncome: Double = 0.0,

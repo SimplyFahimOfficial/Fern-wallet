@@ -423,7 +423,8 @@ private fun IntervalFromToDate(
             Spacer(Modifier.weight(1f))
 
             CircleButtonFilled(
-                icon = R.drawable.ic_dismiss
+                icon = R.drawable.ic_dismiss,
+                contentDescription = stringResource(R.string.clear),
             ) {
                 onSelected(null)
             }

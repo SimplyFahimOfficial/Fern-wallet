@@ -1,5 +1,8 @@
 package com.ivy.wallet.ui.theme.modal.edit
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -182,12 +185,13 @@ fun IconNameRow(
     nameTextFieldValue: TextFieldValue,
     setNameTextFieldValue: (TextFieldValue) -> Unit,
 
-    showChooseIconModal: () -> Unit
+    showChooseIconModal: () -> Unit,
+    focusRequester: FocusRequester? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val nameFocus = remember { FocusRequester() }
+        val nameFocus = focusRequester ?: remember { FocusRequester() }
 
         onScreenStart {
             if (autoFocusKeyboard) {
@@ -197,13 +201,15 @@ fun IconNameRow(
 
         Spacer(Modifier.width(24.dp))
 
+        val chooseIcon = stringResource(R.string.choose_icon)
         ItemIconMDefaultIcon(
             modifier = Modifier
                 .clip(CircleShape)
                 .background(color, CircleShape)
-                .clickable {
+                .clickable(role = Role.Button) {
                     showChooseIconModal()
                 }
+                .semantics { contentDescription = chooseIcon }
                 .testTag("modal_item_icon"),
             iconName = icon,
             tint = color.dynamicContrast(),

@@ -51,9 +51,11 @@ import com.ivy.legacy.data.model.MainTab
 import com.ivy.legacy.data.model.Month
 import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ivyWalletCtx
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import com.ivy.legacy.ui.component.transaction.TransactionsDividerLine
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.ui.component.transaction.HistoryMotion
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import com.ivy.legacy.utils.horizontalSwipeListener
 import com.ivy.legacy.utils.rememberSwipeListenerState
@@ -541,6 +543,8 @@ fun BoxWithConstraintsScope.HomeSampleUi(
     overlay: HomeSampleOverlay = HomeSampleOverlay.None,
     // False renders Home as it sits under another tab (UI tests).
     tabSelected: Boolean = true,
+    // The optional one-line rows (DSN-03), with enough sample rows to show how many fit.
+    compactRows: Boolean = false,
 ) {
     val everyday = com.ivy.legacy.datamodel.Account(
         name = "Everyday",
@@ -573,7 +577,20 @@ fun BoxWithConstraintsScope.HomeSampleUi(
             id = java.util.UUID(2L, idx),
         )
     // The sample shows account colours on its transactions, as it always has.
-    CompositionLocalProvider(LocalAccountColorsInTransactions provides true) {
+    val more = if (compactRows) {
+        listOf(
+            trn(cash, com.ivy.base.model.TransactionType.EXPENSE, "12.50", day2, 4, title = "Transit"),
+            trn(everyday, com.ivy.base.model.TransactionType.EXPENSE, "58.00", day2, 5, title = "Electricity"),
+            trn(cash, com.ivy.base.model.TransactionType.EXPENSE, "23.90", day2, 6, title = "Lunch with Alex"),
+            trn(everyday, com.ivy.base.model.TransactionType.EXPENSE, "9.99", day2, 7, title = "Streaming"),
+        )
+    } else {
+        emptyList()
+    }
+    CompositionLocalProvider(
+        LocalAccountColorsInTransactions provides true,
+        LocalCompactTransactionRows provides compactRows,
+    ) {
         HomeUi(
             uiState = HomeState(
                 theme = Theme.AUTO,
@@ -595,7 +612,7 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                     trn(cash, com.ivy.base.model.TransactionType.EXPENSE, "4.80", day1, 2, title = "Coffee"),
                     TransactionHistoryDateDivider(day2, income = 4250.0, expenses = 0.0),
                     trn(everyday, com.ivy.base.model.TransactionType.INCOME, "4250.00", day2, 3, title = "Salary"),
-                ),
+                ).plus(more).toImmutableList(),
                 stats = IncomeExpensePair(
                     income = BigDecimal("4750.00"),
                     expense = BigDecimal("1868.32"),
@@ -645,12 +662,12 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
 /** For screenshot testing */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
-fun HomeUiTest(isDark: Boolean, overlay: HomeSampleOverlay = HomeSampleOverlay.None) {
+fun HomeUiTest(isDark: Boolean, overlay: HomeSampleOverlay = HomeSampleOverlay.None, compactRows: Boolean = false) {
     val theme = when (isDark) {
         true -> Theme.DARK
         false -> Theme.LIGHT
     }
     IvyWalletPreview(theme) {
-        HomeSampleUi(overlay = overlay)
+        HomeSampleUi(overlay = overlay, compactRows = compactRows)
     }
 }

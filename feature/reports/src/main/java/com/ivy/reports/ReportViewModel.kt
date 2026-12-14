@@ -19,12 +19,9 @@ import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
-import com.ivy.data.model.Expense
-import com.ivy.data.model.Income
 import com.ivy.data.model.Tag
 import com.ivy.data.model.Transaction
 import com.ivy.data.model.TransactionId
-import com.ivy.data.model.Transfer
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.CategoryRepository
@@ -68,8 +65,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.math.BigDecimal
-import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 
@@ -106,6 +101,8 @@ class ReportViewModel @Inject constructor(
     private var historyIncomeExpense by mutableStateOf(IncomeExpenseTransferPair.zero())
     private var filter by mutableStateOf<ReportFilter?>(null)
     private var balance by mutableDoubleStateOf(0.0)
+    private var projectedBalance by mutableDoubleStateOf(0.0)
+    private var hasPlanned by mutableStateOf(false)
     private var income by mutableDoubleStateOf(0.0)
     private var expenses by mutableDoubleStateOf(0.0)
     private var upcomingIncome by mutableDoubleStateOf(0.0)
@@ -143,6 +140,8 @@ class ReportViewModel @Inject constructor(
             accounts = accounts,
             accountIdFilters = accountIdFilters,
             balance = balance,
+            projectedBalance = projectedBalance,
+            hasPlanned = hasPlanned,
             baseCurrency = baseCurrency,
             expenses = expenses,
             filter = filter,
@@ -253,25 +252,32 @@ class ReportViewModel @Inject constructor(
                 filter = reportFilter
             )
 
-            val tempHistory = transactionsList
-                .sortedByDescending { it.time }
+            // Settled transactions make the headline figures, the history and the pie chart (what Home and
+            // Accounts count for the same accounts); planned ones have their own sections (see ReportFigures).
+            val figures = reportFigures(
+                transactions = transactionsList,
+                now = timeProvider.utcNow(),
+                sum = { trns ->
+                    calcTrnsIncomeExpenseAct(
+                        CalcTrnsIncomeExpenseAct.Input(
+                            transactions = trns,
+                            accounts = tempAccounts,
+                            baseCurrency = baseCurrency
+                        )
+                    )
+                }
+            )
 
             val historyWithDateDividers = scope.async {
                 trnsWithDateDivsAct(
                     TrnsWithDateDivsAct.Input(
                         baseCurrency = baseCurrency,
-                        transactions = tempHistory
+                        transactions = figures.settledTransactions
                     )
                 )
             }
 
-            historyIncomeExpense = calcTrnsIncomeExpenseAct(
-                CalcTrnsIncomeExpenseAct.Input(
-                    transactions = tempHistory,
-                    accounts = tempAccounts,
-                    baseCurrency = baseCurrency
-                )
-            )
+            historyIncomeExpense = figures.settled
 
             val tempIncome = historyIncomeExpense.income.toDouble() +
                     if (treatTransfersAsIncExp) historyIncomeExpense.transferIncome.toDouble() else 0.0
@@ -279,62 +285,29 @@ class ReportViewModel @Inject constructor(
             val tempExpenses = historyIncomeExpense.expense.toDouble() +
                     if (treatTransfersAsIncExp) historyIncomeExpense.transferExpense.toDouble() else 0.0
 
-            val tempBalance = calculateBalance(historyIncomeExpense).toDouble()
-
             val accountFilterIdList = scope.async { reportFilter.accounts.map { it.id } }
-
-            val timeNowUTC = timeNowUTC()
-
-            // Upcoming
-            val upcomingTransactionsList = transactionsList
-                .filter {
-                    !it.settled && it.time.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                        .isAfter(timeNowUTC)
-                }
-                .sortedBy { it.time }
-                .toImmutableList()
-
-            val upcomingIncomeExpense = calcTrnsIncomeExpenseAct(
-                CalcTrnsIncomeExpenseAct.Input(
-                    transactions = upcomingTransactionsList,
-                    accounts = tempAccounts,
-                    baseCurrency = baseCurrency
-                )
-            )
-            // Overdue
-            val overdue = transactionsList.filter {
-                !it.settled && it.time.atZone(ZoneId.systemDefault()).toLocalDateTime()
-                    .isBefore(timeNowUTC)
-            }.sortedByDescending {
-                it.time
-            }.toImmutableList()
-            val overdueIncomeExpense = calcTrnsIncomeExpenseAct(
-                CalcTrnsIncomeExpenseAct.Input(
-                    transactions = overdue,
-                    accounts = tempAccounts,
-                    baseCurrency = baseCurrency
-                )
-            )
 
             setReportValues(
                 income = tempIncome,
                 expense = tempExpenses,
-                upcomingIncomeExpenseTransferPair = upcomingIncomeExpense,
-                overDueIncomeExpenseTransferPair = overdueIncomeExpense,
+                upcomingIncomeExpenseTransferPair = figures.upcoming,
+                overDueIncomeExpenseTransferPair = figures.overdue,
                 history = historyWithDateDividers.await().toImmutableList(),
-                upcomingTransactions = upcomingTransactionsList.map {
+                upcomingTransactions = figures.upcomingTransactions.map {
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),
-                overdueTransactions = overdue.map {
+                overdueTransactions = figures.overdueTransactions.map {
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),
                 accounts = tempAccounts.toImmutableList(),
                 reportFilter = reportFilter,
                 accountIdFilters = accountFilterIdList.await().toImmutableList(),
-                transactions = transactionsList.map {
+                transactions = figures.settledTransactions.map {
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),
-                balanceValue = tempBalance
+                balanceValue = figures.balance.toDouble(),
+                projectedBalanceValue = figures.projectedBalance.toDouble(),
+                hasPlannedValue = figures.hasPlanned,
             )
 
             loading = false
@@ -353,7 +326,9 @@ class ReportViewModel @Inject constructor(
         reportFilter: ReportFilter? = null,
         accountIdFilters: ImmutableList<UUID>,
         transactions: ImmutableList<LegacyTransaction>,
-        balanceValue: Double
+        balanceValue: Double,
+        projectedBalanceValue: Double = balanceValue,
+        hasPlannedValue: Boolean = false,
     ) {
         this.income = income
         this.expenses = expense
@@ -369,6 +344,8 @@ class ReportViewModel @Inject constructor(
         this.accountIdFilters = accountIdFilters
         this.transactions = transactions
         this.balance = balanceValue
+        this.projectedBalance = projectedBalanceValue
+        this.hasPlanned = hasPlannedValue
         this.showTransfersAsIncExpCheckbox =
             reportFilter?.trnTypes?.contains(TransactionType.TRANSFER) ?: false
     }
@@ -428,23 +405,7 @@ class ReportViewModel @Inject constructor(
 
                 filterRange.includes(it.time)
             }
-            .filter { trn ->
-                // Filter by Accounts
-                when (trn) {
-                    is Transfer -> {
-                        filterAccountIds.contains(trn.fromAccount.value) || // Transfers Out
-                                (filterAccountIds.contains(trn.toAccount.value)) // Transfers In
-                    }
-
-                    is Expense -> {
-                        filterAccountIds.contains(trn.account.value)
-                    }
-
-                    is Income -> {
-                        filterAccountIds.contains(trn.account.value)
-                    }
-                }
-            }
+            .filter { it.isInAccounts(filterAccountIds) } // Filter by Accounts
             .filter { trn ->
                 // Filter by Categories
 
@@ -521,10 +482,6 @@ class ReportViewModel @Inject constructor(
 
     private fun String.containsLowercase(anotherString: String): Boolean {
         return this.toLowerCaseLocal().contains(anotherString.toLowerCaseLocal())
-    }
-
-    private fun calculateBalance(incomeExpenseTransferPair: IncomeExpenseTransferPair): BigDecimal {
-        return incomeExpenseTransferPair.income + incomeExpenseTransferPair.transferIncome - incomeExpenseTransferPair.expense - incomeExpenseTransferPair.transferExpense
     }
 
     private suspend fun export(context: Context) {

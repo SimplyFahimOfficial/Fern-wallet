@@ -61,6 +61,7 @@ class CategoriesViewModel @Inject constructor(
     private val categoryModalData = mutableStateOf<CategoryModalData?>(null)
     private val sortModalVisible = mutableStateOf(false)
     private val sortOrder = mutableStateOf(SortOrder.DEFAULT)
+    private val loaded = mutableStateOf(false)
 
     @Composable
     override fun uiState(): CategoriesScreenState {
@@ -76,7 +77,8 @@ class CategoriesViewModel @Inject constructor(
             sortOrder = getSortOrder(),
             sortModalVisible = getSortModalVisible(),
             compactCategoriesModeEnabled = getCompactCategoriesMode(),
-            showCategorySearchBar = getShowCategorySearchBar()
+            showCategorySearchBar = getShowCategorySearchBar(),
+            loaded = loaded.value,
         )
     }
 
@@ -189,6 +191,7 @@ class CategoriesViewModel @Inject constructor(
 
             val sortedList = sortList(categories, sortOrder.value).toImmutableList()
             this.categories.value = sortedList
+            loaded.value = true
         }
     }
 

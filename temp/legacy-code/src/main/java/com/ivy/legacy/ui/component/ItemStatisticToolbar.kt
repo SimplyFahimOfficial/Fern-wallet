@@ -1,5 +1,6 @@
 package com.ivy.legacy.ui.component
 
+import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +38,7 @@ fun ItemStatisticToolbar(
         CircleButton(
             modifier = Modifier.testTag("toolbar_close"),
             icon = R.drawable.ic_dismiss,
+            contentDescription = stringResource(R.string.close),
             borderColor = contrastColor,
             tint = contrastColor,
             backgroundColor = Transparent

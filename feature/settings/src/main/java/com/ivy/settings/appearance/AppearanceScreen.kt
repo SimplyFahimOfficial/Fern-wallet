@@ -5,6 +5,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import com.ivy.design.system.appearance.ignoredOverrides
 import com.ivy.design.system.motion.IvyHaptics
 import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
 import androidx.compose.animation.AnimatedContent
@@ -68,6 +69,7 @@ import com.ivy.design.system.appearance.resetGroup
 import com.ivy.design.system.appearance.withColor
 import com.ivy.design.system.appearance.withPreset
 import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import com.ivy.navigation.CategoriesScreen
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
@@ -81,6 +83,7 @@ internal class AppearanceActions(
     val onUpdate: ((AppearanceSettings) -> AppearanceSettings) -> Unit,
     val onOpenCategories: () -> Unit,
     val onAccountColors: (Boolean) -> Unit = {},
+    val onCompactRows: (Boolean) -> Unit = {},
     val onSupportCard: (Boolean) -> Unit = {},
 )
 
@@ -102,6 +105,7 @@ fun AppearanceScreenImpl() {
                 onUpdate = viewModel::update,
                 onOpenCategories = { nav.navigateTo(CategoriesScreen) },
                 onAccountColors = viewModel::setAccountColorsInTransactions,
+                onCompactRows = viewModel::setCompactTransactionRows,
                 onSupportCard = viewModel::setSupportCardEnabled,
             )
         },
@@ -120,6 +124,7 @@ private fun AppearanceUi(
     // The colours being edited are those of the theme on screen now.
     val dark = !palette.isLight
     val overrides = appearance.overrides(dark)
+    val ignored = remember(palette, overrides) { palette.ignoredOverrides(overrides) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmResetAll by rememberSaveable { mutableStateOf(false) }
 
@@ -158,6 +163,13 @@ private fun AppearanceUi(
             testTag = "appearance_account_colors",
             onChange = actions.onAccountColors,
         )
+        AppearanceSwitch(
+            title = R.string.appearance_compact_rows,
+            description = R.string.appearance_compact_rows_description,
+            checked = LocalCompactTransactionRows.current,
+            testTag = "appearance_compact_rows",
+            onChange = actions.onCompactRows,
+        )
 
         SectionTitle(R.string.appearance_home_menu)
         AppearanceSwitch(
@@ -173,6 +185,7 @@ private fun AppearanceUi(
                 group = group,
                 palette = palette,
                 overrides = overrides,
+                ignored = ignored,
                 onTokenClick = { editing = it.name },
                 onReset = { actions.onUpdate { it.resetGroup(dark, group) } },
             )
@@ -412,10 +425,10 @@ private fun AccountsAndCategoriesCard(onOpenCategories: () -> Unit) {
 
 /** For screenshot testing */
 @Composable
-fun AppearanceScreenUiTest(isDark: Boolean) {
-    IvyWalletPreview(theme = if (isDark) Theme.DARK else Theme.LIGHT) {
+fun AppearanceScreenUiTest(isDark: Boolean, appearance: AppearanceSettings = AppearanceSettings.Default) {
+    IvyWalletPreview(theme = if (isDark) Theme.DARK else Theme.LIGHT, appearance = appearance) {
         AppearanceUi(
-            appearance = AppearanceSettings.Default,
+            appearance = appearance,
             theme = if (isDark) Theme.DARK else Theme.LIGHT,
             palette = FernTheme.palette,
             actions = AppearanceActions(onBack = {}, onTheme = {}, onUpdate = {}, onOpenCategories = {}),

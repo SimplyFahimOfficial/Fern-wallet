@@ -2,6 +2,7 @@ package com.ivy.wallet
 
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import kotlinx.coroutines.launch
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.legacy.utils.hasLockScreen
@@ -74,6 +75,7 @@ import com.ivy.design.system.IvyMaterial3Theme
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.systemColorScheme
 import com.ivy.design.system.appearance.resolve
 import com.ivy.domain.RootScreen
 import com.ivy.domain.appicon.AppIcon
@@ -255,9 +257,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val accountColors by remember {
             features.showAccountColorsInTransactions.enabledFlow(applicationContext)
         }.collectAsStateWithLifecycle(initialValue = false)
+        val compactRows by remember {
+            features.compactTransactionRows.enabledFlow(applicationContext)
+        }.collectAsStateWithLifecycle(initialValue = false)
         CompositionLocalProvider(
             LocalAccountMediaStore provides accountMediaStore,
             LocalAccountColorsInTransactions provides (accountColors == true),
+            LocalCompactTransactionRows provides (compactRows == true),
             content = content,
         )
     }
@@ -375,7 +381,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val dark = isDarkThemeEnabled(appDesign(ivyContext), systemDarkTheme)
         val trueBlack = ivyContext.theme == Theme.AMOLED_DARK
         val appearance = ivyContext.appearance
-        return remember(appearance, dark, trueBlack) { appearance.resolve(dark, trueBlack) }
+        val scheme = remember(dark) { systemColorScheme(this, dark) }
+        return remember(appearance, dark, trueBlack, scheme) { appearance.resolve(dark, trueBlack, scheme) }
     }
 
     private fun isDarkThemeEnabled(ivyDesign: IvyDesign, systemDarkTheme: Boolean): Boolean {

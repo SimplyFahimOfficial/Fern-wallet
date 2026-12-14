@@ -2,18 +2,14 @@ package com.ivy.ui.logo
 
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class LogoCategory { Banks, Wallets, Investing, Cards, Global, Generic }
 
 /** What a logo is drawn with. */
 @Immutable
 sealed interface LogoArt {
-    /** A single-colour brand glyph (vector drawable), drawn on the brand colour. */
+    /** A single-colour glyph (vector drawable): a brand mark, or a generic icon on the account's colour. */
     data class Glyph(@DrawableRes val drawable: Int) : LogoArt
-
-    /** A generic Material icon, drawn on the account's colour. */
-    data class Vector(val image: ImageVector) : LogoArt
 
     /** The brand's initials on its colour: used where no artwork could be licensed cleanly. */
     data object Initials : LogoArt

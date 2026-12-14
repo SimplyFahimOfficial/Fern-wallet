@@ -111,6 +111,9 @@ jobs:
       - name: Detekt (static analysis + ktlint formatting rules)
         run: ./gradlew detekt
 
+      - name: Module graph rules (ARCH-04)
+        run: ./gradlew assertModuleGraph
+
       - name: Android lint (release, all modules)
         run: ./gradlew lintRelease
 

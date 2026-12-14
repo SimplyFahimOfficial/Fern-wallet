@@ -10,28 +10,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.ivy.navigation.IvyPreview
-import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.navigation.screenScopedViewModel
 import com.ivy.ui.R
+import com.ivy.ui.component.FernTopBar
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -44,7 +37,6 @@ fun AttributionsScreenImpl(
     AttributionsUI(uiState = uiState)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AttributionsUI(
     uiState: AttributionsState
@@ -53,40 +45,15 @@ private fun AttributionsUI(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    TopAppBarTitle(title = stringResource(R.string.attributions))
-                },
-                navigationIcon = {
-                    BackButton(nav = nav)
-                }
+            FernTopBar(
+                title = stringResource(R.string.attributions),
+                onBack = { nav.back() },
             )
         },
         content = {
             AttributionsContent(paddingValues = it, attributionItems = uiState.attributionItems)
         }
     )
-}
-
-@Composable
-private fun TopAppBarTitle(title: String) {
-    Text(
-        text = title,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
-@Composable
-private fun BackButton(nav: Navigation) {
-    IconButton(onClick = {
-        nav.back()
-    }) {
-        Icon(
-            imageVector = Icons.Filled.ArrowBack,
-            contentDescription = "Back"
-        )
-    }
 }
 
 @Composable
@@ -123,7 +90,6 @@ private fun AttributionLayout(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AttributionCard(attribution: AttributionItem.Attribution) {
     val browser = LocalUriHandler.current

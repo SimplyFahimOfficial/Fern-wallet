@@ -2,19 +2,15 @@ package com.ivy.legacy.ui.component.transaction
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Transaction
@@ -25,17 +21,17 @@ import com.ivy.design.l0_system.style
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
+import com.ivy.ui.component.FernEmptyState
 import com.ivy.wallet.domain.data.TransactionHistoryDateDivider
 import com.ivy.wallet.ui.theme.Black
 import com.ivy.wallet.ui.theme.Gradient
-import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.components.IvyButton
-import com.ivy.wallet.ui.theme.components.IvyIcon
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 fun LazyListScope.transactions(
@@ -276,18 +272,32 @@ private fun LazyListScope.historySection(
             when (item) {
                 is Transaction -> {
                     val nav = navigation()
+                    val compact = LocalCompactTransactionRows.current
                     val card = @Composable {
-                        TransactionCard(
-                            baseData = baseData,
+                        if (compact) {
+                            CompactTransactionRow(
+                                baseData = baseData,
+                                transaction = item,
+                                highlight = highlight,
+                            ) { trn ->
+                                onTransactionClick(
+                                    nav = nav,
+                                    transaction = trn
+                                )
+                            }
+                        } else {
+                            TransactionCard(
+                                baseData = baseData,
 
-                            transaction = item,
-                            onPayOrGet = onPayOrGet,
-                            highlight = highlight,
-                        ) { trn ->
-                            onTransactionClick(
-                                nav = nav,
-                                transaction = trn
-                            )
+                                transaction = item,
+                                onPayOrGet = onPayOrGet,
+                                highlight = highlight,
+                            ) { trn ->
+                                onTransactionClick(
+                                    nav = nav,
+                                    transaction = trn
+                                )
+                            }
                         }
                     }
                     AnimatedItem(Modifier.animateHistoryItem(this).historyMotion(motion, index)) {
@@ -295,6 +305,7 @@ private fun LazyListScope.historySection(
                             SwipeableTransaction(
                                 onEdit = { onTransactionClick(nav, item) },
                                 onDelete = { onDeleteTransaction(item) },
+                                topPadding = if (compact) CompactRowTopPadding else CardTopPadding,
                                 content = card,
                             )
                         } else {
@@ -338,41 +349,11 @@ private fun LazyItemScope.NoTransactionsEmptyState(
     emptyStateTitle: String,
     emptyStateText: String,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(Modifier.height(32.dp))
-
-        IvyIcon(
-            icon = R.drawable.ic_notransactions,
-            tint = Gray
-        )
-
-        Spacer(Modifier.height(24.dp))
-
-        Text(
-            text = emptyStateTitle,
-            style = UI.typo.b1.style(
-                color = Gray,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = emptyStateText,
-            style = UI.typo.b2.style(
-                color = Gray,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
-        )
-
-        Spacer(Modifier.height(96.dp))
-    }
+    FernEmptyState(
+        icon = R.drawable.ic_notransactions,
+        title = emptyStateTitle,
+        body = emptyStateText,
+    )
 }
 
 private fun LazyListScope.scrollHackSpacer(

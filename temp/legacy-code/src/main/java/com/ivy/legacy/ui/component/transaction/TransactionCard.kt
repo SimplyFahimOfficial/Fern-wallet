@@ -3,6 +3,7 @@ package com.ivy.legacy.ui.component.transaction
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.drawBehind
+import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.ui.component.account.AccountMark
 import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
@@ -229,7 +230,7 @@ fun TransactionCard(
 
 // What an untitled row leads with instead of only its account chip: the category, else the time.
 @Composable
-private fun untitledText(transaction: Transaction, categories: List<Category>): String? {
+internal fun untitledText(transaction: Transaction, categories: List<Category>): String? {
     val local = with(LocalTimeConverter.current) { transaction.dateTime?.toLocalDateTime() }
     val time = with(LocalTimeFormatter.current) { local?.toLocalTime()?.format() }
     return when {
@@ -334,7 +335,7 @@ private fun TransactionDescriptionText(
         )
     }
 }
-private const val HighlightAlpha = 0.3f
+internal const val HighlightAlpha = 0.3f
 
 /** [text] with every case-insensitive occurrence of [query] styled with [mark]. */
 fun highlightMatches(text: String, query: String?, mark: SpanStyle): AnnotatedString {
@@ -666,7 +667,7 @@ private fun TransactionAccountLogoOrIcon(
 }
 
 // The colour the account stands for on chips: its colour, or its gradient's start (or end).
-private fun Account.primaryColor(last: Boolean = false): Color =
+internal fun Account.primaryColor(last: Boolean = false): Color =
     appearance.primaryColors(color.toComposeColor()).let { if (last) it.last() else it.first() }
 
 @Composable
@@ -685,32 +686,7 @@ fun TypeAmountCurrency(
     ) {
         Spacer(Modifier.width(24.dp))
 
-        val palette = FernTheme.palette
-        val background = UI.colors.medium
-
-        // Colours come from Settings > Appearance; text is nudged until it reads on the card.
-        fun styleOf(@DrawableRes icon: Int, token: ColorToken) = palette[token].let { color ->
-            AmountTypeStyle(
-                icon = icon,
-                gradient = Gradient(color, color),
-                iconTint = color.contentColor(),
-                textColor = color.readableOn(background),
-            )
-        }
-        val style = when (transactionType) {
-            TransactionType.INCOME -> styleOf(R.drawable.ic_income, ColorToken.Income)
-            TransactionType.EXPENSE -> when {
-                dueDate != null && dueDate.isAfter(timeNowUTC()) ->
-                    styleOf(R.drawable.ic_expense, ColorToken.Upcoming)
-
-                dueDate != null && dueDate.isBefore(dateNowUTC().atStartOfDay()) ->
-                    styleOf(R.drawable.ic_overdue, ColorToken.Overdue)
-
-                else -> styleOf(R.drawable.ic_expense, ColorToken.Expense)
-            }
-
-            TransactionType.TRANSFER -> styleOf(R.drawable.ic_transfer, ColorToken.Transfer)
-        }
+        val style = amountTypeStyle(transactionType, dueDate, UI.colors.medium, FernTheme.palette)
 
         IvyIcon(
             modifier = Modifier
@@ -741,7 +717,39 @@ fun TypeAmountCurrency(
     }
 }
 
-private data class AmountTypeStyle(
+/** Colours and icon of an amount by what kind of transaction it is (shared by the card and the compact row). */
+internal fun amountTypeStyle(
+    transactionType: TransactionType,
+    dueDate: LocalDateTime?,
+    background: Color,
+    palette: FernPalette,
+): AmountTypeStyle {
+    // Colours come from Settings > Appearance; text is nudged until it reads on the card.
+    fun styleOf(@DrawableRes icon: Int, token: ColorToken) = palette[token].let { color ->
+        AmountTypeStyle(
+            icon = icon,
+            gradient = Gradient(color, color),
+            iconTint = color.contentColor(),
+            textColor = color.readableOn(background),
+        )
+    }
+    return when (transactionType) {
+        TransactionType.INCOME -> styleOf(R.drawable.ic_income, ColorToken.Income)
+        TransactionType.EXPENSE -> when {
+            dueDate != null && dueDate.isAfter(timeNowUTC()) ->
+                styleOf(R.drawable.ic_expense, ColorToken.Upcoming)
+
+            dueDate != null && dueDate.isBefore(dateNowUTC().atStartOfDay()) ->
+                styleOf(R.drawable.ic_overdue, ColorToken.Overdue)
+
+            else -> styleOf(R.drawable.ic_expense, ColorToken.Expense)
+        }
+
+        TransactionType.TRANSFER -> styleOf(R.drawable.ic_transfer, ColorToken.Transfer)
+    }
+}
+
+internal data class AmountTypeStyle(
     @DrawableRes val icon: Int,
     val gradient: Gradient,
     val iconTint: Color,

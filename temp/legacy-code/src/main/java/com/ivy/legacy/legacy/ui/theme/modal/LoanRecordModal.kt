@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +37,11 @@ import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.design.api.LocalTimeConverter
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
+import com.ivy.design.system.motion.IvyHaptics
 import com.ivy.design.utils.thenIf
+import com.ivy.domain.forms.FormField
+import com.ivy.domain.forms.FormValidators
+import com.ivy.domain.forms.errorFor
 import com.ivy.frp.test.TestingContext
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.datamodel.Account
@@ -47,6 +52,7 @@ import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.legacy.utils.onScreenStart
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.ui.R
+import com.ivy.ui.component.FernFieldError
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanRecordData
 import com.ivy.wallet.domain.deprecated.logic.model.EditLoanRecordData
@@ -125,17 +131,24 @@ fun BoxWithConstraintsScope.LoanRecordModal(
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
     var accountChangeConformationModal by remember { mutableStateOf(false) }
 
+    // Save always answers: when something is missing it says what, and moves to the first such field (INT-03).
+    var showErrors by remember(modal) { mutableStateOf(false) }
+    val issues = FormValidators.loanRecord(amount, hasAccount = selectedAcc != null)
+    val view = LocalView.current
+
     IvyModal(
         id = modal?.id,
         visible = modal != null,
         dismiss = dismiss,
         shiftIfKeyboardShown = true,
         PrimaryAction = {
-            ModalAddSave(
-                item = initialRecord,
-                enabled = amount > 0 && selectedAcc != null
-                // enabled = amount > 0 && ((createLoanRecordTrans && selectedAcc != null) || !createLoanRecordTrans)
-            ) {
+            ModalAddSave(item = initialRecord) {
+                if (issues.isNotEmpty()) {
+                    showErrors = true
+                    IvyHaptics.error(view)
+                    if (issues.first().field == FormField.Amount) amountModalVisible = true
+                    return@ModalAddSave
+                }
                 accountChangeConformationModal =
                     initialRecord != null && modal.selectedAccount != null &&
                             modal.baseCurrency != currencyCode && currencyCode != modal.loanAccountCurrencyCode
@@ -247,6 +260,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
             },
             childrenTestTag = "amount_modal_account"
         )
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Account) else null)
         Spacer(Modifier.height(16.dp))
 
         Text(
@@ -312,6 +326,7 @@ fun BoxWithConstraintsScope.LoanRecordModal(
         ) {
             amountModalVisible = true
         }
+        FernFieldError(if (showErrors) issues.errorFor(FormField.Amount) else null)
     }
 
     val amountModalId = remember(modal, amount) {

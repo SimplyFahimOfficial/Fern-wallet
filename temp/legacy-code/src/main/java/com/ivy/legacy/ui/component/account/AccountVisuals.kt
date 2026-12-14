@@ -25,6 +25,12 @@ import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
  */
 val LocalAccountColorsInTransactions = compositionLocalOf { false }
 
+/**
+ * "Compact transaction rows" (Settings > Appearance, DSN-03): history rows are one line each instead of
+ * the tall card. Default off, so nothing changes until the user asks.
+ */
+val LocalCompactTransactionRows = compositionLocalOf { false }
+
 /** Imports picked account images; provided by the Activity, null in previews and tests. */
 val LocalAccountMediaStore = staticCompositionLocalOf<AccountMediaStore?> { null }
 

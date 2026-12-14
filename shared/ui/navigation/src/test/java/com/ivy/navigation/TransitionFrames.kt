@@ -4,12 +4,8 @@ import java.awt.image.BufferedImage
 
 // Reads the frames of SharedContainerTransitionTest: where the (red) destination is drawn.
 
-/** The production key of each destination that has a shared container. */
-internal fun Screen.destinationKey(): Any? = when (this) {
-    is EditTransactionScreen -> sharedKey
-    is TransactionsScreen -> sharedKey
-    else -> null
-}
+/** The production key of each destination that has a shared container (the same function the app uses). */
+internal fun Screen.destinationKey(): Any? = containerKey()
 
 internal data class Bounds(val left: Int, val width: Int, val screenWidth: Int)
 
