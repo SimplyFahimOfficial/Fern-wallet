@@ -1,5 +1,7 @@
 package com.ivy.exchangerates.modal
 
+import com.ivy.ui.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,14 +66,14 @@ fun BoxWithConstraintsScope.AddRateModal(
         }
     ) {
         SpacerVer(height = 16.dp)
-        ModalTitle(text = "Add rate")
+        ModalTitle(text = stringResource(R.string.exchange_rate_add_title))
         SpacerVer(height = 24.dp)
 
         IvyNameTextField(
             modifier = Modifier.padding(horizontal = 32.dp),
             underlineModifier = Modifier.padding(horizontal = 24.dp),
             value = toCurrency,
-            hint = "Currency"
+            hint = stringResource(R.string.exchange_rate_currency_hint)
         ) {
             toCurrency = it
         }

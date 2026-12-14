@@ -355,6 +355,7 @@ fun ReorderButton(
         modifier = modifier
             .testTag("reorder_button"),
         icon = R.drawable.ic_reorder,
+        contentDescription = stringResource(R.string.reorder),
         onClick = onClick
     )
 }

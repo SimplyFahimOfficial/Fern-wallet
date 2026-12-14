@@ -1,5 +1,7 @@
 package com.ivy.wallet.ui.theme.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -348,9 +350,7 @@ private fun CurrencyItemCard(
                 color = if (selected) Ivy else UI.colors.medium,
                 shape = UI.shapes.r4
             )
-            .clickable {
-                onClick()
-            }
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

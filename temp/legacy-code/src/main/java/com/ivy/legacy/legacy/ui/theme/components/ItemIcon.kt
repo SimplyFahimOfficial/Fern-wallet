@@ -176,7 +176,7 @@ private fun ItemIcon(
             } else {
                 ContentScale.None
             },
-            contentDescription = iconName ?: "item icon"
+            contentDescription = null // decorative: the row or button around it names it
         )
     } else {
         Default?.invoke()

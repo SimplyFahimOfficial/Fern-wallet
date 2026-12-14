@@ -651,7 +651,7 @@ private fun LoanRecordItem(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(UI.shapes.r4)
-            .clickable {
+            .clickable(role = Role.Button) {
                 onClick()
             }
             .background(UI.colors.medium, UI.shapes.r4)

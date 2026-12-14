@@ -1,5 +1,6 @@
 package com.ivy.settings
 
+import androidx.compose.ui.semantics.Role
 import android.os.Build
 import com.ivy.base.security.LockPolicy
 import com.ivy.ui.notifications.NotificationsOffNotice
@@ -220,9 +221,11 @@ private fun BoxWithConstraintsScope.UI(
 
                 val rootScreen = rootScreen()
                 Text(
-                    modifier = Modifier.clickable {
-                        nav.navigateTo(ReleasesScreen)
-                    },
+                    modifier = Modifier
+                        .clickable(role = Role.Button) {
+                            nav.navigateTo(ReleasesScreen)
+                        }
+                        .padding(vertical = 12.dp), // a 48 dp tall target for a one-line label
                     text = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
                     style = UI.typo.nC.style(
                         color = UI.colors.gray,
@@ -951,10 +954,10 @@ private fun TCAndPrivacyPolicy() {
                 .weight(1f)
                 .clip(UI.shapes.rFull)
                 .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-                .clickable {
+                .clickable(role = Role.Button) {
                     rootScreen.openUrlInBrowser(Constants.URL_TC)
                 }
-                .padding(vertical = 14.dp),
+                .padding(vertical = 16.dp),
             text = stringResource(R.string.terms_conditions),
             style = UI.typo.c.style(
                 fontWeight = FontWeight.ExtraBold,
@@ -970,10 +973,10 @@ private fun TCAndPrivacyPolicy() {
                 .weight(1f)
                 .clip(UI.shapes.rFull)
                 .border(2.dp, UI.colors.medium, UI.shapes.rFull)
-                .clickable {
+                .clickable(role = Role.Button) {
                     rootScreen.openUrlInBrowser(Constants.URL_PRIVACY_POLICY)
                 }
-                .padding(vertical = 14.dp),
+                .padding(vertical = 16.dp),
             text = stringResource(R.string.privacy_policy),
             style = UI.typo.c.style(
                 fontWeight = FontWeight.ExtraBold,

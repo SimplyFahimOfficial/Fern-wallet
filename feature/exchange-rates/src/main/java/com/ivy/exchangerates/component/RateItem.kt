@@ -1,5 +1,6 @@
 package com.ivy.exchangerates.component
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,7 @@ fun RateItem(
             .padding(
                 horizontal = 16.dp
             )
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
 
     ) {
@@ -55,7 +56,7 @@ fun RateItem(
         ) {
             val currencyValue: Double = 1.0
             RateColumn(
-                label = "Sell",
+                label = stringResource(R.string.exchange_rate_sell),
                 rate = rate.from,
                 value = currencyValue.format(currencyCode = rate.from)
             )
@@ -67,7 +68,7 @@ fun RateItem(
             )
             SpacerHor(width = 16.dp)
             RateColumn(
-                label = "Buy",
+                label = stringResource(R.string.exchange_rate_buy),
                 rate = rate.to,
                 value = rate.rate.format(currencyCode = rate.to)
             )
