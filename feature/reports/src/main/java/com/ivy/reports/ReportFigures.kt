@@ -1,5 +1,6 @@
 package com.ivy.reports
 
+import com.ivy.legacy.utils.format
 import com.ivy.data.model.Expense
 import com.ivy.data.model.Income
 import com.ivy.data.model.Transaction
@@ -15,6 +16,13 @@ fun Transaction.isInAccounts(accountIds: Collection<UUID>): Boolean = when (this
     is Expense -> account.value in accountIds
     is Income -> account.value in accountIds
 }
+
+/**
+ * [balance] as Reports shows it: the currency-aware formatter every balance uses (two decimals for fiat, the crypto
+ * precision for crypto, the locale's separators and minus), with a plus sign in front of a gain.
+ */
+fun signedAmount(balance: Double, currency: String): String =
+    (if (balance > 0) "+" else "") + balance.format(currency)
 
 /** Income + transfers in - expenses - transfers out. */
 fun IncomeExpenseTransferPair.net(): BigDecimal = income + transferIncome - expense - transferExpense

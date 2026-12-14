@@ -10,8 +10,9 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 ### Secondary screens and cleanup, Part C (master plan PR-10, in progress)
 - **Reports match Home.** The balance, income and expenses at the top of Reports, its history list and the pie chart now
   count only transactions that happened, like Home and Accounts. Planned payments that were also counted there stay in
-  Upcoming and Overdue, and a new line under the balance, "With planned payments", shows the balance if they were all
-  paid. Upcoming and overdue are now told apart correctly in any time zone.
+  Upcoming and Overdue, and a new line under the balance, "Net with planned payments", shows the net if they were all
+  paid. A caption says the figure is the net of the filtered transactions, not your wallet balance (credit card opening
+  balances are not in it). Amounts use the same currency formatting as everywhere else, crypto included. Upcoming and overdue are now told apart correctly in any time zone.
 - **Screen readers and empty screens.** Icon buttons, pickers, cards and the Import review have real names and roles
   (no more "icon"); Categories, Exchange Rates and the Pie chart explain themselves when empty, and Budgets, Loans and
   Planned payments no longer flash "nothing here" while loading. The Import review screen is translatable.

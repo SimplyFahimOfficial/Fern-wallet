@@ -51,7 +51,6 @@ import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
-import com.ivy.ui.amount.AmountFormat
 import com.ivy.ui.component.FernEmptyState
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.domain.pure.data.IncomeExpensePair
@@ -71,7 +70,6 @@ import com.ivy.wallet.ui.theme.components.IvyOutlinedButton
 import com.ivy.wallet.ui.theme.components.IvyToolbar
 import com.ivy.wallet.ui.theme.pureBlur
 import kotlinx.collections.immutable.persistentListOf
-import java.math.BigDecimal
 import java.util.UUID
 
 @ExperimentalFoundationApi
@@ -170,6 +168,14 @@ private fun BoxWithConstraintsScope.UI(
                     else -> null
                 }
             )
+
+            if (state.filter != null) {
+                Text(
+                    modifier = Modifier.padding(start = 32.dp, top = 4.dp, end = 32.dp),
+                    text = stringResource(R.string.reports_net_caption),
+                    style = UI.typo.c.style(color = UI.colors.gray),
+                )
+            }
 
             if (state.hasPlanned) {
                 ProjectedBalance(
@@ -326,17 +332,12 @@ private fun BoxWithConstraintsScope.UI(
     )
 }
 
-/** The settled balance above is what Home counts; this is that balance if every planned transaction were paid. */
+/** The net above if every planned transaction were paid (not a wallet balance either). */
 @Composable
 private fun ProjectedBalance(balance: Double, currency: String, modifier: Modifier = Modifier) {
-    val sign = if (balance > 0) "+" else ""
     Text(
         modifier = modifier,
-        text = stringResource(
-            R.string.reports_projected_balance,
-            sign + AmountFormat.fiat(BigDecimal.valueOf(balance)),
-            currency
-        ),
+        text = stringResource(R.string.reports_projected_balance, signedAmount(balance, currency), currency),
         style = UI.typo.c.style(color = UI.colors.gray),
     )
 }
