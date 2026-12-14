@@ -1,5 +1,10 @@
 package com.ivy.uitests
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
@@ -76,5 +81,25 @@ class InlineValidationTest {
         rule.onNodeWithText(text(R.string.form_error_name_required)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.save_enter_amount)).assertExists()
         created shouldBe 0
+    }
+
+    @Test
+    fun theFieldCarriesTheErrorAndTheMessageIsAnnouncedOnceNotMarkedAsAnErrorToo() {
+        openBudgetEditor()
+        rule.onNodeWithText(text(R.string.add)).performClick()
+
+        val nameRequired = text(R.string.form_error_name_required)
+        val enterAmount = text(R.string.save_enter_amount)
+        // The inputs say they are in error, with the reason, for when the focus lands on them.
+        rule.onNode(hasSetTextAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, nameRequired))
+        rule.onNodeWithTag("amount_balance")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, enterAmount))
+        // The message under a field is a polite live region: read once when it appears, not as an error as well.
+        listOf(nameRequired, enterAmount).forEach {
+            rule.onNodeWithText(it)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
+        }
     }
 }

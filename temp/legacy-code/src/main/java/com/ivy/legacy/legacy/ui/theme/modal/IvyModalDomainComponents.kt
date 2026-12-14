@@ -1,5 +1,6 @@
 package com.ivy.wallet.ui.theme.modal
 
+import com.ivy.ui.component.fieldError
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,13 +30,14 @@ fun ModalAmountSection(
     currency: String,
     amount: Double,
     modifier: Modifier = Modifier,
+    error: String? = null,
     Header: (@Composable () -> Unit)? = null,
     amountPaddingTop: Dp = 48.dp,
     amountPaddingBottom: Dp = 48.dp,
     showAmountModal: () -> Unit
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -60,6 +62,7 @@ fun ModalAmountSection(
                 .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
                     showAmountModal()
                 }
+                .fieldError(error)
                 .testTag("amount_balance"),
             currency = currency,
             balance = amount,

@@ -19,8 +19,10 @@ import com.ivy.domain.forms.FormError
 import com.ivy.ui.R
 
 /**
- * The message under a field that stopped a save (INT-03). Nothing is drawn while [message] is null. It is
- * announced when it appears, and read as the field's error by TalkBack. The colour is the palette's error colour.
+ * The message under a field that stopped a save (INT-03). Nothing is drawn while [message] is null. It is announced
+ * once, when it appears (a polite live region). The field itself carries the error through [fieldError], so a screen
+ * reader also says it when the field gets the focus; the message is not marked as an error too, which read it twice.
+ * The colour is the palette's error colour.
  */
 @Composable
 fun FernFieldError(
@@ -32,13 +34,19 @@ fun FernFieldError(
     Text(
         modifier = modifier
             .padding(horizontal = horizontalPadding, vertical = 4.dp)
-            .semantics {
-                liveRegion = LiveRegionMode.Polite
-                error(message)
-            },
+            .semantics { liveRegion = LiveRegionMode.Polite },
         text = message,
         style = FernTypography.c.copy(color = FernTheme.palette[ColorToken.Overdue]),
     )
+}
+
+/** The text of an editor's [FormError], in the user's language; null for no error. */
+@Composable
+fun FormError?.text(): String? = when (this) {
+    null -> null
+    FormError.NameRequired -> stringResource(R.string.form_error_name_required)
+    FormError.AccountRequired -> stringResource(R.string.form_error_account_required)
+    FormError.AmountRequired -> stringResource(R.string.save_enter_amount)
 }
 
 /** The same, for an editor's [FormError]: resolves the text here, so callers pass the error they have. */
@@ -48,11 +56,12 @@ fun FernFieldError(
     modifier: Modifier = Modifier,
     horizontalPadding: Dp = 32.dp,
 ) {
-    val message = when (error) {
-        null -> null
-        FormError.NameRequired -> stringResource(R.string.form_error_name_required)
-        FormError.AccountRequired -> stringResource(R.string.form_error_account_required)
-        FormError.AmountRequired -> stringResource(R.string.save_enter_amount)
-    }
-    FernFieldError(message = message, modifier = modifier, horizontalPadding = horizontalPadding)
+    FernFieldError(message = error.text(), modifier = modifier, horizontalPadding = horizontalPadding)
 }
+
+/**
+ * Marks the input itself as being in error (what TalkBack reads on focus); [message] null leaves it as it is. Put it
+ * on the node that takes the focus or the tap (the text field, the amount button), not on a container around it.
+ */
+fun Modifier.fieldError(message: String?): Modifier =
+    if (message == null) this else semantics { error(message) }
