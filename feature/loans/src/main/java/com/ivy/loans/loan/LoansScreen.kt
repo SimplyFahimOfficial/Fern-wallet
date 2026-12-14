@@ -1,5 +1,6 @@
 package com.ivy.loans.loan
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -142,7 +143,7 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
 
-        if (loans.isEmpty()) {
+        if (state.loaded && loans.isEmpty()) {
             Spacer(Modifier.weight(1f))
 
             NoLoansEmptyState(
@@ -256,6 +257,7 @@ private fun Toolbar(
         CircleButtonFilled(
             modifier = Modifier,
             icon = R.drawable.ic_dismiss,
+            contentDescription = stringResource(R.string.close),
             onClick = onDismiss
         )
 
@@ -285,6 +287,7 @@ private fun LoanItem(
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
             .testTag("loan_item")
             .clickable(
+                role = Role.Button,
                 onClick = onClick
             )
     ) {
@@ -417,6 +420,7 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
     val state = LoanScreenState(
         baseCurrency = "BGN",
         selectedTab = LoanTab.PENDING,
+        loaded = true,
         completedLoans = persistentListOf(
             DisplayLoan(
                 loan = Loan(

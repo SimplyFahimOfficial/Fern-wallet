@@ -1,5 +1,9 @@
 package com.ivy.reports
 
+import com.ivy.design.system.motion.IvyMotion
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import com.ivy.legacy.ui.component.MissingRatesNotice
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -96,11 +100,15 @@ private fun BoxWithConstraintsScope.UI(
 
     val listState = rememberScrollPositionListState(key = "reports")
 
-    if (state.loading) {
+    AnimatedVisibility(
+        visible = state.loading,
+        enter = fadeIn(IvyMotion.standard(IvyMotion.Duration.Short)),
+        exit = fadeOut(IvyMotion.standard(IvyMotion.Duration.Short)),
+        modifier = Modifier.zIndex(1000f),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .zIndex(1000f)
                 .background(pureBlur())
                 .clickableNoIndication(rememberInteractionSource()) {
                     // consume clicks
@@ -383,7 +391,8 @@ private fun Toolbar(
 
         // Filter
         CircleButtonFilled(
-            icon = R.drawable.ic_filter_xs
+            icon = R.drawable.ic_filter_xs,
+            contentDescription = stringResource(R.string.filter),
         ) {
             onFilter()
         }

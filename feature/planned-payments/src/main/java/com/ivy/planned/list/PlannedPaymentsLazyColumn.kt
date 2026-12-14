@@ -45,6 +45,7 @@ fun PlannedPaymentsLazyColumn(
     recurringExpanded: Boolean,
     setOneTimeExpanded: (Boolean) -> Unit,
     setRecurringExpanded: (Boolean) -> Unit,
+    loaded: Boolean,
     listState: LazyListState = rememberLazyListState(),
 ) {
     val nav = navigation()
@@ -77,7 +78,8 @@ fun PlannedPaymentsLazyColumn(
             recurringIncome = recurringIncome,
             recurringExpenses = recurringExpenses,
             recurringExpanded = recurringExpanded,
-            setRecurringExpanded = setRecurringExpanded
+            setRecurringExpanded = setRecurringExpanded,
+            loaded = loaded,
         )
     }
 }
@@ -101,6 +103,7 @@ private fun LazyListScope.plannedPaymentItems(
     recurringExpenses: Double,
     recurringExpanded: Boolean,
     setRecurringExpanded: (Boolean) -> Unit,
+    loaded: Boolean,
 ) {
     if (oneTime.isNotEmpty()) {
         item {
@@ -164,7 +167,7 @@ private fun LazyListScope.plannedPaymentItems(
         }
     }
 
-    if (oneTime.isEmpty() && recurring.isEmpty()) {
+    if (loaded && oneTime.isEmpty() && recurring.isEmpty()) { // not while the lists are still being read
         item {
             NoPlannedPaymentsEmptyState()
         }

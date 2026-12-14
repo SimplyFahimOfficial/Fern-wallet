@@ -98,7 +98,7 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
 
-        if (state.budgets.isEmpty()) {
+        if (state.timeRange != null && state.budgets.isEmpty()) { // timeRange is set once the budgets were read
             Spacer(Modifier.weight(1f))
 
             NoBudgetsEmptyState(

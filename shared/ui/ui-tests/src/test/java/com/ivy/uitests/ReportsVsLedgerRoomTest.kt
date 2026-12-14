@@ -13,6 +13,7 @@ import com.ivy.data.DataObserver
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.RoomDbTransactionRunner
 import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.AccountTypeAsset
 import com.ivy.data.db.entity.AccountTypeCreditCard
 import com.ivy.data.db.entity.CreditCardEntity
 import com.ivy.data.db.entity.ExchangeRateEntity
@@ -32,7 +33,6 @@ import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.legacy.domain.ledger.Ledger
 import com.ivy.legacy.domain.ledger.LedgerSnapshot
-import com.ivy.legacy.domain.ledger.missingRatesOf
 import com.ivy.reports.ReportFigures
 import com.ivy.reports.isInAccounts
 import com.ivy.reports.reportFigures
@@ -80,15 +80,12 @@ class ReportsVsLedgerRoomTest {
         override fun localTimeNow(): LocalTime = localNow().toLocalTime()
     }
 
-    private val wallet = AccountEntity(name = "Wallet", currency = "USD", color = 0, orderNum = 1.0)
-    private val euro = AccountEntity(name = "Euro", currency = "EUR", color = 0, orderNum = 2.0)
-    private val yen = AccountEntity(name = "Yen", currency = "JPY", color = 0, orderNum = 3.0)
-    private val savings = AccountEntity(name = "Savings", currency = "USD", color = 0, orderNum = 4.0, includeInBalance = false)
-    private val card = AccountEntity(name = "Card", currency = "USD", color = 0, orderNum = 5.0, type = AccountTypeCreditCard)
-    private val hiddenCard = AccountEntity(
-        name = "Hidden card", currency = "USD", color = 0, orderNum = 6.0, type = AccountTypeCreditCard,
-        includeInBalance = false,
-    )
+    private val wallet = account("Wallet", "USD", 1.0)
+    private val euro = account("Euro", "EUR", 2.0)
+    private val yen = account("Yen", "JPY", 3.0)
+    private val savings = account("Savings", "USD", 4.0, included = false)
+    private val card = account("Card", "USD", 5.0, type = AccountTypeCreditCard)
+    private val hiddenCard = account("Hidden card", "USD", 6.0, type = AccountTypeCreditCard, included = false)
     private val all = listOf(wallet, euro, yen, savings, card, hiddenCard)
 
     private val tolerance = BigDecimal("1E-15")
@@ -98,7 +95,9 @@ class ReportsVsLedgerRoomTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, IvyRoomDatabase::class.java).build()
         runBlocking {
-            db.writeSettingsDao.save(SettingsEntity(theme = Theme.AUTO, currency = "USD", bufferAmount = 0.0, name = ""))
+            db.writeSettingsDao.save(
+                SettingsEntity(theme = Theme.AUTO, currency = "USD", bufferAmount = 0.0, name = "")
+            )
             db.writeAccountDao.saveMany(all)
             db.writeExchangeRatesDao.save(ExchangeRateEntity(baseCurrency = "USD", currency = "EUR", rate = 0.9))
             // No rate for JPY: its account can't be totalled.
@@ -135,7 +134,7 @@ class ReportsVsLedgerRoomTest {
     // ---- the cases ----
 
     @Test
-    fun `accounts in the balance, Reports' settled net is the ledger balance plus the card's opening outstanding`(): Unit =
+    fun `Reports' settled net is the ledger balance plus the card's opening outstanding`(): Unit =
         runBlocking {
             val selection = listOf(wallet, euro, yen, card)
             val ledger = ledger()
@@ -148,7 +147,7 @@ class ReportsVsLedgerRoomTest {
         }
 
     @Test
-    fun `income and expense of Reports equal the ledger for the accounts that feed it, a hidden card included`(): Unit =
+    fun `income and expense equal the ledger's, a card excluded from the balance included`(): Unit =
         runBlocking {
             val selection = listOf(wallet, euro, yen, card, hiddenCard)
             val ledger = ledger()
@@ -162,7 +161,7 @@ class ReportsVsLedgerRoomTest {
         }
 
     @Test
-    fun `all accounts with excluded ones, Reports equals the ledger and leaves out the same currency`(): Unit = runBlocking {
+    fun `all accounts give the same total and both leave out the currency without a rate`(): Unit = runBlocking {
         val ledger = ledger()
         val reports = reports(all)
         val total = ledger.balance(withExcluded = true)
@@ -179,7 +178,8 @@ class ReportsVsLedgerRoomTest {
         reportsMissing(selection) shouldBe emptyList()
         // the ledger over the same two accounts: income and expense of an account set it doesn't total are the
         // all-accounts ones, so compare the figures instead
-        near(reports(selection).settled.income, BigDecimal(1000) + BigDecimal("90").divide(BigDecimal("0.9"), MathContext.DECIMAL128))
+        val euroInUsd = BigDecimal("90").divide(BigDecimal("0.9"), MathContext.DECIMAL128)
+        near(reports(selection).settled.income, BigDecimal(1000) + euroInUsd)
     }
 
     @Test
@@ -199,7 +199,7 @@ class ReportsVsLedgerRoomTest {
     }
 
     @Test
-    fun `planned transactions are not in the settled figures, and the projected balance adds them`(): Unit = runBlocking {
+    fun `planned transactions stay out of the settled figures, projected adds them`(): Unit = runBlocking {
         val selection = listOf(wallet, euro, yen, card)
         val ledger = ledger()
         val reports = reports(selection)
@@ -311,6 +311,21 @@ class ReportsVsLedgerRoomTest {
 
     private val settledAt = Instant.parse("2026-11-20T09:00:00Z")
 
+    private fun account(
+        name: String,
+        currency: String,
+        order: Double,
+        type: String = AccountTypeAsset,
+        included: Boolean = true,
+    ) = AccountEntity(
+        name = name,
+        currency = currency,
+        color = 0,
+        orderNum = order,
+        type = type,
+        includeInBalance = included,
+    )
+
     private fun income(account: AccountEntity, amount: Double) =
         TransactionEntity(account.id, TransactionType.INCOME, amount, dateTime = settledAt)
 
@@ -319,7 +334,12 @@ class ReportsVsLedgerRoomTest {
 
     private fun transfer(from: AccountEntity, to: AccountEntity, amount: Double, toAmount: Double) =
         TransactionEntity(
-            from.id, TransactionType.TRANSFER, amount, toAccountId = to.id, toAmount = toAmount, dateTime = settledAt,
+            accountId = from.id,
+            type = TransactionType.TRANSFER,
+            amount = amount,
+            toAccountId = to.id,
+            toAmount = toAmount,
+            dateTime = settledAt,
         )
 
     private fun planned(account: AccountEntity, type: TransactionType, amount: Double, due: Instant) =

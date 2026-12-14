@@ -20,5 +20,7 @@ data class PieChartStatisticState(
     val showCloseButtonOnly: Boolean,
     val filterExcluded: Boolean,
     val transactions: ImmutableList<Transaction>,
-    val choosePeriodModal: ChoosePeriodModalData?
+    val choosePeriodModal: ChoosePeriodModalData?,
+    /** False until the first calculation finished, so an empty list isn't shown as "nothing here" while loading. */
+    val loaded: Boolean,
 )
