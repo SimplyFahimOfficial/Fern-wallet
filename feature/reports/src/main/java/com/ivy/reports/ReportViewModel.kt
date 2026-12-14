@@ -1,5 +1,6 @@
 package com.ivy.reports
 
+import arrow.core.toOption
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +30,6 @@ import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.temp.migration.getTransactionType
-import com.ivy.data.temp.migration.getValue
 import com.ivy.domain.RootScreen
 import com.ivy.domain.usecase.csv.ExportCsvUseCase
 import com.ivy.frp.filterSuspend
@@ -51,7 +51,6 @@ import com.ivy.wallet.domain.action.transaction.TrnsWithDateDivsAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
 import com.ivy.wallet.domain.pure.exchange.ExchangeData
-import com.ivy.wallet.domain.pure.transaction.trnCurrency
 import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.wallet.ui.theme.Gray
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -419,13 +418,14 @@ class ReportViewModel @Inject constructor(
 
                 if (filter.minAmount == null && filter.maxAmount == null) return@filterSuspend true
                 // No usable rate: the amount isn't known, so it can't be in a range (it was taken as 0).
+                val (trnAmount, trnCurrency) = it.amountForFilter(filterAccountIds, accounts, baseCurrency)
                 val trnAmountBaseCurrency = exchangeAct(
                     ExchangeAct.Input(
                         data = ExchangeData(
                             baseCurrency = baseCurrency,
-                            fromCurrency = trnCurrency(it, accounts, baseCurrency),
+                            fromCurrency = trnCurrency.toOption(),
                         ),
-                        amount = it.getValue()
+                        amount = trnAmount
                     )
                 ).getOrNull()?.toDouble() ?: return@filterSuspend false
 

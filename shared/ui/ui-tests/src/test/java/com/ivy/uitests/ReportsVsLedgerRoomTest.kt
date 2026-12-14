@@ -19,6 +19,7 @@ import com.ivy.data.db.entity.CreditCardEntity
 import com.ivy.data.db.entity.ExchangeRateEntity
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.model.Transfer
 import com.ivy.data.repository.AccountRepository
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.data.repository.CurrencyRepository
@@ -34,6 +35,7 @@ import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.legacy.domain.ledger.Ledger
 import com.ivy.legacy.domain.ledger.LedgerSnapshot
 import com.ivy.reports.ReportFigures
+import com.ivy.reports.amountForFilter
 import com.ivy.reports.isInAccounts
 import com.ivy.reports.reportFigures
 import com.ivy.wallet.domain.action.exchange.ExchangeAct
@@ -223,6 +225,24 @@ class ReportsVsLedgerRoomTest {
         val reports = reports(listOf(wallet))
         reports.overdueTransactions.size shouldBe 2
         reports.upcomingTransactions.size shouldBe 1
+    }
+
+    @Test
+    fun `an amount filter compares what arrived for a transfer from outside the selection`(): Unit = runBlocking {
+        // wallet (USD) sends 100 USD, euro (EUR) receives 85 EUR: the fee case of the fixtures.
+        val transfer = transactionRepository.findAll().filterIsInstance<Transfer>()
+            .first { it.fromAccount.value == wallet.id && it.toAccount.value == euro.id }
+        fun filterAmount(vararg selection: AccountEntity) = transfer.amountForFilter(
+            selectedAccountIds = selection.map { it.id },
+            accounts = selection.map { it.toLegacyDomain() },
+            baseCurrency = "USD",
+        )
+
+        // only the receiving account: 85 EUR (it was 100, taken as USD because the sender is not selected)
+        filterAmount(euro).let { (amount, currency) -> near(amount, BigDecimal(85)); currency shouldBe "EUR" }
+        // the sending side, alone or with the receiver, is what left
+        filterAmount(wallet).let { (amount, currency) -> near(amount, BigDecimal(100)); currency shouldBe "USD" }
+        filterAmount(wallet, euro).let { (amount, currency) -> near(amount, BigDecimal(100)); currency shouldBe "USD" }
     }
 
     // ---- the real paths ----
