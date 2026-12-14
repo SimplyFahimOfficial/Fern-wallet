@@ -137,3 +137,10 @@ internal fun CompactTransactionRow(
         )
     }
 }
+
+/**
+ * Whether a history item is drawn as a compact row. Only transactions that happened: an unpaid (planned) one, which
+ * Search can return, keeps its card because that is where its due date and its pay or skip actions are.
+ */
+fun usesCompactRow(compactSetting: Boolean, transaction: com.ivy.base.legacy.Transaction): Boolean =
+    compactSetting && transaction.dateTime != null
