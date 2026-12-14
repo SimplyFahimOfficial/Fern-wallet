@@ -4,6 +4,7 @@
 # resolving to a drawable and stay in the picker, whatever artwork the file holds (see ICON_LICENSES.md for the
 # unresolved licence question and the migration that keeps these IDs). IDs may be ADDED here, never removed or
 # renamed. Checked by scripts/ci/tests/test_icon_ids.py.
+# --- original: the 305 IDs the app shipped before PR-10 (sha256 pinned in the test; never edit) ---
 ic_vue_brands_android
 ic_vue_brands_apple
 ic_vue_brands_be
@@ -309,3 +310,4 @@ ic_vue_weather_flash
 ic_vue_weather_moon
 ic_vue_weather_sun
 ic_vue_weather_wind
+# --- added: new IDs go below this line ---
