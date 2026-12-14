@@ -1,0 +1,82 @@
+package com.ivy.data.backup.auto
+
+/** How often a scheduled backup is made. WorkManager runs it inexactly, so "daily" means about once a day. */
+enum class AutoBackupInterval(val hours: Long) {
+    DAILY(24),
+    WEEKLY(24 * 7),
+}
+
+/** What the user chose. A folder and [enabled] are both needed for anything to run. */
+data class AutoBackupConfig(
+    val enabled: Boolean = false,
+    /** The persisted tree URI of the folder the user picked. */
+    val folderUri: String? = null,
+    /** What the picker showed for it, to tell the user where the files go. */
+    val folderName: String? = null,
+    val interval: AutoBackupInterval = AutoBackupInterval.DAILY,
+    /** How many backups stay in the folder; older ones are deleted after a new one is verified. */
+    val keep: Int = DEFAULT_KEEP,
+    /** The user agreed to keep the password on this device (Keystore-wrapped) to encrypt every run. */
+    val encrypted: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_KEEP = 5
+        val KEEP_OPTIONS = listOf(3, 5, 10, 30)
+        const val MIN_KEEP = 1
+        const val MAX_KEEP = 100
+    }
+}
+
+/** Why the last run didn't produce a backup. Shown to the user with what to do about it. */
+enum class AutoBackupFailure {
+    /** The folder's permission was taken away (or the folder is gone): choose it again. */
+    PERMISSION_REVOKED,
+
+    /** The folder has no room. */
+    STORAGE_FULL,
+
+    /** The file couldn't be written or read back (the provider failed, the drive was removed). */
+    WRITE_FAILED,
+
+    /** The file was written but didn't read back as exactly the backup that was made. */
+    VERIFICATION_FAILED,
+
+    /** Encryption is on but the saved password can't be read (the Keystore key is gone): set it again. */
+    CREDENTIALS_UNAVAILABLE,
+
+    /** The wallet is too large to back up with the memory this device gives the app. */
+    OUT_OF_MEMORY,
+
+    /** A restore held the wallet; the run is tried again later. */
+    WALLET_BUSY,
+
+    /** Anything else; the details are in the log, which never holds data. */
+    UNKNOWN,
+}
+
+/** The last runs, for Settings. All times are epoch milliseconds. */
+data class AutoBackupStatus(
+    val lastSuccessAt: Long? = null,
+    val lastFileName: String? = null,
+    val lastFileBytes: Long? = null,
+    val lastAttemptAt: Long? = null,
+    /** Null when the last attempt succeeded. */
+    val lastFailure: AutoBackupFailure? = null,
+)
+
+/** What one run did. */
+sealed interface AutoBackupOutcome {
+    /** Nothing to do: off, no folder, or "Delete all data" is running. */
+    data object Skipped : AutoBackupOutcome
+
+    /** Another run is in progress in this process. */
+    data object AlreadyRunning : AutoBackupOutcome
+
+    data class Succeeded(val fileName: String, val bytes: Long, val deleted: Int) : AutoBackupOutcome
+
+    /** [retry]: worth trying again soon (a restore was running, or the write failed in a way that may pass). */
+    data class Failed(val failure: AutoBackupFailure, val retry: Boolean) : AutoBackupOutcome
+
+    /** The run was stopped (or the wallet was erased) and left nothing behind. */
+    data object Cancelled : AutoBackupOutcome
+}

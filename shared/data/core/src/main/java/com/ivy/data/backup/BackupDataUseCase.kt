@@ -413,6 +413,48 @@ class BackupDataUseCase @Inject constructor(
         }
     }
 
+    /**
+     * Reads and checks a backup the way a restore would, without touching the wallet: a password protected one
+     * is decrypted, the archive and its images are validated and the JSON is decoded. Returns what the file
+     * holds, or throws [BackupImportException]. Used to verify a backup that was just written.
+     */
+    suspend fun inspectBackup(input: InputStream, password: CharArray? = null): BackupSummary =
+        withContext(dispatchersProvider.io) {
+            val loaded = readBackup(input, password)
+            BackupSummary(
+                formatVersion = loaded.data.formatVersion,
+                accounts = loaded.data.accounts.size,
+                transactions = loaded.data.transactions.count { !it.isDeleted },
+                mediaFiles = loaded.media.size,
+                encrypted = password != null,
+            )
+        }
+
+    /**
+     * Runs [block] while no restore, Undo, repair or "Delete all data" is writing the wallet, so a backup
+     * can be made final knowing the wallet wasn't erased meanwhile. [WalletAccess.Wiped] if "Delete all data"
+     * ran since [token] (from [importToken]) or is unfinished; [WalletAccess.Busy] if a restore still holds
+     * the wallet after [waitMillis] (it may be waiting for the user's answer).
+     */
+    suspend fun <T> withStableWallet(token: Int, waitMillis: Long, block: suspend () -> T): WalletAccess<T> =
+        withContext(dispatchersProvider.io) {
+            var locked = false
+            try {
+                // The flag, not the result, says whether the lock was taken: a timeout can drop a finished block.
+                withTimeoutOrNull(waitMillis) {
+                    walletWrites.lock()
+                    locked = true
+                }
+                when {
+                    !locked -> WalletAccess.Busy
+                    !importAllowed(token) -> WalletAccess.Wiped
+                    else -> WalletAccess.Granted(block())
+                }
+            } finally {
+                if (locked) walletWrites.unlock()
+            }
+        }
+
     /** Taken when an import starts (before its file is read); see [importAllowed]. */
     fun importToken(): Int = wipes
 
@@ -950,6 +992,17 @@ class BackupDataUseCase @Inject constructor(
         private const val PROGRESS_PARSED = 0.3
         private const val PROGRESS_SNAPSHOT = 0.5
     }
+}
+
+/** The outcome of [BackupDataUseCase.withStableWallet]. */
+sealed interface WalletAccess<out T> {
+    class Granted<T>(val value: T) : WalletAccess<T>
+
+    /** "Delete all data" ran, or hasn't finished: nothing may be written from data read before it. */
+    data object Wiped : WalletAccess<Nothing>
+
+    /** A restore or repair held the wallet for longer than was waited. */
+    data object Busy : WalletAccess<Nothing>
 }
 
 private data class PreparedImport(

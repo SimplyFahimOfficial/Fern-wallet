@@ -333,6 +333,7 @@ class AtomicWritesRoomTest {
         exchangeRatesWriter = db.writeExchangeRatesDao,
         mediaFiles = mediaFiles,
         undoController = UndoController(),
+        autoBackup = mockk(relaxed = true),
     )
 
     private fun snapshot() = File(context.filesDir, "pre-restore/pre-restore-1.zip").apply {

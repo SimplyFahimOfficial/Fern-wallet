@@ -1,0 +1,179 @@
+package com.ivy.data.backup.auto
+
+import com.ivy.base.time.TimeProvider
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.UUID
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+
+/** A folder in memory, with the ways a real one fails. */
+internal class FakeBackupFolder : BackupFolder {
+    class Entry(val id: String, var name: String, var bytes: ByteArray, var lastModified: Long)
+
+    val entries = LinkedHashMap<String, Entry>()
+    var accessible = true
+    var supportsRename = true
+
+    /** Called with the file just before its bytes are stored; may throw to fail the write. */
+    var beforeWrite: (name: String) -> Unit = {}
+
+    /** Stores only this many bytes, then throws: a write cut short. */
+    var cutWriteAfter: Int? = null
+
+    /** Changes the bytes that are read back. */
+    var corruptReads: ((ByteArray) -> ByteArray)? = null
+    var failList: IOException? = null
+    var failDelete = false
+    var clock = 1_000L
+
+    fun names(): List<String> = entries.values.map { it.name }.sorted()
+
+    fun put(name: String, bytes: ByteArray = ByteArray(10), modified: Long = clock++): Entry =
+        Entry(UUID.randomUUID().toString(), name, bytes, modified).also { entries[it.id] = it }
+
+    private fun BackupFolderFile.entry(): Entry = entries[id] ?: throw java.io.FileNotFoundException(name)
+
+    private fun Entry.file() = BackupFolderFile(id, name, lastModified, bytes.size.toLong())
+
+    override fun isAccessible() = accessible
+
+    override fun list(): List<BackupFolderFile> {
+        failList?.let { throw it }
+        if (!accessible) throw BackupFolderUnavailableException()
+        return entries.values.map { it.file() }
+    }
+
+    override fun create(name: String, mimeType: String): BackupFolderFile {
+        if (!accessible) throw BackupFolderUnavailableException()
+        var unique = name
+        var n = 1
+        while (entries.values.any { it.name == unique }) unique = name.replace(Regex("(\\.[a-z]+)(\\.part)?$"), " (${n++})$0")
+        return put(unique, ByteArray(0)).file()
+    }
+
+    override fun openWrite(file: BackupFolderFile): OutputStream {
+        val entry = file.entry()
+        beforeWrite(entry.name)
+        return object : ByteArrayOutputStream() {
+            override fun close() {
+                val limit = cutWriteAfter
+                if (limit != null) {
+                    entry.bytes = toByteArray().copyOf(minOf(limit, size()))
+                    throw IOException("The drive was removed")
+                }
+                entry.bytes = toByteArray()
+            }
+        }
+    }
+
+    override fun openRead(file: BackupFolderFile): InputStream {
+        val bytes = file.entry().bytes
+        return ByteArrayInputStream(corruptReads?.invoke(bytes) ?: bytes)
+    }
+
+    override fun rename(file: BackupFolderFile, newName: String): BackupFolderFile? {
+        if (!supportsRename) return null
+        val entry = file.entry()
+        var unique = newName
+        if (entries.values.any { it !== entry && it.name == newName }) unique = newName.replace(Regex("(\\.[a-z]+)$"), " (1)$0")
+        entry.name = unique
+        return entry.file()
+    }
+
+    override fun delete(file: BackupFolderFile): Boolean {
+        if (failDelete) return false
+        entries.remove(file.id)
+        return true
+    }
+}
+
+internal class FakeFolders(val folder: FakeBackupFolder) : BackupFolders {
+    val kept = mutableSetOf<String>()
+    val released = mutableSetOf<String>()
+
+    override fun open(folderUri: String): BackupFolder = folder
+    override fun keepAccess(folderUri: String) {
+        kept += folderUri
+    }
+
+    override fun releaseAccess(folderUri: String) {
+        released += folderUri
+    }
+}
+
+internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()) : AutoBackupStore {
+    private var config = config
+    private var status = AutoBackupStatus()
+    private var wrapped: String? = null
+    var cleared = false
+
+    override fun config() = config
+    override fun saveConfig(config: AutoBackupConfig) {
+        this.config = config
+    }
+
+    override fun status() = status
+    override fun recordSuccess(at: Long, fileName: String, bytes: Long) {
+        status = AutoBackupStatus(lastSuccessAt = at, lastFileName = fileName, lastFileBytes = bytes, lastAttemptAt = at)
+    }
+
+    override fun recordFailure(at: Long, failure: AutoBackupFailure) {
+        status = status.copy(lastAttemptAt = at, lastFailure = failure)
+    }
+
+    override fun wrappedCredential() = wrapped
+    override fun saveWrappedCredential(value: String?) {
+        wrapped = value
+    }
+
+    override fun clear() {
+        cleared = true
+        config = AutoBackupConfig()
+        status = AutoBackupStatus()
+        wrapped = null
+    }
+}
+
+/** The real wrapping on a software AES key instead of the Keystore's. */
+internal class FakeVault(var password: CharArray? = null, private val key: SecretKey = newKey()) : BackupCredentialVault {
+    var unreadable = false
+    private val wrapper = CredentialWrapper { key }
+    var stored: String? = null
+
+    override fun save(password: CharArray) {
+        stored = wrapper.wrap(password)
+        this.password = password.copyOf()
+    }
+
+    override fun load(): CharArray? = if (unreadable) null else stored?.let(wrapper::unwrap) ?: password?.copyOf()
+    override fun hasCredential() = stored != null || password != null
+    override fun clear() {
+        stored = null
+        password = null
+    }
+
+    companion object {
+        fun newKey(): SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    }
+}
+
+internal class FakeTime(var now: Instant = Instant.parse("2026-12-14T10:30:00Z")) : TimeProvider {
+    override fun getZoneId(): ZoneId = ZoneOffset.UTC
+    override fun utcNow(): Instant = now
+    override fun localNow(): LocalDateTime = LocalDateTime.ofInstant(now, ZoneOffset.UTC)
+    override fun localDateNow(): LocalDate = localNow().toLocalDate()
+    override fun localTimeNow(): LocalTime = localNow().toLocalTime()
+}
+
+internal val GoodPassword = "correct horse battery staple".toCharArray()
+
