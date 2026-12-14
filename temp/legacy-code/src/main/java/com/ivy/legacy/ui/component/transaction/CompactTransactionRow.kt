@@ -55,7 +55,7 @@ internal val CompactRowTopPadding: Dp = 4.dp
  * An untitled row leads with its category name or time, as the card does.
  */
 @Composable
-internal fun CompactTransactionRow(
+fun CompactTransactionRow(
     baseData: AppBaseData,
     transaction: Transaction,
     highlight: String?,
@@ -132,6 +132,14 @@ internal fun CompactTransactionRow(
                     modifier = Modifier.background(style.gradient.asHorizontalBrush(), CircleShape),
                     icon = style.icon,
                     tint = style.iconTint,
+                    // The only place the row says income, expense or transfer: the amount has no sign.
+                    contentDescription = stringResource(
+                        when (transaction.type) {
+                            TransactionType.INCOME -> R.string.income
+                            TransactionType.EXPENSE -> R.string.expense
+                            TransactionType.TRANSFER -> R.string.transfer
+                        }
+                    ),
                 )
             },
         )

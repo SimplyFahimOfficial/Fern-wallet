@@ -1,5 +1,9 @@
 package com.ivy.ui.component
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,73 +52,122 @@ fun FernTransactionRow(
     modifier: Modifier = Modifier,
     accountDot: Color? = null,
 ) {
-    // At 150% font size and above the amount drops under the text: side by side it would squeeze the title down
-    // to a few letters, and the amount must never be the part that is cut.
-    val stacked = LocalDensity.current.fontScale >= StackedFontScale
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = RowMinHeight)
-            .padding(horizontal = FernSpacing.m, vertical = FernSpacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading()
-        Spacer(Modifier.width(FernSpacing.m))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(
-                text = title,
-                style = FernTypography.b2.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = FernTheme.palette[ColorToken.TextPrimary],
-                ),
-                maxLines = if (stacked) StackedTitleLines else 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (secondary != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (accountDot != null) {
-                        Box(Modifier.size(DotSize).background(accountDot, CircleShape))
-                        Spacer(Modifier.width(FernSpacing.xs + 2.dp))
+    val measurer = rememberTextMeasurer()
+    val gap = with(LocalDensity.current) { AmountGap.roundToPx() }
+    val amountStyle = FernTypography.nB2.copy(fontWeight = FontWeight.Bold, color = amountColor)
+    val currencyStyle = FernTypography.nC.copy(fontWeight = FontWeight.Normal, color = amountColor)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // At 150% font size and above, or when the amount is wide, it drops under the text: side by side it would
+        // squeeze the title down to a few letters, and the amount must never be the part that is cut.
+        val needed = amountWidth(measurer, amount, currency, amountStyle, currencyStyle, gap)
+        val stacked = LocalDensity.current.fontScale >= StackedFontScale || needed > constraints.maxWidth * WideShare
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = RowMinHeight)
+                .padding(horizontal = FernSpacing.m, vertical = FernSpacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading()
+            Spacer(Modifier.width(FernSpacing.m))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Text(
+                    text = title,
+                    style = FernTypography.b2.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = FernTheme.palette[ColorToken.TextPrimary],
+                    ),
+                    maxLines = if (stacked) StackedTitleLines else 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (secondary != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (accountDot != null) {
+                            Box(Modifier.size(DotSize).background(accountDot, CircleShape))
+                            Spacer(Modifier.width(FernSpacing.xs + 2.dp))
+                        }
+                        Text(
+                            text = secondary,
+                            style = FernTypography.c.copy(
+                                fontWeight = FontWeight.Medium,
+                                color = FernTheme.palette[ColorToken.TextSecondary],
+                            ),
+                            maxLines = if (stacked) StackedTitleLines else 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    Text(
-                        text = secondary,
-                        style = FernTypography.c.copy(
-                            fontWeight = FontWeight.Medium,
-                            color = FernTheme.palette[ColorToken.TextSecondary],
-                        ),
-                        maxLines = if (stacked) StackedTitleLines else 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
+                if (stacked) RowAmount(amount, currency, amountStyle, currencyStyle, gap, measurer)
             }
-            if (stacked) RowAmount(amount, currency, amountColor)
-        }
-        if (!stacked) {
-            Spacer(Modifier.width(FernSpacing.s))
-            RowAmount(amount, currency, amountColor)
+            if (!stacked) {
+                Spacer(Modifier.width(FernSpacing.s))
+                RowAmount(amount, currency, amountStyle, currencyStyle, gap, measurer)
+            }
         }
     }
 }
 
+private fun amountWidth(
+    measurer: TextMeasurer,
+    amount: String,
+    currency: String,
+    amountStyle: TextStyle,
+    currencyStyle: TextStyle,
+    gap: Int,
+): Int =
+    measurer.measure(amount, amountStyle, maxLines = 1, softWrap = false).size.width + gap +
+        measurer.measure(currency, currencyStyle, maxLines = 1, softWrap = false).size.width
+
+/**
+ * The amount and its currency, always both whole: if they don't fit the width they are given, the type shrinks
+ * (down to [MinAmountScale]); if that is still too wide, the currency goes on its own line and the number wraps at
+ * its digit groups rather than being cut. A clipped number reads as a different amount.
+ */
 @Composable
-private fun RowAmount(amount: String, currency: String, color: Color) {
-    Row(verticalAlignment = Alignment.Bottom) {
-        Text(
-            modifier = Modifier.alignByBaseline().testTag("amount_currency_b1"),
-            text = amount,
-            style = FernTypography.nB2.copy(fontWeight = FontWeight.Bold, color = color),
-            maxLines = 1,
-        )
-        Spacer(Modifier.width(FernSpacing.xs))
-        Text(
-            modifier = Modifier.alignByBaseline(),
-            text = currency,
-            style = FernTypography.nC.copy(fontWeight = FontWeight.Normal, color = color),
-            maxLines = 1,
-        )
+private fun RowAmount(
+    amount: String,
+    currency: String,
+    amountStyle: TextStyle,
+    currencyStyle: TextStyle,
+    gap: Int,
+    measurer: TextMeasurer,
+) {
+    BoxWithConstraints {
+        val needed = amountWidth(measurer, amount, currency, amountStyle, currencyStyle, gap)
+        val fitting = constraints.maxWidth.toFloat() / needed
+        val scale = if (fitting >= 1f) 1f else fitting.coerceAtLeast(MinAmountScale)
+        val numberStyle = amountStyle.copy(fontSize = amountStyle.fontSize * scale)
+        val codeStyle = currencyStyle.copy(fontSize = currencyStyle.fontSize * scale)
+        if (needed * scale <= constraints.maxWidth + 1) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    modifier = Modifier.alignByBaseline().testTag("amount_currency_b1"),
+                    text = amount,
+                    style = numberStyle,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(Modifier.width(FernSpacing.xs))
+                Text(
+                    modifier = Modifier.alignByBaseline().testTag("amount_currency_c"),
+                    text = currency,
+                    style = codeStyle,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(modifier = Modifier.testTag("amount_currency_b1"), text = amount, style = numberStyle)
+                Text(modifier = Modifier.testTag("amount_currency_c"), text = currency, style = codeStyle)
+            }
+        }
     }
 }
 
+private const val WideShare = 0.45f
+private const val MinAmountScale = 0.7f
+private val AmountGap = 4.dp
 private const val StackedFontScale = 1.5f
 private const val StackedTitleLines = 2
 

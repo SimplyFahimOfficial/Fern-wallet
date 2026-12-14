@@ -28,6 +28,7 @@ import com.ivy.ui.component.FernBottomAction
 import com.ivy.ui.component.FernEmptyState
 import com.ivy.ui.component.FernTopBar
 import com.ivy.ui.component.FernTransactionRow
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -61,14 +62,26 @@ class LargeFontLayoutTest {
         return results.first()
     }
 
+    /** The amount and its currency are both drawn whole: one line, nothing cut, nothing shrunk away. */
+    private fun assertAmountWhole(amountText: String, currencyText: String) {
+        listOf(rule.onNodeWithText(amountText), rule.onNodeWithText(currencyText)).forEach { node ->
+            val layout = node.layout()
+            withClue("${layout.layoutInput.text}: node ${layout.size.width} px, text ${layout.getLineRight(0)} px") {
+                // A clipped text is laid out wider than the box it is drawn in; an ellipsis is not the only way to cut.
+                (layout.getLineRight(0) <= layout.size.width + 1.5f) shouldBe true // 1.5 px: rounding
+                layout.cutOff() shouldBe false
+            }
+        }
+    }
+
     @Composable
-    private fun SampleRow() {
+    private fun SampleRow(amount: String = "1,234,567.89", currency: String = "USD") {
         val palette = FernTheme.palette
         FernTransactionRow(
             title = AnnotatedString("A very long title that goes on and on until there is no room left for it"),
             secondary = "Everyday · Food",
-            amount = "1,234,567.89",
-            currency = "USD",
+            amount = amount,
+            currency = currency,
             amountColor = palette[ColorToken.Expense],
             leading = { Box(Modifier.size(24.dp)) },
         )
@@ -80,8 +93,8 @@ class LargeFontLayoutTest {
         val secondary = rule.onNodeWithText("Everyday · Food").getBoundsInRoot()
         val amountNode = rule.onNodeWithText("1,234,567.89")
         (amountNode.getBoundsInRoot().top >= secondary.bottom) shouldBe true
-        amountNode.layout().cutOff() shouldBe false
         amountNode.layout().lineCount shouldBe 1
+        assertAmountWhole("1,234,567.89", "USD")
         // The title wraps to at most two lines and ends in an ellipsis rather than pushing anything out.
         (rule.onNodeWithText("A very long", substring = true).layout().lineCount <= 2) shouldBe true
     }
@@ -100,6 +113,26 @@ class LargeFontLayoutTest {
 
     @Test
     fun `at 200 percent a row puts its amount under the text and does not cut it`() = assertAmountUnderTheText(2f)
+
+    @Test
+    fun `a crypto amount with nine decimals keeps all its digits and its currency at 200 percent`() {
+        val amount = "123,456,789,012.123456789"
+        show(2f) { SampleRow(amount = amount, currency = "BTC") }
+
+        assertAmountWhole(amount, "BTC")
+        // the digits themselves are never dropped or replaced
+        rule.onNodeWithText(amount).assertExists()
+    }
+
+    @Test
+    fun `a wide amount at normal size moves under the text instead of squeezing the title`() {
+        val amount = "12,345,678,901.123456789"
+        show(1f) { SampleRow(amount = amount, currency = "BTC") }
+
+        val secondary = rule.onNodeWithText("Everyday · Food").getBoundsInRoot()
+        (rule.onNodeWithText(amount).getBoundsInRoot().top >= secondary.bottom) shouldBe true
+        assertAmountWhole(amount, "BTC")
+    }
 
     @Test
     fun `a bottom action stays a touch target and its label fits at 200 percent`() {
