@@ -1,5 +1,11 @@
 package com.ivy.importdata.csv
 
+import com.ivy.ui.R
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.selection.toggleable
+import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -52,15 +58,19 @@ internal fun CSVReviewUI(
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 16.dp),
         ) {
             item(key = "summary") {
-                Text(text = "Review the import", style = UI.typo.h2)
+                Text(text = stringResource(R.string.import_review_title), style = UI.typo.h2)
                 Spacer8()
                 Text(
-                    text = "${plan.rows.size} accepted (${selection.rows.size} selected), " +
-                        "${plan.rejected.size} rejected",
+                    text = stringResource(
+                        R.string.import_review_summary,
+                        plan.rows.size,
+                        selection.rows.size,
+                        plan.rejected.size
+                    ),
                     style = UI.typo.b1,
                 )
                 Text(
-                    text = "Nothing is saved until you confirm.",
+                    text = stringResource(R.string.import_review_nothing_saved),
                     style = UI.typo.c.colorAs(UI.colors.gray),
                 )
                 if (review.error != null) {
@@ -72,12 +82,15 @@ internal fun CSVReviewUI(
             if (selection.accounts.isNotEmpty() || selection.categories.isNotEmpty()) {
                 item(key = "created") {
                     Spacer8()
-                    Text(text = "Will be created", style = UI.typo.b1)
+                    Text(text = stringResource(R.string.import_review_will_create), style = UI.typo.b1)
                     selection.accounts.forEach {
-                        Text(text = "Account: ${it.name} (${it.currency})", style = UI.typo.nB2)
+                        Text(
+                            text = stringResource(R.string.import_review_account, it.name, it.currency),
+                            style = UI.typo.nB2
+                        )
                     }
                     selection.categories.forEach {
-                        Text(text = "Category: ${it.name}", style = UI.typo.nB2)
+                        Text(text = stringResource(R.string.import_review_category, it.name), style = UI.typo.nB2)
                     }
                 }
             }
@@ -85,11 +98,11 @@ internal fun CSVReviewUI(
             if (plan.rejected.isNotEmpty()) {
                 item(key = "rejected_title") {
                     Spacer8()
-                    Text(text = "Rejected rows (not imported)", style = UI.typo.b1)
+                    Text(text = stringResource(R.string.import_review_rejected_title), style = UI.typo.b1)
                 }
                 items(plan.rejected, key = { "rejected_${it.line}" }) {
                     Text(
-                        text = "Line ${it.line}: ${it.reason}",
+                        text = stringResource(R.string.import_review_rejected_row, it.line, it.reason),
                         style = UI.typo.nB2.colorAs(UI.colors.red),
                     )
                 }
@@ -97,7 +110,7 @@ internal fun CSVReviewUI(
 
             item(key = "accepted_title") {
                 Spacer8()
-                Text(text = "Accepted rows", style = UI.typo.b1)
+                Text(text = stringResource(R.string.import_review_accepted_title), style = UI.typo.b1)
             }
             items(plan.rows, key = { "row_${it.line}" }) { row ->
                 PlannedRowItem(
@@ -114,21 +127,27 @@ internal fun CSVReviewUI(
                 enabled = selection.rows.isNotEmpty(),
                 onClick = { onEvent(CSVEvent.ConfirmImport) },
             ) {
-                Text(text = "Import ${selection.rows.size} transactions")
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.import_review_confirm,
+                        selection.rows.size,
+                        selection.rows.size
+                    )
+                )
             }
             Row(modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
                     onClick = { onEvent(CSVEvent.BackToMapping) },
                 ) {
-                    Text(text = "Change mapping")
+                    Text(text = stringResource(R.string.import_review_change_mapping))
                 }
                 Spacer8(horizontal = true)
                 OutlinedButton(
                     modifier = Modifier.weight(1f),
                     onClick = { onEvent(CSVEvent.CancelImport) },
                 ) {
-                    Text(text = "Cancel")
+                    Text(text = stringResource(R.string.import_review_cancel))
                 }
             }
         }
@@ -141,30 +160,37 @@ private fun PlannedRowItem(
     selected: Boolean,
     onToggle: () -> Unit,
 ) {
+    // One toggle for the whole row, so a screen reader announces the row's text with the check state.
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = selected, onCheckedChange = { onToggle() })
+        Checkbox(checked = selected, onCheckedChange = null)
         Column {
             Text(
-                text = "Line ${row.line} · ${row.date.display()} · ${row.transaction.type.label()}",
+                text = stringResource(
+                    R.string.import_review_row_title,
+                    row.line,
+                    row.date.display(),
+                    stringResource(row.transaction.type.label())
+                ),
                 style = UI.typo.nB2,
                 fontWeight = FontWeight.Bold,
             )
             Text(text = row.describe(), style = UI.typo.nB2)
             val details = listOfNotNull(
                 row.transaction.title,
-                row.categoryName?.let { "Category: $it" },
+                row.categoryName?.let { stringResource(R.string.import_review_row_category, it) },
             ).joinToString(" · ")
             if (details.isNotEmpty()) {
                 Text(text = details, style = UI.typo.c.colorAs(UI.colors.gray))
             }
             row.duplicate?.let {
-                val other = it.inFileLine?.let { line -> "line $line of this file" }
-                    ?: "a transaction already in your wallet"
                 Text(
-                    text = "Possible duplicate of $other (same date, type, amount, account and title)",
+                    text = it.inFileLine?.let { line -> stringResource(R.string.import_review_duplicate_in_file, line) }
+                        ?: stringResource(R.string.import_review_duplicate_in_wallet),
                     style = UI.typo.c.colorAs(UI.colors.orange),
                 )
             }
@@ -172,10 +198,11 @@ private fun PlannedRowItem(
     }
 }
 
-private fun TransactionType.label(): String = when (this) {
-    TransactionType.INCOME -> "Income"
-    TransactionType.EXPENSE -> "Expense"
-    TransactionType.TRANSFER -> "Transfer"
+@StringRes
+private fun TransactionType.label(): Int = when (this) {
+    TransactionType.INCOME -> R.string.income
+    TransactionType.EXPENSE -> R.string.expense
+    TransactionType.TRANSFER -> R.string.transfer
 }
 
 /** "Wallet: 100 USD" or, for a transfer, "Wallet → Bank: 100 USD → 8,300 INR" (amount first, DSN-04). */
