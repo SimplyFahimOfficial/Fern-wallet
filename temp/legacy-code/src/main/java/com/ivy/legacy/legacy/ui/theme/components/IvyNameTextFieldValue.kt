@@ -1,5 +1,6 @@
 package com.ivy.wallet.ui.theme.components
 
+import com.ivy.ui.component.fieldError
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,7 @@ fun IvyNameTextField(
     ),
     focusRequester: FocusRequester = remember { FocusRequester() },
     keyboardActions: KeyboardActions? = null,
+    error: String? = null,
     onValueChanged: (TextFieldValue) -> Unit
 ) {
     Column {
@@ -77,6 +79,7 @@ fun IvyNameTextField(
             val view = LocalView.current
             BasicTextField(
                 modifier = Modifier
+                    .fieldError(error)
                     .testTag("base_input")
                     .focusRequester(focusRequester),
                 value = value,

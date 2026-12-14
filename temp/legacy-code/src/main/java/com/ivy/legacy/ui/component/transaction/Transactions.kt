@@ -272,7 +272,7 @@ private fun LazyListScope.historySection(
             when (item) {
                 is Transaction -> {
                     val nav = navigation()
-                    val compact = LocalCompactTransactionRows.current
+                    val compact = usesCompactRow(LocalCompactTransactionRows.current, item)
                     val card = @Composable {
                         if (compact) {
                             CompactTransactionRow(

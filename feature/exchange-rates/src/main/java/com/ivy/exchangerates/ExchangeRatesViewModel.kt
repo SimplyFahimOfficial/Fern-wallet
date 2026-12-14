@@ -62,27 +62,19 @@ class ExchangeRatesViewModel @Inject constructor(
             baseCurrency = currencyRepo.getBaseCurrency()
         }
 
-        val rates = getRates()
+        // null until the first emission, so "still loading" is not mistaken for "no rates".
+        val all by remember { exchangeRatesRepo.findAll() }
+            .collectAsStateWithLifecycle<List<ExchangeRate>?>(initialValue = null)
+        val ofBase = all.orEmpty().filter { baseCurrency == it.baseCurrency }
+        val rates = ofBase.filter { searchQuery.isBlank() || it.currency.code.contains(searchQuery, ignoreCase = true) }
 
         return RatesState(
             baseCurrency = baseCurrency?.code ?: "",
             manual = rates.filter { it.manualOverride }.map(::toUi).toImmutableList(),
             savedEarlier = rates.filter { !it.manualOverride }.map(::toUi).toImmutableList(),
+            loaded = all != null && baseCurrency != null,
+            hasAnyRates = ofBase.isNotEmpty(),
         )
-    }
-
-    @Composable
-    private fun getRates(): List<ExchangeRate> {
-        val rates by remember { exchangeRatesRepo.findAll() }
-            .collectAsStateWithLifecycle(initialValue = emptyList())
-
-        return rates.filter {
-            if (searchQuery.isNotBlank()) {
-                it.currency.code.contains(searchQuery, ignoreCase = true)
-            } else {
-                true
-            }
-        }.filter { baseCurrency == it.baseCurrency }
     }
 
     // region Event Handling

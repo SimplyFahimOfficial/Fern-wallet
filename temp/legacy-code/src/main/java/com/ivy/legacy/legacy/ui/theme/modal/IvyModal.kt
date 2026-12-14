@@ -404,6 +404,8 @@ private fun ModalActionsRow(
             )
             .bottomInsetPadding(bottomInsets)
             .padding(top = 8.dp, bottom = 12.dp)
+            // A sibling of the sheet's content, so Escape needs handling here too once focus is on a button.
+            .dismissOnEscape { sheet.onDismiss() }
             .zIndex(1100f)
     ) {
         Spacer(Modifier.width(24.dp))

@@ -79,6 +79,7 @@ class CategoriesViewModel @Inject constructor(
             compactCategoriesModeEnabled = getCompactCategoriesMode(),
             showCategorySearchBar = getShowCategorySearchBar(),
             loaded = loaded.value,
+            hasCategories = categories.value.isNotEmpty(),
         )
     }
 

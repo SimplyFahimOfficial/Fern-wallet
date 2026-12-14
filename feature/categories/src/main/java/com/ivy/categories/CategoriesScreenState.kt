@@ -18,4 +18,6 @@ data class CategoriesScreenState(
     val showCategorySearchBar: Boolean,
     /** False until the categories were read, so an empty list isn't shown as "nothing here" while loading. */
     val loaded: Boolean,
+    /** Whether there are any categories at all, whatever the search shows: "none yet" versus "no match". */
+    val hasCategories: Boolean,
 )

@@ -194,4 +194,45 @@ class ContrastAaTest {
     private companion object {
         const val DistinctFromBlack = 1.1f
     }
+
+    @Test
+    fun `System colours map the wallpaper roles the way the theme publishes them back`() {
+        val system = AppearanceSettings.Default.withPreset(AppearancePreset.System)
+        val light = lightColorScheme(
+            surface = Color(0xFFFBF8FD),
+            surfaceContainerHigh = Color(0xFFF5F2F7),
+            surfaceContainerHighest = Color(0xFFF0EDF2),
+            outline = Color(0xFF6F6A74),
+        )
+        val dark = darkColorScheme(
+            surface = Color(0xFF141218),
+            surfaceContainerHigh = Color(0xFF26242A),
+            surfaceContainerHighest = Color(0xFF2B292F),
+            outline = Color(0xFF938F99),
+        )
+        listOf(light to false, dark to true).forEach { (scheme, dark) ->
+            val palette = system.resolve(dark = dark, trueBlack = false, systemScheme = scheme)
+            // IvyMaterial3Theme: surfaceContainerHighest = Card, surfaceContainerHigh = Elevated.
+            palette[ColorToken.Card] shouldBe scheme.surfaceContainerHighest
+            palette[ColorToken.Elevated] shouldBe scheme.surfaceContainerHigh
+            // The border colour of fields, checkboxes and switches is `outline`, not the faint divider.
+            palette[ColorToken.Outline] shouldBe scheme.outline
+            (palette.ratio(ColorToken.Outline, ColorToken.Background) >= 3f) shouldBe true
+        }
+    }
+
+    @Test
+    fun `two saved colours that cannot read together leave a palette that reads, and both stay saved`() {
+        // A light Card and light primary text: each alone could be fine, together they cannot be read.
+        val custom = AppearanceSettings.Default
+            .withColor(false, ColorToken.Card, Color(0xFFF2F2F2))
+            .withColor(false, ColorToken.TextPrimary, Color(0xFFEDEDED))
+        val palette = custom.resolve(dark = false, trueBlack = false)
+
+        (palette.ratio(ColorToken.TextPrimary, ColorToken.Card) >= text) shouldBe true
+        (palette.ratio(ColorToken.TextPrimary, ColorToken.Background) >= text) shouldBe true
+        // Resolving never edits what the user saved; the label in the editor says which were not applied.
+        custom.lightOverrides[ColorToken.Card] shouldBe Color(0xFFF2F2F2)
+        custom.lightOverrides[ColorToken.TextPrimary] shouldBe Color(0xFFEDEDED)
+    }
 }
