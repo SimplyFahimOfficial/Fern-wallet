@@ -405,9 +405,13 @@ class RootActivity : AppCompatActivity(), RootScreen {
             createIntent = { _, fileName ->
                 Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
-                    // Backups are ZIP files, exports CSV. No initial folder: the picker opens where
-                    // the user last saved (EXTRA_INITIAL_URI takes a document URI, not a file path).
-                    type = if (fileName.endsWith(".zip", ignoreCase = true)) "application/zip" else "text/csv"
+                    // Backups are ZIP files (or, with a password, opaque binary), exports CSV. No initial folder:
+                    // the picker opens where the user last saved (EXTRA_INITIAL_URI takes a document URI).
+                    type = when {
+                        fileName.endsWith(".zip", ignoreCase = true) -> "application/zip"
+                        fileName.endsWith(".fernbak", ignoreCase = true) -> "application/octet-stream"
+                        else -> "text/csv"
+                    }
                     putExtra(Intent.EXTRA_TITLE, fileName)
                 }
             }
@@ -679,12 +683,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
         startActivity(intent)
     }
 
-    override fun shareZipFile(fileUri: Uri) {
+    override fun shareZipFile(fileUri: Uri, mimeType: String) {
         val intent = Intent.createChooser(
             Intent().apply {
                 action = Intent.ACTION_SEND
                 putExtra(Intent.EXTRA_STREAM, fileUri)
-                type = "application/zip"
+                type = mimeType
             },
             null
         )

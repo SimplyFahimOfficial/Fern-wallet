@@ -3,8 +3,8 @@ package com.ivy.data.backup.auto
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
-import androidx.work.CoroutineWorker
 import androidx.work.Constraints
+import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -35,7 +35,8 @@ class AutoBackupWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result = when (val outcome = runner.run()) {
         // A failed run is already in the status the user sees; the next scheduled run tries again.
-        is AutoBackupOutcome.Failed -> if (outcome.retry && runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+        is AutoBackupOutcome.Failed ->
+            if (outcome.retry && runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
         else -> Result.success()
     }
 
@@ -64,7 +65,12 @@ class AutoBackupScheduler @Inject constructor(
             return
         }
         val interval = config.interval.hours
-        val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(interval, TimeUnit.HOURS, interval / FLEX_DIVISOR, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(
+            interval,
+            TimeUnit.HOURS,
+            interval / FLEX_DIVISOR,
+            TimeUnit.HOURS
+        )
             // The first run is "Back up now" when the user turns this on; scheduled runs follow a period later.
             .setInitialDelay(interval, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())

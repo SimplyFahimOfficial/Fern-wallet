@@ -8,7 +8,9 @@ import org.junit.Test
 
 /** The rules Settings relies on: consent for stored passwords, no silent change to plain files, and a clean wipe. */
 class AutoBackupControllerTest {
-    private val store = FakeAutoBackupStore(AutoBackupConfig(enabled = true, folderUri = "content://tree/b", folderName = "B"))
+    private val store = FakeAutoBackupStore(
+        AutoBackupConfig(enabled = true, folderUri = "content://tree/b", folderName = "B")
+    )
     private val vault = FakeVault()
     private val scheduler = mockk<AutoBackupScheduler>(relaxed = true)
     private val folders = FakeFolders(FakeBackupFolder())
@@ -57,7 +59,7 @@ class AutoBackupControllerTest {
 
     @Test
     fun `choosing a folder keeps access to it, lets go of the old one and starts a backup`() {
-        controller.chooseFolder("content://tree/new", "New")
+        controller.chooseFolder("content://tree/new")
 
         folders.kept shouldBe setOf("content://tree/new")
         folders.released shouldBe setOf("content://tree/b")
@@ -68,7 +70,7 @@ class AutoBackupControllerTest {
 
     @Test
     fun `choosing the same folder again does not give its permission back`() {
-        controller.chooseFolder("content://tree/b", "B")
+        controller.chooseFolder("content://tree/b")
 
         folders.released shouldBe emptySet()
     }

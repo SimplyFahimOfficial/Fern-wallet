@@ -72,6 +72,7 @@ import javax.inject.Inject
  * is saved ([PreRestoreSnapshots]) so the import can be undone, and then every row is written in
  * one database transaction. If anything fails, the database is left as it was.
  */
+@Suppress("LargeClass") // export, restore, undo and wipe share one lock and one transaction runner
 class BackupDataUseCase @Inject constructor(
     private val accountDao: AccountDao,
     private val budgetDao: BudgetDao,
@@ -171,7 +172,7 @@ class BackupDataUseCase @Inject constructor(
         return data.summary(media = media.size)
     }
 
-    private fun IvyWalletCompleteData.summary(media: Int) = BackupSummary(
+    private fun IvyWalletCompleteData.summary(media: Int): BackupSummary = BackupSummary(
         formatVersion = formatVersion,
         accounts = accounts.size,
         transactions = transactions.count { !it.isDeleted },
@@ -186,14 +187,18 @@ class BackupDataUseCase @Inject constructor(
     private fun withMediaEntries(data: IvyWalletCompleteData): Pair<IvyWalletCompleteData, List<BackupMediaSource>> {
         val sources = linkedMapOf<String, BackupMediaSource>()
         fun entryFor(path: String?): String? {
-            val file = backupMedia.fileFor(path) ?: return null
-            val name = BackupImages.MEDIA_PREFIX + file.name
-            if (!BackupImages.isValidEntryName(name)) return null
-            sources.getOrPut(name) { BackupMediaSource(name) { FileInputStream(file) } }
+            val file = backupMedia.fileFor(path)
+            val name = file?.let { BackupImages.MEDIA_PREFIX + it.name }?.takeIf(BackupImages::isValidEntryName)
+            if (file != null && name != null) {
+                sources.getOrPut(name) { BackupMediaSource(name) { FileInputStream(file) } }
+            }
             return name
         }
         val accounts = data.accounts.map {
-            it.copy(customLogoPath = entryFor(it.customLogoPath), backgroundImagePath = entryFor(it.backgroundImagePath))
+            it.copy(
+                customLogoPath = entryFor(it.customLogoPath),
+                backgroundImagePath = entryFor(it.backgroundImagePath)
+            )
         }
         return data.copy(accounts = accounts) to sources.values.toList()
     }
@@ -986,6 +991,7 @@ class BackupDataUseCase @Inject constructor(
         private val START_DAY_RANGE = 1..31
         private const val MAX_SORT_ORDER = 1000
         private const val MODE_READ = "r"
+
         // "wt" truncates: a backup written over a longer file must not leave the old tail behind.
         private const val MODE_WRITE = "wt"
         private const val PROGRESS_READ = 0.1

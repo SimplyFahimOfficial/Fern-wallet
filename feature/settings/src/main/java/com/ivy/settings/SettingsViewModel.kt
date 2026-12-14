@@ -14,10 +14,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.security.LockPolicy
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.refreshWidget
+import com.ivy.base.security.LockPolicy
 import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.data.backup.BackupExportOptions
+import com.ivy.data.backup.BackupFormat
+import com.ivy.data.backup.auto.AutoBackupController
+import com.ivy.data.backup.auto.AutoBackupState
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteSettingsDao
 import com.ivy.domain.RootScreen
@@ -30,6 +34,7 @@ import com.ivy.legacy.utils.getISOFormattedDateTime
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.timeNowUTC
 import com.ivy.legacy.utils.uiThread
+import com.ivy.settings.backup.BackupRequest
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
@@ -39,11 +44,11 @@ import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminde
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import timber.log.Timber
+import javax.inject.Inject
 
 @Stable
 @SuppressLint("StaticFieldLeak")
@@ -54,6 +59,7 @@ class SettingsViewModel @Inject constructor(
     private val logoutLogic: LogoutLogic,
     private val sharedPrefs: SharedPrefs,
     private val backupDataUseCase: BackupDataUseCase,
+    private val autoBackupController: AutoBackupController,
     private val startDayOfMonthAct: StartDayOfMonthAct,
     private val updateStartDayOfMonthAct: UpdateStartDayOfMonthAct,
     private val settingsAct: SettingsAct,
@@ -79,6 +85,12 @@ class SettingsViewModel @Inject constructor(
     private val treatTransfersAsIncomeExpense = mutableStateOf(false)
     private val startDateOfMonth = mutableIntStateOf(1)
     private val progressState = mutableStateOf(false)
+    private val autoBackup = mutableStateOf<AutoBackupState?>(null)
+    private val backupSaved = mutableStateOf<BackupSavedUi?>(null)
+
+    // The file of the backup just written, to share it; and the request while the user picks a place.
+    private var savedBackupUri: Uri? = null
+    private var pendingBackup: BackupRequest? = null
 
     @Composable
     override fun uiState(): SettingsState {
@@ -101,7 +113,9 @@ class SettingsViewModel @Inject constructor(
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
-            languageOptionVisible = isLanguageOptionVisible()
+            languageOptionVisible = isLanguageOptionVisible(),
+            autoBackup = autoBackup.value,
+            backupSaved = backupSaved.value,
         )
     }
 
@@ -115,6 +129,7 @@ class SettingsViewModel @Inject constructor(
         initializeHideIncome()
         initializeTransfersAsIncomeExpense()
         initializeStartDateOfMonth()
+        autoBackup.value = autoBackupController.state()
     }
 
     private suspend fun initializeCurrency() {
@@ -225,12 +240,15 @@ class SettingsViewModel @Inject constructor(
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     }
 
+    @Suppress("CyclomaticComplexMethod") // one branch per setting
     override fun onEvent(event: SettingsEvent) {
         when (event) {
             is SettingsEvent.SetCurrency -> setCurrency(event.newCurrency)
             is SettingsEvent.SetName -> setName(event.newName)
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
-            is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
+            is SettingsEvent.BackupData -> exportToZip(event.request)
+            is SettingsEvent.ShareBackup -> shareSavedBackup(event.rootScreen)
+            SettingsEvent.DismissBackupSaved -> backupSaved.value = null
             SettingsEvent.SwitchTheme -> switchTheme()
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetLockTimeout -> {
@@ -315,27 +333,66 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    private fun exportToZip(rootScreen: RootScreen) {
+    private fun exportToZip(request: BackupRequest) {
+        pendingBackup?.wipe() // a picker that was dismissed never called back
+        pendingBackup = request
+        val extension = if (request.password != null) "fernbak" else "zip"
         ivyContext.createNewFile(
             "FernWalletBackup_${
                 timeNowUTC().getISOFormattedDateTime()
-            }.zip"
+            }.$extension"
         ) { fileUri ->
+            val chosen = pendingBackup.also { pendingBackup = null } ?: return@createNewFile
             viewModelScope.launch(Dispatchers.IO) {
                 progressState.value = true
-                backupDataUseCase.exportToFile(zipFileUri = fileUri)
-                progressState.value = false
+                val options = BackupExportOptions(
+                    format = if (chosen.previousFormat) BackupFormat.PREVIOUS else BackupFormat.CURRENT,
+                    password = chosen.password,
+                )
+                val summary = try {
+                    backupDataUseCase.exportToFile(zipFileUri = fileUri, options = options)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                    // Never the message: it can name the file. The partial file is the user's to delete.
+                    Timber.e("Backup export failed: ${e.javaClass.simpleName}")
+                    null
+                } finally {
+                    chosen.wipe()
+                    progressState.value = false
+                }
+                if (summary == null) {
+                    toaster.show(R.string.backup_export_failed)
+                    return@launch
+                }
 
                 sharedPrefs.putBoolean(SharedPrefs.DATA_BACKUP_COMPLETED, true)
                 ivyContext.dataBackupCompleted = true
 
-                uiThread {
-                    rootScreen.shareZipFile(
-                        fileUri = fileUri
-                    )
-                }
+                savedBackupUri = fileUri
+                backupSaved.value = BackupSavedUi(summary, previousFormat = chosen.previousFormat)
             }
         }
+    }
+
+    private fun shareSavedBackup(rootScreen: RootScreen) {
+        val uri = savedBackupUri ?: return
+        val encrypted = backupSaved.value?.summary?.encrypted == true
+        backupSaved.value = null
+        viewModelScope.launch {
+            uiThread {
+                rootScreen.shareZipFile(
+                    fileUri = uri,
+                    mimeType = if (encrypted) "application/octet-stream" else "application/zip"
+                )
+            }
+        }
+    }
+
+    override fun onCleared() {
+        pendingBackup?.wipe()
+        pendingBackup = null
+        super.onCleared()
     }
 
     private fun switchTheme() {

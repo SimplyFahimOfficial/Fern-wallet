@@ -4,7 +4,6 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.backup.BackupCrypto
 import com.ivy.data.backup.Wallet
 import com.ivy.data.backup.contentsOf
-import com.ivy.data.backup.jpegOf
 import com.ivy.data.backup.pngOf
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.TransactionEntity
@@ -16,7 +15,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -28,6 +26,7 @@ import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * NEW-01: what a scheduled run leaves in the folder, whatever goes wrong. The wallet, the backup code and the
@@ -46,7 +45,11 @@ class AutoBackupRunnerTest {
     private val vault = FakeVault()
 
     private fun config(encrypted: Boolean = false, keep: Int = 3, enabled: Boolean = true) = AutoBackupConfig(
-        enabled = enabled, folderUri = "content://tree/backups", folderName = "Backups", keep = keep, encrypted = encrypted,
+        enabled = enabled,
+        folderUri = "content://tree/backups",
+        folderName = "Backups",
+        keep = keep,
+        encrypted = encrypted,
     )
 
     private class Setup(val wallet: Wallet, val store: FakeAutoBackupStore, val runner: AutoBackupRunner)
@@ -55,7 +58,13 @@ class AutoBackupRunnerTest {
         val wallet = Wallet(tempFolder.newFolder())
         runBlocking { wallet.seed() }
         val store = FakeAutoBackupStore(config)
-        val runner = AutoBackupRunner(wallet.useCase, store, vault, FakeFolders(folder), time).apply { waitForWalletMillis = 200 }
+        val runner = AutoBackupRunner(
+            wallet.useCase,
+            store,
+            vault,
+            FakeFolders(folder),
+            time
+        ).apply { waitForWalletMillis = 200 }
         return Setup(wallet, store, runner)
     }
 
@@ -64,7 +73,13 @@ class AutoBackupRunnerTest {
         val bank = AccountEntity(name = "Bank", currency = "EUR", color = 1, customLogoPath = logo)
         accounts.save(bank)
         transactions.save(
-            TransactionEntity(accountId = bank.id, type = TransactionType.EXPENSE, amount = 12.5, title = "Lunch ☕", dateTime = Instant.EPOCH)
+            TransactionEntity(
+                accountId = bank.id,
+                type = TransactionType.EXPENSE,
+                amount = 12.5,
+                title = "Lunch ☕",
+                dateTime = Instant.EPOCH
+            )
         )
     }
 
@@ -121,7 +136,7 @@ class AutoBackupRunnerTest {
     // region no silent fallback to plain text
 
     @Test
-    fun `encryption on and the password unreadable fails the run and writes nothing, not even a plain file`() = runBlocking<Unit> {
+    fun `an unreadable password fails the run and writes nothing, not even a plain file`() = runBlocking<Unit> {
         folder.put(backupName("20261201-000000", "fernbak"))
         val s = setup(config(encrypted = true))
         vault.unreadable = true
@@ -162,7 +177,10 @@ class AutoBackupRunnerTest {
     fun `a permission revoked during the run is reported the same`() = runBlocking<Unit> {
         val old = folder.put(backupName("20261201-000000"))
         val s = setup(config(keep = 1))
-        folder.beforeWrite = { folder.accessible = false; throw BackupFolderUnavailableException() }
+        folder.beforeWrite = {
+            folder.accessible = false
+            throw BackupFolderUnavailableException()
+        }
 
         s.runner.run() shouldBe AutoBackupOutcome.Failed(AutoBackupFailure.PERMISSION_REVOKED, retry = false)
 
@@ -198,7 +216,7 @@ class AutoBackupRunnerTest {
     }
 
     @Test
-    fun `a file that reads back differently is a failure, and keep=1 does not delete the only good backup`() = runBlocking<Unit> {
+    fun `a file that reads back differently fails, and keep 1 spares the only good backup`() = runBlocking<Unit> {
         val old = folder.put(backupName("20261201-000000"))
         val s = setup(config(keep = 1))
         folder.corruptReads = { it.copyOf().also { b -> b[b.size / 2] = (b[b.size / 2].toInt() xor 1).toByte() } }
@@ -232,7 +250,7 @@ class AutoBackupRunnerTest {
     }
 
     @Test
-    fun `a file left by a killed process is removed by the next run, and was never counted as a backup`() = runBlocking<Unit> {
+    fun `a file left by a killed process is removed by the next run and was never a backup`() = runBlocking<Unit> {
         val killed = folder.put(backupName("20261213-000000") + ".part", ByteArray(50))
         val good = folder.put(backupName("20261212-000000"))
         val s = setup()
@@ -245,7 +263,7 @@ class AutoBackupRunnerTest {
     }
 
     @Test
-    fun `cancellation removes the unfinished file, keeps everything else and is not reported as a failure`() = runBlocking<Unit> {
+    fun `cancellation removes the unfinished file, keeps the rest and is not a failure`() = runBlocking<Unit> {
         val old = folder.put(backupName("20261201-000000"))
         val s = setup(config(keep = 1))
         folder.beforeWrite = { throw CancellationException("stopped by WorkManager") }
@@ -315,7 +333,12 @@ class AutoBackupRunnerTest {
         BackupFileNames.isComplete(name) shouldBe true
         BackupFileNames.isComplete("$name.part") shouldBe false
         BackupFileNames.isPartial("$name.part") shouldBe true
-        listOf("FernWalletAuto_.zip", "FernWalletAuto_20261214-103000", "xFernWalletAuto_20261214-103000.zip", "FernWalletBackup_x.zip")
+        listOf(
+            "FernWalletAuto_.zip",
+            "FernWalletAuto_20261214-103000",
+            "xFernWalletAuto_20261214-103000.zip",
+            "FernWalletBackup_x.zip"
+        )
             .forEach { BackupFileNames.isComplete(it) shouldBe false }
     }
 
@@ -324,7 +347,7 @@ class AutoBackupRunnerTest {
     // region folder without rename
 
     @Test
-    fun `a provider that can't rename gets the final file written and verified, and no part file stays`() = runBlocking<Unit> {
+    fun `a provider that can't rename gets the final file written and verified`() = runBlocking<Unit> {
         folder.supportsRename = false
         val s = setup()
 
@@ -359,14 +382,15 @@ class AutoBackupRunnerTest {
     }
 
     @Test
-    fun `Delete all data during the write leaves no file from before the wipe, and keeps the older backups`() = runBlocking<Unit> {
+    fun `Delete all data during the write leaves no pre-wipe file and keeps older backups`() = runBlocking<Unit> {
         val old = folder.put(backupName("20261201-000000"))
         val s = setup(config(keep = 1))
         folder.beforeWrite = { runBlocking { s.wallet.useCase.deleteAllData { } } }
 
         s.runner.run() shouldBe AutoBackupOutcome.Skipped
 
-        folder.entries.keys shouldBe setOf(old.id) // the wiped wallet's backup was never made final, and nothing was pruned
+        // The wiped wallet's backup was never made final, and nothing was pruned.
+        folder.entries.keys shouldBe setOf(old.id)
     }
 
     @Test
@@ -384,7 +408,10 @@ class AutoBackupRunnerTest {
         val s = setup()
         val inWrite = CountDownLatch(1)
         val letGo = CountDownLatch(1)
-        folder.beforeWrite = { inWrite.countDown(); letGo.await(10, TimeUnit.SECONDS) }
+        folder.beforeWrite = {
+            inWrite.countDown()
+            letGo.await(10, TimeUnit.SECONDS)
+        }
 
         val first = async(Dispatchers.IO) { s.runner.run() }
         inWrite.await(10, TimeUnit.SECONDS) shouldBe true

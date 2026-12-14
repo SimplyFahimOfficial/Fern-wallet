@@ -16,7 +16,7 @@ internal object BackupFileNames {
     private val TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC)
 
     // A provider may add " (1)" to keep a name unique.
-    private val COMPLETE = Regex("^${PREFIX}(\\d{8}-\\d{6})(?: \\(\\d+\\))?\\.(zip|fernbak)$")
+    private val COMPLETE = Regex("^$PREFIX(\\d{8}-\\d{6})(?: \\(\\d+\\))?\\.(zip|fernbak)$")
     private val PARTIAL = Regex("^${PREFIX}\\d{8}-\\d{6}(?: \\(\\d+\\))?\\.(zip|fernbak)\\.part$")
 
     /** Time in UTC, so names sort by time whatever the time zone or daylight saving did. */
@@ -41,7 +41,10 @@ internal object BackupFileNames {
      */
     fun obsolete(files: List<BackupFolderFile>, newest: BackupFolderFile, keep: Int): List<BackupFolderFile> {
         val others = files.filter { it.id != newest.id && isComplete(it.name) }
-            .sortedWith(compareByDescending<BackupFolderFile> { timeOf(it.name) ?: Instant.EPOCH }.thenByDescending { it.lastModified })
+            .sortedWith(
+                compareByDescending<BackupFolderFile> { timeOf(it.name) ?: Instant.EPOCH }
+                    .thenByDescending { it.lastModified }
+            )
         return others.drop(maxOf(keep, 1) - 1).reversed()
     }
 }

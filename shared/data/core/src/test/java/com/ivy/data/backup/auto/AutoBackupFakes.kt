@@ -43,9 +43,9 @@ internal class FakeBackupFolder : BackupFolder {
 
     private fun BackupFolderFile.entry(): Entry = entries[id] ?: throw java.io.FileNotFoundException(name)
 
-    private fun Entry.file() = BackupFolderFile(id, name, lastModified, bytes.size.toLong())
+    private fun Entry.file(): BackupFolderFile = BackupFolderFile(id, name, lastModified, bytes.size.toLong())
 
-    override fun isAccessible() = accessible
+    override fun isAccessible(): Boolean = accessible
 
     override fun list(): List<BackupFolderFile> {
         failList?.let { throw it }
@@ -57,7 +57,9 @@ internal class FakeBackupFolder : BackupFolder {
         if (!accessible) throw BackupFolderUnavailableException()
         var unique = name
         var n = 1
-        while (entries.values.any { it.name == unique }) unique = name.replace(Regex("(\\.[a-z]+)(\\.part)?$"), " (${n++})$0")
+        while (entries.values.any { it.name == unique }) {
+            unique = name.replace(Regex("(\\.[a-z]+)(\\.part)?$"), " (${n++})$0")
+        }
         return put(unique, ByteArray(0)).file()
     }
 
@@ -85,7 +87,9 @@ internal class FakeBackupFolder : BackupFolder {
         if (!supportsRename) return null
         val entry = file.entry()
         var unique = newName
-        if (entries.values.any { it !== entry && it.name == newName }) unique = newName.replace(Regex("(\\.[a-z]+)$"), " (1)$0")
+        if (entries.values.any { it !== entry && it.name == newName }) {
+            unique = newName.replace(Regex("(\\.[a-z]+)$"), " (1)$0")
+        }
         entry.name = unique
         return entry.file()
     }
@@ -109,6 +113,8 @@ internal class FakeFolders(val folder: FakeBackupFolder) : BackupFolders {
     override fun releaseAccess(folderUri: String) {
         released += folderUri
     }
+
+    override fun displayName(folderUri: String): String? = "Backups"
 }
 
 internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()) : AutoBackupStore {
@@ -117,21 +123,26 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
     private var wrapped: String? = null
     var cleared = false
 
-    override fun config() = config
+    override fun config(): AutoBackupConfig = config
     override fun saveConfig(config: AutoBackupConfig) {
         this.config = config
     }
 
-    override fun status() = status
+    override fun status(): AutoBackupStatus = status
     override fun recordSuccess(at: Long, fileName: String, bytes: Long) {
-        status = AutoBackupStatus(lastSuccessAt = at, lastFileName = fileName, lastFileBytes = bytes, lastAttemptAt = at)
+        status = AutoBackupStatus(
+            lastSuccessAt = at,
+            lastFileName = fileName,
+            lastFileBytes = bytes,
+            lastAttemptAt = at,
+        )
     }
 
     override fun recordFailure(at: Long, failure: AutoBackupFailure) {
         status = status.copy(lastAttemptAt = at, lastFailure = failure)
     }
 
-    override fun wrappedCredential() = wrapped
+    override fun wrappedCredential(): String? = wrapped
     override fun saveWrappedCredential(value: String?) {
         wrapped = value
     }
@@ -145,7 +156,10 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
 }
 
 /** The real wrapping on a software AES key instead of the Keystore's. */
-internal class FakeVault(var password: CharArray? = null, private val key: SecretKey = newKey()) : BackupCredentialVault {
+internal class FakeVault(
+    var password: CharArray? = null,
+    private val key: SecretKey = newKey()
+) : BackupCredentialVault {
     var unreadable = false
     private val wrapper = CredentialWrapper { key }
     var stored: String? = null
@@ -156,7 +170,7 @@ internal class FakeVault(var password: CharArray? = null, private val key: Secre
     }
 
     override fun load(): CharArray? = if (unreadable) null else stored?.let(wrapper::unwrap) ?: password?.copyOf()
-    override fun hasCredential() = stored != null || password != null
+    override fun hasCredential(): Boolean = stored != null || password != null
     override fun clear() {
         stored = null
         password = null
@@ -176,4 +190,3 @@ internal class FakeTime(var now: Instant = Instant.parse("2026-12-14T10:30:00Z")
 }
 
 internal val GoodPassword = "correct horse battery staple".toCharArray()
-

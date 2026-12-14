@@ -29,7 +29,7 @@ interface BackupPreferences {
 
 internal object NoBackupPreferences : BackupPreferences {
     override suspend fun read(): Map<String, String> = emptyMap()
-    override suspend fun apply(values: Map<String, String>, exact: Boolean) = Unit
+    override suspend fun apply(values: Map<String, String>, exact: Boolean): Unit = Unit
 }
 
 class DataStoreBackupPreferences @Inject constructor(

@@ -33,5 +33,5 @@ internal object NoBackupMedia : BackupMedia {
     override suspend fun storeBackground(bytes: ByteArray): String =
         throw BackupImportException(ImportFailure.CORRUPTED)
 
-    override suspend fun discard(paths: Collection<String>) = Unit
+    override suspend fun discard(paths: Collection<String>): Unit = Unit
 }

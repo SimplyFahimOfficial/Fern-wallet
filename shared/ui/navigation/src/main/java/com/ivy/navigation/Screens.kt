@@ -176,6 +176,14 @@ data object ExchangeRatesScreen : Screen {
 @Serializable
 data object FeaturesScreen : Screen
 
+/** Settings > Automatic backups (NEW-01). */
+@Serializable
+data object AutoBackupScreen : Screen {
+    // The status is read on every visit; nothing else shares this ViewModel.
+    override val entryScopedViewModels: Boolean
+        get() = true
+}
+
 @Serializable
 data object AttributionsScreen : Screen
 

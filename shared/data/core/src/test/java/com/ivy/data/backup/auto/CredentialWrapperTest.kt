@@ -32,7 +32,11 @@ class CredentialWrapperTest {
         CredentialWrapper { null }.unwrap(wrapped) shouldBe null
         val bytes = java.util.Base64.getDecoder().decode(wrapped.removePrefix("v1:"))
         for (i in bytes.indices) {
-            val tampered = "v1:" + java.util.Base64.getEncoder().encodeToString(bytes.copyOf().also { it[i] = (it[i].toInt() xor 1).toByte() })
+            val tampered = "v1:" + java.util.Base64.getEncoder().encodeToString(
+                bytes.copyOf().also {
+                    it[i] = (it[i].toInt() xor 1).toByte()
+                }
+            )
             wrapper.unwrap(tampered) shouldBe null
         }
         wrapper.unwrap("v1:" + java.util.Base64.getEncoder().encodeToString(bytes.copyOf(8))) shouldBe null

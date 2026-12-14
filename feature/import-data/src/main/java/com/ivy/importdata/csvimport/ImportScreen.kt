@@ -19,6 +19,7 @@ import com.ivy.navigation.StepBackHandler
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
 import com.ivy.data.backup.ImportResult
 import com.ivy.ui.R
+import com.ivy.ui.backup.RestorePasswordDialog
 import com.ivy.ui.transfers.OrphanTransfersDialog
 
 @OptIn(ExperimentalStdlibApi::class)
@@ -32,6 +33,7 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
     val importProgressPercent by viewModel.importProgressPercent.observeAsState(0)
     val importResult by viewModel.importResult.observeAsState()
     val orphanQuestion by viewModel.orphanQuestion.observeAsState()
+    val passwordPrompt by viewModel.passwordPrompt.observeAsState()
 
     val onboardingViewModel: OnboardingViewModel = viewModel()
 
@@ -67,6 +69,14 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
             )
         },
     )
+
+    passwordPrompt?.let { prompt ->
+        RestorePasswordDialog(
+            wrong = prompt.wrong,
+            onSubmit = { viewModel.submitPassword(context, it) },
+            onCancel = viewModel::cancelPassword,
+        )
+    }
 
     orphanQuestion?.summary?.let { summary ->
         OrphanTransfersDialog(

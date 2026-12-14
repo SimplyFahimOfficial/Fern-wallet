@@ -2,11 +2,12 @@ package com.ivy.data.backup.auto
 
 /** How often a scheduled backup is made. WorkManager runs it inexactly, so "daily" means about once a day. */
 enum class AutoBackupInterval(val hours: Long) {
-    DAILY(24),
-    WEEKLY(24 * 7),
+    DAILY(hours = 24L),
+    WEEKLY(hours = 168L), // 7 days
 }
 
 /** What the user chose. A folder and [enabled] are both needed for anything to run. */
+@Suppress("DataClassDefaultValues") // the defaults are the "never set up" state
 data class AutoBackupConfig(
     val enabled: Boolean = false,
     /** The persisted tree URI of the folder the user picked. */
@@ -55,6 +56,7 @@ enum class AutoBackupFailure {
 }
 
 /** The last runs, for Settings. All times are epoch milliseconds. */
+@Suppress("DataClassDefaultValues") // the defaults are the "nothing happened yet" state
 data class AutoBackupStatus(
     val lastSuccessAt: Long? = null,
     val lastFileName: String? = null,

@@ -13,6 +13,7 @@ import java.io.OutputStream
 import javax.inject.Inject
 
 /** A file in the backup folder. [id] is whatever the folder needs to find it again (a document URI). */
+@Suppress("DataClassTypedIDs") // the id is the provider's document URI, which only it can interpret
 data class BackupFolderFile(
     val id: String,
     val name: String,
@@ -57,6 +58,9 @@ interface BackupFolders {
 
     /** Gives the permission for [folderUri] back; a no-op if it is already gone. */
     fun releaseAccess(folderUri: String)
+
+    /** The name the picker shows for the folder, or null if the provider doesn't say. */
+    fun displayName(folderUri: String): String?
 }
 
 class SafBackupFolders @Inject constructor(
@@ -76,12 +80,32 @@ class SafBackupFolders @Inject constructor(
         }
     }
 
+    override fun displayName(folderUri: String): String? = try {
+        val tree = Uri.parse(folderUri)
+        val document = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        context.contentResolver.query(
+            document,
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null
+        )
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    } catch (e: SecurityException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
     private companion object {
         const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }
 
-/** [DocumentsContract] on a tree URI. Every provider failure that means "gone" becomes [BackupFolderUnavailableException]. */
+/**
+ * [DocumentsContract] on a tree URI. Every provider failure that means "gone" becomes
+ * [BackupFolderUnavailableException].
+ */
 internal class SafBackupFolder(
     private val resolver: ContentResolver,
     private val tree: Uri,
@@ -105,7 +129,10 @@ internal class SafBackupFolder(
     }
 
     override fun list(): List<BackupFolderFile> = guarded {
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
+            tree,
+            DocumentsContract.getTreeDocumentId(tree)
+        )
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,

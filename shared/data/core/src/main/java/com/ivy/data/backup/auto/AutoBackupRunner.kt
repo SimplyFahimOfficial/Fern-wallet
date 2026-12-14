@@ -22,17 +22,19 @@ import javax.inject.Singleton
  * One scheduled (or "Back up now") backup into the folder the user picked (NEW-01).
  *
  * The order is what keeps the last good backup safe:
- * 1. The backup is built in memory while no restore or wipe is writing the wallet ([BackupDataUseCase.withStableWallet]),
- *    encrypted if the user chose that. If encryption is on and the password can't be read, the run fails: it never
- *    writes a plain file instead.
- * 2. It is written to `<name>.part`, then read back: the bytes must be exactly what was written and the file must
- *    open as a backup with the same number of accounts, transactions and images ([BackupDataUseCase.inspectBackup]).
- * 3. Only then is it renamed to its final name (again with the wallet held, so "Delete all data" can't have run in
- *    between and left a pre-wipe file behind), and only after that are older backups deleted, newest [AutoBackupConfig.keep] kept.
+ * 1. The backup is built in memory while no restore or wipe is writing the wallet
+ *    ([BackupDataUseCase.withStableWallet]), encrypted if the user chose that. If encryption is on and the
+ *    password can't be read, the run fails: it never writes a plain file instead.
+ * 2. It is written to `<name>.part`, then read back: the bytes must be exactly what was written and the file
+ *    must open as a backup with the same number of accounts, transactions and images
+ *    ([BackupDataUseCase.inspectBackup]).
+ * 3. Only then is it renamed to its final name (again with the wallet held, so "Delete all data" can't have
+ *    run in between and left a pre-wipe file behind), and only after that are older backups deleted, the
+ *    newest [AutoBackupConfig.keep] kept.
  *
- * Any failure or cancellation deletes the `.part` file and leaves every earlier backup as it was. A `.part` file left by
- * a killed process is deleted by the next run. Nothing of the backup is ever written anywhere but the folder, and
- * nothing of it is logged.
+ * Any failure or cancellation deletes the `.part` file and leaves every earlier backup as it was. A `.part`
+ * file left by a killed process is deleted by the next run. Nothing of the backup is ever written anywhere
+ * but the folder, and nothing of it is logged.
  */
 @Singleton
 class AutoBackupRunner @Inject constructor(
@@ -132,7 +134,7 @@ class AutoBackupRunner @Inject constructor(
         return Built(bytes, summary, sha256(bytes))
     }
 
-    /** Writes [built] to a new file called [name] and reads it back; throws, after deleting the file, if it isn't right. */
+    /** Writes [built] to a new file called [name] and reads it back; throws, after deleting the file, if wrong. */
     private suspend fun writeAndVerify(
         folder: BackupFolder,
         built: Built,
@@ -156,14 +158,16 @@ class AutoBackupRunner @Inject constructor(
 
     private suspend fun verify(folder: BackupFolder, file: BackupFolderFile, built: Built, password: CharArray?) {
         val readBack = folder.openRead(file).use { it.readAtMost(built.bytes.size + 1) }
-        if (readBack.size != built.bytes.size || !MessageDigest.isEqual(sha256(readBack), built.digest)) {
-            throw VerificationException()
-        }
+        val sameBytes = readBack.size == built.bytes.size && MessageDigest.isEqual(sha256(readBack), built.digest)
         // The same bytes also have to be a backup that can be restored, with what was exported.
-        val found = try {
-            backup.inspectBackup(ByteArrayInputStream(readBack), password)
-        } catch (e: BackupImportException) {
-            throw VerificationException(e)
+        val found = if (sameBytes) {
+            try {
+                backup.inspectBackup(ByteArrayInputStream(readBack), password)
+            } catch (e: BackupImportException) {
+                null
+            }
+        } else {
+            null
         }
         if (found != built.summary) throw VerificationException()
     }
@@ -189,7 +193,7 @@ class AutoBackupRunner @Inject constructor(
     }
 
     /** Deletes [file], which this run created, even when the run is being cancelled. */
-    private suspend fun discard(folder: BackupFolder, file: BackupFolderFile) = withContext(NonCancellable) {
+    private suspend fun discard(folder: BackupFolder, file: BackupFolderFile): Unit = withContext(NonCancellable) {
         try {
             folder.delete(file)
         } catch (e: IOException) {
@@ -201,7 +205,11 @@ class AutoBackupRunner @Inject constructor(
 
     /** Deletes the backups beyond [keep]; a file that can't be deleted stays and doesn't fail the run. */
     private fun prune(folder: BackupFolder, newest: BackupFolderFile, keep: Int): Int = try {
-        BackupFileNames.obsolete(folder.list(), newest, keep).count { runCatching { folder.delete(it) }.getOrDefault(false) }
+        BackupFileNames.obsolete(
+            folder.list(),
+            newest,
+            keep
+        ).count { runCatching { folder.delete(it) }.getOrDefault(false) }
     } catch (e: IOException) {
         0
     } catch (e: SecurityException) {

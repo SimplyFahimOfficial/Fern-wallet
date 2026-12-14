@@ -38,7 +38,9 @@ class AutoBackupController @Inject constructor(
         AutoBackupState(
             config = config,
             status = store.status(),
-            folderAccessible = config.folderUri?.let { runCatching { folders.open(it).isAccessible() }.getOrDefault(false) } ?: true,
+            folderAccessible = config.folderUri?.let {
+                runCatching { folders.open(it).isAccessible() }.getOrDefault(false)
+            } ?: true,
             passwordReadable = !config.encrypted || vault.load()?.also { it.fill('\u0000') } != null,
             nowMillis = time.utcNow().toEpochMilli(),
         )
@@ -48,11 +50,13 @@ class AutoBackupController @Inject constructor(
      * Uses [folder] (a tree the user picked) for backups: keeps access to it across restarts, lets go of the previous
      * folder, and turns scheduled backups on. The first backup is made right away.
      */
-    fun chooseFolder(folderUri: String, displayName: String?) {
+    fun chooseFolder(folderUri: String) {
         folders.keepAccess(folderUri)
         val before = store.config()
         before.folderUri?.takeIf { it != folderUri }?.let(folders::releaseAccess)
-        store.saveConfig(before.copy(enabled = true, folderUri = folderUri, folderName = displayName))
+        store.saveConfig(
+            before.copy(enabled = true, folderUri = folderUri, folderName = folders.displayName(folderUri))
+        )
         scheduler.sync(replace = true)
         scheduler.runNow()
     }
@@ -71,7 +75,9 @@ class AutoBackupController @Inject constructor(
     }
 
     fun setKeep(keep: Int) {
-        store.saveConfig(store.config().copy(keep = keep.coerceIn(AutoBackupConfig.MIN_KEEP, AutoBackupConfig.MAX_KEEP)))
+        store.saveConfig(
+            store.config().copy(keep = keep.coerceIn(AutoBackupConfig.MIN_KEEP, AutoBackupConfig.MAX_KEEP))
+        )
     }
 
     /**
@@ -85,13 +91,16 @@ class AutoBackupController @Inject constructor(
         return true
     }
 
-    /** From now on scheduled backups are plain files, and the saved password is deleted. Only ever called on the user's say-so. */
+    /**
+     * From now on scheduled backups are plain files, and the saved password is deleted. Only ever called on
+     * the user's say-so.
+     */
     fun disableEncryption() {
         store.saveConfig(store.config().copy(encrypted = false))
         vault.clear()
     }
 
-    fun runNow() = scheduler.runNow()
+    fun runNow(): Unit = scheduler.runNow()
 
     /** Called by "Delete all data": no schedule, no permission, no password, no key, no status. */
     fun forgetEverything() {

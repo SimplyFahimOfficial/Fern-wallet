@@ -111,13 +111,7 @@ object BackupArchive {
         zip.closeEntry()
         for (source in media) {
             require(BackupImages.isValidEntryName(source.name)) { "Not a media entry name: ${source.name}" }
-            val bytes = try {
-                source.open().use { it.readLimited(MAX_MEDIA_ENTRY_BYTES) }
-            } catch (e: IOException) {
-                continue
-            } catch (e: BackupImportException) {
-                continue // larger than a backup may hold: left out like a missing file
-            }
+            val bytes = readOrNull(source) ?: continue
             zip.putNextEntry(ZipEntry(source.name))
             zip.write(bytes)
             zip.closeEntry()
@@ -126,8 +120,18 @@ object BackupArchive {
         zip.flush()
     }
 
+    // An image that vanished, or is larger than a backup may hold, is left out like a missing file.
+    private fun readOrNull(source: BackupMediaSource): ByteArray? = try {
+        source.open().use { it.readLimited(MAX_MEDIA_ENTRY_BYTES) }
+    } catch (e: IOException) {
+        null
+    } catch (e: BackupImportException) {
+        null
+    }
+
     // maxBytes bounds the uncompressed size of everything except images, which have their own budget:
     // other entries are decompressed (and discarded) too, so they count against the same one.
+    @Suppress("NestedBlockDepth") // one loop over the entries, one branch per kind of entry
     private fun readZip(input: InputStream, maxBytes: Long): BackupContents = try {
         val zip = ZipInputStream(input)
         var json: ByteArray? = null

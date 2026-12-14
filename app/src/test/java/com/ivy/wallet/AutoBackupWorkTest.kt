@@ -22,7 +22,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.TimeUnit
 
-/** NEW-01 through the real WorkManager (Robolectric): what is scheduled, with which constraints, and that no network is asked for. */
+/**
+ * NEW-01 through the real WorkManager (Robolectric): what is scheduled, with which constraints, and that no
+ * network is asked for.
+ */
 @RunWith(AndroidJUnit4::class)
 class AutoBackupWorkTest {
     private val app = ApplicationProvider.getApplicationContext<IvyAndroidApp>()
@@ -49,7 +52,9 @@ class AutoBackupWorkTest {
 
     @Test
     fun `turning it on schedules one periodic job that needs a battery that is not low and no network`() {
-        store.saveConfig(AutoBackupConfig(enabled = true, folderUri = "content://tree/b", interval = AutoBackupInterval.WEEKLY))
+        store.saveConfig(
+            AutoBackupConfig(enabled = true, folderUri = "content://tree/b", interval = AutoBackupInterval.WEEKLY)
+        )
 
         scheduler.sync(replace = true)
 
@@ -62,7 +67,9 @@ class AutoBackupWorkTest {
 
     @Test
     fun `a changed interval replaces the schedule, and starting the app does not push it back`() {
-        store.saveConfig(AutoBackupConfig(enabled = true, folderUri = "content://tree/b", interval = AutoBackupInterval.DAILY))
+        store.saveConfig(
+            AutoBackupConfig(enabled = true, folderUri = "content://tree/b", interval = AutoBackupInterval.DAILY)
+        )
         scheduler.sync(replace = true)
         val first = infos(AutoBackupScheduler.PERIODIC).single()
 

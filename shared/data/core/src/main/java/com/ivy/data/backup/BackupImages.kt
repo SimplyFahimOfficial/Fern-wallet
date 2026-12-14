@@ -8,6 +8,8 @@ package com.ivy.data.backup
  * [MAX_PIXELS]. The bytes are never stored as they are: the image store decodes and re-encodes every
  * one, like an image the user picked.
  */
+// Offsets and markers of two binary formats: named constants for each would hide what the bytes are.
+@Suppress("MagicNumber", "ReturnCount", "LoopWithTooManyJumpStatements")
 internal object BackupImages {
     /** Files this app writes are at most 1080 px on the long side; this leaves room for later versions. */
     const val MAX_SIDE = 4096
@@ -40,7 +42,14 @@ internal object BackupImages {
     }
 
     private val PNG_SIGNATURE = byteArrayOf(
-        0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+        0x89.toByte(),
+        0x50,
+        0x4E,
+        0x47,
+        0x0D,
+        0x0A,
+        0x1A,
+        0x0A,
     )
 
     // Signature, then the IHDR chunk: length (13), "IHDR", width, height (big endian).

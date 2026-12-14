@@ -45,7 +45,11 @@ class BackupCryptoTest {
         vectors["kdf"]!!.jsonArray.map { it.jsonObject }.forEach { v ->
             val password = v["password"]!!.jsonPrimitive.content
             val iterations = v["iterations"]!!.jsonPrimitive.int
-            val key = BackupCrypto.deriveKey(password.toCharArray(), v["salt"]!!.jsonPrimitive.content.unhex(), iterations)
+            val key = BackupCrypto.deriveKey(
+                password.toCharArray(),
+                v["salt"]!!.jsonPrimitive.content.unhex(),
+                iterations
+            )
             // The committed value comes from an independent implementation; the published ones are checked too.
             key.hex() shouldBe v["key"]!!.jsonPrimitive.content
             expected["$password/$iterations"]?.let { key.hex() shouldBe it }
@@ -150,7 +154,12 @@ class BackupCryptoTest {
     fun `a wrong password is rejected, as are a case change, a trailing space and an empty password`() {
         val file = encrypt()
 
-        listOf("wrong".toCharArray(), "Correct horse battery staple".toCharArray(), (String(password) + " ").toCharArray(), CharArray(0))
+        listOf(
+            "wrong".toCharArray(),
+            "Correct horse battery staple".toCharArray(),
+            (String(password) + " ").toCharArray(),
+            CharArray(0)
+        )
             .forEach { failureOf { BackupCrypto.decrypt(file, it) } shouldBe ImportFailure.WRONG_PASSWORD_OR_CORRUPTED }
     }
 
@@ -162,12 +171,14 @@ class BackupCryptoTest {
             val tampered = file.copyOf().also { it[i] = (it[i].toInt() xor 0x01).toByte() }
             val failure = failureOf { BackupCrypto.decrypt(tampered, password) }
             // The magic makes it another file type, a version byte a newer file, the rest fails authentication.
-            (failure in setOf(
-                ImportFailure.NOT_A_BACKUP,
-                ImportFailure.NEWER_VERSION,
-                ImportFailure.CORRUPTED,
-                ImportFailure.WRONG_PASSWORD_OR_CORRUPTED,
-            )) shouldBe true
+            (
+                failure in setOf(
+                    ImportFailure.NOT_A_BACKUP,
+                    ImportFailure.NEWER_VERSION,
+                    ImportFailure.CORRUPTED,
+                    ImportFailure.WRONG_PASSWORD_OR_CORRUPTED,
+                )
+                ) shouldBe true
         }
     }
 
@@ -178,7 +189,12 @@ class BackupCryptoTest {
         repeat(100) {
             val tampered = file.copyOf()
             repeat(1 + random.nextInt(4)) { tampered[random.nextInt(tampered.size)] = random.nextInt(256).toByte() }
-            if (!tampered.contentEquals(file)) shouldThrow<BackupImportException> { BackupCrypto.decrypt(tampered, password) }
+            if (!tampered.contentEquals(
+                    file
+                )
+            ) {
+                shouldThrow<BackupImportException> { BackupCrypto.decrypt(tampered, password) }
+            }
         }
     }
 
@@ -232,14 +248,20 @@ class BackupCryptoTest {
         }
     }
 
+    private fun corruptedBy(edit: (ByteArray) -> Unit) {
+        failureOf { BackupCrypto.decrypt(withHeader(edit), password) } shouldBe ImportFailure.CORRUPTED
+    }
+
     @Test
     fun `salt and nonce lengths outside the bounds are refused`() {
-        failureOf { BackupCrypto.decrypt(withHeader { it[saltLengthAt] = 0 }, password) } shouldBe ImportFailure.CORRUPTED
-        failureOf { BackupCrypto.decrypt(withHeader { it[saltLengthAt] = 15 }, password) } shouldBe ImportFailure.CORRUPTED
-        failureOf { BackupCrypto.decrypt(withHeader { it[saltLengthAt] = 33 }, password) } shouldBe ImportFailure.CORRUPTED
-        failureOf { BackupCrypto.decrypt(withHeader { it[saltLengthAt] = 255.toByte() }, password) } shouldBe ImportFailure.CORRUPTED
-        failureOf { BackupCrypto.decrypt(withHeader { it[nonceLengthAt] = 8 }, password) } shouldBe ImportFailure.CORRUPTED
-        failureOf { BackupCrypto.decrypt(withHeader { it[nonceLengthAt] = 16 }, password) } shouldBe ImportFailure.CORRUPTED
+        corruptedBy { it[saltLengthAt] = 0 }
+        corruptedBy { it[saltLengthAt] = 15 }
+        corruptedBy { it[saltLengthAt] = 33 }
+        failureOf {
+            BackupCrypto.decrypt(withHeader { it[saltLengthAt] = 255.toByte() }, password)
+        } shouldBe ImportFailure.CORRUPTED
+        corruptedBy { it[nonceLengthAt] = 8 }
+        corruptedBy { it[nonceLengthAt] = 16 }
     }
 
     @Test
@@ -260,7 +282,14 @@ class BackupCryptoTest {
     @Test
     fun `new files can't be made with out of range parameters`() {
         val random = SecureRandom()
-        shouldThrow<IllegalArgumentException> { BackupCrypto.encrypt(plain, password, iterations = 1000, random = random) }
+        shouldThrow<IllegalArgumentException> {
+            BackupCrypto.encrypt(
+                plain,
+                password,
+                iterations = 1000,
+                random = random
+            )
+        }
         shouldThrow<IllegalArgumentException> { BackupCrypto.encrypt(plain, CharArray(0)) }
         shouldThrow<IllegalArgumentException> {
             BackupCrypto.encryptWith(plain, password, BackupCrypto.MIN_ITERATIONS, ByteArray(8), ByteArray(12))

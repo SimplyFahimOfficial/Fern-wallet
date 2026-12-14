@@ -82,7 +82,9 @@ class BackupArchiveV4Test {
             "media/" + "x".repeat(65) + ".png",
             "media/\u0430.png", // Cyrillic a
         ).forEach { name ->
-            withClue(name) { failureOf(zipOf("data.json" to json.toByteArray(), name to logo)) shouldBe ImportFailure.NOT_A_BACKUP }
+            withClue(
+                name
+            ) { failureOf(zipOf("data.json" to json.toByteArray(), name to logo)) shouldBe ImportFailure.NOT_A_BACKUP }
         }
     }
 
@@ -140,7 +142,8 @@ class BackupArchiveV4Test {
     @Test
     fun `an image whose type doesn't match its name is refused`() {
         failureOf(zipOf("data.json" to json.toByteArray(), "media/a.jpg" to logo)) shouldBe ImportFailure.CORRUPTED
-        failureOf(zipOf("data.json" to json.toByteArray(), "media/a.png" to background)) shouldBe ImportFailure.CORRUPTED
+        failureOf(zipOf("data.json" to json.toByteArray(), "media/a.png" to background)) shouldBe
+            ImportFailure.CORRUPTED
     }
 
     @Test
@@ -177,7 +180,8 @@ class BackupArchiveV4Test {
 
     @Test
     fun `a backup that is not JSON is refused even with valid images`() {
-        failureOf(zipOf("data.json" to "[1,2]".toByteArray(), "media/a.png" to logo)) shouldBe ImportFailure.NOT_A_BACKUP
+        failureOf(zipOf("data.json" to "[1,2]".toByteArray(), "media/a.png" to logo)) shouldBe
+            ImportFailure.NOT_A_BACKUP
     }
 
     // endregion

@@ -52,7 +52,7 @@ class AccountMediaStore @Inject constructor(
     override suspend fun storeBackground(bytes: ByteArray): String =
         storeBytes(bytes, maxSide = BackgroundMaxPx, square = false)
 
-    override suspend fun discard(paths: Collection<String>) = delete(paths)
+    override suspend fun discard(paths: Collection<String>): Unit = delete(paths)
 
     override suspend fun delete(paths: Collection<String>) {
         withContext(dispatchers.io) {

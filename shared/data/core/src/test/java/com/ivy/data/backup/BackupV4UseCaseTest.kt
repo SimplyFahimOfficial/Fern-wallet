@@ -3,7 +3,6 @@ package com.ivy.data.backup
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
-import com.ivy.data.db.dao.fake.FakeAccountDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.CategoryEntity
 import com.ivy.data.db.entity.ExchangeRateEntity
@@ -39,8 +38,13 @@ class BackupV4UseCaseTest {
         val logo = media.add("logo-1.png", logoBytes)
         val background = media.add("bg-1.jpg", backgroundBytes)
         val withImages = AccountEntity(
-            name = "Bank", currency = "EUR", color = 1, customLogoPath = logo, backgroundImagePath = background,
-            backgroundStyle = "Image", logoKey = "bank",
+            name = "Bank",
+            currency = "EUR",
+            color = 1,
+            customLogoPath = logo,
+            backgroundImagePath = background,
+            backgroundStyle = "Image",
+            logoKey = "bank",
         )
         val plain = AccountEntity(name = "Cash", currency = "EUR", color = 2)
         accounts.saveMany(listOf(withImages, plain))
@@ -48,11 +52,33 @@ class BackupV4UseCaseTest {
         categories.save(category)
         transactions.saveMany(
             listOf(
-                TransactionEntity(accountId = withImages.id, type = TransactionType.EXPENSE, amount = 12.5, categoryId = category.id, title = "Lunch ☕", dateTime = Instant.parse("2026-12-01T10:00:00Z")),
-                TransactionEntity(accountId = plain.id, type = TransactionType.INCOME, amount = 100.0, dateTime = Instant.parse("2026-12-02T10:00:00Z")),
+                TransactionEntity(
+                    accountId = withImages.id,
+                    type = TransactionType.EXPENSE,
+                    amount = 12.5,
+                    categoryId = category.id,
+                    title = "Lunch ☕",
+                    dateTime = Instant.parse("2026-12-01T10:00:00Z")
+                ),
+                TransactionEntity(
+                    accountId = plain.id,
+                    type = TransactionType.INCOME,
+                    amount = 100.0,
+                    dateTime = Instant.parse("2026-12-02T10:00:00Z")
+                ),
             )
         )
-        rates.saveMany(listOf(ExchangeRateEntity("EUR", "USD", 1.08, manualOverride = true, updatedAt = Instant.parse("2026-12-01T10:00:00Z"))))
+        rates.saveMany(
+            listOf(
+                ExchangeRateEntity(
+                    "EUR",
+                    "USD",
+                    1.08,
+                    manualOverride = true,
+                    updatedAt = Instant.parse("2026-12-01T10:00:00Z")
+                )
+            )
+        )
         settings.save(SettingsEntity(theme = Theme.DARK, currency = "EUR", bufferAmount = 0.0, name = "Me"))
         sharedPrefs.putInt(SharedPrefs.START_DATE_OF_MONTH, 15)
         sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, true)
@@ -158,9 +184,11 @@ class BackupV4UseCaseTest {
         result.accountsImported shouldBe 2
         result.transactionsImported shouldBe 2
         val bank = target.accounts.findAll().first { it.name == "Bank" }
+
         // Same accounts (the importer fills in the appearance defaults); the image paths are the new device's.
         fun AccountEntity.identity() = listOf(id, name, currency, color, logoKey, backgroundStyle)
-        target.accounts.findAll().map { it.identity() }.toSet() shouldBe source.accounts.findAll().map { it.identity() }.toSet()
+        target.accounts.findAll().map { it.identity() }.toSet() shouldBe
+            source.accounts.findAll().map { it.identity() }.toSet()
         File(bank.customLogoPath!!).readBytes().contentEquals(logoBytes) shouldBe true
         File(bank.backgroundImagePath!!).readBytes().contentEquals(backgroundBytes) shouldBe true
         File(bank.customLogoPath!!).parentFile shouldBe target.media.dir
@@ -197,7 +225,10 @@ class BackupV4UseCaseTest {
         val source = wallet()
         val logo = source.media.add("shared.png", logoBytes)
         source.accounts.saveMany(
-            listOf(AccountEntity(name = "A", color = 0, customLogoPath = logo), AccountEntity(name = "B", color = 0, customLogoPath = logo))
+            listOf(
+                AccountEntity(name = "A", color = 0, customLogoPath = logo),
+                AccountEntity(name = "B", color = 0, customLogoPath = logo)
+            )
         )
         val target = wallet()
 
@@ -212,7 +243,12 @@ class BackupV4UseCaseTest {
         val data = IvyWalletCompleteDataBuilder.withAccounts(
             AccountEntity(name = "Absolute", color = 0, customLogoPath = "/data/user/0/app/files/account_media/x.png"),
             AccountEntity(name = "Traversal", color = 0, customLogoPath = "media/../../x.png"),
-            AccountEntity(name = "Missing", color = 0, customLogoPath = "media/nothere.png", backgroundImagePath = "media/alsonot.jpg"),
+            AccountEntity(
+                name = "Missing",
+                color = 0,
+                customLogoPath = "media/nothere.png",
+                backgroundImagePath = "media/alsonot.jpg"
+            ),
         )
 
         target.import(backup4Of(data)).failure shouldBe null
@@ -301,7 +337,7 @@ class BackupV4UseCaseTest {
     // region undo
 
     @Test
-    fun `undo puts back rows, preferences and the DataStore exactly, including a preference that was unset`() = runTest {
+    fun `undo puts back rows, preferences and the DataStore exactly, also an unset one`() = runTest {
         val source = wallet()
         source.seed()
         val bytes = source.export()
@@ -383,7 +419,9 @@ class BackupV4UseCaseTest {
 
     @Test
     fun `a backup can turn the app lock on but never off, and restores no other security setting`() = runTest {
-        val target = wallet(statefulSharedPrefs(SharedPrefs.APP_LOCK_ENABLED to true, SharedPrefs.BLOCK_SCREENSHOTS to true))
+        val target = wallet(
+            statefulSharedPrefs(SharedPrefs.APP_LOCK_ENABLED to true, SharedPrefs.BLOCK_SCREENSHOTS to true)
+        )
         val data = IvyWalletCompleteDataBuilder.withPrefs(
             shared = hashMapOf(
                 SharedPrefs.APP_LOCK_ENABLED to "false",
@@ -452,7 +490,8 @@ class BackupV4UseCaseTest {
         source.seed()
         val target = wallet()
 
-        target.import(source.export(BackupExportOptions(password = password))).failure shouldBe ImportFailure.PASSWORD_REQUIRED
+        target.import(source.export(BackupExportOptions(password = password))).failure shouldBe
+            ImportFailure.PASSWORD_REQUIRED
 
         target.accounts.findAll() shouldBe emptyList()
     }
@@ -509,7 +548,10 @@ internal object IvyWalletCompleteDataBuilder {
     private val json = com.ivy.base.di.KotlinxSerializationModule.provideJson()
 
     fun withAccounts(vararg accounts: AccountEntity): String =
-        json.encodeToString(IvyWalletCompleteData.serializer(), IvyWalletCompleteData(formatVersion = 4, accounts = accounts.toList()))
+        json.encodeToString(
+            IvyWalletCompleteData.serializer(),
+            IvyWalletCompleteData(formatVersion = 4, accounts = accounts.toList())
+        )
 
     fun withPrefs(shared: HashMap<String, String>, dataStore: HashMap<String, String>?): String =
         json.encodeToString(

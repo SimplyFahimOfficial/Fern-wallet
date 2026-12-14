@@ -143,7 +143,7 @@ object BackupCrypto {
 
     private class Header(val iterations: Int, val salt: ByteArray, val nonce: ByteArray, val headerSize: Int)
 
-    @Suppress("ThrowsCount")
+    @Suppress("ThrowsCount", "MagicNumber") // the iteration count is four big endian bytes
     private fun parseHeader(file: ByteArray): Header {
         if (!isEncrypted(file)) throw BackupImportException(ImportFailure.NOT_A_BACKUP)
         if (file.size.toLong() > MAX_FILE_BYTES) throw BackupImportException(ImportFailure.TOO_LARGE)
@@ -153,9 +153,8 @@ object BackupCrypto {
             return file[i++].toInt() and 0xFF
         }
         // Versions, algorithms and flags this version doesn't know are a newer file, not a damaged one.
-        if (u8() != VERSION || u8() != KDF_PBKDF2_SHA256 || u8() != CIPHER_AES_256_GCM || u8() != 0) {
-            throw BackupImportException(ImportFailure.NEWER_VERSION)
-        }
+        val known = listOf(VERSION, KDF_PBKDF2_SHA256, CIPHER_AES_256_GCM, 0)
+        if (listOf(u8(), u8(), u8(), u8()) != known) throw BackupImportException(ImportFailure.NEWER_VERSION)
         val iterations = (u8() shl 24) or (u8() shl 16) or (u8() shl 8) or u8()
         if (iterations !in MIN_ITERATIONS..MAX_ITERATIONS) throw BackupImportException(ImportFailure.CORRUPTED)
         val saltLength = u8()

@@ -126,7 +126,11 @@ internal class Wallet(
 
     val useCase: BackupDataUseCase by lazy {
         val accountMapper = AccountMapper(
-            CurrencyRepository(settingsDao = settings, writeSettingsDao = settings, dispatchersProvider = TestDispatchersProvider)
+            CurrencyRepository(
+                settingsDao = settings,
+                writeSettingsDao = settings,
+                dispatchersProvider = TestDispatchersProvider
+            )
         )
         BackupDataUseCase(
             accountDao = accounts,
