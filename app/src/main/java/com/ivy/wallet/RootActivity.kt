@@ -1,27 +1,5 @@
 package com.ivy.wallet
 
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
-import kotlinx.coroutines.launch
-import com.ivy.base.legacy.SharedPrefs
-import com.ivy.legacy.utils.hasLockScreen
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.ivy.legacy.WipeState
-import com.ivy.domain.features.Features
-import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
-import androidx.compose.runtime.CompositionLocalProvider
-import com.ivy.data.media.AccountMediaStore
-import com.ivy.legacy.ui.component.account.LocalAccountMediaStore
 import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -38,9 +16,6 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.compose.runtime.SideEffect
-import kotlinx.coroutines.delay
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
@@ -49,42 +24,66 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.fernwallet.app.BuildConfig
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.ivy.IvyNavGraph
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.media.AccountMediaStore
 import com.ivy.design.api.IvyDesign
 import com.ivy.design.api.IvyUI
 import com.ivy.design.system.IvyMaterial3Theme
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.appearance.get
-import com.ivy.design.system.appearance.systemColorScheme
 import com.ivy.design.system.appearance.resolve
+import com.ivy.design.system.appearance.systemColorScheme
+import com.ivy.design.system.motion.MotionPreferences
 import com.ivy.domain.RootScreen
 import com.ivy.domain.appicon.AppIcon
+import com.ivy.domain.features.Features
 import com.ivy.home.customerjourney.CustomerJourneyCardsProvider
 import com.ivy.legacy.Constants
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.WipeState
 import com.ivy.legacy.appDesign
-import com.ivy.design.system.motion.MotionPreferences
+import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
+import com.ivy.legacy.ui.component.account.LocalAccountMediaStore
+import com.ivy.legacy.ui.component.account.LocalCompactTransactionRows
 import com.ivy.legacy.utils.activityForResultLauncher
+import com.ivy.legacy.utils.hasLockScreen
 import com.ivy.legacy.utils.simpleActivityForResultLauncher
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.NavigationRoot
@@ -94,18 +93,19 @@ import com.ivy.ui.CenteredContentColumn
 import com.ivy.ui.R
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.ui.time.impl.DateTimePicker
+import com.ivy.ui.undo.UndoController
+import com.ivy.ui.undo.UndoSnackbarHost
 import com.ivy.wallet.ui.applocked.AppLockedScreen
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import com.ivy.widget.transaction.AddTransactionWidget
 import com.ivy.widget.transaction.AddTransactionWidgetCompact
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
-import timber.log.Timber
 import javax.inject.Inject
-import androidx.compose.ui.Alignment
-import com.ivy.ui.undo.UndoController
-import com.ivy.ui.undo.UndoSnackbarHost
 
 @AndroidEntryPoint
 @Suppress("TooManyFunctions")
@@ -204,19 +204,19 @@ class RootActivity : AppCompatActivity(), RootScreen {
                     // Theme-coloured backdrop behind screen transitions: while one screen fades
                     // out and the next fades in, the dark window background must never show.
                     ThemedBackdrop(rootPalette(isSystemInDarkTheme)[ColorToken.Background]) {
-                      ProvideAppCompositionLocals {
-                        NavigationRoot(navigation = navigation, onUnhandledBack = ::leaveApp) { screen ->
-                            IvyUI(
-                                design = appDesign(ivyContext),
-                                includeSurface = screen?.isLegacy ?: true,
-                                timeConverter = timeConverter,
-                                timeProvider = timeProvider,
-                                timeFormatter = timeFormatter,
-                            ) {
-                                IvyNavGraph(screen)
+                        ProvideAppCompositionLocals {
+                            NavigationRoot(navigation = navigation, onUnhandledBack = ::leaveApp) { screen ->
+                                IvyUI(
+                                    design = appDesign(ivyContext),
+                                    includeSurface = screen?.isLegacy ?: true,
+                                    timeConverter = timeConverter,
+                                    timeProvider = timeProvider,
+                                    timeFormatter = timeFormatter,
+                                ) {
+                                    IvyNavGraph(screen)
+                                }
                             }
                         }
-                      }
                     }
                 }
             }
@@ -315,9 +315,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     private fun setupDatePicker() {
         ivyContext.onShowDatePicker = { minDate,
-                                        maxDate,
-                                        initialDate,
-                                        onDatePicked ->
+                maxDate,
+                initialDate,
+                onDatePicked ->
             val datePicker =
                 MaterialDatePicker.Builder.datePicker()
                     .setSelection(
@@ -355,7 +355,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
 
     private fun setupTimePicker() {
         ivyContext.onShowTimePicker = { initialTime,
-                                        onTimePicked ->
+                onTimePicked ->
             val nowLocal = initialTime ?: timeProvider.localTimeNow()
             val is24Hour = android.text.format.DateFormat.is24HourFormat(this)
             val timeFormat = if (is24Hour) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H
@@ -416,9 +416,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 }
             }
         ) { _, intent ->
-            intent?.data?.also {
-                onFileCreated(it)
-            }
+            val cancelled = ivyContext.onCreateFileCancelled
+            ivyContext.onCreateFileCancelled = null
+            val uri = intent?.data
+            if (uri != null) onFileCreated(uri) else cancelled?.invoke()
         }
 
         ivyContext.createNewFile = { fileName, onFileCreatedCallback ->

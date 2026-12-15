@@ -42,7 +42,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ivy.base.legacy.Theme
+import com.ivy.data.backup.BackupCrypto
 import com.ivy.data.backup.auto.AutoBackupConfig
+import com.ivy.data.backup.auto.AutoBackupError
 import com.ivy.data.backup.auto.AutoBackupFailure
 import com.ivy.data.backup.auto.AutoBackupInterval
 import com.ivy.data.backup.auto.AutoBackupState
@@ -71,6 +73,8 @@ fun AutoBackupScreenImpl() {
     AutoBackupUi(
         state = state,
         running = viewModel.running,
+        error = viewModel.error,
+        onDismissError = viewModel::dismissError,
         onBack = { nav.onBackPressed() },
         actions = AutoBackupActions(
             onChooseFolder = { folderPicker.launch(null) },
@@ -110,6 +114,8 @@ fun AutoBackupUi(
     onBack: () -> Unit,
     actions: AutoBackupActions,
     modifier: Modifier = Modifier,
+    error: AutoBackupError? = null,
+    onDismissError: () -> Unit = {},
 ) {
     var askPassword by remember { mutableStateOf(false) }
     var confirmPlain by remember { mutableStateOf(false) }
@@ -232,11 +238,13 @@ fun AutoBackupUi(
         ConsentPasswordDialog(
             onConfirm = { password ->
                 askPassword = false
-                actions.onEnableEncryption(password)
+                // A copy for the change to own: this dialog wipes its array as it leaves the screen, which is now.
+                actions.onEnableEncryption(password.copyOf())
             },
             onDismiss = { askPassword = false },
         )
     }
+    error?.let { ErrorDialog(it, onDismissError) }
     if (confirmPlain) {
         AlertDialog(
             onDismissRequest = { confirmPlain = false },
@@ -328,6 +336,13 @@ private fun StatusCard(
             Spacer(Modifier.height(4.dp))
             Text(text = stringResource(it), style = UI.typo.b2.style(color = UI.colors.pureInverse))
         }
+        if (state.status.lastOmittedImages > 0 && status is BackupStatusUi.Ok) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.auto_backup_status_omitted, state.status.lastOmittedImages),
+                style = UI.typo.c.style(color = UI.colors.red),
+            )
+        }
         val showsFile = status is BackupStatusUi.Ok || status is BackupStatusUi.Failed
         state.status.lastFileName?.takeIf { showsFile }?.let { name ->
             Spacer(Modifier.height(4.dp))
@@ -380,6 +395,7 @@ internal fun AutoBackupFailure.messageRes(): Int = when (this) {
     AutoBackupFailure.VERIFICATION_FAILED -> R.string.auto_backup_failure_verification_failed
     AutoBackupFailure.CREDENTIALS_UNAVAILABLE -> R.string.auto_backup_failure_credentials
     AutoBackupFailure.OUT_OF_MEMORY -> R.string.auto_backup_failure_out_of_memory
+    AutoBackupFailure.TOO_LARGE -> R.string.auto_backup_failure_too_large
     AutoBackupFailure.WALLET_BUSY -> R.string.auto_backup_failure_wallet_busy
     AutoBackupFailure.UNKNOWN -> R.string.auto_backup_failure_unknown
 }
@@ -460,4 +476,31 @@ fun AutoBackupScreenUiTest(isDark: Boolean, preview: AutoBackupPreview) {
             actions = AutoBackupActions({}, {}, {}, {}, {}, {}, {})
         )
     }
+}
+
+/** A change that wasn't made, and why, so a closed dialog or picker never leaves the user guessing. */
+@Composable
+private fun ErrorDialog(error: AutoBackupError, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            Text(
+                modifier = Modifier.testTag("auto_backup_error"),
+                text = when (error) {
+                    AutoBackupError.FOLDER_ACCESS -> stringResource(R.string.auto_backup_error_folder_access)
+                    AutoBackupError.PASSWORD_TOO_SHORT ->
+                        stringResource(R.string.auto_backup_error_password_short, BackupCrypto.MIN_PASSWORD_LENGTH)
+                    AutoBackupError.PASSWORD_TOO_LONG ->
+                        stringResource(R.string.auto_backup_error_password_long, BackupCrypto.MAX_PASSWORD_LENGTH)
+                    AutoBackupError.PASSWORD_NOT_SAVED -> stringResource(R.string.auto_backup_error_password_not_saved)
+                },
+                style = UI.typo.b2.style(color = UI.colors.pureInverse),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss
+            ) { Text(stringResource(R.string.auto_backup_error_dismiss)) }
+        },
+    )
 }

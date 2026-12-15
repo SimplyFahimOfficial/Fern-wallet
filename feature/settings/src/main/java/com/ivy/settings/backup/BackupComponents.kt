@@ -39,8 +39,9 @@ import com.ivy.ui.R
 import com.ivy.ui.backup.PasswordField
 
 /**
- * What the user chose for a manual backup. [password] belongs to whoever receives this: it is wiped after the
- * backup is written (or when the screen goes away).
+ * What the user chose for a manual backup. [password] is a copy made for this request, owned by whoever receives it
+ * (the dialog that made the request wipes its own array when it closes, and must not be able to touch this one): it
+ * is wiped after the backup is written, when a newer request replaces this one, or when the screen goes away.
  */
 class BackupRequest(
     val password: CharArray?,
@@ -62,8 +63,9 @@ internal fun NewPasswordFields(onPassword: (CharArray?) -> Unit, modifier: Modif
     var repeat by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     val tooShort = password.isNotEmpty() && password.length < BackupCrypto.MIN_PASSWORD_LENGTH
+    val tooLong = password.length > BackupCrypto.MAX_PASSWORD_LENGTH
     val mismatch = repeat.isNotEmpty() && repeat != password
-    val valid = password.length >= BackupCrypto.MIN_PASSWORD_LENGTH && password == repeat
+    val valid = BackupCrypto.isAcceptableLength(password.length) && password == repeat
 
     // The string lives in this field's state only; what leaves is a char array the receiver wipes.
     LaunchedEffect(password, repeat) { onPassword(if (valid) password.toCharArray() else null) }
@@ -75,13 +77,10 @@ internal fun NewPasswordFields(onPassword: (CharArray?) -> Unit, modifier: Modif
             onChange = { password = it },
             label = stringResource(R.string.backup_password),
             visible = visible,
-            error = if (tooShort) {
-                stringResource(
-                    R.string.backup_password_too_short,
-                    BackupCrypto.MIN_PASSWORD_LENGTH
-                )
-            } else {
-                null
+            error = when {
+                tooShort -> stringResource(R.string.backup_password_too_short, BackupCrypto.MIN_PASSWORD_LENGTH)
+                tooLong -> stringResource(R.string.backup_password_too_long, BackupCrypto.MAX_PASSWORD_LENGTH)
+                else -> null
             },
             testTag = "backup_password",
         )
@@ -122,7 +121,6 @@ fun BackupExportDialog(onDismiss: () -> Unit, onChoose: (BackupRequest) -> Unit)
     var previous by rememberSaveable { mutableStateOf(false) }
     var password by remember { mutableStateOf<CharArray?>(null) }
     val canContinue = !protect || password != null
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -160,14 +158,23 @@ fun BackupExportDialog(onDismiss: () -> Unit, onChoose: (BackupRequest) -> Unit)
                     onChange = { previous = it },
                     testTag = "backup_previous_switch",
                 )
+                if (protect && previous) {
+                    // Older versions can't open an encrypted file, whatever the format inside it.
+                    Text(
+                        modifier = Modifier.testTag("backup_protected_previous_note"),
+                        text = stringResource(R.string.backup_export_protected_previous_note),
+                        style = UI.typo.c.style(color = UI.colors.red),
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = canContinue,
                 onClick = {
+                    // A copy: this dialog wipes its own array as it leaves the screen, before the file is chosen.
                     onChoose(
-                        BackupRequest(password = if (protect) password else null, previousFormat = previous)
+                        BackupRequest(password = if (protect) password?.copyOf() else null, previousFormat = previous)
                     )
                 },
             ) { Text(stringResource(R.string.backup_export_action)) }
@@ -213,6 +220,12 @@ fun BackupSavedDialog(
                     ),
                     style = UI.typo.b2.style(color = if (summary.encrypted) UI.colors.pureInverse else UI.colors.gray),
                 )
+                if (summary.mediaOmitted > 0) {
+                    Text(
+                        text = stringResource(R.string.backup_export_done_omitted, summary.mediaOmitted),
+                        style = UI.typo.c.style(color = UI.colors.red),
+                    )
+                }
                 if (previousFormat) {
                     Text(
                         text = stringResource(R.string.backup_export_done_previous),

@@ -360,6 +360,7 @@ class BackupDialogsTest {
             AutoBackupFailure.VERIFICATION_FAILED to R.string.auto_backup_failure_verification_failed,
             AutoBackupFailure.CREDENTIALS_UNAVAILABLE to R.string.auto_backup_failure_credentials,
             AutoBackupFailure.OUT_OF_MEMORY to R.string.auto_backup_failure_out_of_memory,
+            AutoBackupFailure.TOO_LARGE to R.string.auto_backup_failure_too_large,
             AutoBackupFailure.WALLET_BUSY to R.string.auto_backup_failure_wallet_busy,
             AutoBackupFailure.UNKNOWN to R.string.auto_backup_failure_unknown,
         )
