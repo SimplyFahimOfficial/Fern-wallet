@@ -1296,4 +1296,22 @@
     <string name="bulk_undo_tags">Tags changed</string>
     <string name="bulk_undo_delete">Transactions deleted</string>
     <string name="bulk_undo_conflicts">%1$d changed since and were left as they are.</string>
+
+    <!-- PR-12 Part D: budget periods and history (NEW-08) -->
+    <string name="budget_period">Period</string>
+    <string name="budget_period_month">Month</string>
+    <string name="budget_period_week">Week</string>
+    <string name="budget_period_year">Year</string>
+    <string name="budget_period_this_month">This month</string>
+    <string name="budget_period_this_week">This week</string>
+    <string name="budget_period_this_year">This year</string>
+    <string name="budget_history">History</string>
+    <string name="budget_history_hide">Hide history</string>
+    <string name="budget_history_none">No finished periods yet.</string>
+    <string name="budget_history_note">Past periods are measured against this budget\'s current limit.</string>
+    <string name="budget_history_within">%1$s: %2$s of %3$s spent, %4$s left</string>
+    <string name="budget_history_over">%1$s: %2$s of %3$s spent, %4$s over</string>
+    <string name="budget_status_within">Within the budget</string>
+    <string name="budget_status_over">Over the budget</string>
+    <string name="budget_left_out_rates">Left out: no exchange rate for %1$s.</string>
 </resources>

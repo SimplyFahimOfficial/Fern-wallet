@@ -43,7 +43,13 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Budget
 import com.ivy.legacy.legacy.ui.theme.modal.ModalNameInput
 import com.ivy.legacy.utils.selectEndTextFieldValue
+import com.ivy.domain.budget.BudgetPeriod
 import com.ivy.ui.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.ivy.ui.component.FernFieldError
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
 import com.ivy.wallet.ui.theme.Green
@@ -95,6 +101,8 @@ fun BoxWithConstraintsScope.BudgetModal(
         mutableStateOf(modal?.budget?.parseAccountIds() ?: emptyList())
     }
 
+    var period by remember(modal) { mutableStateOf(BudgetPeriod.parse(initialBudget?.period)) }
+
     var amountModalVisible by remember(modal) { mutableStateOf(false) }
     var deleteModalVisible by remember(modal) { mutableStateOf(false) }
 
@@ -127,7 +135,8 @@ fun BoxWithConstraintsScope.BudgetModal(
                             name = nameTextFieldValue.text.trim(),
                             amount = amount,
                             categoryIdsSerialized = Budget.serialize(categoryIds),
-                            accountIdsSerialized = Budget.serialize(accountIds)
+                            accountIdsSerialized = Budget.serialize(accountIds),
+                            period = period.name,
                         )
                     )
                 } else {
@@ -136,7 +145,8 @@ fun BoxWithConstraintsScope.BudgetModal(
                             name = nameTextFieldValue.text.trim(),
                             amount = amount,
                             categoryIdsSerialized = Budget.serialize(categoryIds),
-                            accountIdsSerialized = Budget.serialize(accountIds)
+                            accountIdsSerialized = Budget.serialize(accountIds),
+                            period = period.name,
                         )
                     )
                 }
@@ -184,6 +194,10 @@ fun BoxWithConstraintsScope.BudgetModal(
             error = nameError,
         )
         FernFieldError(nameError)
+
+        Spacer(Modifier.height(24.dp))
+
+        PeriodRow(period = period, onPeriod = { period = it })
 
         Spacer(Modifier.height(24.dp))
 
@@ -238,6 +252,36 @@ fun BoxWithConstraintsScope.BudgetModal(
         deleteModalVisible = false
         dismiss()
     }
+}
+
+/** How long the budget lasts (NEW-08). A month follows the start day of the month in Settings. */
+@Composable
+private fun PeriodRow(period: BudgetPeriod, onPeriod: (BudgetPeriod) -> Unit) {
+    Text(
+        modifier = Modifier.padding(start = 32.dp).semantics { heading() },
+        text = stringResource(R.string.budget_period),
+        style = UI.typo.b1.style(fontWeight = FontWeight.Medium, color = UI.colors.pureInverse)
+    )
+    Spacer(Modifier.height(12.dp))
+    Row(
+        modifier = Modifier.padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BudgetPeriod.entries.forEach { option ->
+            FilterChip(
+                modifier = Modifier.heightIn(min = 48.dp),
+                selected = option == period,
+                onClick = { onPeriod(option) },
+                label = { Text(stringResource(periodLabel(option))) },
+            )
+        }
+    }
+}
+
+internal fun periodLabel(period: BudgetPeriod): Int = when (period) {
+    BudgetPeriod.MONTH -> R.string.budget_period_month
+    BudgetPeriod.WEEK -> R.string.budget_period_week
+    BudgetPeriod.YEAR -> R.string.budget_period_year
 }
 
 @Composable

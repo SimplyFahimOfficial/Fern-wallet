@@ -12,6 +12,7 @@ import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
 import com.ivy.data.db.migration.Migration130to131_CreditCards
 import com.ivy.data.db.migration.Migration131to132_AccountAppearance
 import com.ivy.data.db.migration.Migration132to133_Indexes
+import com.ivy.data.db.migration.Migration133to134_BudgetPeriods
 import com.ivy.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -131,6 +132,33 @@ class IvyRoomDatabaseMigrationTest {
             getDouble(1) shouldBe 0.012
             getInt(2) shouldBe 0
             isNull(3) shouldBe true
+            close()
+        }
+        newDb.close()
+    }
+
+    @Test
+    fun migrate133to134_BudgetPeriods_keepsEveryBudgetMonthly() {
+        val food = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 133).apply {
+            execSQL(
+                "INSERT INTO budgets (name, amount, categoryIdsSerialized, accountIdsSerialized, isSynced, " +
+                    "isDeleted, orderId, id) VALUES ('Food', 300.5, 'c1,c2', NULL, 0, 0, 1.0, '$food')"
+            )
+            close()
+        }
+
+        // Validates every table, column and index against the exported v134 schema.
+        val newDb = helper.runMigrationsAndValidate(TestDb, 134, true, Migration133to134_BudgetPeriods())
+
+        newDb.query("SELECT name, amount, categoryIdsSerialized, orderId, period, createdAt FROM budgets").apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe "Food"
+            getDouble(1) shouldBe 300.5
+            getString(2) shouldBe "c1,c2"
+            getDouble(3) shouldBe 1.0
+            getString(4) shouldBe "MONTH" // what every budget always was
+            isNull(5) shouldBe true // never invented
             close()
         }
         newDb.close()

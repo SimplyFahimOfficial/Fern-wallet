@@ -2,6 +2,8 @@ package com.ivy.legacy.datamodel
 
 import androidx.compose.runtime.Immutable
 import com.ivy.data.db.entity.BudgetEntity
+import com.ivy.data.db.entity.BudgetPeriodMonth
+import java.time.Instant
 import java.util.UUID
 import timber.log.Timber
 
@@ -18,6 +20,9 @@ data class Budget(
     val isDeleted: Boolean = false,
 
     val orderId: Double,
+    /** A [com.ivy.data.db.entity.BudgetEntity.period] name: MONTH, WEEK or YEAR. */
+    val period: String = BudgetPeriodMonth,
+    val createdAt: Instant? = null,
     val id: UUID = UUID.randomUUID()
 ) {
     fun toEntity(): BudgetEntity = BudgetEntity(
@@ -28,6 +33,8 @@ data class Budget(
         isSynced = isSynced,
         isDeleted = isDeleted,
         orderId = orderId,
+        period = period,
+        createdAt = createdAt,
         id = id,
     )
 
