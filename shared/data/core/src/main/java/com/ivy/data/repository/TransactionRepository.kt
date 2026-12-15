@@ -17,6 +17,9 @@ import com.ivy.data.model.primitive.AssociationId
 import com.ivy.data.model.primitive.NonNegativeLong
 import com.ivy.data.model.primitive.toNonNegative
 import com.ivy.data.repository.mapper.TransactionMapper
+import com.ivy.data.search.AmountContext
+import com.ivy.data.search.TransactionFilter
+import com.ivy.data.search.TransactionFilterSql
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -40,14 +43,19 @@ class TransactionRepository @Inject constructor(
         )
     }
 
-    /** [findAll], narrowed in SQL to titles or descriptions LIKE [pattern] (see the DAO query). */
-    suspend fun findAllByTitleOrDescriptionLike(pattern: String): List<Transaction> =
+    /**
+     * The transactions that pass [filter] (NEW-04): one parameterized query (see [TransactionFilterSql]),
+     * then the exact text rule on the rows that mapped. Rows the mapper rejects are dropped, as everywhere.
+     * Cancelling the caller stops the query and the mapping.
+     */
+    suspend fun findAll(filter: TransactionFilter, amount: AmountContext? = null): List<Transaction> =
         withContext(dispatchersProvider.io) {
+            val query = TransactionFilterSql.build(filter, amount).toSupportQuery()
             val tagMap = async { findAllTagAssociations() }
             retrieveTrns(
-                dbCall = { transactionDao.findAllByTitleOrDescriptionLike(pattern) },
-                retrieveTags = { tagMap.await()[it.id] ?: emptyList() }
-            )
+                dbCall = { transactionDao.findAllByFilter(query) },
+                retrieveTags = { tagMap.await()[it.id] ?: emptyList() },
+            ).filter { filter.matchesText(it.title?.value, it.description?.value) }
         }
 
     suspend fun findAllIncomeByAccount(

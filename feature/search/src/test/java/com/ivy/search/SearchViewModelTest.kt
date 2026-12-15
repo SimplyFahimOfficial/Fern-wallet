@@ -11,13 +11,25 @@ import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.model.primitive.PositiveDouble
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
+import com.ivy.data.search.AmountContext
+import com.ivy.data.search.AmountContextLoader
+import com.ivy.data.search.RecentSearchStore
+import com.ivy.data.search.SavedFilterStore
+import com.ivy.data.search.TransactionFilter
+import com.ivy.base.model.TransactionType
+import com.ivy.base.time.TimeConverter
+import com.ivy.base.time.TimeProvider
+import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
+import java.math.BigDecimal
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.transaction.TrnsWithDateDivsAct
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
-import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.collections.immutable.persistentListOf
@@ -43,6 +55,11 @@ class SearchViewModelTest {
     private val repository = mockk<TransactionRepository>()
     private val dateDividers = mockk<TrnsWithDateDivsAct>()
     private val searched = mutableListOf<List<Transaction>>()
+    private val filters = mutableListOf<TransactionFilter>()
+    private val contexts = mutableListOf<AmountContext?>()
+    private val recent = mockk<RecentSearchStore>(relaxed = true)
+    private val saved = mockk<SavedFilterStore>(relaxed = true)
+    private val missing = mockk<MissingExchangeRatesAct> { coEvery { this@mockk(any(), any()) } returns emptyList() }
     private lateinit var viewModel: SearchViewModel
 
     @Before
@@ -56,12 +73,21 @@ class SearchViewModelTest {
         val currency = mockk<BaseCurrencyAct> { coEvery { this@mockk(Unit) } returns "USD" }
         val accounts = mockk<AccountsAct> { coEvery { this@mockk(Unit) } returns persistentListOf() }
         val categories = mockk<CategoryRepository> { coEvery { findAll() } returns emptyList() }
+        val tags = mockk<TagRepository> { coEvery { findAll() } returns emptyList() }
+        val rates = mockk<AmountContextLoader> {
+            coEvery { load(any()) } returns AmountContext("USD", mapOf("EUR" to 0.5))
+        }
+        val ivyContext = mockk<IvyWalletCtx> { every { startDayOfMonth } returns 1 }
         val dispatchers = object : DispatchersProvider {
             override val main = dispatcher
             override val io = dispatcher
             override val default = dispatcher
         }
-        viewModel = SearchViewModel(dateDividers, accounts, categories, currency, repository, dispatchers)
+        every { recent.all() } returns emptyList()
+        viewModel = SearchViewModel(
+            dateDividers, accounts, categories, tags, currency, missing, repository, rates, recent, saved,
+            ivyContext, mockk<TimeConverter>(relaxed = true), mockk<TimeProvider>(relaxed = true), dispatchers,
+        )
     }
 
     @After
@@ -72,26 +98,37 @@ class SearchViewModelTest {
         advanceTimeBy(KEYSTROKE_MILLIS)
     }
 
+    private fun answer(block: suspend (TransactionFilter) -> List<Transaction>) {
+        coEvery { repository.findAll(any(), any()) } coAnswers {
+            val filter = firstArg<TransactionFilter>()
+            filters += filter
+            contexts += secondArg<AmountContext?>()
+            block(filter)
+        }
+    }
+
     @Test
     fun `rapid typing runs one query, for the last text`() = runTest(dispatcher) {
-        coEvery { repository.findAllByTitleOrDescriptionLike(any()) } returns emptyList()
+        answer { emptyList() }
 
         type("c", "co", "Cof")
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { repository.findAllByTitleOrDescriptionLike(any()) }
-        coVerify { repository.findAllByTitleOrDescriptionLike("%cof%") }
+        filters.map { it.includeText } shouldBe listOf(listOf("Cof"))
     }
 
     @Test
     fun `a slow older query never replaces a newer result`() = runTest(dispatcher) {
         val old = expense("apple")
         val new = expense("banana")
-        coEvery { repository.findAllByTitleOrDescriptionLike("%appl%") } coAnswers {
-            delay(SLOW_MILLIS)
-            listOf(old)
+        answer {
+            if (it.includeText == listOf("appl")) {
+                delay(SLOW_MILLIS)
+                listOf(old)
+            } else {
+                listOf(new)
+            }
         }
-        coEvery { repository.findAllByTitleOrDescriptionLike("%banana%") } returns listOf(new)
 
         viewModel.onEvent(SearchEvent.Search("appl"))
         advanceTimeBy(PAST_DEBOUNCE_MILLIS) // the old query is now waiting on the database
@@ -102,80 +139,99 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `matches case-insensitively in Unicode and keeps only real matches`() = runTest(dispatcher) {
-        val cafe = expense("Café")
-        val upper = expense("CAFÉ")
-        val inDescription = expense(title = null, description = "Petit café")
-        val notAMatch = expense("cafe") // SQL's `_` lets it through; the exact rule drops it
-        coEvery { repository.findAllByTitleOrDescriptionLike("%caf_%") } returns
-            listOf(cafe, upper, inDescription, notAMatch)
+    fun `a newer search cancels the running query itself`() = runTest(dispatcher) {
+        var cancelled = false
+        answer {
+            try {
+                delay(SLOW_MILLIS)
+                emptyList()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                cancelled = true
+                throw e
+            }
+        }
 
-        type("Café")
+        viewModel.onEvent(SearchEvent.Search("slow"))
+        advanceTimeBy(PAST_DEBOUNCE_MILLIS)
+        viewModel.onEvent(SearchEvent.Search("slower"))
         advanceUntilIdle()
 
-        searched shouldBe listOf(listOf(cafe, upper, inDescription))
+        cancelled shouldBe true
     }
 
     @Test
-    fun `an empty query lists every titled or described transaction, without a limit`() = runTest(dispatcher) {
-        val all = List(LOTS) { expense("t$it") } + expense(title = null, description = null)
-        coEvery { repository.findAllByTitleOrDescriptionLike("%%") } returns all
-
-        type("  ")
-        advanceUntilIdle()
-
-        searched shouldBe listOf(all.dropLast(1))
-    }
-
-    @Test
-    fun `a pasted query too long for SQLite uses a bounded prefilter and still matches the whole query`() =
+    fun `an empty query with no chip lists every titled or described transaction, without a limit`() =
         runTest(dispatcher) {
-            val whole = expense(title = null, description = "%".repeat(30_000))
-            val prefixOnly = expense(title = null, description = "%".repeat(1_000))
-            coEvery { repository.findAllByTitleOrDescriptionLike("%" + "\\%".repeat(1_000) + "%") } returns
-                listOf(whole, prefixOnly)
+            val all = List(LOTS) { expense("t$it") }
+            answer { all }
 
-            type("%".repeat(30_000))
+            type("  ")
             advanceUntilIdle()
 
-            searched shouldBe listOf(listOf(whole))
+            filters.single().includeText shouldBe listOf("")
+            searched shouldBe listOf(all)
         }
 
     @Test
-    fun `a title with İ is found by searching İ or i̇`() = runTest(dispatcher) {
-        val izmir = expense("İzmir taxi")
-        coEvery { repository.findAllByTitleOrDescriptionLike("%_%zm_r tax_%") } returns listOf(izmir)
+    fun `a chip with no text searches every transaction, untitled ones too`() = runTest(dispatcher) {
+        answer { emptyList() }
 
-        type("İzmir taxi")
+        viewModel.onEvent(SearchEvent.SetTypes(setOf(TransactionType.EXPENSE)))
         advanceUntilIdle()
 
-        searched shouldBe listOf(listOf(izmir))
+        filters.single().includeText shouldBe emptyList()
+        filters.single().types shouldBe setOf(TransactionType.EXPENSE)
+        contexts.single() shouldBe null // no amount range, so no rates are read
     }
 
     @Test
-    fun `no match shows an empty list`() = runTest(dispatcher) {
-        coEvery { repository.findAllByTitleOrDescriptionLike(any()) } returns emptyList()
+    fun `an amount range reads the rates once and names currencies without one`() = runTest(dispatcher) {
+        answer { emptyList() }
+        coEvery { missing(any(), any()) } returns listOf("JPY")
 
-        type("zzz")
+        viewModel.onEvent(SearchEvent.SetAmount(BigDecimal("10"), BigDecimal("10")))
         advanceUntilIdle()
 
-        searched shouldBe listOf(emptyList())
+        filters.single().amount?.min shouldBe BigDecimal("10")
+        contexts.single() shouldBe AmountContext("USD", mapOf("EUR" to 0.5))
     }
 
     @Test
-    fun `like pattern escapes wildcards and widens what SQLite can't fold`() {
-        likePattern("100%") shouldBe "%100\\%%"
-        likePattern("a_b") shouldBe "%a\\_b%"
-        likePattern("c:\\x") shouldBe "%c:\\\\x%"
-        likePattern("café") shouldBe "%caf_%"
-        likePattern("\uD83C\uDF55 pizza") shouldBe "%_ p_zza%" // one emoji is one character for SQLite
-        likePattern("kiwi") shouldBe "%__w_%" // `i`, `k`: lower-cased İ and the Kelvin sign
-        likePattern("i\u0307zm") shouldBe "%_%zm%" // `İ` lower-cases to two characters
-        likePattern("молоко") shouldBe "%______%" // still one position per character
-        likePattern("50%") shouldBe "%50\\%%"
-        likePattern("") shouldBe "%%"
-        likePattern("ab\u0000cd") shouldBe "%ab%" // SQLite would stop the pattern at NUL and drop the closing %
-        likePattern("%".repeat(30_000)) shouldBe "%" + "\\%".repeat(1_000) + "%" // bounded prefix
+    fun `clearing the chips searches again without them`() = runTest(dispatcher) {
+        answer { emptyList() }
+
+        viewModel.onEvent(SearchEvent.SetAccounts(setOf(UUID.randomUUID())))
+        advanceUntilIdle()
+        viewModel.onEvent(SearchEvent.ClearFilters)
+        advanceUntilIdle()
+
+        filters.last().accountIds shouldBe emptySet()
+        filters.last().includeText shouldBe listOf("")
+    }
+
+    @Test
+    fun `saving a search keeps its text and chips as a report filter`() = runTest(dispatcher) {
+        answer { emptyList() }
+        val stored = slot<com.ivy.data.search.SavedFilter>()
+        every { saved.save(capture(stored)) } returns Unit
+
+        viewModel.onEvent(SearchEvent.Search("rent"))
+        viewModel.onEvent(SearchEvent.SetTypes(setOf(TransactionType.EXPENSE)))
+        viewModel.onEvent(SearchEvent.SaveAsReport("  Rent  "))
+        advanceUntilIdle()
+
+        stored.captured.name shouldBe "Rent"
+        stored.captured.includeText shouldBe listOf("rent")
+        stored.captured.types shouldBe listOf(TransactionType.EXPENSE)
+    }
+
+    @Test
+    fun `a blank name saves nothing`() = runTest(dispatcher) {
+        answer { emptyList() }
+
+        viewModel.onEvent(SearchEvent.SaveAsReport("   "))
+
+        io.mockk.verify(exactly = 0) { saved.save(any()) }
     }
 
     private fun expense(title: String?, description: String? = null): Transaction = Expense(

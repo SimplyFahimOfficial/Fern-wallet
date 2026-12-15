@@ -7,14 +7,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.base.threading.DispatchersProvider
+import com.ivy.base.time.TimeConverter
+import com.ivy.base.time.TimeProvider
 import com.ivy.base.trace.traceAsync
 import com.ivy.data.model.Category
-import com.ivy.data.model.primitive.NotBlankTrimmedString
+import com.ivy.data.model.Tag
 import com.ivy.data.repository.CategoryRepository
+import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
+import com.ivy.data.search.AmountContextLoader
+import com.ivy.data.search.RecentSearchStore
+import com.ivy.data.search.SavedFilterStore
+import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.datamodel.Account
+import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.R
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.transaction.TrnsWithDateDivsAct
@@ -26,6 +35,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 import javax.inject.Inject
 
 @Stable
@@ -34,8 +44,16 @@ class SearchViewModel @Inject constructor(
     private val trnsWithDateDivsAct: TrnsWithDateDivsAct,
     private val accountsAct: AccountsAct,
     private val categoryRepository: CategoryRepository,
+    private val tagRepository: TagRepository,
     private val baseCurrencyAct: BaseCurrencyAct,
+    private val missingExchangeRatesAct: MissingExchangeRatesAct,
     private val transactionRepository: TransactionRepository,
+    private val amountContextLoader: AmountContextLoader,
+    private val recentSearches: RecentSearchStore,
+    private val savedFilters: SavedFilterStore,
+    private val ivyContext: IvyWalletCtx,
+    private val timeConverter: TimeConverter,
+    private val timeProvider: TimeProvider,
     private val dispatchers: DispatchersProvider,
 ) : ComposeViewModel<SearchState, SearchEvent>() {
 
@@ -44,16 +62,23 @@ class SearchViewModel @Inject constructor(
     private val baseCurrency = mutableStateOf<String>(getDefaultFIATCurrency().currencyCode)
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
+    private val tags = mutableStateOf<ImmutableList<Tag>>(persistentListOf())
     private val searchQuery = mutableStateOf("")
+    private val filter = mutableStateOf(SearchFilter())
+    private val recent = mutableStateOf<ImmutableList<String>>(persistentListOf())
+    private val missingRates = mutableStateOf<ImmutableList<String>>(persistentListOf())
+    private val saveMessage = mutableStateOf<Int?>(null)
+    private var resultCount = 0
 
-    // Only the latest query runs: a newer keystroke cancels it, so an older, slower result can never
-    // replace a newer one.
+    // Only the latest query runs: a newer keystroke or chip cancels it (and with it the SQL statement), so an
+    // older, slower result can never replace a newer one.
     private var searchJob: Job? = null
 
     @Composable
     override fun uiState(): SearchState {
         LaunchedEffect(Unit) {
-            search(searchQuery.value)
+            recent.value = recentSearches.all().toImmutableList()
+            runSearch()
         }
 
         return SearchState(
@@ -62,84 +87,103 @@ class SearchViewModel @Inject constructor(
             baseCurrency = baseCurrency.value,
             accounts = accounts.value,
             categories = categories.value,
+            tags = tags.value,
+            filter = filter.value,
+            recentSearches = recent.value,
+            missingRates = missingRates.value,
+            saveMessage = saveMessage.value,
         )
     }
 
     override fun onEvent(event: SearchEvent) {
         when (event) {
-            is SearchEvent.Search -> search(event.query)
+            is SearchEvent.Search -> {
+                searchQuery.value = event.query
+                runSearch()
+            }
+
+            is SearchEvent.SetTypes -> change { copy(types = event.types) }
+            is SearchEvent.SetAccounts -> change { copy(accountIds = event.ids) }
+            is SearchEvent.SetCategories -> change { copy(categoryIds = event.ids) }
+            is SearchEvent.SetTags -> change { copy(tagIds = event.ids) }
+            is SearchEvent.SetPeriod -> change { copy(period = event.period) }
+            is SearchEvent.SetAmount -> change { copy(minAmount = event.min, maxAmount = event.max) }
+            SearchEvent.ClearFilters -> change { SearchFilter() }
+            is SearchEvent.RemoveRecent -> {
+                recentSearches.remove(event.query)
+                recent.value = recentSearches.all().toImmutableList()
+            }
+
+            SearchEvent.ClearRecent -> {
+                recentSearches.clear()
+                recent.value = persistentListOf()
+            }
+
+            is SearchEvent.SaveAsReport -> saveAsReport(event.name)
         }
     }
 
-    private fun search(query: String) {
-        searchQuery.value = query
-        val normalizedQuery = query.lowercase().trim()
+    private fun change(update: SearchFilter.() -> SearchFilter) {
+        filter.value = filter.value.update()
+        runSearch()
+    }
+
+    private fun saveAsReport(name: String) {
+        val title = name.trim().ifEmpty { return }
+        savedFilters.save(
+            filter.value.toSaved(
+                id = UUID.randomUUID().toString(),
+                name = title,
+                query = searchQuery.value,
+                startDayOfMonth = ivyContext.startDayOfMonth,
+            )
+        )
+        saveMessage.value = R.string.search_saved_as_report
+    }
+
+    private fun runSearch() {
+        val query = searchQuery.value
+        val chips = filter.value
+        saveMessage.value = null
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(DEBOUNCE_MILLIS) // typing: wait for a pause
+            val base = baseCurrencyAct(Unit)
             val queryResult = traceAsync("FernSearch") {
                 withContext(dispatchers.io) {
-                    val filteredTransactions = transactionRepository
-                        .findAllByTitleOrDescriptionLike(likePattern(normalizedQuery))
-                        .filter { transaction ->
-                            transaction.title.matchesQuery(normalizedQuery) ||
-                                transaction.description.matchesQuery(normalizedQuery)
-                        }
+                    val range = chips.period?.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
+                    val transactionFilter = chips.toTransactionFilter(query, range)
+                    val amountContext = transactionFilter.amount?.let { amountContextLoader.load(base) }
+                    val found = transactionRepository.findAll(transactionFilter, amountContext)
+                    resultCount = found.size
                     trnsWithDateDivsAct(
-                        TrnsWithDateDivsAct.Input(
-                            baseCurrency = baseCurrencyAct(Unit),
-                            transactions = filteredTransactions
-                        )
+                        TrnsWithDateDivsAct.Input(baseCurrency = base, transactions = found)
                     ).toImmutableList()
                 }
             }
 
             transactions.value = queryResult
-            baseCurrency.value = baseCurrencyAct(Unit)
+            baseCurrency.value = base
             accounts.value = accountsAct(Unit)
             categories.value = categoryRepository.findAll().toImmutableList()
+            tags.value = tagRepository.findAll().toImmutableList()
+            // A currency without a rate is left out of an amount range, so say which (FIN-03).
+            missingRates.value = if (chips.minAmount != null || chips.maxAmount != null) {
+                missingExchangeRatesAct(base, withExcluded = true).toImmutableList()
+            } else {
+                persistentListOf()
+            }
         }
     }
 
-    // The exact rule (Unicode-aware, case-insensitive); the SQL pattern only narrows the rows to check.
-    private fun NotBlankTrimmedString?.matchesQuery(query: String): Boolean {
-        return this?.value?.lowercase()?.contains(query) == true
+    override fun onCleared() {
+        // Leaving with a search that found something: it is worth keeping.
+        if (searchQuery.value.isNotBlank() && resultCount > 0) recentSearches.add(searchQuery.value)
+        super.onCleared()
     }
 
     private companion object {
         const val DEBOUNCE_MILLIS = 150L
     }
 }
-
-/**
- * The SQL LIKE pattern for a search: `%query%` with `%`, `_` and `\` escaped (by `\`). SQLite's LIKE
- * ignores case for ASCII letters only, so every other character becomes `_` (exactly one character), as
- * do `i` and `k`, which Kotlin also gets from lower-casing `İ` and the Kelvin sign. Lower-casing keeps
- * one character per character except `İ`, which becomes `i` + U+0307: a U+0307 in the query may stand
- * for no character of the title, so it becomes `%`. The pattern then matches every row the exact Kotlin
- * rule does (and still has one position per typed character, so non-Latin queries stay selective); that
- * rule filters the rest.
- *
- * Only the first [MaxPatternCodePoints] characters of the query go into the pattern, so it stays far
- * below SQLite's 50,000-byte LIKE limit for any pasted text. A row containing the whole query contains
- * its beginning too, so this only widens the candidates; the whole query still decides the match.
- */
-internal fun likePattern(query: String): String = buildString {
-    append('%')
-    // SQLite ends a LIKE pattern at NUL, so only the part before it is used (it only widens the candidates).
-    query.substringBefore('\u0000').codePoints().limit(MaxPatternCodePoints.toLong()).forEach { codePoint ->
-        when {
-            codePoint in LikeSpecial -> append('\\').appendCodePoint(codePoint)
-            codePoint < AsciiLimit && codePoint != 'i'.code && codePoint != 'k'.code -> appendCodePoint(codePoint)
-            codePoint == CombiningDotAbove -> append('%')
-            else -> append('_')
-        }
-    }
-    append('%')
-}
-
-private const val AsciiLimit = 128
-private const val CombiningDotAbove = 0x0307
-private const val MaxPatternCodePoints = 1_000 // at most ~8 KB of pattern (2 chars x 4 bytes each)
-private val LikeSpecial = setOf('%'.code, '_'.code, '\\'.code)

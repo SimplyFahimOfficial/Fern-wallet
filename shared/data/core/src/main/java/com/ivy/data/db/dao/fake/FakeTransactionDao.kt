@@ -1,5 +1,6 @@
 package com.ivy.data.db.dao.fake
 
+import androidx.sqlite.db.SupportSQLiteQuery
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.InvalidTransactionCounts
 import com.ivy.data.db.dao.read.NextDue
@@ -274,13 +275,9 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         return items.count { it.dateTime != null && !it.isDeleted }.toLong()
     }
 
-    // shortcut: plain substring on the pattern without its % wrapping, not SQL LIKE; Room tests cover LIKE.
-    override suspend fun findAllByTitleOrDescriptionLike(pattern: String): List<TransactionEntity> {
-        val text = pattern.removeSurrounding("%")
-        return items.filter {
-            !it.isDeleted && (it.title?.contains(text, true) == true || it.description?.contains(text, true) == true)
-        }.sortedByDescending { it.dateTime }
-    }
+    // shortcut: a SQL statement can't run here; filters are covered on real SQLite (FilterRoomTest).
+    override suspend fun findAllByFilter(query: SupportSQLiteQuery): List<TransactionEntity> =
+        throw UnsupportedOperationException("Run filters on a Room database")
 
     override suspend fun findAllByTitleMatchingPattern(pattern: String): List<TransactionEntity> {
         return items.filter { it.title?.contains(pattern) == true && !it.isDeleted }

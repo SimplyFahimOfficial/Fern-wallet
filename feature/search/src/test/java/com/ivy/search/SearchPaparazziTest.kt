@@ -18,4 +18,11 @@ class SearchPaparazziTest(
             SearchUiTest(theme == PaparazziTheme.Dark)
         }
     }
+
+    @Test
+    fun `snapshot Search Screen with filter chips and recent searches`() {
+        snapshot(theme) {
+            SearchFiltersUiTest(theme == PaparazziTheme.Dark)
+        }
+    }
 }

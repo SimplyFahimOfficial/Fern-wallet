@@ -8,6 +8,12 @@ import com.ivy.legacy.ui.component.MissingRatesNotice
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.ivy.ui.component.filter.FilterChipsRow
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,6 +103,17 @@ private fun BoxWithConstraintsScope.UI(
     val context = LocalContext.current
 
     val listState = rememberScrollPositionListState(key = "reports")
+    var savedFiltersVisible by remember { mutableStateOf(false) }
+    if (savedFiltersVisible) {
+        SavedFiltersDialog(
+            saved = state.savedFilters,
+            canSave = state.filter != null,
+            onApply = { onEventHandler.invoke(ReportScreenEvent.OnApplySavedFilter(it.id)) },
+            onDelete = { onEventHandler.invoke(ReportScreenEvent.OnDeleteSavedFilter(it.id)) },
+            onSave = { onEventHandler.invoke(ReportScreenEvent.OnSaveFilter(it)) },
+            onDismiss = { savedFiltersVisible = false },
+        )
+    }
 
     AnimatedVisibility(
         visible = state.loading,
@@ -153,6 +170,20 @@ private fun BoxWithConstraintsScope.UI(
                 style = UI.typo.h2.style(
                     fontWeight = FontWeight.ExtraBold
                 )
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            FilterChipsRow(
+                chips = reportChips(
+                    state = state,
+                    onEvent = onEventHandler,
+                    openFilter = {
+                        onEventHandler.invoke(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = true))
+                    },
+                    openSaved = { savedFiltersVisible = true },
+                ),
+                contentPadding = PaddingValues(horizontal = 32.dp),
             )
 
             Spacer(Modifier.height(8.dp))

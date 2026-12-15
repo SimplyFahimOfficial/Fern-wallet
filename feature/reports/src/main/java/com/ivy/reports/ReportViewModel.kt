@@ -1,6 +1,5 @@
 package com.ivy.reports
 
-import arrow.core.toOption
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,17 +21,17 @@ import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
 import com.ivy.data.model.Transaction
-import com.ivy.data.model.TransactionId
 import com.ivy.data.model.primitive.ColorInt
 import com.ivy.data.model.primitive.NotBlankTrimmedString
 import com.ivy.data.repository.CategoryRepository
 import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
-import com.ivy.data.temp.migration.getTransactionType
+import com.ivy.data.search.AmountContextLoader
+import com.ivy.data.search.SavedFilter
+import com.ivy.data.search.SavedFilterStore
 import com.ivy.domain.RootScreen
 import com.ivy.domain.usecase.csv.ExportCsvUseCase
-import com.ivy.frp.filterSuspend
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.temp.toLegacy
@@ -44,13 +43,11 @@ import com.ivy.legacy.utils.uiThread
 import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.action.account.AccountsAct
-import com.ivy.wallet.domain.action.exchange.ExchangeAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
 import com.ivy.wallet.domain.action.transaction.CalcTrnsIncomeExpenseAct
 import com.ivy.wallet.domain.action.transaction.TrnsWithDateDivsAct
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.pure.data.IncomeExpenseTransferPair
-import com.ivy.wallet.domain.pure.exchange.ExchangeData
 import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.wallet.ui.theme.Gray
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -73,7 +70,6 @@ class ReportViewModel @Inject constructor(
     private val plannedPaymentsLogic: PlannedPaymentsLogic,
     private val transactionRepository: TransactionRepository,
     private val ivyContext: IvyWalletCtx,
-    private val exchangeAct: ExchangeAct,
     private val accountsAct: AccountsAct,
     private val missingExchangeRatesAct: MissingExchangeRatesAct,
     private val categoryRepository: CategoryRepository,
@@ -82,6 +78,8 @@ class ReportViewModel @Inject constructor(
     private val baseCurrencyAct: BaseCurrencyAct,
     private val transactionMapper: TransactionMapper,
     private val tagRepository: TagRepository,
+    private val amountContextLoader: AmountContextLoader,
+    private val savedFilterStore: SavedFilterStore,
     private val exportCsvUseCase: ExportCsvUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -124,6 +122,7 @@ class ReportViewModel @Inject constructor(
     private var treatTransfersAsIncExp by mutableStateOf(false)
     private var allTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
     private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
+    private var savedFilters by mutableStateOf<ImmutableList<SavedFilter>>(persistentListOf())
 
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
@@ -161,13 +160,17 @@ class ReportViewModel @Inject constructor(
             upcomingTransactions = upcomingTransactions,
             allTags = allTags,
             missingRates = missingRates,
+            savedFilters = savedFilters,
         )
     }
 
     override fun onEvent(event: ReportScreenEvent) {
         viewModelScope.launch(Dispatchers.Default) {
             when (event) {
-                is ReportScreenEvent.OnFilter -> setFilter(event.filter)
+                is ReportScreenEvent.OnFilter -> setFilter(event.filter ?: defaultFilter())
+                is ReportScreenEvent.OnApplySavedFilter -> applySavedFilter(event.id)
+                is ReportScreenEvent.OnSaveFilter -> saveCurrentFilter(event.name)
+                is ReportScreenEvent.OnDeleteSavedFilter -> deleteSavedFilter(event.id)
                 is ReportScreenEvent.OnExport -> export(event.context)
                 is ReportScreenEvent.OnPayOrGet -> payOrGet(event.transaction)
                 is ReportScreenEvent.SkipTransaction -> skipTransaction(event.transaction)
@@ -213,7 +216,49 @@ class ReportViewModel @Inject constructor(
             categories =
                 (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
             allTags = tagRepository.findAll().toImmutableList()
+            savedFilters = savedFilterStore.all().toImmutableList()
+            // Reports opens on this month, with every account and category (a filter you refine, not an empty page).
+            if (filter == null) setFilter(defaultFilter())
         }
+    }
+
+    private fun defaultFilter(): ReportFilter = defaultReportFilter(
+        baseCurrency = baseCurrency,
+        accounts = accounts,
+        categories = categories,
+        startDayOfMonth = ivyContext.startDayOfMonth,
+    )
+
+    private suspend fun applySavedFilter(id: String) {
+        val saved = savedFilters.firstOrNull { it.id == id } ?: return
+        setFilter(
+            saved.toReportFilter(
+                baseCurrency = baseCurrency,
+                accounts = accounts,
+                categories = categories,
+                unspecifiedCategoryId = unSpecifiedCategory.id.value,
+                startDayOfMonth = ivyContext.startDayOfMonth,
+            )
+        )
+    }
+
+    private fun saveCurrentFilter(name: String) {
+        val current = filter ?: return
+        val title = name.trim().ifEmpty { return }
+        savedFilterStore.save(
+            current.toSaved(
+                id = UUID.randomUUID().toString(),
+                name = title,
+                startDayOfMonth = ivyContext.startDayOfMonth,
+                unspecifiedCategoryId = unSpecifiedCategory.id.value,
+            )
+        )
+        savedFilters = savedFilterStore.all().toImmutableList()
+    }
+
+    private fun deleteSavedFilter(id: String) {
+        savedFilterStore.delete(id)
+        savedFilters = savedFilterStore.all().toImmutableList()
     }
 
     private suspend fun setFilter(reportFilter: ReportFilter?) {
@@ -227,7 +272,6 @@ class ReportViewModel @Inject constructor(
                     history = persistentListOf(),
                     upcomingTransactions = persistentListOf(),
                     overdueTransactions = persistentListOf(),
-                    accounts = accountsAct(Unit),
                     reportFilter = filter,
                     accountIdFilters = persistentListOf(),
                     transactions = persistentListOf(),
@@ -298,7 +342,6 @@ class ReportViewModel @Inject constructor(
                 overdueTransactions = figures.overdueTransactions.map {
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),
-                accounts = tempAccounts.toImmutableList(),
                 reportFilter = reportFilter,
                 accountIdFilters = accountFilterIdList.await().toImmutableList(),
                 transactions = figures.settledTransactions.map {
@@ -321,7 +364,6 @@ class ReportViewModel @Inject constructor(
         history: ImmutableList<TransactionHistoryItem>,
         upcomingTransactions: ImmutableList<LegacyTransaction>,
         overdueTransactions: ImmutableList<LegacyTransaction>,
-        accounts: ImmutableList<Account>,
         reportFilter: ReportFilter? = null,
         accountIdFilters: ImmutableList<UUID>,
         transactions: ImmutableList<LegacyTransaction>,
@@ -338,7 +380,7 @@ class ReportViewModel @Inject constructor(
         this.history = history
         this.upcomingTransactions = upcomingTransactions
         this.overdueTransactions = overdueTransactions
-        this.accounts = accounts
+        // `accounts` stays every account: it is what the filter chooses from and what rows look their account up in.
         this.filter = reportFilter
         this.accountIdFilters = accountIdFilters
         this.transactions = transactions
@@ -349,139 +391,19 @@ class ReportViewModel @Inject constructor(
             reportFilter?.trnTypes?.contains(TransactionType.TRANSFER) ?: false
     }
 
+    /**
+     * One parameterized query for the whole filter (NEW-04, see [toTransactionFilter]); rows of an account
+     * whose currency has no usable rate are never in an amount range.
+     */
     private suspend fun filterTransactions(
         baseCurrency: String,
-        accounts: List<Account>,
+        @Suppress("UNUSED_PARAMETER") accounts: List<Account>,
         filter: ReportFilter,
     ): ImmutableList<Transaction> {
-        val filterAccountIds = filter.accounts.map { it.id }
-        val filterCategoryIds =
-            filter.categories.map { if (it.id.value == unSpecifiedCategory.id.value) null else it.id }
-        val filterRange =
-            filter.period?.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
-
-        val transactions = if (filter.includedTags.isNotEmpty()) {
-            tagRepository.findByAllAssociatedIdForTagId(filter.includedTags)
-                .asSequence()
-                .flatMap { it.value }
-                .map { TransactionId(it.associatedId.value) }
-                .distinct()
-                .toList()
-                .let {
-                    transactionRepository.findByIds(it)
-                }
-        } else {
-            transactionRepository.findAll()
-        }
-
-        val excludeableByTagTransactionsIds = if (filter.excludedTags.isNotEmpty()) {
-            tagRepository.findByAllAssociatedIdForTagId(filter.excludedTags)
-                .asSequence()
-                .flatMap { it.value }
-                .distinct()
-                .map { TransactionId(it.associatedId.value) }
-                .toList()
-                .let {
-                    transactionRepository.findByIds(it)
-                }.map {
-                    it.id
-                }
-        } else {
-            emptyList()
-        }
-
-        return transactions
-            .filter { !excludeableByTagTransactionsIds.contains(it.id) }
-            .filter {
-                with(transactionMapper) {
-                    filter.trnTypes.contains(it.getTransactionType())
-                }
-            }
-            .filter {
-                // Filter by Time Period
-
-                filterRange ?: return@filter false
-
-                filterRange.includes(it.time)
-            }
-            .filter { it.isInAccounts(filterAccountIds) } // Filter by Accounts
-            .filter { trn ->
-                // Filter by Categories
-
-                filterCategoryIds.contains(trn.category) || with(transactionMapper) {
-                    (trn.getTransactionType() == TransactionType.TRANSFER)
-                }
-            }
-            .filterSuspend {
-                // Filter by Amount
-                // !NOTE: Amount must be converted to baseCurrency amount
-
-                if (filter.minAmount == null && filter.maxAmount == null) return@filterSuspend true
-                // No usable rate: the amount isn't known, so it can't be in a range (it was taken as 0).
-                val (trnAmount, trnCurrency) = it.amountForFilter(filterAccountIds, accounts, baseCurrency)
-                val trnAmountBaseCurrency = exchangeAct(
-                    ExchangeAct.Input(
-                        data = ExchangeData(
-                            baseCurrency = baseCurrency,
-                            fromCurrency = trnCurrency.toOption(),
-                        ),
-                        amount = trnAmount
-                    )
-                ).getOrNull()?.toDouble() ?: return@filterSuspend false
-
-                (filter.minAmount == null || trnAmountBaseCurrency >= filter.minAmount) &&
-                        (filter.maxAmount == null || trnAmountBaseCurrency <= filter.maxAmount)
-            }
-            .filter {
-                // Filter by Included Keywords
-
-                val includeKeywords = filter.includeKeywords
-                if (includeKeywords.isEmpty()) return@filter true
-
-                it.title?.let { title ->
-                    includeKeywords.forEach { keyword ->
-                        if (title.value.containsLowercase(keyword)) {
-                            return@filter true
-                        }
-                    }
-                }
-
-                it.description?.let { description ->
-                    includeKeywords.forEach { keyword ->
-                        if (description.value.containsLowercase(keyword)) {
-                            return@filter true
-                        }
-                    }
-                }
-
-                false
-            }
-            .filter {
-                // Filter by Excluded Keywords
-
-                val excludedKeywords = filter.excludeKeywords
-                if (excludedKeywords.isEmpty()) return@filter true
-
-                it.title?.let { title ->
-                    excludedKeywords.forEach { keyword ->
-                        if (title.value.containsLowercase(keyword)) {
-                            return@filter false
-                        }
-                    }
-                }
-                it.description?.let { description ->
-                    excludedKeywords.forEach { keyword ->
-                        if (description.value.containsLowercase(keyword)) {
-                            return@filter false
-                        }
-                    }
-                }
-                true
-            }.toImmutableList()
-    }
-
-    private fun String.containsLowercase(anotherString: String): Boolean {
-        return this.toLowerCaseLocal().contains(anotherString.toLowerCaseLocal())
+        val range = filter.period?.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
+        val transactionFilter = filter.toTransactionFilter(range, unSpecifiedCategory.id.value)
+        val amountContext = transactionFilter.amount?.let { amountContextLoader.load(baseCurrency) }
+        return transactionRepository.findAll(transactionFilter, amountContext).toImmutableList()
     }
 
     private suspend fun export(context: Context) {
