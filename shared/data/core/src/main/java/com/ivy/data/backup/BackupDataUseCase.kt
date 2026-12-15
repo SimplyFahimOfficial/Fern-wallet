@@ -738,18 +738,24 @@ class BackupDataUseCase @Inject constructor(
     /**
      * [transactionRunner] for a write that replaces the whole wallet. [DataObserver.walletReplacements] is raised
      * inside the transaction, before it can commit, so a bulk Undo that checks it inside its own transaction cannot
-     * interleave; if the transaction fails and rolls back, nothing was replaced and it is taken back.
+     * interleave. It is taken back only when [block] itself fails: that always rolls the transaction back, so nothing
+     * was replaced. A failure or cancellation that arrives after the block (while committing, or after the commit
+     * was made) leaves it raised: the wallet may have been replaced, and an Undo then refuses.
      */
     private suspend fun <T> replacingWallet(block: suspend () -> T): T {
-        var marked = false
+        var rolledBack = false
         return try {
             transactionRunner.run {
                 dataObserver.markWalletReplaced()
-                marked = true
-                block()
+                try {
+                    block()
+                } catch (e: Throwable) {
+                    rolledBack = true
+                    throw e
+                }
             }
         } catch (e: Throwable) {
-            if (marked) dataObserver.cancelWalletReplacement()
+            if (rolledBack) dataObserver.cancelWalletReplacement()
             throw e
         }
     }

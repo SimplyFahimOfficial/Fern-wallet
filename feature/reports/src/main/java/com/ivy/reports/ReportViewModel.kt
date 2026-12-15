@@ -148,11 +148,12 @@ class ReportViewModel @Inject constructor(
     // The report and the insights card each have one refresh at a time; a newer one replaces an older.
     private var reportJob: Job? = null
 
-    // The filter last asked for, which a refresh reads again (the one on screen may still be loading), and a count
-    // that lets only the latest request show its result: an older, slower one is dropped when it finishes.
-    @Volatile
+    // The filter last chosen, which a refresh reads again (the one on screen may still be loading). Every load takes a
+    // token when it starts, and only the load holding the latest one publishes its result, so an older, slower load
+    // (also one that began before a write) never replaces a newer one. Both are guarded by [loadLock].
+    private val loadLock = Any()
     private var requestedFilter: ReportFilter? = null
-    private val requestCount = java.util.concurrent.atomic.AtomicInteger()
+    private var loadCount = 0
     private var insightsJob: Job? = null
 
     init {
@@ -161,9 +162,7 @@ class ReportViewModel @Inject constructor(
             dataObserver.writeEvents.collect {
                 if (it == DataWriteEvent.TransactionsChanged || it == DataWriteEvent.AllDataChange) {
                     reportJob?.cancel()
-                    reportJob = launch(Dispatchers.IO) {
-                        requestedFilter?.let { latest -> setFilter(latest, refresh = true) }
-                    }
+                    reportJob = launch(Dispatchers.IO) { refreshReport() }
                     refreshInsights()
                 }
             }
@@ -339,15 +338,24 @@ class ReportViewModel @Inject constructor(
         savedFilters = savedFilterStore.all().toImmutableList()
     }
 
-    /**
-     * @param refresh reloads the filter that was last asked for, without asking for it again: it does not replace a
-     * newer choice, and is dropped if one is made meanwhile.
-     */
-    private suspend fun setFilter(reportFilter: ReportFilter?, refresh: Boolean = false) {
+    /** Shows [reportFilter]: a choice of the user (or a saved filter), which later refreshes then reload. */
+    private suspend fun setFilter(reportFilter: ReportFilter?) {
         // An invalid draft (no account, no type) is refused before it can become the filter to refresh.
         if (reportFilter != null && !reportFilter.validate()) return
-        if (!refresh && reportFilter != null) requestedFilter = reportFilter
-        val mine = if (refresh) requestCount.get() else requestCount.incrementAndGet()
+        val token = synchronized(loadLock) {
+            if (reportFilter != null) requestedFilter = reportFilter
+            ++loadCount
+        }
+        load(reportFilter, token)
+    }
+
+    /** Reads the filter last chosen again, e.g. after a committed write, without choosing it again. */
+    private suspend fun refreshReport() {
+        val (filter, token) = synchronized(loadLock) { requestedFilter?.let { it to ++loadCount } } ?: return
+        load(filter, token)
+    }
+
+    private suspend fun load(reportFilter: ReportFilter?, mine: Int) {
         scopedIOThread { scope ->
             if (reportFilter == null) {
                 setReportValues(
@@ -374,7 +382,7 @@ class ReportViewModel @Inject constructor(
                 .map { (it.currency?.takeIf { c -> c.isNotBlank() } ?: baseCurrency).trim().uppercase() }.toSet()
             val missing = missingExchangeRatesAct(baseCurrency, withExcluded = true)
                 .filter { it in filteredCurrencies }.toImmutableList()
-            if (mine == requestCount.get()) missingRates = missing
+            synchronized(loadLock) { if (mine == loadCount) missingRates = missing }
 
             val transactionsList = filterTransactions(
                 baseCurrency = baseCurrency,
@@ -414,32 +422,32 @@ class ReportViewModel @Inject constructor(
             val tempExpenses = settled.expense.toDouble() +
                     if (treatTransfersAsIncExp) settled.transferExpense.toDouble() else 0.0
 
-            val accountFilterIdList = scope.async { reportFilter.accounts.map { it.id } }
-
+            val accountIds = reportFilter.accounts.map { it.id }.toImmutableList()
             val shown = historyWithDateDividers.await().toImmutableList()
-            if (mine != requestCount.get()) return@scopedIOThread // a newer filter was asked for meanwhile
-            historyIncomeExpense = settled
-            setReportValues(
-                income = tempIncome,
-                expense = tempExpenses,
-                upcomingIncomeExpenseTransferPair = figures.upcoming,
-                overDueIncomeExpenseTransferPair = figures.overdue,
-                history = shown,
-                upcomingTransactions = figures.upcomingTransactions.map {
-                    it.toLegacy(transactionMapper)
-                }.toImmutableList(),
-                overdueTransactions = figures.overdueTransactions.map {
-                    it.toLegacy(transactionMapper)
-                }.toImmutableList(),
-                reportFilter = reportFilter,
-                accountIdFilters = accountFilterIdList.await().toImmutableList(),
-                transactions = figures.settledTransactions.map {
-                    it.toLegacy(transactionMapper)
-                }.toImmutableList(),
-                balanceValue = figures.balance.toDouble(),
-                projectedBalanceValue = figures.projectedBalance.toDouble(),
-                hasPlannedValue = figures.hasPlanned,
-            )
+            val upcoming = figures.upcomingTransactions.map { it.toLegacy(transactionMapper) }.toImmutableList()
+            val overdue = figures.overdueTransactions.map { it.toLegacy(transactionMapper) }.toImmutableList()
+            val settledTransactions = figures.settledTransactions
+                .map { it.toLegacy(transactionMapper) }.toImmutableList()
+            // Checked and published together: a newer load cannot start between the two.
+            synchronized(loadLock) {
+                if (mine != loadCount) return@scopedIOThread // a newer load started meanwhile
+                historyIncomeExpense = settled
+                setReportValues(
+                    income = tempIncome,
+                    expense = tempExpenses,
+                    upcomingIncomeExpenseTransferPair = figures.upcoming,
+                    overDueIncomeExpenseTransferPair = figures.overdue,
+                    history = shown,
+                    upcomingTransactions = upcoming,
+                    overdueTransactions = overdue,
+                    reportFilter = reportFilter,
+                    accountIdFilters = accountIds,
+                    transactions = settledTransactions,
+                    balanceValue = figures.balance.toDouble(),
+                    projectedBalanceValue = figures.projectedBalance.toDouble(),
+                    hasPlannedValue = figures.hasPlanned,
+                )
+            }
 
             loading = false
         }
@@ -541,7 +549,7 @@ class ReportViewModel @Inject constructor(
                 transaction = transaction
             ) {
                 start()
-                setFilter(filter)
+                refreshReport()
             }
         }
     }
@@ -551,7 +559,7 @@ class ReportViewModel @Inject constructor(
         uiThread {
             plannedPaymentsLogic.payOrGetLegacy(transaction = transaction) {
                 start()
-                setFilter(filter)
+                refreshReport()
             }
         }
     }
@@ -575,7 +583,7 @@ class ReportViewModel @Inject constructor(
                 skipTransaction = true
             ) {
                 start()
-                setFilter(filter)
+                refreshReport()
             }
         }
     }
@@ -588,7 +596,7 @@ class ReportViewModel @Inject constructor(
                 skipTransaction = true
             ) {
                 start()
-                setFilter(filter)
+                refreshReport()
             }
         }
     }
@@ -600,7 +608,7 @@ class ReportViewModel @Inject constructor(
                 skipTransaction = true
             ) {
                 start()
-                setFilter(filter)
+                refreshReport()
             }
         }
     }
@@ -613,7 +621,7 @@ class ReportViewModel @Inject constructor(
                 skipTransaction = true
             ) {
                 start()
-                setFilter(filter)
+                refreshReport()
             }
         }
     }
