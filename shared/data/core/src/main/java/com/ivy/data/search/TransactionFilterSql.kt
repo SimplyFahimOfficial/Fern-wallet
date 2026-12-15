@@ -166,12 +166,13 @@ object TransactionFilterSql {
         private val baseParam: Int
 
         init {
-            val base = context.baseCurrency.trim().uppercase()
-            val rates = mapOf(base to 1.0).filterKeys { CodePattern.matches(it) } + context.ratePerBase
+            val base = code(context.baseCurrency)
+            val rates = mapOf(base to 1.0) + context.ratePerBase
                 .filterValues { it > 0 && it.isFinite() }
-                .mapKeys { it.key.trim().uppercase() }
-                .filterKeys { it != base && CodePattern.matches(it) }
-            args += rates.entries.joinToString("|", "|", "|") { (code, rate) -> "$code=$rate" }
+                .mapKeys { code(it.key) }
+                .filterKeys { it != base }
+            args += rates.entries.filter { it.key.isNotEmpty() }
+                .joinToString("|", "|", "|") { (code, rate) -> "${escape(code)}=$rate" }
             ratesParam = args.size
             args += base
             baseParam = args.size
@@ -180,13 +181,23 @@ object TransactionFilterSql {
         /**
          * The rate of the account's currency (the wallet's base currency when it has none, or a blank one);
          * NULL when unknown, so no range contains the amount. `CAST` reads the number up to the next `|`.
+         * Any code is supported: `%`, `|` and `=` are escaped on both sides, so no code can end an entry early.
          */
         fun lookup(alias: String): String =
-            "(SELECT CASE WHEN c = '' OR instr(c, '|') > 0 OR instr(c, '=') > 0 OR p = 0 THEN NULL " +
+            "(SELECT CASE WHEN c = '' OR p = 0 THEN NULL " +
                 "ELSE CAST(substr(?$ratesParam, p + length(c) + 2) AS REAL) END FROM " +
                 "(SELECT c, instr(?$ratesParam, '|' || c || '=') AS p FROM " +
-                "(SELECT UPPER(TRIM(COALESCE(NULLIF(TRIM($alias.currency), ''), ?$baseParam))) AS c)))"
-    }
+                "(SELECT $EscapedSql AS c FROM " +
+                "(SELECT UPPER(TRIM(COALESCE(NULLIF(TRIM($alias.currency), ''), ?$baseParam))) AS raw))))"
 
-    private val CodePattern = Regex("[A-Z0-9]+")
+        private companion object {
+            /** How SQLite upper-cases and trims: ASCII letters and spaces only, so the same rule is used here. */
+            fun code(value: String): String =
+                value.trim(' ').map { if (it in 'a'..'z') it.uppercaseChar() else it }.joinToString("")
+
+            fun escape(code: String): String = code.replace("%", "%25").replace("|", "%7C").replace("=", "%3D")
+
+            const val EscapedSql = "REPLACE(REPLACE(REPLACE(raw, '%', '%25'), '|', '%7C'), '=', '%3D')"
+        }
+    }
 }

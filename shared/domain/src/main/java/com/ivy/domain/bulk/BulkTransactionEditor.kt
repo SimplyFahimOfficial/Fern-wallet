@@ -134,7 +134,15 @@ class BulkTransactionEditor @Inject constructor(
     private val settingsDao: SettingsDao,
     private val runner: DbTransactionRunner,
 ) {
-    suspend fun apply(ids: Collection<UUID>, requested: BulkChange): BulkOutcome = runner.run {
+    /**
+     * @param stillValid asked by the returned Undo, inside its own database transaction and again before it commits:
+     * false means the wallet was replaced since (a restore, a wipe), and the Undo then writes nothing.
+     */
+    suspend fun apply(
+        ids: Collection<UUID>,
+        requested: BulkChange,
+        stillValid: () -> Boolean = { true },
+    ): BulkOutcome = runner.run {
         // A tag deleted since the dialog was opened is not added: that would leave an association to nothing.
         val change = if (requested is BulkChange.ChangeTags) {
             val live = existingTags(requested.add)
@@ -175,13 +183,17 @@ class BulkTransactionEditor @Inject constructor(
         if (eligible.isEmpty()) return@run BulkOutcome(0, unchanged, skipped, null)
 
         val undo = when (change) {
-            is BulkChange.ChangeTags -> changeTags(eligible, existingTags, change)
-            else -> changeRows(eligible, change)
+            is BulkChange.ChangeTags -> changeTags(eligible, existingTags, change, stillValid)
+            else -> changeRows(eligible, change, stillValid)
         }
         BulkOutcome(eligible.size, unchanged, skipped, undo)
     }
 
-    private suspend fun changeRows(rows: List<TransactionEntity>, change: BulkChange): BulkUndo {
+    private suspend fun changeRows(
+        rows: List<TransactionEntity>,
+        change: BulkChange,
+        stillValid: () -> Boolean,
+    ): BulkUndo {
         val after: Map<UUID, TransactionEntity?> = rows.associate { row ->
             row.id to when (change) {
                 is BulkChange.SetCategory -> row.copy(categoryId = change.categoryId, isSynced = false)
@@ -204,7 +216,7 @@ class BulkTransactionEditor @Inject constructor(
         }
         val before = rows.associateBy { it.id }
         return BulkUndo {
-            runner.run {
+            guarded(stillValid, before.size) {
                 val now = findRows(before.keys.toList(), includeDeleted = true).associateBy { it.id }
                 var restored = 0
                 var conflicts = 0
@@ -231,12 +243,13 @@ class BulkTransactionEditor @Inject constructor(
         rows: List<TransactionEntity>,
         existing: Map<UUID, List<TagAssociationEntity>>,
         change: BulkChange.ChangeTags,
+        stillValid: () -> Boolean,
     ): BulkUndo {
         val before = rows.associate { it.id to existing[it.id].orEmpty().map { a -> a.tagId }.toSet() }
         val after = before.mapValues { (_, tags) -> (tags + change.add) - change.remove }
         write(before, after)
         return BulkUndo {
-            runner.run {
+            guarded(stillValid, before.size) {
                 val now = tagsOf(before.keys.toList()).mapValues { (_, list) -> list.map { it.tagId }.toSet() }
                 // A transaction deleted since has no tags to put back: that would leave them pointing at nothing.
                 val alive = findRows(before.keys.toList()).mapTo(HashSet()) { it.id }
@@ -274,6 +287,22 @@ class BulkTransactionEditor @Inject constructor(
         }
         if (add.isNotEmpty()) writeTagAssociationDao.save(add)
     }
+
+    /**
+     * Runs an Undo in one transaction unless the wallet was replaced since the change. The check is repeated after
+     * the writes, while this transaction holds the database: a replacement raises its flag before it can commit, so
+     * it either committed already (seen here, everything is rolled back) or runs after this Undo.
+     */
+    private suspend fun guarded(stillValid: () -> Boolean, count: Int, block: suspend () -> UndoResult): UndoResult {
+        if (!stillValid()) return UndoResult(0, count)
+        return try {
+            runner.run { block().also { if (!stillValid()) throw WalletReplaced() } }
+        } catch (e: WalletReplaced) {
+            UndoResult(0, count)
+        }
+    }
+
+    private class WalletReplaced : RuntimeException()
 
     private suspend fun existingTags(ids: Collection<UUID>): Set<UUID> =
         ids.distinct().chunked(SqlChunk).flatMap { tagDao.findByIds(it) }.mapTo(HashSet()) { it.id }

@@ -147,6 +147,12 @@ class ReportViewModel @Inject constructor(
 
     // The report and the insights card each have one refresh at a time; a newer one replaces an older.
     private var reportJob: Job? = null
+
+    // The filter last asked for, which a refresh reads again (the one on screen may still be loading), and a count
+    // that lets only the latest request show its result: an older, slower one is dropped when it finishes.
+    @Volatile
+    private var requestedFilter: ReportFilter? = null
+    private val requestCount = java.util.concurrent.atomic.AtomicInteger()
     private var insightsJob: Job? = null
 
     init {
@@ -155,7 +161,7 @@ class ReportViewModel @Inject constructor(
             dataObserver.writeEvents.collect {
                 if (it == DataWriteEvent.TransactionsChanged || it == DataWriteEvent.AllDataChange) {
                     reportJob?.cancel()
-                    reportJob = launch(Dispatchers.IO) { filter?.let { current -> setFilter(current) } }
+                    reportJob = launch(Dispatchers.IO) { requestedFilter?.let { latest -> setFilter(latest) } }
                     refreshInsights()
                 }
             }
@@ -332,6 +338,8 @@ class ReportViewModel @Inject constructor(
     }
 
     private suspend fun setFilter(reportFilter: ReportFilter?) {
+        if (reportFilter != null) requestedFilter = reportFilter
+        val mine = requestCount.incrementAndGet()
         scopedIOThread { scope ->
             if (reportFilter == null) {
                 setReportValues(
@@ -357,8 +365,9 @@ class ReportViewModel @Inject constructor(
             loading = true
             val filteredCurrencies = tempAccounts
                 .map { (it.currency?.takeIf { c -> c.isNotBlank() } ?: baseCurrency).trim().uppercase() }.toSet()
-            missingRates = missingExchangeRatesAct(baseCurrency, withExcluded = true)
+            val missing = missingExchangeRatesAct(baseCurrency, withExcluded = true)
                 .filter { it in filteredCurrencies }.toImmutableList()
+            if (mine == requestCount.get()) missingRates = missing
 
             val transactionsList = filterTransactions(
                 baseCurrency = baseCurrency,
@@ -391,22 +400,24 @@ class ReportViewModel @Inject constructor(
                 )
             }
 
-            historyIncomeExpense = figures.settled
+            val settled = figures.settled
+            val tempIncome = settled.income.toDouble() +
+                    if (treatTransfersAsIncExp) settled.transferIncome.toDouble() else 0.0
 
-            val tempIncome = historyIncomeExpense.income.toDouble() +
-                    if (treatTransfersAsIncExp) historyIncomeExpense.transferIncome.toDouble() else 0.0
-
-            val tempExpenses = historyIncomeExpense.expense.toDouble() +
-                    if (treatTransfersAsIncExp) historyIncomeExpense.transferExpense.toDouble() else 0.0
+            val tempExpenses = settled.expense.toDouble() +
+                    if (treatTransfersAsIncExp) settled.transferExpense.toDouble() else 0.0
 
             val accountFilterIdList = scope.async { reportFilter.accounts.map { it.id } }
 
+            val shown = historyWithDateDividers.await().toImmutableList()
+            if (mine != requestCount.get()) return@scopedIOThread // a newer filter was asked for meanwhile
+            historyIncomeExpense = settled
             setReportValues(
                 income = tempIncome,
                 expense = tempExpenses,
                 upcomingIncomeExpenseTransferPair = figures.upcoming,
                 overDueIncomeExpenseTransferPair = figures.overdue,
-                history = historyWithDateDividers.await().toImmutableList(),
+                history = shown,
                 upcomingTransactions = figures.upcomingTransactions.map {
                     it.toLegacy(transactionMapper)
                 }.toImmutableList(),

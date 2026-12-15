@@ -94,6 +94,20 @@ class InsightsCacheRoomTest {
         repository.cachedEntries() shouldBe InsightsRepository.MaxEntries
     }
 
+    @Test
+    fun `the same periods numbered differently are not the same entry`(): Unit = runBlocking {
+        val categories = java.util.UUID.randomUUID()
+        db.writeTransactionDao.save(expense(7.0, "2026-12-03T09:00:00Z").copy(categoryId = categories))
+        val six = InsightPeriods.buckets(dec10, ZoneOffset.UTC, 1, 6, null).takeLast(4)
+        val twelve = InsightPeriods.buckets(dec10, ZoneOffset.UTC, 1, 12, null).takeLast(4)
+
+        val fromSix = repository.categoryFlows(six, asOf = dec10)
+        val fromTwelve = repository.categoryFlows(twelve, asOf = dec10)
+
+        fromSix.map { it.bucket }.toSet() shouldBe setOf(5)
+        fromTwelve.map { it.bucket }.toSet() shouldBe setOf(11) // not the rows read for the six-month view
+    }
+
     private fun expense(amount: Double, at: String) =
         TransactionEntity(wallet.id, TransactionType.EXPENSE, amount, dateTime = Instant.parse(at))
 }

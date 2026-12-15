@@ -229,6 +229,26 @@ class BulkTransactionEditorRoomTest {
     }
 
     @Test
+    fun `Undo writes nothing once the wallet was replaced, even if that happens while it runs`(): Unit = runBlocking {
+        val a = row()
+        val b = row()
+        save(a, b)
+        // replaced before the Undo starts
+        var replaced = false
+        val first = editor().apply(listOf(a.id, b.id), BulkChange.Delete) { !replaced }
+        replaced = true
+        first.undo!!.undo().let { (it.restored to it.conflicts) shouldBe (0 to 2) }
+        db.transactionDao.findAll() shouldBe emptyList()
+
+        // replaced after the Undo's own writes, before it commits: they are rolled back
+        save(a, b)
+        var calls = 0
+        val second = editor().apply(listOf(a.id, b.id), BulkChange.Delete) { ++calls <= 1 }
+        second.undo!!.undo().let { (it.restored to it.conflicts) shouldBe (0 to 2) }
+        db.transactionDao.findAll() shouldBe emptyList()
+    }
+
+    @Test
     fun `a tag that no longer exists is not added`(): Unit = runBlocking {
         val live = tag("live")
         val x = row()

@@ -25,6 +25,20 @@ class DataObserver @Inject constructor() {
     var allDataChangeGeneration: Int = 0
         private set
 
+    /**
+     * Counts the replacements of the whole wallet: a backup restore, Undo of one, "Delete all data". Unlike
+     * [allDataChangeGeneration], which also moves when rows are only added (CSV import) or a failed delete is rolled
+     * back, it says "the rows you knew may now belong to another wallet". It is raised inside the replacing database
+     * transaction, before it can commit, so a write that checks it inside its own transaction cannot interleave.
+     */
+    @Volatile
+    var walletReplacements: Int = 0
+        private set
+
+    fun markWalletReplaced() {
+        synchronized(this) { walletReplacements++ }
+    }
+
     suspend fun post(event: DataWriteEvent) {
         if (event == DataWriteEvent.AllDataChange) {
             synchronized(this) { allDataChangeGeneration++ }

@@ -68,7 +68,9 @@ class InsightsRepository @Inject constructor(
                 .map { CategoryFlowRow(it.bucket, it.accountId, it.categoryId, it.total) }
         }
 
-    private fun starts(buckets: List<MonthBucket>): List<Instant> = buckets.map { it.start }
+    // The index is part of the key: the same four periods are 2..5 of six months and 8..11 of twelve, and the rows
+    // carry the index they were read with.
+    private fun starts(buckets: List<MonthBucket>): List<Pair<Int, Instant>> = buckets.map { it.index to it.start }
 
     /** The last bucket's end is part of the key only when it is a fixed date, not the moving clock. */
     private fun List<MonthBucket>.lastEndOrNull(asOf: Instant?): Instant? = if (asOf == null) last().end else null
@@ -139,8 +141,8 @@ class InsightsRepository @Inject constructor(
     }
 
     private sealed interface Key {
-        data class Flows(val starts: List<Instant>, val end: Instant?, val openEnd: Boolean) : Key
-        data class Categories(val starts: List<Instant>, val end: Instant?, val openEnd: Boolean) : Key
+        data class Flows(val starts: List<Pair<Int, Instant>>, val end: Instant?, val openEnd: Boolean) : Key
+        data class Categories(val starts: List<Pair<Int, Instant>>, val end: Instant?, val openEnd: Boolean) : Key
         data object First : Key
     }
 

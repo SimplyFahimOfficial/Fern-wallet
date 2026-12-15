@@ -229,6 +229,21 @@ class FilterRoomTest {
         }
 
     @Test
+    fun `any asset code can have a rate, including ones with punctuation`(): Unit = runBlocking {
+        val odd = listOf("USD-C", "A|B", "X=Y", "50%", "ab-c")
+        odd.forEachIndexed { i, code ->
+            db.writeExchangeRatesDao.save(ExchangeRateEntity("USD", code, 2.0))
+            val account = account("Odd $i", code)
+            db.writeAccountDao.saveMany(listOf(account))
+            save(expense(account, 36.0, title = "odd$i")) // 36 / 2 = 18 USD
+        }
+        save(expense(wallet, 18.0, title = "usd"))
+
+        find(TransactionFilter(amount = AmountRange.exact(BigDecimal("18")))).toSet() shouldBe
+            setOf("usd", "odd0", "odd1", "odd2", "odd3", "odd4")
+    }
+
+    @Test
     fun `an amount filter on a transfer counts what Reports counts, for every selection`(): Unit = runBlocking {
         // wallet (USD) sends 100 USD, euro (EUR) receives 90 EUR (= 100 USD at 0.9).
         save(transfer(wallet, euro, 100.0, 90.0, title = "fx"))

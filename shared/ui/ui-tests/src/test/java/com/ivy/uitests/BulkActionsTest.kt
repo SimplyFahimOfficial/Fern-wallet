@@ -17,8 +17,8 @@ import com.ivy.ui.selection.BulkActions
 import com.ivy.ui.undo.UndoController
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.slot
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,7 +66,7 @@ class BulkActionsTest {
     @Test
     fun `Undo is offered when the change commits, even if the screen's job is cancelled meanwhile`() = runTest {
         val gate = CompletableDeferred<Unit>()
-        coEvery { editor.apply(any(), any()) } coAnswers { gate.await().let { outcome } }
+        coEvery { editor.apply(any(), any(), any()) } coAnswers { gate.await().let { outcome } }
         val job = launch { actions.run(ids, BulkChange.Delete) }
         runCurrent()
 
@@ -81,7 +81,7 @@ class BulkActionsTest {
 
     @Test
     fun `lists are told after the change and after Undo`() = runTest(UnconfinedTestDispatcher()) {
-        coEvery { editor.apply(any(), any()) } returns outcome
+        coEvery { editor.apply(any(), any(), any()) } returns outcome
         val events = mutableListOf<DataWriteEvent>()
         observer.writeEvents.onEach { events += it }.launchIn(backgroundScope)
 
@@ -93,8 +93,8 @@ class BulkActionsTest {
     }
 
     @Test
-    fun `no Undo is offered if all data was replaced while the change ran`() = runTest {
-        coEvery { editor.apply(any(), any()) } coAnswers { observer.post(DataWriteEvent.AllDataChange).let { outcome } }
+    fun `no Undo is offered if the wallet was replaced while the change ran`() = runTest {
+        coEvery { editor.apply(any(), any(), any()) } coAnswers { observer.markWalletReplaced().let { outcome } }
 
         actions.run(ids, BulkChange.Delete)
 
@@ -103,7 +103,7 @@ class BulkActionsTest {
 
     @Test
     fun `no Undo is offered if a wipe began while the change ran`() = runTest {
-        coEvery { editor.apply(any(), any()) } coAnswers { controller.invalidateAll().let { outcome } }
+        coEvery { editor.apply(any(), any(), any()) } coAnswers { controller.invalidateAll().let { outcome } }
 
         actions.run(ids, BulkChange.Delete)
 
@@ -111,21 +111,30 @@ class BulkActionsTest {
     }
 
     @Test
-    fun `an Undo shown before all data was replaced does nothing afterwards`() = runTest {
-        coEvery { editor.apply(any(), any()) } returns outcome
+    fun `the Undo asks the wallet check, which fails once the wallet was replaced`() = runTest {
+        val guard = slot<() -> Boolean>()
+        coEvery { editor.apply(any(), any(), capture(guard)) } returns outcome
         actions.run(ids, BulkChange.Delete)
-        val message = requireNotNull(controller.current)
 
-        observer.post(DataWriteEvent.AllDataChange) // a backup restore or a wipe
-        controller.undo(message)
+        guard.captured() shouldBe true
+        observer.markWalletReplaced() // a backup restore, its Undo, or "Delete all data"
+        guard.captured() shouldBe false
+    }
 
-        undone shouldBe 0
-        coVerify { toaster.show(any<String>(), any()) }
+    @Test
+    fun `rows only added or a rolled-back delete do not take the Undo away`() = runTest {
+        coEvery { editor.apply(any(), any(), any()) } returns outcome
+        actions.run(ids, BulkChange.Delete)
+
+        observer.post(DataWriteEvent.AllDataChange) // a CSV import adding rows, a failed account delete
+        controller.undo(requireNotNull(controller.current))
+
+        undone shouldBe 1
     }
 
     @Test
     fun `an Undo shown before a wipe is refused by the controller`() = runTest {
-        coEvery { editor.apply(any(), any()) } returns outcome
+        coEvery { editor.apply(any(), any(), any()) } returns outcome
         actions.run(ids, BulkChange.Delete)
         val message = requireNotNull(controller.current)
 

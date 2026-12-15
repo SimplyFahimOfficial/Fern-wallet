@@ -43,21 +43,19 @@ class BulkActions @Inject constructor(
     /**
      * The change and its Undo are registered together and cannot be cancelled half-way: leaving the screen or
      * a cancelled reload must not lose the Undo of a change that is already committed. Lists reload from the
-     * [DataWriteEvent.TransactionsChanged] posted afterwards. Undo is not offered (or run) once all data was
-     * replaced or erased since the change, because it would put rows back into another wallet.
+     * [DataWriteEvent.TransactionsChanged] posted afterwards. Undo is not offered once the wallet was replaced
+     * or erased since the change, and the Undo itself checks that inside its own database transaction
+     * ([BulkTransactionEditor.apply]), because it would put rows back into another wallet.
      */
     suspend fun run(ids: Set<UUID>, change: BulkChange) {
-        val generation = dataObserver.allDataChangeGeneration
+        val generation = dataObserver.walletReplacements
         val epoch = undoController.epoch
+        val stillValid = { dataObserver.walletReplacements == generation }
         val outcome = withContext(NonCancellable) {
-            val outcome = editor.apply(ids, change)
+            val outcome = editor.apply(ids, change, stillValid)
             val undo = outcome.undo
-            if (undo != null && dataObserver.allDataChangeGeneration == generation) {
+            if (undo != null && stillValid()) {
                 undoController.showSince(epoch, undoText(change)) {
-                    if (dataObserver.allDataChangeGeneration != generation) {
-                        toaster.show(resources.getString(R.string.bulk_undo_conflicts, outcome.changed))
-                        return@showSince
-                    }
                     val result = undo.undo()
                     dataObserver.post(DataWriteEvent.TransactionsChanged)
                     if (result.conflicts > 0) {

@@ -562,6 +562,7 @@ class BackupDataUseCase @Inject constructor(
 
             try {
                 transactionRunner.run {
+                    dataObserver.markWalletReplaced()
                     // The user may have taken a while to answer: write only what they were shown.
                     if (resolution != null && prepare(parsed) != prepared) {
                         throw BackupImportException(ImportFailure.CHANGED)
@@ -768,6 +769,7 @@ class BackupDataUseCase @Inject constructor(
             }
             check(locked) { "An import is still running" }
             transactionRunner.run {
+                dataObserver.markWalletReplaced()
                 deleteAllWalletData(includingRates = true)
                 alsoInTransaction()
             }
@@ -811,6 +813,7 @@ class BackupDataUseCase @Inject constructor(
             if (saved != null) backupPreferences.apply(saved, exact = true)
             try {
                 transactionRunner.run {
+                    dataObserver.markWalletReplaced()
                     // A copy made by an older version has no rates: keep the wallet's then.
                     deleteAllWalletData(includingRates = data.exchangeRates != null)
                     // Exactly the previous rows: they came from this database, so no re-validation.

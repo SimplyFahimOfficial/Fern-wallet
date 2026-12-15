@@ -24,7 +24,7 @@ Release notes for published builds are generated on the
   card accounts and accounts in another currency alone (an account without a currency is in your base currency). Delete
   leaves only loan transactions alone (transfers and credit card transactions can be deleted), and removes their tags
   with them. Tags can be added or removed on everything that has happened. Undo is offered at once, also when you leave
-  the screen, and it is not offered after all data was replaced or erased.
+  the screen, and it is not offered, and does nothing, after a backup was restored or all data was erased.
 - **Budget periods and history.** A budget can be monthly (following your start day), weekly or yearly, and shows how its
   earlier periods ended. Existing budgets stay monthly. A currency without an exchange rate is now named instead of
   counting as zero spent. Database version 134 (additive); backups carry the two new fields only when they are used.
