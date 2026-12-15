@@ -29,7 +29,7 @@ internal class LoadGate {
     }
 
     /** Ends a request. A superseded one leaves the overlay to the newer request. */
-    fun end(token: Int) = synchronized(lock) { if (token == latest) loading = false }
+    fun end(token: Int): Unit = synchronized(lock) { if (token == latest) loading = false }
 
     /** Ends the overlay for the newest request without a replacement, e.g. when there is nothing to load. */
     suspend inline fun <T> track(token: Int, block: () -> T): T = try {

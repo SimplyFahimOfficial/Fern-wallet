@@ -353,7 +353,7 @@ class ReportViewModel @Inject constructor(
         load(filter, token)
     }
 
-    private suspend fun load(reportFilter: ReportFilter?, mine: Int) = reportGate.track(mine) {
+    private suspend fun load(reportFilter: ReportFilter?, mine: Int): Unit = reportGate.track(mine) {
         scopedIOThread { scope ->
             if (!reportGate.isCurrent(mine)) return@scopedIOThread // superseded before any work
             if (reportFilter == null) {
