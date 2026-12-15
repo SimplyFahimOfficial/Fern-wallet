@@ -68,10 +68,12 @@ class LoadGateTest {
             val gate = LoadGate()
             val start = CountDownLatch(1)
             val tokens = List(8) { gate.begin() }
-            val threads = tokens.map { t -> thread {
-                start.await()
-                gate.end(t)
-            } }
+            val threads = tokens.map { t ->
+                thread {
+                    start.await()
+                    gate.end(t)
+                }
+            }
             start.countDown()
             threads.forEach { it.join() }
             gate.loading shouldBe false
