@@ -170,8 +170,30 @@ internal class SafBackupFolder(
     override fun create(name: String, mimeType: String): BackupFolderFile = guarded {
         val uri = DocumentsContract.createDocument(resolver, rootDocument, mimeType, name)
             ?: throw IOException("The provider didn't create the file")
-        // The provider may have changed the name to keep it unique.
-        list().firstOrNull { it.id == uri.toString() } ?: BackupFolderFile(uri.toString(), name, 0L, 0L)
+        // The provider may have changed the name to keep it unique. The document is asked for its name, not looked
+        // up in a listing, which a provider may answer from a cache that doesn't have it yet. If it can't say, the
+        // file is removed again: the name is what tells a finished backup from an unfinished one.
+        describe(uri) ?: run {
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+            throw IOException("The provider didn't say the name of the file it created")
+        }
+    }
+
+    private fun describe(document: Uri): BackupFolderFile? {
+        val columns = arrayOf(
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            DocumentsContract.Document.COLUMN_SIZE,
+        )
+        return resolver.query(document, columns, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst() || cursor.isNull(0)) return@use null
+            BackupFolderFile(
+                id = document.toString(),
+                name = cursor.getString(0),
+                lastModified = if (cursor.isNull(1)) 0L else cursor.getLong(1),
+                size = if (cursor.isNull(2)) -1L else cursor.getLong(2),
+            )
+        }
     }
 
     override fun openWrite(file: BackupFolderFile): OutputStream = guarded {

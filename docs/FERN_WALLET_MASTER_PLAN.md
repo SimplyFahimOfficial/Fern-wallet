@@ -1868,7 +1868,7 @@ Second review round on the fixes (HeyDeer, 7 findings), all confirmed and fixed:
 | # | Finding | Resolution |
 |--:|---------|------------|
 | 18 | A marker is deleted although its file couldn't be (cleanup and next run), so the truncated file takes a retention slot | The marker is deleted only after its file; kept otherwise (`AutoBackupSafetyTest`) |
-| 19 | The provider may rename the marker, so recovery can't pair it with its file | The marker's actual name is checked before the file is created; a mismatch fails the run (`AutoBackupSafetyTest`) |
+| 19 | The provider may rename the marker, so recovery can't pair it with its file (and the SAF folder took the requested name when the new document wasn't in a cached listing yet) | The marker's actual name is checked before the file is created; a mismatch fails the run (`AutoBackupSafetyTest`); the SAF `create` reads the name from the document itself, not a listing (no test: needs a real provider) |
 | 20 | Previous-format size check left out the 2 bytes of the UTF-16 byte-order mark | Counted (`BackupLimitsTest`) |
 | 21 | Format 4's 128 MiB applied to the JSON only, not to all non-image entries | One cumulative budget, whatever the order of entries (`BackupLimitsTest`) |
 | 22 | A manual export cancelled mid-write leaves an empty or partial document | Deleted on cancellation unless the export had finished; no test (system file picker) |
