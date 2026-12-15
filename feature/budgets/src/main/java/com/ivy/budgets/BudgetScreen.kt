@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.ivy.budgets
 
 import android.annotation.SuppressLint
@@ -352,25 +354,52 @@ private fun NoBudgetsEmptyState(
 /** For screenshot testing: a monthly and a weekly budget, the weekly one over its limit. */
 @Composable
 fun BudgetScreenUiTest(isDark: Boolean) {
-    val zone = java.time.ZoneOffset.UTC
     fun bucket(index: Int, from: String, to: String) = com.ivy.data.insights.MonthBucket(
-        index, java.time.Instant.parse("${from}T00:00:00Z"), java.time.Instant.parse("${to}T00:00:00Z"),
+        index,
+        java.time.Instant.parse("${from}T00:00:00Z"),
+        java.time.Instant.parse("${to}T00:00:00Z"),
     )
     fun result(limit: Int, spent: Int, index: Int, from: String, to: String) = com.ivy.domain.budget.BudgetResult(
-        bucket(index, from, to), java.math.BigDecimal(limit), java.math.BigDecimal(spent), emptyList(),
+        bucket(index, from, to),
+        java.math.BigDecimal(limit),
+        java.math.BigDecimal(spent),
+        emptyList(),
     )
-    val food = Budget("Food", 400.0, categoryIdsSerialized = java.util.UUID.randomUUID().toString(), accountIdsSerialized = null, orderId = 0.0)
-    val coffee = Budget("Coffee", 20.0, categoryIdsSerialized = null, accountIdsSerialized = null, orderId = 1.0, period = "WEEK")
+    val food = Budget(
+        "Food",
+        400.0,
+        categoryIdsSerialized = java.util.UUID.randomUUID().toString(),
+        accountIdsSerialized = null,
+        orderId = 0.0
+    )
+    val coffee = Budget(
+        "Coffee",
+        20.0,
+        categoryIdsSerialized = null,
+        accountIdsSerialized = null,
+        orderId = 1.0,
+        period = "WEEK"
+    )
     val state = BudgetScreenState(
         baseCurrency = "EUR",
         budgets = persistentListOf(
             DisplayBudget(
-                food, 310.0, BudgetPeriod.MONTH,
-                BudgetProgress(result(400, 310, 6, "2026-12-01", "2027-01-01"), listOf(result(400, 380, 5, "2026-11-01", "2026-12-01"))),
+                food,
+                310.0,
+                BudgetPeriod.MONTH,
+                BudgetProgress(
+                    result(400, 310, 6, "2026-12-01", "2027-01-01"),
+                    listOf(result(400, 380, 5, "2026-11-01", "2026-12-01"))
+                ),
             ),
             DisplayBudget(
-                coffee, 26.5, BudgetPeriod.WEEK,
-                BudgetProgress(result(20, 26, 6, "2026-12-07", "2026-12-14"), listOf(result(20, 12, 5, "2026-11-30", "2026-12-07"))),
+                coffee,
+                26.5,
+                BudgetPeriod.WEEK,
+                BudgetProgress(
+                    result(20, 26, 6, "2026-12-07", "2026-12-14"),
+                    listOf(result(20, 12, 5, "2026-11-30", "2026-12-07"))
+                ),
             ),
         ),
         categories = persistentListOf(),
@@ -379,7 +408,8 @@ fun BudgetScreenUiTest(isDark: Boolean) {
         appBudgetMax = 0.0,
         totalRemainingBudgetText = null,
         timeRange = com.ivy.legacy.data.model.FromToTimeRange(
-            java.time.Instant.parse("2026-12-01T00:00:00Z"), java.time.Instant.parse("2026-12-31T23:59:59Z"),
+            java.time.Instant.parse("2026-12-01T00:00:00Z"),
+            java.time.Instant.parse("2026-12-31T23:59:59Z"),
         ),
         reorderModalVisible = false,
         budgetModalData = null,

@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues", "DataClassTypedIDs", "DataClassFunctions")
+
 package com.ivy.data.search
 
 import com.ivy.base.model.TransactionType
@@ -62,7 +64,7 @@ data class AmountRange(val min: BigDecimal?, val max: BigDecimal?) {
     }
 
     companion object {
-        fun exact(value: BigDecimal) = AmountRange(value, value)
+        fun exact(value: BigDecimal): AmountRange = AmountRange(value, value)
     }
 }
 

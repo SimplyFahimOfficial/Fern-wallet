@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues")
+
 package com.ivy.transactions
 
 import androidx.compose.runtime.Immutable

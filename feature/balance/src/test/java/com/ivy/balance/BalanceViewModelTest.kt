@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.balance
 
 import com.ivy.base.threading.DispatchersProvider
@@ -43,7 +45,10 @@ class BalanceViewModelTest {
             points = net.mapIndexed { i, value ->
                 TrendPoint(
                     MonthBucket(i, Instant.ofEpochSecond(i * 100L), Instant.ofEpochSecond(i * 100L + 100)),
-                    BigDecimal(value), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                    BigDecimal(value),
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
                 )
             },
             missingRates = emptyList(),
@@ -118,7 +123,7 @@ class BalanceViewModelTest {
     fun `a failure is shown and Try again loads once more`() = runTest(dispatcher) {
         var calls = 0
         coEvery { useCase.load(any(), any(), any()) } answers {
-            if (++calls == 1) throw IllegalStateException("disk") else result(5)
+            if (++calls == 1) error("disk") else result(5)
         }
 
         viewModel.start()
@@ -148,7 +153,10 @@ class BalanceViewModelTest {
     @Test
     fun `the same span again does not load again`() = runTest(dispatcher) {
         var calls = 0
-        coEvery { useCase.load(any(), any(), any()) } answers { calls++; result(1) }
+        coEvery { useCase.load(any(), any(), any()) } answers {
+            calls++
+        result(1)
+        }
 
         viewModel.start()
         advanceUntilIdle()

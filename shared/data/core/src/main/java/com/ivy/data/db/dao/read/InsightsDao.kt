@@ -1,3 +1,5 @@
+@file:Suppress("DataClassTypedIDs")
+
 package com.ivy.data.db.dao.read
 
 import androidx.room.Dao

@@ -24,14 +24,17 @@ object InsightsSql {
         "t.toAccountId IS NOT NULL AND t.toAccountId != t.accountId AND " +
             "t.toAccountId IN (SELECT id FROM accounts WHERE isDeleted = 0) AND " +
             "t.accountId IN (SELECT id FROM accounts WHERE isDeleted = 0)"
-    private const val ReceivedAmount = "CASE WHEN t.toAmount > 0 AND t.toAmount < 1e309 THEN t.toAmount ELSE t.amount END"
+    private const val ReceivedAmount =
+        "CASE WHEN t.toAmount > 0 AND t.toAmount < 1e309 THEN t.toAmount ELSE t.amount END"
+    private const val BucketJoin = "FROM b CROSS JOIN transactions t INDEXED BY index_transactions_dateTime " +
+        "ON t.dateTime >= b.s AND t.dateTime < b.e"
 
     /** Income, expenses and transfers per bucket and account, with the opening bucket first. */
     fun flows(buckets: List<MonthBucket>): FilterQuery {
         require(buckets.isNotEmpty() && buckets.size <= MaxBuckets) { "1 to $MaxBuckets buckets" }
         val args = mutableListOf<Any>()
         val table = bucketTable(buckets, withOpening = true, args)
-        val join = "FROM b CROSS JOIN transactions t INDEXED BY index_transactions_dateTime ON t.dateTime >= b.s AND t.dateTime < b.e"
+        val join = BucketJoin
         val sql = "WITH b(idx, s, e) AS (VALUES $table) " +
             "SELECT b.idx AS bucket, t.accountId AS accountId, t.type AS kind, SUM(t.amount) AS total $join " +
             "WHERE $Live AND (t.type != 'TRANSFER' OR ($BothAccountsExist)) GROUP BY b.idx, t.accountId, t.type " +
@@ -49,7 +52,7 @@ object InsightsSql {
         val table = bucketTable(buckets, withOpening = false, args)
         val sql = "WITH b(idx, s, e) AS (VALUES $table) " +
             "SELECT b.idx AS bucket, t.accountId AS accountId, t.categoryId AS categoryId, SUM(t.amount) AS total " +
-            "FROM b CROSS JOIN transactions t INDEXED BY index_transactions_dateTime ON t.dateTime >= b.s AND t.dateTime < b.e " +
+            "$BucketJoin " +
             "WHERE $Live AND t.type = 'EXPENSE' GROUP BY b.idx, t.accountId, t.categoryId"
         return FilterQuery(sql, args)
     }

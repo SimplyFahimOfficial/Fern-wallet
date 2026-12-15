@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.reports
 
 import android.content.Context
@@ -84,7 +86,13 @@ class ReportFilterMappingTest {
             .toSaved("id", "Rent", startDayOfMonth = 1, unspecifiedCategoryId = unspecified.id.value)
 
         saved.period?.kind shouldBe "this_month"
-        val back = saved.toReportFilter("USD", listOf(cash, card), listOf(unspecified, food, fun_), unspecified.id.value, 1)
+        val back = saved.toReportFilter(
+            "USD",
+            listOf(cash, card),
+            listOf(unspecified, food, fun_),
+            unspecified.id.value,
+            1
+        )
 
         back.accounts shouldBe listOf(cash)
         back.categories shouldBe listOf(unspecified, food)

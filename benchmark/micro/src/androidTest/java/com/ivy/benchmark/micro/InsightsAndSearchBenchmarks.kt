@@ -102,7 +102,10 @@ class InsightsAndSearchBenchmarks {
     fun searchAmountRange(): Unit = benchmark.measureRepeated {
         val query = TransactionFilterSql.build(
             TransactionFilter(amount = AmountRange(BigDecimal(20), BigDecimal(50))),
-            AmountContext(BenchmarkSeed.BASE_CURRENCY, BenchmarkSeed.rates.filterKeys { it != BenchmarkSeed.BASE_CURRENCY }),
+            AmountContext(
+                BenchmarkSeed.BASE_CURRENCY,
+                BenchmarkSeed.rates.filterKeys { it != BenchmarkSeed.BASE_CURRENCY }
+            ),
         )
         runBlocking { db.transactionDao.findAllByFilter(query.toSupportQuery()) }
     }

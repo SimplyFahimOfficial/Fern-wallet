@@ -5,6 +5,25 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Insights and tools (PR-12)
+- **Search with filters.** Search has chips for type, date, account, category, tags and amount (exact or a range), keeps your
+  last searches on the device, and can keep a search as a report filter. Reports opens on this month with every account,
+  shows its filter as chips and has Saved filters. Search and Reports now use one filter and one parameterized query. Fixed:
+  Reports left out a transaction at exactly the first instant of a period, and compared keywords with the device's language
+  rules (Turkish `I`); after applying a filter Reports no longer lists only the selected accounts.
+- **Net worth and cash flow.** The Balance screen is now "Net worth and cash flow": assets, liabilities and net worth at each
+  month end for 6 months, 12 months or all history, income against expenses per month, spending per category against the
+  average of the previous three months, and your balance after the planned payments of the next 30 days. A card with the
+  trend is the first thing in Reports. Credit cards, loans, transfers and several currencies are handled; past months use
+  today's exchange rates and the screen says so; a currency without a rate is named and left out. Charts can be explored by
+  touch or with TalkBack, move between data sets calmly, and follow "Remove animations" and "Hide balance".
+- **Select many transactions.** Long-press a transaction in Search, Reports or an account or category screen to select; the
+  bar shows the count and the total and can change the category, account or tags, or delete, in one step with one Undo.
+  Transfers, loan transactions, planned payments, credit cards and other currencies are left as they are, and counted.
+- **Budget periods and history.** A budget can be monthly (following your start day), weekly or yearly, and shows how its
+  earlier periods ended. Existing budgets stay monthly. A currency without an exchange rate is now named instead of
+  counting as zero spent. Database version 134 (additive); backups carry the two new fields only when they are used.
+
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
 ### Backups: complete, automatic, optionally encrypted (PR-11)

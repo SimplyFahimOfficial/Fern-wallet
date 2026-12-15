@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.uitests
 
 import android.content.Context
@@ -200,7 +202,12 @@ class FilterRoomTest {
         // wallet sends 50 USD, bare (USD) receives 49 (a fee)
         save(transfer(wallet, bare, 50.0, 49.0, title = "fee"))
         val selections = listOf(
-            setOf(wallet), setOf(euro), setOf(bare), setOf(wallet, euro), setOf(euro, bare), setOf(wallet, bare),
+            setOf(wallet),
+            setOf(euro),
+            setOf(bare),
+            setOf(wallet, euro),
+            setOf(euro, bare),
+            setOf(wallet, bare),
             setOf(wallet, euro, bare, yen),
         )
         val domain = repository.findAll().filterIsInstance<Transfer>().associateBy { it.title?.value }
@@ -212,8 +219,11 @@ class FilterRoomTest {
                     accounts = selection.map { it.toLegacyDomain() },
                     baseCurrency = "USD",
                 )
-                val inBase = if (currency == "EUR") amount.divide(BigDecimal("0.9"), java.math.MathContext.DECIMAL128)
-                else amount
+                val inBase = if (currency == "EUR") {
+                    amount.divide(BigDecimal("0.9"), java.math.MathContext.DECIMAL128)
+                } else {
+                    amount
+                }
                 for (probe in probes) {
                     val touched = selection.any { it.id == transfer.fromAccount.value || it.id == transfer.toAccount.value }
                     val expected = touched && inBase.subtract(BigDecimal.valueOf(probe)).abs() < BigDecimal("1E-9")
@@ -266,8 +276,13 @@ class FilterRoomTest {
         category: UUID? = null,
         at: Long = 1,
     ) = TransactionEntity(
-        account.id, TransactionType.EXPENSE, amount, title = title, description = description,
-        categoryId = category, dateTime = at(at),
+        account.id,
+        TransactionType.EXPENSE,
+        amount,
+        title = title,
+        description = description,
+        categoryId = category,
+        dateTime = at(at),
     )
 
     private fun income(account: AccountEntity, amount: Double, title: String, at: Long) =
@@ -282,8 +297,14 @@ class FilterRoomTest {
         category: UUID? = null,
         at: Long = 1,
     ) = TransactionEntity(
-        from.id, TransactionType.TRANSFER, amount, toAccountId = to.id, toAmount = toAmount, title = title,
-        categoryId = category, dateTime = at(at),
+        from.id,
+        TransactionType.TRANSFER,
+        amount,
+        toAccountId = to.id,
+        toAmount = toAmount,
+        title = title,
+        categoryId = category,
+        dateTime = at(at),
     )
 
     private fun planned(account: AccountEntity, amount: Double, title: String, due: Long) =

@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.ivy.domain.budget
 
 import com.ivy.base.time.TimeProvider
@@ -48,7 +50,14 @@ class BudgetProgressUseCase @Inject constructor(
         )
         val result = HashMap<UUID, BudgetProgress>()
         budgets.groupBy { it.period }.forEach { (period, group) ->
-            val periods = BudgetPeriods.lastPeriods(period, now, previousPeriods(period), startDayOfMonth, firstDayOfWeek, zone)
+            val periods = BudgetPeriods.lastPeriods(
+                period,
+                now,
+                previousPeriods(period),
+                startDayOfMonth,
+                firstDayOfWeek,
+                zone
+            )
             val rows = insights.categoryFlows(periods)
             for (budget in group) {
                 result[budget.id] = BudgetProgress(

@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.uitests
 
 import android.content.Context
@@ -138,7 +140,13 @@ class InsightsRoomTest {
                     accounts = accounts,
                     history = history.filter { it.time <= end },
                     period = emptyList(),
-                    openingOutstanding = if (end >= Instant.parse("2026-09-01T00:00:00Z")) mapOf(card.id.asAccountId() to BigDecimal(200)) else emptyMap(),
+                    openingOutstanding = if (end >= Instant.parse("2026-09-01T00:00:00Z")) {
+                        mapOf(
+                            card.id.asAccountId() to BigDecimal(200)
+                        )
+                    } else {
+                        emptyMap()
+                    },
                     rates = rates,
                 )
                 near(point.netWorth, atEnd.balance().amount)
@@ -166,8 +174,10 @@ class InsightsRoomTest {
             val food = java.util.UUID.randomUUID()
             db.writeTransactionDao.saveMany(
                 listOf(
-                    expense(wallet, 90.0, "2026-09-10", food), expense(wallet, 30.0, "2026-10-10", food),
-                    expense(wallet, 60.0, "2026-11-10", food), expense(wallet, 100.0, "2026-12-03", food),
+                    expense(wallet, 90.0, "2026-09-10", food),
+                    expense(wallet, 30.0, "2026-10-10", food),
+                    expense(wallet, 60.0, "2026-11-10", food),
+                    expense(wallet, 100.0, "2026-12-03", food),
                     expense(euro, 9.0, "2026-12-04", food), // 10 USD
                 )
             )
@@ -185,18 +195,28 @@ class InsightsRoomTest {
     fun `loans add what is still owed, and a write after the first load shows in the next`(): Unit = runBlocking {
         val first = useCase().load(InsightsSpan.SixMonths, 1, "USD")
         val loan = LoanEntity(
-            name = "Bank", amount = 1000.0, type = LoanType.BORROW, accountId = wallet.id,
+            name = "Bank",
+            amount = 1000.0,
+            type = LoanType.BORROW,
+            accountId = wallet.id,
             dateTime = LocalDateTime.of(2026, 10, 15, 9, 0),
         )
         db.writeLoanDao.save(loan)
         db.writeLoanRecordDao.save(
             LoanRecordEntity(
-                loanId = loan.id, amount = 300.0, dateTime = Instant.parse("2026-11-15T09:00:00Z"),
+                loanId = loan.id,
+                amount = 300.0,
+                dateTime = Instant.parse("2026-11-15T09:00:00Z"),
                 loanRecordType = LoanRecordType.DECREASE,
             )
         )
         db.writeLoanRecordDao.save(
-            LoanRecordEntity(loanId = loan.id, amount = 12.0, dateTime = Instant.parse("2026-11-16T09:00:00Z"), interest = true)
+            LoanRecordEntity(
+                loanId = loan.id,
+                amount = 12.0,
+                dateTime = Instant.parse("2026-11-16T09:00:00Z"),
+                interest = true
+            )
         )
         db.writeTransactionDao.save(income(wallet, 1.0, "2026-12-05")) // a write: the cached figures must change
 
@@ -292,7 +312,14 @@ class InsightsRoomTest {
     private fun at(date: String): Instant = Instant.parse("${date}T09:00:00Z")
 
     private fun account(name: String, currency: String, order: Double, type: String = AccountTypeAsset, included: Boolean = true) =
-        AccountEntity(name = name, currency = currency, color = 0, orderNum = order, type = type, includeInBalance = included)
+        AccountEntity(
+            name = name,
+            currency = currency,
+            color = 0,
+            orderNum = order,
+            type = type,
+            includeInBalance = included
+        )
 
     private fun income(account: AccountEntity, amount: Double, date: String) =
         TransactionEntity(account.id, TransactionType.INCOME, amount, dateTime = at(date))
@@ -301,7 +328,14 @@ class InsightsRoomTest {
         TransactionEntity(account.id, TransactionType.EXPENSE, amount, categoryId = category, dateTime = at(date))
 
     private fun transfer(from: AccountEntity, to: AccountEntity, amount: Double, toAmount: Double, date: String) =
-        TransactionEntity(from.id, TransactionType.TRANSFER, amount, toAccountId = to.id, toAmount = toAmount, dateTime = at(date))
+        TransactionEntity(
+            from.id,
+            TransactionType.TRANSFER,
+            amount,
+            toAccountId = to.id,
+            toAmount = toAmount,
+            dateTime = at(date)
+        )
 
     private fun planned(account: AccountEntity, type: TransactionType, amount: Double, due: String) =
         TransactionEntity(account.id, type, amount, dueDate = at(due))

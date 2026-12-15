@@ -26,7 +26,9 @@ class BudgetHistoryTest {
 
     private fun result(spent: Int, from: String, to: String) = BudgetResult(
         MonthBucket(0, Instant.parse("${from}T00:00:00Z"), Instant.parse("${to}T00:00:00Z")),
-        BigDecimal(100), BigDecimal(spent), emptyList(),
+        BigDecimal(100),
+        BigDecimal(spent),
+        emptyList(),
     )
 
     @Test

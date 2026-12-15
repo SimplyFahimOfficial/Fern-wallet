@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.data.search
 
 import com.ivy.base.model.TransactionType

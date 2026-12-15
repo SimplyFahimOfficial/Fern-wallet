@@ -12,6 +12,7 @@ import java.math.BigDecimal
 import java.util.UUID
 
 /** What the chips of the Search screen hold. Empty or null: no restriction. */
+@Suppress("DataClassFunctions", "DataClassDefaultValues", "DataClassTypedIDs")
 @Immutable
 data class SearchFilter(
     val types: Set<TransactionType> = emptySet(),

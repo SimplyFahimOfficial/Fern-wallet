@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues", "DataClassTypedIDs")
+
 package com.ivy.domain.bulk
 
 import com.ivy.base.model.TransactionType
@@ -60,8 +62,8 @@ class BulkOutcome(
  * One Undo for a whole bulk change. It restores a transaction only while it is still as the change left it:
  * one edited, deleted or changed again since is not overwritten, and is counted in [UndoResult.conflicts].
  */
-class BulkUndo internal constructor(private val restore: suspend () -> UndoResult) {
-    suspend fun undo(): UndoResult = restore()
+fun interface BulkUndo {
+    suspend fun undo(): UndoResult
 }
 
 data class UndoResult(val restored: Int, val conflicts: Int)
@@ -104,7 +106,7 @@ object BulkRules {
     }
 
     /** An account without a currency of its own is in the base currency, so two of them match. */
-    private fun String?.sameCurrency(other: String?) =
+    private fun String?.sameCurrency(other: String?): Boolean =
         this?.trim().orEmpty().equals(other?.trim().orEmpty(), ignoreCase = true)
 }
 
@@ -129,7 +131,9 @@ class BulkTransactionEditor @Inject constructor(
 ) {
     suspend fun apply(ids: Collection<UUID>, change: BulkChange): BulkOutcome = runner.run {
         val rows = findRows(ids.distinct())
-        val accounts = accountDao.findAll().associate { it.id to BulkAccount(it.id, it.currency, it.type == AccountTypeCreditCard) }
+        val accounts = accountDao.findAll().associate {
+            it.id to BulkAccount(it.id, it.currency, it.type == AccountTypeCreditCard)
+        }
         val skipped = HashMap<BulkSkip, Int>()
         val missing = ids.distinct().size - rows.size
         if (missing > 0) skipped[BulkSkip.Missing] = missing
@@ -141,7 +145,11 @@ class BulkTransactionEditor @Inject constructor(
             val reason = BulkRules.skipReason(row, change, accounts)
             when {
                 reason != null -> skipped.merge(reason, 1, Int::plus)
-                BulkRules.alreadyDone(row, change, existingTags[row.id].orEmpty().map { it.tagId }.toSet()) -> unchanged++
+                BulkRules.alreadyDone(
+                    row,
+                    change,
+                    existingTags[row.id].orEmpty().map { it.tagId }.toSet()
+                ) -> unchanged++
                 else -> eligible += row
             }
         }
@@ -163,7 +171,15 @@ class BulkTransactionEditor @Inject constructor(
                 is BulkChange.ChangeTags -> error("tags are changed elsewhere")
             }
         }
-        after.forEach { (id, entity) -> if (entity == null) writeTransactionDao.deleteById(id) else writeTransactionDao.save(entity) }
+        after.forEach { (id, entity) ->
+            if (entity == null) {
+            writeTransactionDao.deleteById(
+                id
+            )
+        } else {
+            writeTransactionDao.save(entity)
+        }
+        }
         val before = rows.associateBy { it.id }
         return BulkUndo {
             runner.run {
@@ -220,7 +236,9 @@ class BulkTransactionEditor @Inject constructor(
         val add = mutableListOf<TagAssociationEntity>()
         for ((id, wanted) in to) {
             val have = from.getValue(id)
-            (wanted - have).forEach { add += TagAssociationEntity(it, id, lastSyncedTime = Instant.EPOCH, isDeleted = false) }
+            (wanted - have).forEach {
+                add += TagAssociationEntity(it, id, lastSyncedTime = Instant.EPOCH, isDeleted = false)
+            }
             (have - wanted).forEach { writeTagAssociationDao.deleteId(tagId = it, associatedId = id) }
         }
         if (add.isNotEmpty()) writeTagAssociationDao.save(add)

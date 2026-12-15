@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues")
+
 package com.ivy.wallet.domain.deprecated.logic.model
 
 data class CreateBudgetData(

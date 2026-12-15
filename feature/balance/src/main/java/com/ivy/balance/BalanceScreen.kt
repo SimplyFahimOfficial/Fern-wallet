@@ -1,14 +1,14 @@
+@file:Suppress("MagicNumber")
+
 package com.ivy.balance
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -66,7 +66,7 @@ import com.ivy.ui.component.chart.ChartLine
 import com.ivy.ui.component.chart.TrendBarChart
 import com.ivy.ui.component.chart.TrendLineChart
 import com.ivy.ui.component.chart.compactAmount
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.persistentMapOf
 import java.math.BigDecimal
 import java.time.Instant
@@ -108,7 +108,10 @@ internal fun InsightsUi(
         )
         val insights = state.insights
         when {
-            insights == null && state.failed -> Message(R.string.insights_failed, retry = { onEvent(BalanceEvent.OnRetry) })
+            insights == null && state.failed -> Message(
+                R.string.insights_failed,
+                retry = { onEvent(BalanceEvent.OnRetry) }
+            )
             insights == null -> Box { CircularProgressIndicator() }
             else -> InsightsContent(state, insights, onEvent)
         }
@@ -138,7 +141,9 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
     val labels = remember(points) { points.map { monthLabel(it.bucket.start, zone, locale) } }
     val currency = insights.baseCurrency
     val hidden = state.hidden
-    fun money(value: BigDecimal): String = if (hidden) HiddenAmount else "${value.toDouble().format(currency)} $currency"
+    fun money(
+        value: BigDecimal
+    ): String = if (hidden) HiddenAmount else "${value.toDouble().format(currency)} $currency"
     val selected = state.selected.coerceIn(0, points.lastIndex)
     val point = points[selected]
 
@@ -169,7 +174,10 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
             val netWorth = stringResource(R.string.insights_net_worth)
             val selectedText = stringResource(
                 R.string.insights_selected_net_worth,
-                labels[selected], money(point.netWorth), money(point.assets), money(point.liabilities),
+                labels[selected],
+                money(point.netWorth),
+                money(point.assets),
+                money(point.liabilities),
             )
             TrendLineChart(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -200,7 +208,10 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
             val net = point.cashFlow
             val selectedText = stringResource(
                 R.string.insights_selected_cash_flow,
-                labels[selected], money(point.income), money(point.expenses), money(net),
+                labels[selected],
+                money(point.income),
+                money(point.expenses),
+                money(net),
             )
             TrendBarChart(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -221,11 +232,11 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
         item { SectionTitle(R.string.insights_categories_title) }
         item { Categories(insights.categories, state, ::money) }
         item { SectionTitle(R.string.insights_month_by_month) }
-        itemsIndexed(points.asReversed(), key = { _, it -> it.bucket.index }) { reversed, row ->
+        itemsIndexed(points.asReversed(), key = { _, month -> month.bucket.index }) { reversed, row ->
             val index = points.lastIndex - reversed
             MonthRow(labels[index], row, index == selected, ::money) { onEvent(BalanceEvent.OnSelect(index)) }
         }
-        item { MissingRatesNotice(currencies = persistentListOf(*insights.missingRates.toTypedArray())) }
+        item { MissingRatesNotice(currencies = insights.missingRates.toImmutableList()) }
     }
 }
 
@@ -278,7 +289,10 @@ private fun SectionTitle(text: Int) {
 @Composable
 private fun Readout(text: String) {
     Text(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.padding(
+            horizontal = 16.dp,
+            vertical = 8.dp
+        ).semantics { liveRegion = LiveRegionMode.Polite },
         text = text,
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -297,7 +311,9 @@ private fun Note(text: String) {
 @Composable
 private fun Categories(comparison: CategoryComparison, state: BalanceState, money: (BigDecimal) -> String) {
     val unspecified = stringResource(R.string.unspecified)
-    val visible = comparison.rows.filter { it.current.signum() > 0 || (it.average?.signum() ?: 0) > 0 }.take(MaxCategories)
+    val visible = comparison.rows.filter { it.current.signum() > 0 || (it.average?.signum() ?: 0) > 0 }.take(
+        MaxCategories
+    )
     Column(Modifier.padding(horizontal = 16.dp)) {
         Note(
             if (comparison.periodsAveraged == 0) {
@@ -325,9 +341,11 @@ private fun CategoryRow(row: CategorySpend, name: String, scale: BigDecimal, mon
         stringResource(R.string.insights_category_row, name, money(row.current), money(average))
     }
     val over = average != null && row.current > average
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {
         contentDescription = description
-    }) {
+    }
+    ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text(money(row.current), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -357,9 +375,19 @@ internal fun ratio(value: BigDecimal, scale: BigDecimal): Float =
     if (scale.signum() <= 0) 0f else value.divide(scale, java.math.MathContext.DECIMAL32).toFloat().coerceIn(0f, 1f)
 
 @Composable
-private fun MonthRow(label: String, point: TrendPoint, selected: Boolean, money: (BigDecimal) -> String, onClick: () -> Unit) {
+private fun MonthRow(
+    label: String,
+    point: TrendPoint,
+    selected: Boolean,
+    money: (BigDecimal) -> String,
+    onClick: () -> Unit
+) {
     val text = stringResource(
-        R.string.insights_month_row, label, money(point.netWorth), money(point.income), money(point.expenses),
+        R.string.insights_month_row,
+        label,
+        money(point.netWorth),
+        money(point.income),
+        money(point.expenses),
     )
     Row(
         modifier = Modifier
@@ -391,7 +419,9 @@ private fun MonthRow(label: String, point: TrendPoint, selected: Boolean, money:
 }
 
 private fun previewResult(): InsightsResult {
-    fun bucket(i: Int) = MonthBucket(i, Instant.parse("2026-0${i + 1}-01T00:00:00Z"), Instant.parse("2026-0${i + 2}-01T00:00:00Z"))
+    fun bucket(
+        i: Int
+    ) = MonthBucket(i, Instant.parse("2026-0${i + 1}-01T00:00:00Z"), Instant.parse("2026-0${i + 2}-01T00:00:00Z"))
     val points = listOf(
         TrendPoint(bucket(0), BigDecimal(8000), BigDecimal(1500), BigDecimal(2900), BigDecimal(2300)),
         TrendPoint(bucket(1), BigDecimal(8600), BigDecimal(1400), BigDecimal(3100), BigDecimal(2500)),
@@ -455,5 +485,6 @@ fun BalanceScreenHiddenUiTest(isDark: Boolean) {
 
 /** For tests: this screen's UI with any state. */
 @Composable
-fun InsightsScreenForTest(state: BalanceState, onEvent: (BalanceEvent) -> Unit = {}) =
+fun InsightsScreenForTest(state: BalanceState, onEvent: (BalanceEvent) -> Unit = {}) {
     InsightsUi(state = state, onEvent = onEvent, onBack = {})
+}

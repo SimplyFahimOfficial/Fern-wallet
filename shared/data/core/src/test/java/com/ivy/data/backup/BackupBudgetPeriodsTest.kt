@@ -2,7 +2,6 @@ package com.ivy.data.backup
 
 import com.ivy.data.db.entity.BudgetEntity
 import io.kotest.matchers.shouldBe
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 import java.time.Instant
@@ -32,8 +31,14 @@ class BackupBudgetPeriodsTest {
     @Test
     fun `period and creation time survive a round trip`() {
         val budget = BudgetEntity(
-            name = "Coffee", amount = 20.0, categoryIdsSerialized = null, accountIdsSerialized = null, orderId = 2.0,
-            period = "WEEK", createdAt = Instant.parse("2026-12-01T08:30:00Z"), id = id,
+            name = "Coffee",
+            amount = 20.0,
+            categoryIdsSerialized = null,
+            accountIdsSerialized = null,
+            orderId = 2.0,
+            period = "WEEK",
+            createdAt = Instant.parse("2026-12-01T08:30:00Z"),
+            id = id,
         )
 
         val text = json.encodeToString(BudgetEntity.serializer(), budget)

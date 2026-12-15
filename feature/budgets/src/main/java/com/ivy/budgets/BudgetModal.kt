@@ -46,6 +46,7 @@ import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.domain.budget.BudgetPeriod
 import com.ivy.ui.R
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.ui.semantics.heading
@@ -257,23 +258,25 @@ fun BoxWithConstraintsScope.BudgetModal(
 /** How long the budget lasts (NEW-08). A month follows the start day of the month in Settings. */
 @Composable
 private fun PeriodRow(period: BudgetPeriod, onPeriod: (BudgetPeriod) -> Unit) {
-    Text(
-        modifier = Modifier.padding(start = 32.dp).semantics { heading() },
-        text = stringResource(R.string.budget_period),
-        style = UI.typo.b1.style(fontWeight = FontWeight.Medium, color = UI.colors.pureInverse)
-    )
-    Spacer(Modifier.height(12.dp))
-    Row(
-        modifier = Modifier.padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BudgetPeriod.entries.forEach { option ->
-            FilterChip(
-                modifier = Modifier.heightIn(min = 48.dp),
-                selected = option == period,
-                onClick = { onPeriod(option) },
-                label = { Text(stringResource(periodLabel(option))) },
-            )
+    Column {
+        Text(
+            modifier = Modifier.padding(start = 32.dp).semantics { heading() },
+            text = stringResource(R.string.budget_period),
+            style = UI.typo.b1.style(fontWeight = FontWeight.Medium, color = UI.colors.pureInverse)
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BudgetPeriod.entries.forEach { option ->
+                FilterChip(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    selected = option == period,
+                    onClick = { onPeriod(option) },
+                    label = { Text(stringResource(periodLabel(option))) },
+                )
+            }
         }
     }
 }

@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.uitests
 
 import android.content.Context
@@ -85,7 +87,10 @@ class BudgetPeriodsRoomTest {
     @Test
     fun `budgets of the last release open at 134 as the same monthly budgets`(): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val file = context.getDatabasePath("budget-migration.db").also { it.parentFile?.mkdirs(); it.delete() }
+        val file = context.getDatabasePath("budget-migration.db").also {
+            it.parentFile?.mkdirs()
+        it.delete()
+        }
         createV133(file)
 
         val opened = Room.databaseBuilder(context, IvyRoomDatabase::class.java, "budget-migration.db")
@@ -128,7 +133,13 @@ class BudgetPeriodsRoomTest {
     }
 
     private fun expense(account: AccountEntity, amount: Double, date: String, category: UUID? = food, type: TransactionType = TransactionType.EXPENSE) =
-        TransactionEntity(account.id, type, amount, categoryId = category, dateTime = Instant.parse("${date}T09:00:00Z"))
+        TransactionEntity(
+            account.id,
+            type,
+            amount,
+            categoryId = category,
+            dateTime = Instant.parse("${date}T09:00:00Z")
+        )
 
     private fun useCase(database: IvyRoomDatabase) = BudgetProgressUseCase(
         insights = InsightsRepository(database, database.insightsDao, TestDispatchersProvider),
@@ -163,7 +174,9 @@ class BudgetPeriodsRoomTest {
         val week = definition(BudgetPeriod.WEEK, "25")
         val year = definition(BudgetPeriod.YEAR, "5000")
 
-        val progress = useCase(database).load(listOf(month, week, year), "USD", startDayOfMonth = 1, firstDayOfWeek = DayOfWeek.MONDAY)
+        val progress = useCase(
+            database
+        ).load(listOf(month, week, year), "USD", startDayOfMonth = 1, firstDayOfWeek = DayOfWeek.MONDAY)
 
         // food this month: 40 + 10 + 20 (euro at 0.5); the yen expense is food too, left out for want of a rate
         progress.getValue(month.id).current.spent.compareTo(BigDecimal(70)) shouldBe 0
@@ -187,7 +200,9 @@ class BudgetPeriodsRoomTest {
         val database = open()
         database.writeSettingsDao.save(SettingsEntity(Theme.AUTO, "USD", 0.0, ""))
         database.writeAccountDao.save(wallet)
-        database.writeTransactionDao.saveMany(listOf(expense(wallet, 10.0, "2026-12-02"), expense(wallet, 500.0, "2026-11-02")))
+        database.writeTransactionDao.saveMany(
+            listOf(expense(wallet, 10.0, "2026-12-02"), expense(wallet, 500.0, "2026-11-02"))
+        )
         val fresh = definition(BudgetPeriod.MONTH, "100", createdAt = Instant.parse("2026-12-05T00:00:00Z"))
         val useCase = useCase(database)
 
@@ -209,7 +224,12 @@ class BudgetPeriodsRoomTest {
         database.writeAccountDao.save(wallet)
         // now is Dec 10: the period began on Nov 15
         database.writeTransactionDao.saveMany(
-            listOf(expense(wallet, 5.0, "2026-11-14"), expense(wallet, 7.0, "2026-11-15"), expense(wallet, 11.0, "2026-12-14"), expense(wallet, 13.0, "2026-12-15"))
+            listOf(
+                expense(wallet, 5.0, "2026-11-14"),
+                expense(wallet, 7.0, "2026-11-15"),
+                expense(wallet, 11.0, "2026-12-14"),
+                expense(wallet, 13.0, "2026-12-15")
+            )
         )
         val month = definition(BudgetPeriod.MONTH, "100")
 

@@ -50,6 +50,7 @@ import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ui.component.IncomeExpensesCards
 import com.ivy.legacy.ui.component.transaction.TransactionSelection
+import com.ivy.legacy.ui.component.transaction.SelectionBarZIndex
 import com.ivy.legacy.ui.component.transaction.TransactionSelectionUi
 import com.ivy.legacy.ui.component.transaction.TransactionsDividerLine
 import com.ivy.legacy.ui.component.transaction.transactions
@@ -357,7 +358,7 @@ private fun BoxWithConstraintsScope.UI(
     }
 
     TransactionSelectionUi(
-        modifier = Modifier.align(Alignment.TopCenter).zIndex(300f),
+        modifier = Modifier.align(Alignment.TopCenter).zIndex(SelectionBarZIndex),
         count = state.selectedIds.size,
         total = state.selectionTotal,
         busy = state.selectionBusy,
@@ -493,7 +494,16 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
 
             upcomingExpanded = true,
             overdueExpanded = true,
-            filter = ReportFilter.emptyFilter("BGN"),
+            filter = ReportFilter.emptyFilter("BGN").copy(
+                trnTypes = listOf(TransactionType.EXPENSE),
+                period = com.ivy.legacy.data.model.TimePeriod(
+                    fromToRange = com.ivy.legacy.data.model.FromToTimeRange(
+                        java.time.Instant.parse("2026-12-01T00:00:00Z"),
+                        java.time.Instant.parse("2026-12-31T23:59:59Z"),
+                    )
+                ),
+                accounts = listOf(acc1),
+            ),
             loading = false,
             accounts = persistentListOf(
                 acc1,

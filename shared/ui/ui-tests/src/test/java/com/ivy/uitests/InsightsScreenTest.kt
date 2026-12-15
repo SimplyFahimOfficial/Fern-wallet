@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.uitests
 
 import androidx.compose.foundation.layout.Column
@@ -72,7 +74,10 @@ class InsightsScreenTest {
             baseCurrency = "EUR",
             series = TrendSeries(points, listOf("JPY"), convertedAtCurrentRates = converted),
             categories = CategoryComparison(
-                listOf(CategorySpend(food, BigDecimal(420), BigDecimal(380)), CategorySpend(null, BigDecimal(90), null)),
+                listOf(
+                    CategorySpend(food, BigDecimal(420), BigDecimal(380)),
+                    CategorySpend(null, BigDecimal(90), null)
+                ),
                 periodsAveraged = 3,
                 missingRates = emptyList(),
             ),

@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues", "DataClassTypedIDs", "DataClassFunctions")
+
 package com.ivy.data.search
 
 import com.ivy.base.legacy.SharedPrefs
@@ -42,7 +44,9 @@ data class SavedFilter(
 }
 
 /** The ids in [this] that are UUIDs; stored text that isn't one (a damaged entry) is skipped. */
-fun List<String>.toUuidSet(): Set<UUID> = mapNotNullTo(mutableSetOf()) { runCatching { UUID.fromString(it) }.getOrNull() }
+fun List<String>.toUuidSet(): Set<UUID> = mapNotNullTo(
+    mutableSetOf()
+) { runCatching { UUID.fromString(it) }.getOrNull() }
 
 /** How a saved period is read again: the moving ones relative to today, the others as stored. */
 @Serializable
@@ -101,13 +105,13 @@ class RecentSearchStore @Inject constructor(private val prefs: SharedPrefs) {
             .getOrNull()
     }.orEmpty()
 
-    fun add(query: String) = write(Companion.withRecent(all(), query))
+    fun add(query: String): Unit = write(Companion.withRecent(all(), query))
 
-    fun remove(query: String) = write(all() - query)
+    fun remove(query: String): Unit = write(all() - query)
 
-    fun clear() = prefs.remove(KEY)
+    fun clear(): Unit = prefs.remove(KEY)
 
-    private fun write(values: List<String>) =
+    private fun write(values: List<String>): Unit =
         prefs.putString(KEY, json.encodeToString(ListSerializer(String.serializer()), values))
 
     companion object {

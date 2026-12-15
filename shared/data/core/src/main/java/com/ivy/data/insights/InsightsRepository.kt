@@ -1,5 +1,6 @@
 package com.ivy.data.insights
 
+import android.annotation.SuppressLint
 import androidx.room.InvalidationTracker
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.data.db.IvyRoomDatabase
@@ -70,7 +71,7 @@ class InsightsRepository @Inject constructor(
     private suspend fun <T : Any> cached(key: Key, load: suspend () -> List<T>): List<T> {
         // Room tells observers about a commit asynchronously; asking now means a read right after a write (an Undo,
         // an edit that closed its screen) can't be served the figures from before it.
-        withContext(dispatchers.io) { database.invalidationTracker.refreshVersionsSync() }
+        refreshNow()
         val startedAt = generation.get()
         val hit = cache[key]
         if (hit != null && hit.generation == startedAt) return hit.rows as List<T>
@@ -80,7 +81,18 @@ class InsightsRepository @Inject constructor(
         return rows
     }
 
-    private fun FlowRecord.toRow() = FlowRow(
+    /**
+     * Room's public API only offers a refresh that is not waited for. `refresh` is marked for Room's own use (lint's
+     * RestrictedApi) but is the one call that makes a read after a commit certain to see the commit; a test
+     * (InsightsRoomTest, "a write after the first load shows in the next") fails if a Room upgrade changes it.
+     */
+    @SuppressLint("RestrictedApi")
+    @Suppress("SpreadOperator") // three table names, once per read
+    private suspend fun refreshNow() {
+        database.invalidationTracker.refresh(*WatchedTables)
+    }
+
+    private fun FlowRecord.toRow(): FlowRow = FlowRow(
         bucket = bucket,
         accountId = accountId,
         kind = when (kind) {
@@ -91,6 +103,10 @@ class InsightsRepository @Inject constructor(
         },
         amount = total,
     )
+
+    private companion object {
+        val WatchedTables = arrayOf("transactions", "accounts", "credit_cards")
+    }
 
     private class Entry(val generation: Long, val rows: List<Any>)
 

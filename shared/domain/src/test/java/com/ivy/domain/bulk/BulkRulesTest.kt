@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.domain.bulk
 
 import com.ivy.base.model.TransactionType
@@ -19,14 +21,21 @@ class BulkRulesTest {
     private val accounts = listOf(cash, bank, bare, bare2, euro, card).associateBy { it.id }
 
     private fun row(on: BulkAccount = cash, type: TransactionType = TransactionType.EXPENSE, settled: Boolean = true) =
-        TransactionEntity(on.id, type, 1.0, dateTime = Instant.EPOCH.takeIf { settled }, dueDate = Instant.EPOCH.takeIf { !settled })
+        TransactionEntity(on.id, type, 1.0, dateTime = Instant.EPOCH.takeIf {
+            settled
+        }, dueDate = Instant.EPOCH.takeIf { !settled })
 
     private fun move(row: TransactionEntity, to: BulkAccount) =
         BulkRules.skipReason(row, BulkChange.MoveToAccount(to.id), accounts)
 
     @Test
     fun `an unpaid transaction is never changed in bulk`() {
-        listOf(BulkChange.SetCategory(null), BulkChange.Delete, BulkChange.MoveToAccount(bank.id), BulkChange.ChangeTags(emptySet(), emptySet()))
+        listOf(
+            BulkChange.SetCategory(null),
+            BulkChange.Delete,
+            BulkChange.MoveToAccount(bank.id),
+            BulkChange.ChangeTags(emptySet(), emptySet())
+        )
             .forEach { BulkRules.skipReason(row(settled = false), it, accounts) shouldBe BulkSkip.Planned }
     }
 
@@ -72,10 +81,18 @@ class BulkRulesTest {
     @Test
     fun `the total is exact in one currency, converted in several, and transfers are no amount`() {
         val rates = RateTable("USD", mapOf("EUR" to 0.5, "JPY" to 0.0))
-        fun item(type: TransactionType, amount: String, currency: String) = SelectedAmount(type, BigDecimal(amount), currency)
+        fun item(
+            type: TransactionType,
+            amount: String,
+            currency: String
+        ) = SelectedAmount(type, BigDecimal(amount), currency)
 
         val one = SelectionTotals.compute(
-            listOf(item(TransactionType.INCOME, "100.10", "EUR"), item(TransactionType.EXPENSE, "40.05", "eur"), item(TransactionType.TRANSFER, "5", "EUR")),
+            listOf(
+                item(TransactionType.INCOME, "100.10", "EUR"),
+                item(TransactionType.EXPENSE, "40.05", "eur"),
+                item(TransactionType.TRANSFER, "5", "EUR")
+            ),
             rates,
         )
         one.currency shouldBe "EUR"
@@ -83,7 +100,11 @@ class BulkRulesTest {
         (one.count to one.transfers) shouldBe (3 to 1)
 
         val many = SelectionTotals.compute(
-            listOf(item(TransactionType.INCOME, "10", "USD"), item(TransactionType.EXPENSE, "5", "EUR"), item(TransactionType.EXPENSE, "900", "JPY")),
+            listOf(
+                item(TransactionType.INCOME, "10", "USD"),
+                item(TransactionType.EXPENSE, "5", "EUR"),
+                item(TransactionType.EXPENSE, "900", "JPY")
+            ),
             rates,
         )
         many.currency shouldBe "USD"

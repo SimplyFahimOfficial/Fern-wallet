@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.ivy.search
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -57,7 +59,6 @@ import com.ivy.legacy.data.model.TimePeriod
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.SearchInput
 import com.ivy.legacy.ui.component.MissingRatesNotice
-import com.ivy.legacy.ui.component.tags.ShowTagModal
 import com.ivy.legacy.ui.component.transaction.TransactionSelection
 import com.ivy.legacy.ui.component.transaction.TransactionSelectionUi
 import com.ivy.legacy.ui.component.transaction.transactions
@@ -273,6 +274,7 @@ private fun searchChips(
         timeProvider = LocalTimeProvider.current,
         timeFormatter = LocalTimeFormatter.current,
     )
+
     @Composable
     fun chip(key: String, dimension: Int, names: List<String>, dialog: SearchDialog, clear: SearchEvent) =
         FilterChipItem(
@@ -285,20 +287,32 @@ private fun searchChips(
     return listOf(
         chip("type", R.string.filter_chip_type, typeNames, SearchDialog.Type, SearchEvent.SetTypes(emptySet())),
         chip(
-            "date", R.string.filter_chip_date, listOfNotNull(periodLabel), SearchDialog.Date,
+            "date",
+            R.string.filter_chip_date,
+            listOfNotNull(periodLabel),
+            SearchDialog.Date,
             SearchEvent.SetPeriod(null),
         ),
         chip(
-            "account", R.string.filter_chip_account, accountNames, SearchDialog.Account,
+            "account",
+            R.string.filter_chip_account,
+            accountNames,
+            SearchDialog.Account,
             SearchEvent.SetAccounts(emptySet()),
         ),
         chip(
-            "category", R.string.filter_chip_category, categoryNames, SearchDialog.Category,
+            "category",
+            R.string.filter_chip_category,
+            categoryNames,
+            SearchDialog.Category,
             SearchEvent.SetCategories(emptySet()),
         ),
         chip("tags", R.string.filter_chip_tags, tagNames, SearchDialog.Tags, SearchEvent.SetTags(emptySet())),
         chip(
-            "amount", R.string.filter_chip_amount, listOfNotNull(amountLabel), SearchDialog.Amount,
+            "amount",
+            R.string.filter_chip_amount,
+            listOfNotNull(amountLabel),
+            SearchDialog.Amount,
             SearchEvent.SetAmount(null, null),
         ),
     )
@@ -587,7 +601,11 @@ fun SearchFiltersUiTest(isDark: Boolean) {
 fun SearchSelectionUiTest(isDark: Boolean) {
     val theme = if (isDark) Theme.DARK else Theme.LIGHT
     val account = com.ivy.legacy.datamodel.Account(name = "Cash", color = 0xFF13876A.toInt())
-    fun row(title: String, amount: String, type: TransactionType = TransactionType.EXPENSE) = com.ivy.base.legacy.Transaction(
+    fun row(
+        title: String,
+        amount: String,
+        type: TransactionType = TransactionType.EXPENSE
+    ) = com.ivy.base.legacy.Transaction(
         accountId = account.id,
         type = type,
         amount = java.math.BigDecimal(amount),
@@ -609,7 +627,11 @@ fun SearchSelectionUiTest(isDark: Boolean) {
                     filter = SearchFilter(types = setOf(TransactionType.EXPENSE, TransactionType.INCOME)),
                     selectedIds = setOf(lunch.id, rent.id),
                     selectionTotal = com.ivy.domain.bulk.SelectionTotal(
-                        count = 2, net = java.math.BigDecimal("-925.50"), currency = "EUR", transfers = 0, leftOut = emptyList(),
+                        count = 2,
+                        net = java.math.BigDecimal("-925.50"),
+                        currency = "EUR",
+                        transfers = 0,
+                        leftOut = emptyList(),
                     ),
                 ),
                 onEvent = {},

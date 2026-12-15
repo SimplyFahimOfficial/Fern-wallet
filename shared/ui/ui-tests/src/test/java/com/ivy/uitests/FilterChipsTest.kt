@@ -39,7 +39,13 @@ class FilterChipsTest {
             MaterialTheme {
                 FilterChipsRow(
                     chips = listOf(
-                        FilterChipItem("a", "Groceries", active = true, onClick = { opened++ }, onClear = { cleared++ }),
+                        FilterChipItem(
+                            "a",
+                            "Groceries",
+                            active = true,
+                            onClick = { opened++ },
+                            onClear = { cleared++ }
+                        ),
                         FilterChipItem("b", "Account", active = false, onClick = { opened++ }),
                     )
                 )

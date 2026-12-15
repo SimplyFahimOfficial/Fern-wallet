@@ -108,7 +108,11 @@ class SearchViewModel @Inject constructor(
         .filterIsInstance<Transaction>()
         .filter { it.id in selection.ids }
         .map { trn ->
-            SelectedAmount(trn.type, trn.amount, accounts.value.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency.value)
+            SelectedAmount(
+                trn.type,
+                trn.amount,
+                accounts.value.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency.value
+            )
         }
 
     override fun onEvent(event: SearchEvent) {

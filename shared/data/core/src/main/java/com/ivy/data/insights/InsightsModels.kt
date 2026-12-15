@@ -1,3 +1,5 @@
+@file:Suppress("DataClassTypedIDs")
+
 package com.ivy.data.insights
 
 import java.time.Instant

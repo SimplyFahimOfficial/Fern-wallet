@@ -81,10 +81,15 @@ private fun PickOne(
         title = { Text(title) },
         text = {
             Column {
-                hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp)) }
+                if (hint != null) {
+                    Text(hint, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
+                }
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(options, key = { it.key }) { option ->
-                        TextButton(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = { onPick(option.key) }) {
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            onClick = { onPick(option.key) }
+                        ) {
                             Text(modifier = Modifier.fillMaxWidth(), text = option.label)
                         }
                     }
@@ -122,7 +127,10 @@ private fun TagsDialog(tags: List<ChoiceOption>, onDismiss: () -> Unit, onConfir
             }
         },
         confirmButton = {
-            TextButton(enabled = add.isNotEmpty() || remove.isNotEmpty(), onClick = { onConfirm(add.toSet(), remove.toSet()) }) {
+            TextButton(
+                enabled = add.isNotEmpty() || remove.isNotEmpty(),
+                onClick = { onConfirm(add.toSet(), remove.toSet()) }
+            ) {
                 Text(stringResource(R.string.filter_apply))
             }
         },
@@ -141,7 +149,9 @@ private fun Header(text: String) {
 @Composable
 private fun Option(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
+        modifier = Modifier.fillMaxWidth().heightIn(
+            min = 48.dp
+        ).toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = checked, onCheckedChange = null)

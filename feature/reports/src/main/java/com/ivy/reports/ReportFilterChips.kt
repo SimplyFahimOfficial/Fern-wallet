@@ -61,12 +61,13 @@ internal fun reportChips(
     )
     val allTypes = filter.trnTypes.toSet() == TransactionType.entries.toSet()
     val typeNames = filter.trnTypes.map { stringResource(typeRes(it)) }
+    val typesNarrowed = !allTypes && typeNames.isNotEmpty()
     chips += FilterChipItem(
         key = "type",
-        label = if (allTypes) stringResource(R.string.filter_chip_type) else typeNames.joinToString(", "),
-        active = !allTypes,
+        label = if (typesNarrowed) typeNames.joinToString(", ") else stringResource(R.string.filter_chip_type),
+        active = typesNarrowed,
         onClick = openFilter,
-        onClear = { set(filter.copy(trnTypes = TransactionType.entries)) }.takeIf { !allTypes },
+        onClear = { set(filter.copy(trnTypes = TransactionType.entries)) }.takeIf { typesNarrowed },
     )
     val someAccounts = filter.accounts.size < state.accounts.size
     chips += FilterChipItem(
@@ -162,7 +163,10 @@ internal fun SavedFiltersDialog(
                 if (saved.isEmpty()) Text(stringResource(R.string.saved_filters_empty))
                 saved.forEach { filter ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(modifier = Modifier.weight(1f), onClick = { onApply(filter); onDismiss() }) {
+                        TextButton(modifier = Modifier.weight(1f), onClick = {
+                            onApply(filter)
+                        onDismiss()
+                        }) {
                             Text(modifier = Modifier.fillMaxWidth(), text = filter.name)
                         }
                         IconButton(onClick = { onDelete(filter) }) {
@@ -186,7 +190,10 @@ internal fun SavedFiltersDialog(
         },
         confirmButton = {
             if (canSave) {
-                TextButton(enabled = name.isNotBlank(), onClick = { onSave(name); onDismiss() }) {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    onSave(name)
+                onDismiss()
+                }) {
                     Text(stringResource(R.string.saved_filters_save_current))
                 }
             }

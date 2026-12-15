@@ -425,6 +425,31 @@ The growth is the serialization of screens, the entry owners and the drafts. `Re
 write (a few hundred items at most per repository); it was not timed. **Not measured**: startup, scrolling and the
 transitions on a device (the PR-04 benchmarks need one), and the cost of saving and restoring the back stack.
 
+## PR-12: filters, trends and budgets
+
+### Measured here (JVM, Robolectric SQLite, not a device)
+`LargeWalletRoomTest`: 100,000 settled transactions over ten years, 12 accounts, three currencies. Wall time of the statement
+after a warm-up run, one machine, so compare only with itself:
+
+| Query | Time |
+|---|---|
+| Trend, 6 or 12 months (one statement, includes summing the opening history) | 0.23 s |
+| Trend, all 120 months, one statement | 0.22 s |
+| Trend, all 120 months, before `CROSS JOIN` and `INDEXED BY` (SQLite built a temporary index of the table) | 1.9 s |
+| Category spend, 4 months | 0.008 s |
+| Search by text (`LIKE`, the same cost as before PR-12) | 0.10 s |
+| One month and one type (date index) | 0.005 s |
+| Amount range 20 to 50 USD (converted in SQL) | 0.13 s |
+
+The trend statements return a row per period, account and kind (at most 120 x 12 x 4 here), never the transactions. The plan of
+the trend statement is asserted (the date index, no automatic index, no table scan), so a change that brings the 1.9 s plan back
+fails a test. The cache keeps the result until a commit to `transactions`, `accounts` or `credit_cards`.
+`InsightsAndSearchBenchmarks` (`benchmark/micro`) measures the same statements on the 20,000-transaction reference wallet; it
+compiles but was not run (no device).
+
+### Not measured
+Anything on a device; chart frame times; the first Reports frame with the insights card (it loads after the report); memory.
+
 ## Limitations
 
 - Everything under [Not measured](#not-measured).

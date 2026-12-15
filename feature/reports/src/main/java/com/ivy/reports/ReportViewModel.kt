@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod")
+
 package com.ivy.reports
 
 import android.content.Context
@@ -28,7 +30,6 @@ import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.search.AmountContextLoader
-import com.ivy.domain.bulk.BulkChange
 import com.ivy.domain.bulk.SelectedAmount
 import com.ivy.domain.insights.InsightsResult
 import com.ivy.ui.selection.BulkActions
@@ -186,7 +187,11 @@ class ReportViewModel @Inject constructor(
     private fun selectedAmounts(): List<SelectedAmount> = history.filterIsInstance<LegacyTransaction>()
         .filter { it.id in selection.ids }
         .map { trn ->
-            SelectedAmount(trn.type, trn.amount, accounts.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency)
+            SelectedAmount(
+                trn.type,
+                trn.amount,
+                accounts.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency
+            )
         }
 
     override fun onEvent(event: ReportScreenEvent) {

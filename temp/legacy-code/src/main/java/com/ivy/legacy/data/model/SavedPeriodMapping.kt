@@ -1,3 +1,5 @@
+@file:Suppress("ReturnCount")
+
 package com.ivy.legacy.data.model
 
 import com.ivy.data.model.IntervalType

@@ -84,7 +84,9 @@ class BalanceViewModel @Inject constructor(
                 load()
             }
 
-            is BalanceEvent.OnSelect -> insights?.series?.points?.let { selected = event.index.coerceIn(0, it.lastIndex) }
+            is BalanceEvent.OnSelect -> insights?.series?.points?.let { points ->
+                selected = event.index.coerceIn(0, points.lastIndex)
+            }
             BalanceEvent.OnToggleHidden -> hidden = !hidden
             BalanceEvent.OnRetry -> load()
         }

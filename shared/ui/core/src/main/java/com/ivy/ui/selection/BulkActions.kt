@@ -63,7 +63,8 @@ class BulkActions @Inject constructor(
             if (unchanged > 0) add(resources.getString(R.string.bulk_skip_unchanged, unchanged))
             skipped.forEach { (reason, count) -> add(resources.getString(skipText(reason), count)) }
         }
-        return if (left.isEmpty()) head else head + " " + resources.getString(R.string.bulk_left_alone, left.joinToString(", "))
+        if (left.isEmpty()) return head
+        return head + " " + resources.getString(R.string.bulk_left_alone, left.joinToString(", "))
     }
 
     private fun skipText(reason: BulkSkip): Int = when (reason) {

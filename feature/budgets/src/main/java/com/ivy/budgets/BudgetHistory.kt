@@ -89,7 +89,10 @@ fun BudgetHistory(
             val over = result.status == BudgetStatus.Over
             val sentence = stringResource(
                 if (over) R.string.budget_history_over else R.string.budget_history_within,
-                label, spent, limit, difference,
+                label,
+                spent,
+                limit,
+                difference,
             )
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {
@@ -126,7 +129,8 @@ internal fun BudgetPeriodCaption(display: com.ivy.budgets.model.DisplayBudget, m
     val locale = remember { Locale.getDefault() }
     Column(modifier) {
         Text(
-            text = stringResource(currentLabel(display.period)) + " \u00b7 " + periodRange(current.period, zone, locale),
+            text = stringResource(currentLabel(display.period)) + " \u00b7 " +
+                periodRange(current.period, zone, locale),
             style = MaterialTheme.typography.bodySmall,
         )
         if (current.leftOut.isNotEmpty()) {

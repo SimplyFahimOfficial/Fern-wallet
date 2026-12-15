@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
@@ -48,10 +47,26 @@ class SelectionUiTest {
     val rule = createComposeRule()
 
     private val account = Account(name = "Cash", color = 0)
-    private val lunch = Transaction(account.id, TransactionType.EXPENSE, BigDecimal("25"), title = "Lunch", dateTime = Instant.EPOCH)
-    private val rent = Transaction(account.id, TransactionType.EXPENSE, BigDecimal("900"), title = "Rent", dateTime = Instant.EPOCH)
+    private val lunch = Transaction(
+        account.id,
+        TransactionType.EXPENSE,
+        BigDecimal("25"),
+        title = "Lunch",
+        dateTime = Instant.EPOCH
+    )
+    private val rent = Transaction(
+        account.id,
+        TransactionType.EXPENSE,
+        BigDecimal("900"),
+        title = "Rent",
+        dateTime = Instant.EPOCH
+    )
     private val food = Category(
-        name = NotBlankTrimmedString.unsafe("Food"), color = ColorInt(0), icon = null, id = CategoryId(UUID.randomUUID()), orderNum = 0.0,
+        name = NotBlankTrimmedString.unsafe("Food"),
+        color = ColorInt(0),
+        icon = null,
+        id = CategoryId(UUID.randomUUID()),
+        orderNum = 0.0,
     )
 
     private fun setRows(selected: () -> Set<UUID>, toggle: (UUID) -> Unit, opened: () -> Unit) {
@@ -136,7 +151,12 @@ class SelectionUiTest {
 
         busy = true
         rule.waitForIdle()
-        listOf("Category", "Account", "Tags", "Delete").forEach { rule.onNodeWithContentDescription(it).assertIsNotEnabled() }
+        listOf(
+            "Category",
+            "Account",
+            "Tags",
+            "Delete"
+        ).forEach { rule.onNodeWithContentDescription(it).assertIsNotEnabled() }
         rule.onNodeWithContentDescription("Clear selection").assertIsEnabled()
     }
 
@@ -146,8 +166,14 @@ class SelectionUiTest {
         rule.setContent {
             IvyWalletPreview(Theme.LIGHT) {
                 TransactionSelectionUi(
-                    count = 1, total = null, busy = false, categories = listOf(food), accounts = listOf(account),
-                    tags = emptyList(), onClear = {}, onChange = { changes += it },
+                    count = 1,
+                    total = null,
+                    busy = false,
+                    categories = listOf(food),
+                    accounts = listOf(account),
+                    tags = emptyList(),
+                    onClear = {},
+                    onChange = { changes += it },
                 )
             }
         }

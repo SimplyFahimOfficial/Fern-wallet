@@ -1,3 +1,5 @@
+@file:Suppress("DataClassTypedIDs")
+
 package com.ivy.transactions
 
 import com.ivy.base.legacy.Transaction

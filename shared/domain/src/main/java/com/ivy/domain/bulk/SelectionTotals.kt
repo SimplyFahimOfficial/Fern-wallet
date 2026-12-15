@@ -31,7 +31,9 @@ object SelectionTotals {
             val signed = if (item.type == TransactionType.EXPENSE) item.amount.negate() else item.amount
             when {
                 single != null -> sum + signed
-                else -> rates.toBase(signed, item.currency)?.let { sum + it } ?: sum.also { leftOut += item.currency.trim().uppercase() }
+                else -> rates.toBase(signed, item.currency)?.let {
+                    sum + it
+                } ?: sum.also { leftOut += item.currency.trim().uppercase() }
             }
         }
         return SelectionTotal(

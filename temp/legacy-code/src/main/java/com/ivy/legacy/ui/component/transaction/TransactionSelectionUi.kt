@@ -20,6 +20,9 @@ import com.ivy.ui.selection.BulkDialog
 import com.ivy.ui.selection.BulkDialogs
 import com.ivy.ui.selection.SelectionBar
 
+/** Above the list, the filter and every modal of the screens that offer selection. */
+const val SelectionBarZIndex: Float = 300f
+
 /**
  * The selection bar of a transaction list with its pickers, and system back leaving the selection (INT-08). Put it
  * over the list while [count] is above zero; the screen's ViewModel does the rest through [onChange].

@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues")
+
 package com.ivy.budgets.model
 
 import androidx.compose.runtime.Immutable

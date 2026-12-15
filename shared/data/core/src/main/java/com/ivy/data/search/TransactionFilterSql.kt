@@ -30,7 +30,7 @@ object TransactionFilterSql {
     fun build(filter: TransactionFilter, amount: AmountContext? = null): FilterQuery {
         val args = mutableListOf<Any>()
         val where = mutableListOf("t.isDeleted = 0")
-        val range = filter.amount
+        val range = filter.amount?.takeIf { it.min != null || it.max != null }
         require(range == null || amount != null) { "An amount filter needs an AmountContext" }
 
         filter.includeText.takeIf { it.isNotEmpty() }?.let { terms ->
@@ -51,9 +51,7 @@ object TransactionFilterSql {
         if (filter.includeTagIds.isNotEmpty()) where += "t.id IN (${taggedWith(filter.includeTagIds, args)})"
         if (filter.excludeTagIds.isNotEmpty()) where += "t.id NOT IN (${taggedWith(filter.excludeTagIds, args)})"
         dateClause(filter, args)?.let { where += it }
-        if (range != null && amount != null && (range.min != null || range.max != null)) {
-            where += amountClause(filter, range, amount, args)
-        }
+        if (range != null && amount != null) where += amountClause(filter, range, amount, args)
 
         val join = if (range != null) {
             " LEFT JOIN accounts fa ON fa.id = t.accountId LEFT JOIN accounts ta ON ta.id = t.toAccountId"

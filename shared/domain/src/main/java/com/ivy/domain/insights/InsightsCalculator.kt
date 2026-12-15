@@ -1,3 +1,13 @@
+@file:Suppress(
+    "DataClassDefaultValues",
+    "DataClassTypedIDs",
+    "DataClassFunctions",
+    "CyclomaticComplexMethod",
+    "NestedBlockDepth",
+    "LoopWithTooManyJumpStatements",
+    "ReturnCount",
+)
+
 package com.ivy.domain.insights
 
 import com.ivy.data.insights.CategoryFlowRow
@@ -60,7 +70,7 @@ class RateTable(val baseCurrency: String, ratePerBase: Map<String, Double>) {
         return if (amount.signum() == 0) BigDecimal.ZERO else amount.divide(rate, MathContext.DECIMAL128)
     }
 
-    private fun code(currency: String) = currency.trim().uppercase()
+    private fun code(currency: String): String = currency.trim().uppercase()
 }
 
 /**
@@ -197,8 +207,12 @@ object InsightsCalculator {
             for (i in 0 until size) {
                 val end = buckets[i].end
                 if (loan.startedAt != null && !loan.startedAt.isBefore(end)) continue // not yet taken
-                val outstanding = loan.principal + loan.changes.filter { it.at < end }.fold(BigDecimal.ZERO) { a, c -> a + c.delta }
-                val value = requireNotNull(rates.toBase(outstanding, loan.currency)).let { if (loan.borrowed) it.negate() else it }
+                val repaid = loan.changes.filter { it.at < end }
+                    .fold(BigDecimal.ZERO) { sum, change -> sum + change.delta }
+                val outstanding = loan.principal + repaid
+                val value = requireNotNull(
+                    rates.toBase(outstanding, loan.currency)
+                ).let { if (loan.borrowed) it.negate() else it }
                 if (value.signum() >= 0) assets[i] += value else liabilities[i] -= value
             }
         }
@@ -264,13 +278,22 @@ object InsightsCalculator {
             CategorySpend(
                 categoryId = id,
                 current = now[id] ?: BigDecimal.ZERO,
-                average = if (count == 0) null else (before[id] ?: BigDecimal.ZERO).divide(BigDecimal(count), MathContext.DECIMAL128),
+                average = if (count == 0) {
+                    null
+                } else {
+                    (before[id] ?: BigDecimal.ZERO).divide(
+                    BigDecimal(count),
+                    MathContext.DECIMAL128
+                )
+                },
             )
-        }.sortedWith(compareByDescending<CategorySpend> { it.current }.thenByDescending { it.average ?: BigDecimal.ZERO })
+        }.sortedWith(
+            compareByDescending<CategorySpend> { it.current }.thenByDescending { it.average ?: BigDecimal.ZERO }
+        )
         return CategoryComparison(spends, count, missing.toList())
     }
 
-    private fun sameCurrency(currency: String, rates: RateTable) =
+    private fun sameCurrency(currency: String, rates: RateTable): Boolean =
         currency.trim().equals(rates.baseCurrency.trim(), ignoreCase = true)
 
     /** A stored double as the decimal the user entered; summing in SQL leaves noise far below 1e-8. */

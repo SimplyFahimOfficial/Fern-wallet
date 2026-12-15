@@ -38,7 +38,13 @@ class TransactionSelection(val selectedIds: Set<UUID>, val onToggle: (Transactio
     val active: Boolean get() = selectedIds.isNotEmpty()
 
     fun rowFor(transaction: Transaction): RowSelection? =
-        if (transaction.dateTime == null) null else RowSelection(active, transaction.id in selectedIds) { onToggle(transaction) }
+        if (transaction.dateTime == null) {
+            null
+        } else {
+            RowSelection(active, transaction.id in selectedIds) {
+            onToggle(transaction)
+        }
+        }
 }
 
 /** One row's view of [TransactionSelection]. */
@@ -87,7 +93,9 @@ internal fun SelectionBadge(selection: RowSelection, modifier: Modifier = Modifi
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(if (selection.selected) R.drawable.ic_check else R.drawable.ic_checkbox_unchecked),
+            painter = painterResource(
+                if (selection.selected) R.drawable.ic_check else R.drawable.ic_checkbox_unchecked
+            ),
             contentDescription = null, // the row's own selected state is what is read
             tint = if (selection.selected) accent.contentColor() else FernTheme.palette[ColorToken.TextSecondary],
             modifier = Modifier.size(if (selection.selected) 14.dp else 20.dp),

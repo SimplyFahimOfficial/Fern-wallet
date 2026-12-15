@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "ReturnCount")
+
 package com.ivy.ui.component.chart
 
 import androidx.compose.animation.core.Animatable
@@ -85,7 +87,6 @@ internal fun lerpAll(from: List<List<Double>>, to: List<List<Double>>, t: Float)
         }
     }
 
-
 /**
  * Net worth, assets and liabilities over the months (NEW-03). Touch or drag picks a month ([onSelect]); the
  * caller shows that month's numbers next to it. For TalkBack the chart reads [summary] and offers
@@ -148,7 +149,9 @@ fun TrendLineChart(
         if (selected in 0 until count) {
             drawLine(marker.copy(alpha = 0.4f), Offset(x(selected), top), Offset(x(selected), bottom), 1.dp.toPx())
             animated.forEachIndexed { index, values ->
-                values.getOrNull(selected)?.let { drawCircle(lines[index].color, 5.dp.toPx(), Offset(x(selected), y(it))) }
+                values.getOrNull(
+                    selected
+                )?.let { drawCircle(lines[index].color, 5.dp.toPx(), Offset(x(selected), y(it))) }
             }
         }
     }
@@ -215,7 +218,14 @@ fun TrendBarChart(
                     drawRect(expenseColor, Offset(centre + 1.dp.toPx(), bottom - h(it)), Size(bar, h(it)))
                 }
             }
-            xTicks(measurer, xLabels, text, { slot * it + slot / 2 }, bottom + 4.dp.toPx(), every = if (scrolls) 1 else null)
+            xTicks(
+                measurer,
+                xLabels,
+                text,
+                { slot * it + slot / 2 },
+                bottom + 4.dp.toPx(),
+                every = if (scrolls) 1 else null
+            )
         }
     }
 }
@@ -279,7 +289,7 @@ internal fun monthAt(x: Float, width: Int, count: Int, startPadding: Float, endP
     return ((x - left) / ((right - left) / (count - 1)) + 0.5f).toInt().coerceIn(0, count - 1)
 }
 
-private fun DrawScope.label(measurer: TextMeasurer, text: String, color: Color, at: Offset) =
+private fun DrawScope.label(measurer: TextMeasurer, text: String, color: Color, at: Offset): Unit =
     drawText(measurer, text, at, TextStyle(fontSize = 11.sp, color = color))
 
 /** The first, last and a few between, so no two labels touch. */

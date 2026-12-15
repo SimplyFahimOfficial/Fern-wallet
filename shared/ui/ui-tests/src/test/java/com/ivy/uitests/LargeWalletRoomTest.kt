@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.uitests
 
 import android.content.Context
@@ -37,7 +39,9 @@ class LargeWalletRoomTest {
     private lateinit var db: IvyRoomDatabase
     private val today = LocalDate.of(2026, 12, 31)
     private val currencies = listOf("USD", "EUR", "INR")
-    private val accounts = List(12) { AccountEntity(name = "A$it", currency = currencies[it % 3], color = 0, orderNum = it.toDouble()) }
+    private val accounts = List(12) {
+        AccountEntity(name = "A$it", currency = currencies[it % 3], color = 0, orderNum = it.toDouble())
+    }
 
     @Before
     fun seed() {
@@ -80,7 +84,11 @@ class LargeWalletRoomTest {
 
     private fun months(count: Int): List<MonthBucket> = List(count) { i ->
         val month = today.withDayOfMonth(1).minusMonths((count - 1 - i).toLong())
-        MonthBucket(i, month.atStartOfDay().toInstant(ZoneOffset.UTC), month.plusMonths(1).atStartOfDay().toInstant(ZoneOffset.UTC))
+        MonthBucket(
+            i,
+            month.atStartOfDay().toInstant(ZoneOffset.UTC),
+            month.plusMonths(1).atStartOfDay().toInstant(ZoneOffset.UTC)
+        )
     }
 
     private val BoundMillis = 5_000L
@@ -99,7 +107,8 @@ class LargeWalletRoomTest {
     fun `trend queries read a row per month and account, not the history`() {
         val six = timed("trend 6 months") { db.insightsDao.flows(InsightsSql.flows(months(6)).toSupportQuery()) }
         val twelve = timed("trend 12 months") { db.insightsDao.flows(InsightsSql.flows(months(12)).toSupportQuery()) }
-        val all = timed("trend all (120 months)") { db.insightsDao.flows(InsightsSql.flows(months(120)).toSupportQuery()) }
+        val all =
+            timed("trend all (120 months)") { db.insightsDao.flows(InsightsSql.flows(months(120)).toSupportQuery()) }
         val categories = timed("categories 4 months") {
             db.insightsDao.categoryFlows(InsightsSql.categoryFlows(months(4)).toSupportQuery())
         }
@@ -118,7 +127,10 @@ class LargeWalletRoomTest {
         // the sums are all the transactions there are: every row of the ten years lands in a bucket
         val total = all.filter { it.kind == "INCOME" || it.kind == "EXPENSE" }.sumOf { it.total }
         val expected = db.openHelper.readableDatabase
-            .query("SELECT SUM(amount) FROM transactions WHERE type != 'TRANSFER'").use { it.moveToFirst(); it.getDouble(0) }
+            .query("SELECT SUM(amount) FROM transactions WHERE type != 'TRANSFER'").use {
+                it.moveToFirst()
+            it.getDouble(0)
+            }
         (Math.abs(total - expected) < 1e-3 * expected) shouldBe true
     }
 

@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod")
+
 package com.ivy.transactions
 
 import androidx.compose.runtime.snapshots.Snapshot
@@ -373,7 +375,7 @@ class TransactionsViewModel @Inject constructor(
         return choosePeriodModal.value
     }
 
-    private fun visibleTransactions() = history.value.filterIsInstance<Transaction>()
+    private fun visibleTransactions(): List<Transaction> = history.value.filterIsInstance<Transaction>()
 
     private fun selectedAmounts(): List<com.ivy.domain.bulk.SelectedAmount> = visibleTransactions()
         .filter { it.id in selection.ids }

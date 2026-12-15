@@ -68,6 +68,7 @@ import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.IncomeExpensesCards
 import com.ivy.legacy.ui.component.ItemStatisticToolbar
 import com.ivy.legacy.ui.component.transaction.TransactionSelection
+import com.ivy.legacy.ui.component.transaction.SelectionBarZIndex
 import com.ivy.legacy.ui.component.transaction.TransactionSelectionUi
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.utils.balancePrefix
@@ -306,7 +307,7 @@ private fun BoxWithConstraintsScope.UI(
     val nav = navigation()
 
     TransactionSelectionUi(
-        modifier = Modifier.align(Alignment.TopCenter).zIndex(300f),
+        modifier = Modifier.align(Alignment.TopCenter).zIndex(SelectionBarZIndex),
         count = selectedIds.size,
         total = selectionTotal,
         busy = selectionBusy,

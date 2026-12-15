@@ -1,3 +1,5 @@
+@file:Suppress("DataClassTypedIDs", "DataClassDefaultValues", "LoopWithTooManyJumpStatements")
+
 package com.ivy.domain.budget
 
 import com.ivy.data.insights.CategoryFlowRow
@@ -26,7 +28,7 @@ enum class BudgetPeriod {
     YEAR;
 
     companion object {
-        /** What the database stores; anything this version doesn't know is the monthly budget every budget used to be. */
+        /** What the database stores; a value this version doesn't know is the monthly budget they all used to be. */
         fun parse(text: String?): BudgetPeriod = entries.firstOrNull { it.name == text } ?: MONTH
     }
 }
@@ -134,7 +136,7 @@ data class BudgetResult(
  *   budget with accounts counts those accounts; with categories, those categories (an uncategorised expense is in no
  *   category budget); with neither, every expense. This is the rule budgets always had.
  * - **Currencies**: each expense is converted with today's rate into the base currency. An account whose currency has
- *   no usable rate is left out, named in [BudgetResult.leftOut]; before, such an expense counted as zero without a word.
+ *   no usable rate is left out and named in [BudgetResult.leftOut]; before, it counted as zero without a word.
  * - **Rollover is not here.** Carrying what was left or overspent into the next period changes what "remaining"
  *   means and needs its own decisions (what a late edit does, what a deleted period does); it stays deferred.
  */

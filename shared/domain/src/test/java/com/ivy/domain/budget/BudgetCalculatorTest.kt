@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.domain.budget
 
 import com.ivy.data.insights.CategoryFlowRow
@@ -49,7 +51,12 @@ class BudgetCalculatorTest {
 
     @Test
     fun `category and account budgets count only theirs, and an uncategorised expense is in no category budget`() {
-        val rows = arrayOf(spend(cash, food, 10.0), spend(cash, fun_, 20.0), spend(cash, null, 40.0), spend(euro, food, 5.0))
+        val rows = arrayOf(
+            spend(cash, food, 10.0),
+            spend(cash, fun_, 20.0),
+            spend(cash, null, 40.0),
+            spend(euro, food, 5.0)
+        )
 
         result(budget(categories = setOf(food)), *rows).spent.compareTo(BigDecimal(20)) shouldBe 0 // 10 + 5 EUR (10 USD)
         result(budget(accounts = setOf(cash)), *rows).spent.compareTo(BigDecimal(70)) shouldBe 0
@@ -81,20 +88,37 @@ class BudgetCalculatorTest {
             MonthBucket(2, Instant.ofEpochSecond(200), Instant.ofEpochSecond(300)),
             MonthBucket(3, Instant.ofEpochSecond(300), Instant.ofEpochSecond(400)), // the current one
         )
-        val rows = listOf(spend(cash, null, 10.0, 0), spend(cash, null, 20.0, 1), spend(cash, null, 130.0, 2), spend(cash, null, 5.0, 3))
+        val rows = listOf(
+            spend(cash, null, 10.0, 0),
+            spend(cash, null, 20.0, 1),
+            spend(cash, null, 130.0, 2),
+            spend(cash, null, 5.0, 3)
+        )
 
         val all = BudgetCalculator.history(budget(), periods, rows, currencies, rates)
         all.map { it.period.index } shouldBe listOf(2, 1, 0)
         all.map { it.status } shouldBe listOf(BudgetStatus.Over, BudgetStatus.Within, BudgetStatus.Within)
 
         // made in the middle of period 1: period 0 happened before it existed
-        val young = BudgetCalculator.history(budget(createdAt = Instant.ofEpochSecond(150)), periods, rows, currencies, rates)
+        val young = BudgetCalculator.history(
+            budget(createdAt = Instant.ofEpochSecond(150)),
+            periods,
+            rows,
+            currencies,
+            rates
+        )
         young.map { it.period.index } shouldBe listOf(2, 1)
     }
 
     @Test
     fun `a month follows the start day, and a short month clamps it`() {
-        fun month(date: String, startDay: Int) = BudgetPeriods.containing(BudgetPeriod.MONTH, LocalDate.parse(date), startDay, DayOfWeek.MONDAY, utc)
+        fun month(date: String, startDay: Int) = BudgetPeriods.containing(
+            BudgetPeriod.MONTH,
+            LocalDate.parse(date),
+            startDay,
+            DayOfWeek.MONDAY,
+            utc
+        )
 
         month("2026-12-10", 1).let {
             it.start shouldBe Instant.parse("2026-12-01T00:00:00Z")
@@ -110,14 +134,26 @@ class BudgetCalculatorTest {
 
     @Test
     fun `a week starts on the user's first day, a year on the January month start`() {
-        fun week(date: String, first: DayOfWeek) = BudgetPeriods.containing(BudgetPeriod.WEEK, LocalDate.parse(date), 1, first, utc)
+        fun week(date: String, first: DayOfWeek) = BudgetPeriods.containing(
+            BudgetPeriod.WEEK,
+            LocalDate.parse(date),
+            1,
+            first,
+            utc
+        )
 
         week("2026-12-09", DayOfWeek.MONDAY).start shouldBe Instant.parse("2026-12-07T00:00:00Z")
         week("2026-12-09", DayOfWeek.SUNDAY).start shouldBe Instant.parse("2026-12-06T00:00:00Z")
         week("2026-12-07", DayOfWeek.MONDAY).start shouldBe Instant.parse("2026-12-07T00:00:00Z") // the first day itself
         week("2026-12-13", DayOfWeek.MONDAY).end shouldBe Instant.parse("2026-12-14T00:00:00Z")
 
-        fun year(date: String, startDay: Int) = BudgetPeriods.containing(BudgetPeriod.YEAR, LocalDate.parse(date), startDay, DayOfWeek.MONDAY, utc)
+        fun year(date: String, startDay: Int) = BudgetPeriods.containing(
+            BudgetPeriod.YEAR,
+            LocalDate.parse(date),
+            startDay,
+            DayOfWeek.MONDAY,
+            utc
+        )
         year("2026-12-31", 1).let {
             it.start shouldBe Instant.parse("2026-01-01T00:00:00Z")
             it.end shouldBe Instant.parse("2027-01-01T00:00:00Z")
@@ -139,7 +175,9 @@ class BudgetCalculatorTest {
         periods.any { java.time.Duration.between(it.start, it.end).toHours() == 169L } shouldBe true
 
         val months = BudgetPeriods.lastPeriods(BudgetPeriod.MONTH, now, 3, 1, DayOfWeek.MONDAY, utc)
-        months.map { it.start } shouldBe listOf("2026-08-01", "2026-09-01", "2026-10-01", "2026-11-01").map { Instant.parse("${it}T00:00:00Z") }
+        months.map {
+            it.start
+        } shouldBe listOf("2026-08-01", "2026-09-01", "2026-10-01", "2026-11-01").map { Instant.parse("${it}T00:00:00Z") }
     }
 
     @Test

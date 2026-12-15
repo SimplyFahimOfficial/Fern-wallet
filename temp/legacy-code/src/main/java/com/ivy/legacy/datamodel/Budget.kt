@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues")
+
 package com.ivy.legacy.datamodel
 
 import androidx.compose.runtime.Immutable

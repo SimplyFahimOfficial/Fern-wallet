@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.uitests
 
 import android.content.Context
@@ -77,7 +79,9 @@ class BulkTransactionEditorRoomTest {
     )
 
     private suspend fun save(vararg rows: TransactionEntity) = db.writeTransactionDao.saveMany(rows.toList())
-    private suspend fun load(vararg rows: TransactionEntity) = db.transactionDao.findByIds(rows.map { it.id }).associateBy { it.id }
+    private suspend fun load(vararg rows: TransactionEntity) = db.transactionDao.findByIds(rows.map {
+        it.id
+    }).associateBy { it.id }
 
     @Test
     fun `a category change skips what can't have one, and one Undo puts every row back`(): Unit = runBlocking {
@@ -88,7 +92,9 @@ class BulkTransactionEditorRoomTest {
         val same = row(category = fun_)
         save(expense, income, transfer, planned, same)
 
-        val outcome = editor().apply(listOf(expense, income, transfer, planned, same).map { it.id }, BulkChange.SetCategory(fun_))
+        val outcome = editor().apply(listOf(expense, income, transfer, planned, same).map {
+            it.id
+        }, BulkChange.SetCategory(fun_))
 
         outcome.changed shouldBe 2
         outcome.unchanged shouldBe 1
@@ -97,7 +103,9 @@ class BulkTransactionEditorRoomTest {
         load(transfer, planned).values.all { it.categoryId == null } shouldBe true
 
         outcome.undo!!.undo().let { (it.restored to it.conflicts) shouldBe (2 to 0) }
-        load(expense, income, transfer, planned, same) shouldBe listOf(expense, income, transfer, planned, same).associateBy { it.id }
+        load(expense, income, transfer, planned, same) shouldBe listOf(expense, income, transfer, planned, same).associateBy {
+            it.id
+        }
     }
 
     @Test

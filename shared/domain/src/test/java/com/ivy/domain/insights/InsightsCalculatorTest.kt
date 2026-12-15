@@ -1,3 +1,5 @@
+@file:Suppress("MaximumLineLength", "MaxLineLength", "Wrapping", "ArgumentListWrapping", "VariableNaming", "MagicNumber")
+
 package com.ivy.domain.insights
 
 import com.ivy.data.insights.CategoryFlowRow
@@ -166,7 +168,10 @@ class InsightsCalculatorTest {
     @Test
     fun `loans are what is still owed, borrowed a liability and lent an asset`() {
         val borrowed = InsightLoan(
-            id = UUID.randomUUID(), borrowed = true, currency = "USD", startedAt = Instant.ofEpochSecond(35 * day),
+            id = UUID.randomUUID(),
+            borrowed = true,
+            currency = "USD",
+            startedAt = Instant.ofEpochSecond(35 * day),
             principal = BigDecimal(1000),
             changes = listOf(
                 LoanChange(Instant.ofEpochSecond(70 * day), BigDecimal(-400)), // repaid in March
@@ -174,8 +179,12 @@ class InsightsCalculatorTest {
             ),
         )
         val lent = InsightLoan(
-            id = UUID.randomUUID(), borrowed = false, currency = "EUR", startedAt = null,
-            principal = BigDecimal(50), changes = emptyList(),
+            id = UUID.randomUUID(),
+            borrowed = false,
+            currency = "EUR",
+            startedAt = null,
+            principal = BigDecimal(50),
+            changes = emptyList(),
         )
 
         val result = series(emptyList(), emptyList(), listOf(borrowed, lent))
@@ -220,10 +229,18 @@ class InsightsCalculatorTest {
         full.rows.first().current.shouldEqual("400")
         full.rows.first().average!!.shouldEqual("200") // (100 + 200 + 300) / 3
         full.rows.first { it.categoryId == fun_ }.average!!.shouldEqual("0")
-        full.rows.first { it.categoryId == null }.average!!.setScale(6, java.math.RoundingMode.HALF_UP).toPlainString() shouldBe "6.666667" // 20 USD over three periods
+        full.rows.first {
+            it.categoryId == null
+        }.average!!.setScale(6, java.math.RoundingMode.HALF_UP).toPlainString() shouldBe "6.666667" // 20 USD over three periods
 
         // The wallet's first transaction is in the third period: only two earlier periods count.
-        val young = InsightsCalculator.categoryComparison(four, listOf(cash, euro), rows, usd, Instant.ofEpochSecond(70 * day))
+        val young = InsightsCalculator.categoryComparison(
+            four,
+            listOf(cash, euro),
+            rows,
+            usd,
+            Instant.ofEpochSecond(70 * day)
+        )
         young.periodsAveraged shouldBe 1 // only March (it ends after the first transaction)
         young.rows.first().average!!.shouldEqual("300")
 
@@ -239,13 +256,15 @@ class InsightsCalculatorTest {
         val yen = account("JPY")
         val food = UUID.randomUUID()
         val result = InsightsCalculator.categoryComparison(
-            listOf(bucket(0, 0, 31)), listOf(cash, hidden, yen),
+            listOf(bucket(0, 0, 31)),
+            listOf(cash, hidden, yen),
             listOf(
                 CategoryFlowRow(0, cash.id, food, 10.0),
                 CategoryFlowRow(0, hidden.id, food, 999.0),
                 CategoryFlowRow(0, yen.id, food, 5000.0),
             ),
-            usd, Instant.EPOCH,
+            usd,
+            Instant.EPOCH,
         )
 
         result.rows.single().current.shouldEqual("10")

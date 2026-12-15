@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.ivy.domain.insights
 
 import com.ivy.base.model.LoanRecordType
@@ -82,9 +84,17 @@ class InsightsUseCase @Inject constructor(
             val series = InsightsCalculator.series(buckets, accounts, flows, loans, rates)
             val comparisonBuckets = buckets.takeLast(InsightsCalculator.Previous + 1).let { recent ->
                 // The comparison needs the previous three periods even when the chart shows fewer.
-                if (recent.size == InsightsCalculator.Previous + 1) recent else InsightPeriods.buckets(
-                    now, zone, startDayOfMonth, InsightsCalculator.Previous + 1, null,
+                if (recent.size == InsightsCalculator.Previous + 1) {
+                    recent
+                } else {
+                    InsightPeriods.buckets(
+                    now,
+                        zone,
+                        startDayOfMonth,
+                        InsightsCalculator.Previous + 1,
+                        null,
                 )
+                }
             }
             val categories = InsightsCalculator.categoryComparison(
                 buckets = comparisonBuckets,

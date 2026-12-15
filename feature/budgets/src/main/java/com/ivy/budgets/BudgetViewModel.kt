@@ -212,7 +212,9 @@ class BudgetViewModel @Inject constructor(
                 )
             }.toImmutableList()
             totalRemainingBudget.doubleValue = calculateTotalRemainingBudget(
-                budgets = this@BudgetViewModel.budgets.value.filter { it.period == BudgetPeriod.MONTH }.toImmutableList(),
+                budgets = this@BudgetViewModel.budgets.value
+                    .filter { it.period == BudgetPeriod.MONTH }
+                    .toImmutableList(),
                 categoryBudgetsTotal = categoryBudgetsTotal.doubleValue
             )
             this@BudgetViewModel.accounts.value = accounts
@@ -221,7 +223,7 @@ class BudgetViewModel @Inject constructor(
         }
     }
 
-    private fun Budget.toDefinition() = BudgetDefinition(
+    private fun Budget.toDefinition(): BudgetDefinition = BudgetDefinition(
         id = id,
         limit = amount.toBigDecimal(),
         period = BudgetPeriod.parse(period),

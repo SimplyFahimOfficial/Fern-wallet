@@ -64,7 +64,10 @@ internal fun InsightsCard(
     val point = points[selected]
     val selectedText = stringResource(
         R.string.insights_selected_net_worth,
-        labels[selected], money(point.netWorth), money(point.assets), money(point.liabilities),
+        labels[selected],
+        money(point.netWorth),
+        money(point.assets),
+        money(point.liabilities),
     )
     Card(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -86,12 +89,17 @@ internal fun InsightsCard(
                 }
             }
             TrendLineChart(
-                lines = listOf(ChartLine(points.map { it.netWorth.toDouble() }, FernTheme.palette[ColorToken.Accent], 3.dp)),
+                lines = listOf(
+                    ChartLine(points.map { it.netWorth.toDouble() }, FernTheme.palette[ColorToken.Accent], 3.dp)
+                ),
                 xLabels = labels,
                 selected = selected,
                 onSelect = { selected = it },
                 summary = stringResource(
-                    R.string.insights_chart_net_worth_summary, points.size, money(points.first().netWorth), money(now.netWorth),
+                    R.string.insights_chart_net_worth_summary,
+                    points.size,
+                    money(points.first().netWorth),
+                    money(now.netWorth),
                 ),
                 selectedDescription = selectedText,
                 previousLabel = stringResource(R.string.insights_previous_month),

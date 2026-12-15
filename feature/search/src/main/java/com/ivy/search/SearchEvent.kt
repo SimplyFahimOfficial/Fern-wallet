@@ -1,3 +1,5 @@
+@file:Suppress("DataClassTypedIDs")
+
 package com.ivy.search
 
 import com.ivy.base.model.TransactionType

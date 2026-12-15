@@ -1,3 +1,5 @@
+@file:Suppress("DataClassDefaultValues")
+
 package com.ivy.ui.component.filter
 
 import androidx.compose.foundation.clickable
@@ -60,7 +62,12 @@ fun FilterChipsRow(
                     .heightIn(min = 48.dp)
                     .semantics {
                         chip.onClear?.let { clear ->
-                            customActions = listOf(CustomAccessibilityAction(clearLabel) { clear(); true })
+                            customActions = listOf(
+                                CustomAccessibilityAction(clearLabel) {
+                                    clear()
+                                    true
+                                }
+                            )
                         }
                     },
                 selected = chip.active,
