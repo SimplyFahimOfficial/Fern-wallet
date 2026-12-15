@@ -28,7 +28,11 @@ import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.search.AmountContextLoader
+import com.ivy.domain.bulk.BulkChange
+import com.ivy.domain.bulk.SelectedAmount
 import com.ivy.domain.insights.InsightsResult
+import com.ivy.ui.selection.BulkActions
+import com.ivy.ui.selection.SelectionHost
 import com.ivy.domain.insights.InsightsSpan
 import com.ivy.domain.insights.InsightsUseCase
 import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
@@ -86,6 +90,7 @@ class ReportViewModel @Inject constructor(
     private val savedFilterStore: SavedFilterStore,
     private val insightsUseCase: InsightsUseCase,
     private val shouldHideBalanceAct: ShouldHideBalanceAct,
+    bulkActions: BulkActions,
     private val exportCsvUseCase: ExportCsvUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -132,6 +137,7 @@ class ReportViewModel @Inject constructor(
     private var insights by mutableStateOf<InsightsResult?>(null)
     private var hideBalance by mutableStateOf(false)
 
+    private val selection = SelectionHost(bulkActions, viewModelScope)
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
 
@@ -171,13 +177,25 @@ class ReportViewModel @Inject constructor(
             savedFilters = savedFilters,
             insights = insights,
             hideBalance = hideBalance,
+            selectedIds = selection.ids,
+            selectionTotal = selection.total(selectedAmounts()),
+            selectionBusy = selection.busy,
         )
     }
+
+    private fun selectedAmounts(): List<SelectedAmount> = history.filterIsInstance<LegacyTransaction>()
+        .filter { it.id in selection.ids }
+        .map { trn ->
+            SelectedAmount(trn.type, trn.amount, accounts.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency)
+        }
 
     override fun onEvent(event: ReportScreenEvent) {
         viewModelScope.launch(Dispatchers.Default) {
             when (event) {
                 is ReportScreenEvent.OnFilter -> setFilter(event.filter ?: defaultFilter())
+                is ReportScreenEvent.OnToggleSelect -> selection.toggle(event.id)
+                ReportScreenEvent.OnClearSelection -> selection.clear()
+                is ReportScreenEvent.OnBulk -> selection.run(event.change) { setFilter(filter) }
                 is ReportScreenEvent.OnApplySavedFilter -> applySavedFilter(event.id)
                 is ReportScreenEvent.OnSaveFilter -> saveCurrentFilter(event.name)
                 is ReportScreenEvent.OnDeleteSavedFilter -> deleteSavedFilter(event.id)
@@ -400,6 +418,7 @@ class ReportViewModel @Inject constructor(
         this.overdueIncome = overDueIncomeExpenseTransferPair.income.toDouble()
         this.overdueExpenses = overDueIncomeExpenseTransferPair.expense.toDouble()
         this.history = history
+        selection.retain(history.filterIsInstance<LegacyTransaction>().map { it.id })
         this.upcomingTransactions = upcomingTransactions
         this.overdueTransactions = overdueTransactions
         // `accounts` stays every account: it is what the filter chooses from and what rows look their account up in.

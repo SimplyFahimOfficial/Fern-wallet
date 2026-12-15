@@ -50,4 +50,7 @@ data class ReportScreenState(
     /** Net worth and its trend, shown as the first card; null while loading or if it couldn't be loaded. */
     val insights: InsightsResult? = null,
     val hideBalance: Boolean = false,
+    val selectedIds: Set<UUID> = emptySet(),
+    val selectionTotal: com.ivy.domain.bulk.SelectionTotal? = null,
+    val selectionBusy: Boolean = false,
 )

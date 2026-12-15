@@ -59,6 +59,7 @@ class SearchViewModelTest {
     private val contexts = mutableListOf<AmountContext?>()
     private val recent = mockk<RecentSearchStore>(relaxed = true)
     private val saved = mockk<SavedFilterStore>(relaxed = true)
+    private val bulk = mockk<com.ivy.ui.selection.BulkActions>(relaxed = true)
     private val missing = mockk<MissingExchangeRatesAct> { coEvery { this@mockk(any(), any()) } returns emptyList() }
     private lateinit var viewModel: SearchViewModel
 
@@ -86,7 +87,7 @@ class SearchViewModelTest {
         every { recent.all() } returns emptyList()
         viewModel = SearchViewModel(
             dateDividers, accounts, categories, tags, currency, missing, repository, rates, recent, saved,
-            ivyContext, mockk<TimeConverter>(relaxed = true), mockk<TimeProvider>(relaxed = true), dispatchers,
+            ivyContext, mockk<TimeConverter>(relaxed = true), mockk<TimeProvider>(relaxed = true), bulk, dispatchers,
         )
     }
 
@@ -232,6 +233,32 @@ class SearchViewModelTest {
         viewModel.onEvent(SearchEvent.SaveAsReport("   "))
 
         io.mockk.verify(exactly = 0) { saved.save(any()) }
+    }
+
+    @Test
+    fun `a bulk change runs once for the ticked transactions, and a second tap while it runs is ignored`() =
+        runTest(dispatcher) {
+            answer { emptyList() }
+            coEvery { bulk.rates() } returns com.ivy.domain.insights.RateTable("USD", emptyMap())
+            coEvery { bulk.run(any(), any(), any()) } coAnswers { delay(SLOW_MILLIS) }
+            val id = UUID.randomUUID()
+
+            viewModel.onEvent(SearchEvent.ToggleSelect(id))
+            viewModel.onEvent(SearchEvent.Bulk(com.ivy.domain.bulk.BulkChange.Delete))
+            viewModel.onEvent(SearchEvent.Bulk(com.ivy.domain.bulk.BulkChange.Delete))
+            advanceUntilIdle()
+
+            io.mockk.coVerify(exactly = 1) { bulk.run(setOf(id), com.ivy.domain.bulk.BulkChange.Delete, any()) }
+        }
+
+    @Test
+    fun `nothing selected, nothing to change`() = runTest(dispatcher) {
+        answer { emptyList() }
+
+        viewModel.onEvent(SearchEvent.Bulk(com.ivy.domain.bulk.BulkChange.Delete))
+        advanceUntilIdle()
+
+        io.mockk.coVerify(exactly = 0) { bulk.run(any(), any(), any()) }
     }
 
     private fun expense(title: String?, description: String? = null): Transaction = Expense(

@@ -42,6 +42,11 @@ data class TransactionsState(
     val accountDeletion: AccountDeletionUi?,
     /** Currencies without a usable rate, left out of the converted totals here (FIN-03). */
     val missingRates: ImmutableList<String>,
+    /** Ticked transactions (INT-08), what they add up to, and the tags the bar can add. */
+    val selectedIds: Set<java.util.UUID> = emptySet(),
+    val selectionTotal: com.ivy.domain.bulk.SelectionTotal? = null,
+    val selectionBusy: Boolean = false,
+    val tags: ImmutableList<com.ivy.data.model.Tag> = kotlinx.collections.immutable.persistentListOf(),
 )
 
 @Immutable

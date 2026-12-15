@@ -56,6 +56,8 @@ fun LazyListScope.transactions(
     onDeleteTransaction: ((Transaction) -> Unit)? = null,
     // Search: the query to mark in titles and descriptions.
     highlight: String? = null,
+    // Search, Reports and the account and category screens: long-press selects (INT-08).
+    selection: TransactionSelection? = null,
 ) {
     upcomingSection(
         baseData = baseData,
@@ -84,6 +86,7 @@ fun LazyListScope.transactions(
         motion = motion,
         onDeleteTransaction = onDeleteTransaction,
         highlight = highlight,
+        selection = selection,
     )
 
     if (
@@ -250,6 +253,7 @@ private fun LazyListScope.historySection(
     motion: HistoryMotion?,
     onDeleteTransaction: ((Transaction) -> Unit)?,
     highlight: String?,
+    selection: TransactionSelection?,
 ) {
     if (history.isNotEmpty()) {
         itemsIndexed(
@@ -273,12 +277,14 @@ private fun LazyListScope.historySection(
                 is Transaction -> {
                     val nav = navigation()
                     val compact = usesCompactRow(LocalCompactTransactionRows.current, item)
+                    val rowSelection = selection?.rowFor(item)
                     val card = @Composable {
                         if (compact) {
                             CompactTransactionRow(
                                 baseData = baseData,
                                 transaction = item,
                                 highlight = highlight,
+                                selection = rowSelection,
                             ) { trn ->
                                 onTransactionClick(
                                     nav = nav,
@@ -292,6 +298,7 @@ private fun LazyListScope.historySection(
                                 transaction = item,
                                 onPayOrGet = onPayOrGet,
                                 highlight = highlight,
+                                selection = rowSelection,
                             ) { trn ->
                                 onTransactionClick(
                                     nav = nav,
@@ -301,7 +308,7 @@ private fun LazyListScope.historySection(
                         }
                     }
                     AnimatedItem(Modifier.animateHistoryItem(this).historyMotion(motion, index)) {
-                        if (onDeleteTransaction != null) {
+                        if (onDeleteTransaction != null && rowSelection?.active != true) {
                             SwipeableTransaction(
                                 onEdit = { onTransactionClick(nav, item) },
                                 onDelete = { onDeleteTransaction(item) },
@@ -309,7 +316,20 @@ private fun LazyListScope.historySection(
                                 content = card,
                             )
                         } else {
-                            card()
+                            androidx.compose.foundation.layout.Box {
+                                card()
+                                if (rowSelection != null) {
+                                    SelectionBadge(
+                                        rowSelection,
+                                        Modifier
+                                            .align(androidx.compose.ui.Alignment.TopStart)
+                                            .padding(
+                                                start = 22.dp,
+                                                top = (if (compact) CompactRowTopPadding else CardTopPadding) + 6.dp,
+                                            ),
+                                    )
+                                }
+                            }
                         }
                     }
                 }

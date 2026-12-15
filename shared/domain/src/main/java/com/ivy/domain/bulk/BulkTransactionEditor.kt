@@ -1,0 +1,239 @@
+package com.ivy.domain.bulk
+
+import com.ivy.base.model.TransactionType
+import com.ivy.data.db.DbTransactionRunner
+import com.ivy.data.db.dao.read.AccountDao
+import com.ivy.data.db.dao.read.TagAssociationDao
+import com.ivy.data.db.dao.read.TransactionDao
+import com.ivy.data.db.dao.write.WriteTagAssociationDao
+import com.ivy.data.db.dao.write.WriteTransactionDao
+import com.ivy.data.db.entity.AccountTypeCreditCard
+import com.ivy.data.db.entity.TagAssociationEntity
+import com.ivy.data.db.entity.TransactionEntity
+import java.time.Instant
+import java.util.UUID
+import javax.inject.Inject
+
+/** What to do to every selected transaction (NEW-06). */
+sealed interface BulkChange {
+    /** `null` clears the category. */
+    data class SetCategory(val categoryId: UUID?) : BulkChange
+    data class MoveToAccount(val accountId: UUID) : BulkChange
+
+    /** Adds [add] to, and removes [remove] from, the tags of each transaction; the others are kept. */
+    data class ChangeTags(val add: Set<UUID>, val remove: Set<UUID>) : BulkChange
+    data object Delete : BulkChange
+}
+
+/** Why a selected transaction was left as it is. */
+enum class BulkSkip {
+    /** Not paid yet: a planned payment has its own Pay and Skip. */
+    Planned,
+
+    /** A transfer has no single account or category to change. */
+    Transfer,
+
+    /** Part of a loan: changing or removing it would leave the loan and its account disagreeing. */
+    LoanLinked,
+
+    /** A credit card's statements are built from its transactions; moving to or from one is done one by one. */
+    CreditCard,
+
+    /** The other account has another currency, and the amount would change meaning. */
+    OtherCurrency,
+
+    /** No longer there (deleted on another screen). */
+    Missing,
+}
+
+class BulkOutcome(
+    /** Transactions the change was applied to. */
+    val changed: Int,
+    /** Selected transactions that already had the result, so nothing was written. */
+    val unchanged: Int,
+    val skipped: Map<BulkSkip, Int>,
+    /** Puts every changed transaction back as it was; null when nothing changed. */
+    val undo: BulkUndo?,
+)
+
+/**
+ * One Undo for a whole bulk change. It restores a transaction only while it is still as the change left it:
+ * one edited, deleted or changed again since is not overwritten, and is counted in [UndoResult.conflicts].
+ */
+class BulkUndo internal constructor(private val restore: suspend () -> UndoResult) {
+    suspend fun undo(): UndoResult = restore()
+}
+
+data class UndoResult(val restored: Int, val conflicts: Int)
+
+/** Which accounts the rules need to know about. */
+data class BulkAccount(val id: UUID, val currency: String?, val isCreditCard: Boolean)
+
+/** The rules of a bulk change as a pure function, so each is a unit test. */
+object BulkRules {
+    fun skipReason(row: TransactionEntity, change: BulkChange, accounts: Map<UUID, BulkAccount>): BulkSkip? {
+        if (row.dateTime == null) return BulkSkip.Planned
+        val loanLinked = row.loanId != null || row.loanRecordId != null
+        return when (change) {
+            is BulkChange.ChangeTags -> null
+            is BulkChange.SetCategory -> BulkSkip.Transfer.takeIf { row.type == TransactionType.TRANSFER }
+            BulkChange.Delete -> BulkSkip.LoanLinked.takeIf { loanLinked }
+            is BulkChange.MoveToAccount -> when {
+                row.type == TransactionType.TRANSFER -> BulkSkip.Transfer
+                loanLinked -> BulkSkip.LoanLinked
+                else -> {
+                    val from = accounts[row.accountId]
+                    val to = accounts[change.accountId]
+                    when {
+                        from == null || to == null -> BulkSkip.Missing
+                        from.isCreditCard || to.isCreditCard -> BulkSkip.CreditCard
+                        !from.currency.sameCurrency(to.currency) -> BulkSkip.OtherCurrency
+                        else -> null
+                    }
+                }
+            }
+        }
+    }
+
+    /** Whether [row] already has what [change] would make it (nothing to write). */
+    fun alreadyDone(row: TransactionEntity, change: BulkChange, tags: Set<UUID>): Boolean = when (change) {
+        is BulkChange.SetCategory -> row.categoryId == change.categoryId
+        is BulkChange.MoveToAccount -> row.accountId == change.accountId
+        is BulkChange.ChangeTags -> (tags + change.add) - change.remove == tags
+        BulkChange.Delete -> false
+    }
+
+    /** An account without a currency of its own is in the base currency, so two of them match. */
+    private fun String?.sameCurrency(other: String?) =
+        this?.trim().orEmpty().equals(other?.trim().orEmpty(), ignoreCase = true)
+}
+
+/**
+ * Changes many transactions at once, in one database transaction, with one Undo (NEW-06, INT-08, FIN-05).
+ *
+ * The rules are decided again inside the transaction from the rows as they are then, so a transaction
+ * deleted or edited on another screen meanwhile is judged on its current state. Anything that fails rolls back
+ * every write. Each skipped transaction is counted with its reason (see [BulkSkip]) so the screen can say what
+ * was left alone instead of failing the whole selection.
+ *
+ * Deleting a paid occurrence of a planned payment keeps the row, marked deleted, as a skipped occurrence is
+ * kept: the rule still counts that date as covered and does not generate it again. Everything else is removed.
+ */
+class BulkTransactionEditor @Inject constructor(
+    private val transactionDao: TransactionDao,
+    private val writeTransactionDao: WriteTransactionDao,
+    private val tagAssociationDao: TagAssociationDao,
+    private val writeTagAssociationDao: WriteTagAssociationDao,
+    private val accountDao: AccountDao,
+    private val runner: DbTransactionRunner,
+) {
+    suspend fun apply(ids: Collection<UUID>, change: BulkChange): BulkOutcome = runner.run {
+        val rows = findRows(ids.distinct())
+        val accounts = accountDao.findAll().associate { it.id to BulkAccount(it.id, it.currency, it.type == AccountTypeCreditCard) }
+        val skipped = HashMap<BulkSkip, Int>()
+        val missing = ids.distinct().size - rows.size
+        if (missing > 0) skipped[BulkSkip.Missing] = missing
+        val existingTags = if (change is BulkChange.ChangeTags) tagsOf(rows.map { it.id }) else emptyMap()
+
+        val eligible = mutableListOf<TransactionEntity>()
+        var unchanged = 0
+        for (row in rows) {
+            val reason = BulkRules.skipReason(row, change, accounts)
+            when {
+                reason != null -> skipped.merge(reason, 1, Int::plus)
+                BulkRules.alreadyDone(row, change, existingTags[row.id].orEmpty().map { it.tagId }.toSet()) -> unchanged++
+                else -> eligible += row
+            }
+        }
+        if (eligible.isEmpty()) return@run BulkOutcome(0, unchanged, skipped, null)
+
+        val undo = when (change) {
+            is BulkChange.ChangeTags -> changeTags(eligible, existingTags, change)
+            else -> changeRows(eligible, change)
+        }
+        BulkOutcome(eligible.size, unchanged, skipped, undo)
+    }
+
+    private suspend fun changeRows(rows: List<TransactionEntity>, change: BulkChange): BulkUndo {
+        val after: Map<UUID, TransactionEntity?> = rows.associate { row ->
+            row.id to when (change) {
+                is BulkChange.SetCategory -> row.copy(categoryId = change.categoryId, isSynced = false)
+                is BulkChange.MoveToAccount -> row.copy(accountId = change.accountId, isSynced = false)
+                BulkChange.Delete -> row.copy(isDeleted = true, isSynced = false).takeIf { row.recurringRuleId != null }
+                is BulkChange.ChangeTags -> error("tags are changed elsewhere")
+            }
+        }
+        after.forEach { (id, entity) -> if (entity == null) writeTransactionDao.deleteById(id) else writeTransactionDao.save(entity) }
+        val before = rows.associateBy { it.id }
+        return BulkUndo {
+            runner.run {
+                val now = findRows(before.keys.toList(), includeDeleted = true).associateBy { it.id }
+                var restored = 0
+                var conflicts = 0
+                for ((id, original) in before) {
+                    // Still exactly as the change left it (a hard-deleted row is gone)?
+                    if (now[id] == after.getValue(id)) {
+                        writeTransactionDao.save(original)
+                        restored++
+                    } else {
+                        conflicts++
+                    }
+                }
+                UndoResult(restored, conflicts)
+            }
+        }
+    }
+
+    private suspend fun changeTags(
+        rows: List<TransactionEntity>,
+        existing: Map<UUID, List<TagAssociationEntity>>,
+        change: BulkChange.ChangeTags,
+    ): BulkUndo {
+        val before = rows.associate { it.id to existing[it.id].orEmpty().map { a -> a.tagId }.toSet() }
+        val after = before.mapValues { (_, tags) -> (tags + change.add) - change.remove }
+        write(before, after)
+        return BulkUndo {
+            runner.run {
+                val now = tagsOf(before.keys.toList()).mapValues { (_, list) -> list.map { it.tagId }.toSet() }
+                var restored = 0
+                var conflicts = 0
+                val back = mutableMapOf<UUID, Set<UUID>>()
+                val current = mutableMapOf<UUID, Set<UUID>>()
+                for ((id, original) in before) {
+                    val tags = now[id].orEmpty()
+                    if (tags == after.getValue(id)) {
+                        back[id] = original
+                        current[id] = tags
+                        restored++
+                    } else {
+                        conflicts++
+                    }
+                }
+                write(current, back)
+                UndoResult(restored, conflicts)
+            }
+        }
+    }
+
+    /** Makes each transaction's tags [to], given what they are now ([from]). */
+    private suspend fun write(from: Map<UUID, Set<UUID>>, to: Map<UUID, Set<UUID>>) {
+        val add = mutableListOf<TagAssociationEntity>()
+        for ((id, wanted) in to) {
+            val have = from.getValue(id)
+            (wanted - have).forEach { add += TagAssociationEntity(it, id, lastSyncedTime = Instant.EPOCH, isDeleted = false) }
+            (have - wanted).forEach { writeTagAssociationDao.deleteId(tagId = it, associatedId = id) }
+        }
+        if (add.isNotEmpty()) writeTagAssociationDao.save(add)
+    }
+
+    private suspend fun findRows(ids: List<UUID>, includeDeleted: Boolean = false): List<TransactionEntity> =
+        ids.chunked(SqlChunk).flatMap { transactionDao.findByIds(it) }.filter { includeDeleted || !it.isDeleted }
+
+    private suspend fun tagsOf(ids: List<UUID>): Map<UUID, List<TagAssociationEntity>> =
+        ids.chunked(SqlChunk).flatMap { tagAssociationDao.findAllByAssociatedIds(it) }.groupBy { it.associatedId }
+
+    private companion object {
+        /** SQLite allows 999 arguments before Android 11. */
+        const val SqlChunk = 500
+    }
+}

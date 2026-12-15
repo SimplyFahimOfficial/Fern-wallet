@@ -22,7 +22,11 @@ import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.ivy.legacy.utils.getDefaultFIATCurrency
+import com.ivy.base.legacy.Transaction
+import com.ivy.domain.bulk.SelectedAmount
 import com.ivy.ui.ComposeViewModel
+import com.ivy.ui.selection.BulkActions
+import com.ivy.ui.selection.SelectionHost
 import com.ivy.ui.R
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
@@ -54,6 +58,7 @@ class SearchViewModel @Inject constructor(
     private val ivyContext: IvyWalletCtx,
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
+    private val bulkActions: BulkActions,
     private val dispatchers: DispatchersProvider,
 ) : ComposeViewModel<SearchState, SearchEvent>() {
 
@@ -69,6 +74,7 @@ class SearchViewModel @Inject constructor(
     private val missingRates = mutableStateOf<ImmutableList<String>>(persistentListOf())
     private val saveMessage = mutableStateOf<Int?>(null)
     private var resultCount = 0
+    private val selection = SelectionHost(bulkActions, viewModelScope)
 
     // Only the latest query runs: a newer keystroke or chip cancels it (and with it the SQL statement), so an
     // older, slower result can never replace a newer one.
@@ -92,8 +98,18 @@ class SearchViewModel @Inject constructor(
             recentSearches = recent.value,
             missingRates = missingRates.value,
             saveMessage = saveMessage.value,
+            selectedIds = selection.ids,
+            selectionTotal = selection.total(selectedAmounts()),
+            selectionBusy = selection.busy,
         )
     }
+
+    private fun selectedAmounts(): List<SelectedAmount> = transactions.value
+        .filterIsInstance<Transaction>()
+        .filter { it.id in selection.ids }
+        .map { trn ->
+            SelectedAmount(trn.type, trn.amount, accounts.value.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency.value)
+        }
 
     override fun onEvent(event: SearchEvent) {
         when (event) {
@@ -120,6 +136,9 @@ class SearchViewModel @Inject constructor(
             }
 
             is SearchEvent.SaveAsReport -> saveAsReport(event.name)
+            is SearchEvent.ToggleSelect -> selection.toggle(event.id)
+            SearchEvent.ClearSelection -> selection.clear()
+            is SearchEvent.Bulk -> selection.run(event.change) { search() }
         }
     }
 
@@ -142,38 +161,43 @@ class SearchViewModel @Inject constructor(
     }
 
     private fun runSearch() {
-        val query = searchQuery.value
-        val chips = filter.value
         saveMessage.value = null
-
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(DEBOUNCE_MILLIS) // typing: wait for a pause
-            val base = baseCurrencyAct(Unit)
-            val queryResult = traceAsync("FernSearch") {
-                withContext(dispatchers.io) {
-                    val range = chips.period?.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
-                    val transactionFilter = chips.toTransactionFilter(query, range)
-                    val amountContext = transactionFilter.amount?.let { amountContextLoader.load(base) }
-                    val found = transactionRepository.findAll(transactionFilter, amountContext)
-                    resultCount = found.size
-                    trnsWithDateDivsAct(
-                        TrnsWithDateDivsAct.Input(baseCurrency = base, transactions = found)
-                    ).toImmutableList()
-                }
-            }
+            search()
+        }
+    }
 
-            transactions.value = queryResult
-            baseCurrency.value = base
-            accounts.value = accountsAct(Unit)
-            categories.value = categoryRepository.findAll().toImmutableList()
-            tags.value = tagRepository.findAll().toImmutableList()
-            // A currency without a rate is left out of an amount range, so say which (FIN-03).
-            missingRates.value = if (chips.minAmount != null || chips.maxAmount != null) {
-                missingExchangeRatesAct(base, withExcluded = true).toImmutableList()
-            } else {
-                persistentListOf()
+    /** The search for what is typed and chosen now; also what a bulk change calls to show its result. */
+    private suspend fun search() {
+        val query = searchQuery.value
+        val chips = filter.value
+        val base = baseCurrencyAct(Unit)
+        val queryResult = traceAsync("FernSearch") {
+            withContext(dispatchers.io) {
+                val range = chips.period?.toRange(ivyContext.startDayOfMonth, timeConverter, timeProvider)
+                val transactionFilter = chips.toTransactionFilter(query, range)
+                val amountContext = transactionFilter.amount?.let { amountContextLoader.load(base) }
+                val found = transactionRepository.findAll(transactionFilter, amountContext)
+                resultCount = found.size
+                trnsWithDateDivsAct(
+                    TrnsWithDateDivsAct.Input(baseCurrency = base, transactions = found)
+                ).toImmutableList()
             }
+        }
+
+        transactions.value = queryResult
+        selection.retain(queryResult.filterIsInstance<Transaction>().map { it.id })
+        baseCurrency.value = base
+        accounts.value = accountsAct(Unit)
+        categories.value = categoryRepository.findAll().toImmutableList()
+        tags.value = tagRepository.findAll().toImmutableList()
+        // A currency without a rate is left out of an amount range, so say which (FIN-03).
+        missingRates.value = if (chips.minAmount != null || chips.maxAmount != null) {
+            missingExchangeRatesAct(base, withExcluded = true).toImmutableList()
+        } else {
+            persistentListOf()
         }
     }
 

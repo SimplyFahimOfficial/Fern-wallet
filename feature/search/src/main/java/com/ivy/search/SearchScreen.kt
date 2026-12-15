@@ -58,6 +58,8 @@ import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.SearchInput
 import com.ivy.legacy.ui.component.MissingRatesNotice
 import com.ivy.legacy.ui.component.tags.ShowTagModal
+import com.ivy.legacy.ui.component.transaction.TransactionSelection
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionUi
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.utils.selectEndTextFieldValue
 import com.ivy.navigation.IvyPreview
@@ -97,6 +99,10 @@ private fun SearchUi(
     onEvent: (SearchEvent) -> Unit
 ) {
     var dialog by remember { mutableStateOf<SearchDialog?>(null) }
+    val selection = remember(uiState.selectedIds) {
+        TransactionSelection(uiState.selectedIds) { onEvent(SearchEvent.ToggleSelect(it.id)) }
+    }
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -180,6 +186,7 @@ private fun SearchUi(
                 emptyStateText = emptyStateText,
                 dateDividerMarginTop = 16.dp,
                 highlight = uiState.searchQuery,
+                selection = selection,
             )
 
             item {
@@ -187,6 +194,19 @@ private fun SearchUi(
                 ImeSpacer()
             }
         }
+    }
+
+    TransactionSelectionUi(
+        modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter),
+        count = uiState.selectedIds.size,
+        total = uiState.selectionTotal,
+        busy = uiState.selectionBusy,
+        categories = uiState.categories,
+        accounts = uiState.accounts,
+        tags = uiState.tags,
+        onClear = { onEvent(SearchEvent.ClearSelection) },
+        onChange = { onEvent(SearchEvent.Bulk(it)) },
+    )
     }
 
     SearchDialogs(dialog = dialog, uiState = uiState, onEvent = onEvent, dismiss = { dialog = null })
@@ -539,6 +559,7 @@ fun SearchFiltersUiTest(isDark: Boolean) {
         orderNum = 0.0,
     )
     IvyComponentPreview(theme = theme) {
+        IvyPreview(isDark) {
         SearchUi(
             uiState = SearchState(
                 searchQuery = "",
@@ -556,5 +577,43 @@ fun SearchFiltersUiTest(isDark: Boolean) {
             ),
             onEvent = {},
         )
+        }
+    }
+}
+
+/** For screenshot testing: two transactions ticked, with the selection bar. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SearchSelectionUiTest(isDark: Boolean) {
+    val theme = if (isDark) Theme.DARK else Theme.LIGHT
+    val account = com.ivy.legacy.datamodel.Account(name = "Cash", color = 0xFF13876A.toInt())
+    fun row(title: String, amount: String, type: TransactionType = TransactionType.EXPENSE) = com.ivy.base.legacy.Transaction(
+        accountId = account.id,
+        type = type,
+        amount = java.math.BigDecimal(amount),
+        title = title,
+        dateTime = java.time.Instant.parse("2026-12-01T10:00:00Z"),
+    )
+    val lunch = row("Lunch", "25.50")
+    val rent = row("Rent", "900")
+    val salary = row("Salary", "3200", TransactionType.INCOME)
+    com.ivy.legacy.IvyWalletPreview(theme) {
+        run {
+            SearchUi(
+                uiState = SearchState(
+                    searchQuery = "",
+                    transactions = persistentListOf(lunch, rent, salary),
+                    baseCurrency = "EUR",
+                    accounts = persistentListOf(account),
+                    categories = persistentListOf(),
+                    filter = SearchFilter(types = setOf(TransactionType.EXPENSE, TransactionType.INCOME)),
+                    selectedIds = setOf(lunch.id, rent.id),
+                    selectionTotal = com.ivy.domain.bulk.SelectionTotal(
+                        count = 2, net = java.math.BigDecimal("-925.50"), currency = "EUR", transfers = 0, leftOut = emptyList(),
+                    ),
+                ),
+                onEvent = {},
+            )
+        }
     }
 }

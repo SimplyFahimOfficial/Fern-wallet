@@ -1,6 +1,7 @@
 package com.ivy.search
 
 import com.ivy.base.model.TransactionType
+import com.ivy.domain.bulk.BulkChange
 import com.ivy.legacy.data.model.TimePeriod
 import java.math.BigDecimal
 import java.util.UUID
@@ -19,6 +20,10 @@ sealed interface SearchEvent {
     data object ClearFilters : SearchEvent
     data class RemoveRecent(val query: String) : SearchEvent
     data object ClearRecent : SearchEvent
+
+    data class ToggleSelect(val id: UUID) : SearchEvent
+    data object ClearSelection : SearchEvent
+    data class Bulk(val change: BulkChange) : SearchEvent
 
     /** Keeps the current search as a report filter (Reports lists it). */
     data class SaveAsReport(val name: String) : SearchEvent

@@ -49,6 +49,8 @@ import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ui.component.IncomeExpensesCards
+import com.ivy.legacy.ui.component.transaction.TransactionSelection
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionUi
 import com.ivy.legacy.ui.component.transaction.TransactionsDividerLine
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.utils.clickableNoIndication
@@ -329,6 +331,9 @@ private fun BoxWithConstraintsScope.UI(
                 },
                 emptyStateTitle = stringRes(R.string.no_transactions),
                 emptyStateText = stringRes(R.string.no_transactions_for_your_filter),
+                selection = TransactionSelection(state.selectedIds) {
+                    onEventHandler.invoke(ReportScreenEvent.OnToggleSelect(it.id))
+                },
                 onSkipTransaction = {
                     onEventHandler.invoke(ReportScreenEvent.SkipTransactionLegacy(transaction = it))
                 },
@@ -350,6 +355,18 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
     }
+
+    TransactionSelectionUi(
+        modifier = Modifier.align(Alignment.TopCenter).zIndex(300f),
+        count = state.selectedIds.size,
+        total = state.selectionTotal,
+        busy = state.selectionBusy,
+        categories = state.categories.drop(1), // the first is the "Unspecified" placeholder of the filter
+        accounts = state.accounts,
+        tags = state.allTags,
+        onClear = { onEventHandler.invoke(ReportScreenEvent.OnClearSelection) },
+        onChange = { onEventHandler.invoke(ReportScreenEvent.OnBulk(it)) },
+    )
 
     FilterOverlay(
         visible = state.filterOverlayVisible,

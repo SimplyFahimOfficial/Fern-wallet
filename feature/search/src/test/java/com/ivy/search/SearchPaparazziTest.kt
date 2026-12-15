@@ -25,4 +25,11 @@ class SearchPaparazziTest(
             SearchFiltersUiTest(theme == PaparazziTheme.Dark)
         }
     }
+
+    @Test
+    fun `snapshot Search Screen with two transactions selected`() {
+        snapshot(theme) {
+            SearchSelectionUiTest(theme == PaparazziTheme.Dark)
+        }
+    }
 }

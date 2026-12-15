@@ -112,6 +112,7 @@ fun TransactionCard(
     modifier: Modifier = Modifier,
     onSkipTransaction: (Transaction) -> Unit = {},
     highlight: String? = null,
+    selection: RowSelection? = null,
     onClick: (Transaction) -> Unit,
 ) {
     // Looked up once per card and data change instead of on every recomposition.
@@ -128,12 +129,13 @@ fun TransactionCard(
             .padding(top = 10.dp)
             .sharedContainer(SharedKeys.transaction(transaction.id), UI.shapes.r4)
             .clip(UI.shapes.r4)
-            .clickable {
+            .selectableRow(selection) {
                 if (account != null) {
                     onClick(transaction)
                 }
             }
             .background(UI.colors.medium, UI.shapes.r4)
+            .background(selectedTint(selection), UI.shapes.r4)
             .returnPulse(transaction.id)
             .testTag("transaction_card")
     ) {

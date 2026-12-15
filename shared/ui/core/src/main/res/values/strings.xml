@@ -1261,4 +1261,39 @@
     <string name="insights_card_title">Net worth</string>
     <string name="insights_card_action">See trends</string>
     <string name="insights_card_this_month">This month: %1$s income, %2$s expenses</string>
+
+    <!-- PR-12 Part C: selection and bulk actions (NEW-06, INT-08) -->
+    <string name="selection_count">%1$d selected</string>
+    <string name="selection_close">Clear selection</string>
+    <string name="selection_select">Select</string>
+    <string name="selection_selected">Selected</string>
+    <string name="selection_not_selected">Not selected</string>
+    <string name="selection_total_net">Net %1$s</string>
+    <string name="selection_total_left_out">No exchange rate for %1$s, left out of the total</string>
+    <string name="selection_transfers">%1$d transfers not counted</string>
+    <string name="selection_category">Category</string>
+    <string name="selection_account">Account</string>
+    <string name="selection_tags">Tags</string>
+    <string name="selection_delete">Delete</string>
+    <string name="selection_pick_category">Change category</string>
+    <string name="selection_pick_account">Move to account</string>
+    <string name="selection_tags_add">Add tags</string>
+    <string name="selection_tags_remove">Remove tags</string>
+    <string name="selection_no_category">No category</string>
+    <string name="selection_account_hint">Only accounts in the same currency. Transfers, loan transactions and credit cards are left as they are.</string>
+    <string name="bulk_changed">%1$d changed.</string>
+    <string name="bulk_nothing_changed">Nothing changed.</string>
+    <string name="bulk_left_alone">Left as they are: %1$s.</string>
+    <string name="bulk_skip_unchanged">%1$d already had it</string>
+    <string name="bulk_skip_planned">%1$d planned payments</string>
+    <string name="bulk_skip_transfer">%1$d transfers</string>
+    <string name="bulk_skip_loan">%1$d loan transactions</string>
+    <string name="bulk_skip_card">%1$d credit card transactions</string>
+    <string name="bulk_skip_currency">%1$d in another currency</string>
+    <string name="bulk_skip_missing">%1$d no longer there</string>
+    <string name="bulk_undo_category">Category changed</string>
+    <string name="bulk_undo_account">Account changed</string>
+    <string name="bulk_undo_tags">Tags changed</string>
+    <string name="bulk_undo_delete">Transactions deleted</string>
+    <string name="bulk_undo_conflicts">%1$d changed since and were left as they are.</string>
 </resources>
