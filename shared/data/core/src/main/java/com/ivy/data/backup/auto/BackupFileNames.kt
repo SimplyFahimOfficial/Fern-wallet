@@ -17,6 +17,7 @@ import java.time.format.DateTimeFormatter
 internal object BackupFileNames {
     private const val PREFIX = "FernWalletAuto_"
     private const val MARKER_SUFFIX = ".incomplete"
+    private const val PART_SUFFIX = ".part"
     private val TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC)
 
     // A provider may add " (1)" to keep a name unique.
@@ -28,9 +29,22 @@ internal object BackupFileNames {
     fun complete(at: Instant, encrypted: Boolean): String =
         "$PREFIX${TIME.format(at)}.${if (encrypted) "fernbak" else "zip"}"
 
-    fun partial(completeName: String): String = "$completeName.part"
+    fun partial(completeName: String): String = "$completeName$PART_SUFFIX"
 
-    fun marker(completeName: String): String = "$completeName.incomplete"
+    fun marker(completeName: String): String = "$completeName$MARKER_SUFFIX"
+
+    /**
+     * Every complete name that is in use or has an unfinished file for it: what [files] lists, the names a marker or a
+     * `.part` file is for, and what the journal says is under way (a listing can be a cache that lacks them).
+     */
+    fun taken(files: List<BackupFolderFile>, journal: List<UnfinishedBackup>): Set<String> = buildSet {
+        files.forEach {
+            add(it.name)
+            if (isMarker(it.name)) add(it.name.removeSuffix(MARKER_SUFFIX))
+            if (isPartial(it.name)) add(it.name.removeSuffix(PART_SUFFIX))
+        }
+        journal.forEach { add(it.name.removeSuffix(PART_SUFFIX)) }
+    }
 
     /** The first complete name for [at], or the seconds after it, that is not in [taken]. */
     fun unused(at: Instant, encrypted: Boolean, taken: Set<String>): String =
@@ -52,6 +66,14 @@ internal object BackupFileNames {
         return files.filter { isComplete(it.name) && it.name in marked }
     }
 
+    /** Markers and the complete-looking files they are for, as the listing shows them: (marker, file). */
+    fun marked(files: List<BackupFolderFile>): List<Pair<BackupFolderFile, BackupFolderFile>> {
+        val complete = files.filter { isComplete(it.name) }.associateBy { it.name }
+        return files.filter { isMarker(it.name) }.mapNotNull { marker ->
+            complete[marker.name.removeSuffix(MARKER_SUFFIX)]?.let { marker to it }
+        }
+    }
+
     /** The time in a complete name, or null. */
     fun timeOf(name: String): Instant? = COMPLETE.matchEntire(name)?.groupValues?.get(1)?.let {
         runCatching { Instant.from(TIME.parse(it)) }.getOrNull()
@@ -62,9 +84,19 @@ internal object BackupFileNames {
      * oldest first. [newest] itself is never listed, and [keep] below 1 keeps 1, so a run never leaves the
      * folder without the backup it just made.
      */
-    fun obsolete(files: List<BackupFolderFile>, newest: BackupFolderFile, keep: Int): List<BackupFolderFile> {
-        val unfinished = unfinished(files).map { it.id }.toSet()
-        val others = files.filter { it.id != newest.id && isComplete(it.name) && it.id !in unfinished }
+    fun obsolete(
+        files: List<BackupFolderFile>,
+        newest: BackupFolderFile,
+        keep: Int,
+        journal: List<UnfinishedBackup> = emptyList(),
+    ): List<BackupFolderFile> {
+        // Unfinished by what the listing shows (a marker next to it), and by what the journal knows by id and name,
+        // which holds when the listing lacks the marker, or the provider changed the file's name.
+        val unfinished = unfinished(files).map { it.id }.toSet() + journal.mapNotNull { it.fileId }
+        val unfinishedNames = journal.filter { it.markerId != null }.map { it.name }.toSet()
+        val others = files.filter {
+            it.id != newest.id && isComplete(it.name) && it.id !in unfinished && it.name !in unfinishedNames
+        }
             .sortedWith(
                 compareByDescending<BackupFolderFile> { timeOf(it.name) ?: Instant.EPOCH }
                     .thenByDescending { it.lastModified }

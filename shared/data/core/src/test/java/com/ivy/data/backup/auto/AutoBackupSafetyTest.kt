@@ -43,8 +43,11 @@ class AutoBackupSafetyTest {
         val wallet = Wallet(tempFolder.newFolder()).also { runBlocking { it.seed() } }
         val store = FakeAutoBackupStore(config)
         val folders = FakeFolders(folder)
-        val controller = AutoBackupController(store, vault, folders, mockk(relaxed = true), time)
-        val runner = AutoBackupRunner(wallet.useCase, store, vault, folders, time).apply { waitForWalletMillis = 200 }
+        val gate = PlainWriteGate()
+        val controller = AutoBackupController(store, vault, folders, mockk(relaxed = true), time, gate)
+            .apply { plainWriteWaitMillis = 300 }
+        val runner = AutoBackupRunner(wallet.useCase, store, vault, folders, time, gate)
+            .apply { waitForWalletMillis = 200 }
     }
 
     private fun baseConfig(encrypted: Boolean = false, keep: Int = 3) =
@@ -120,27 +123,6 @@ class AutoBackupSafetyTest {
 
             env.store.config().encrypted shouldBe true
         }
-    }
-
-    @Test
-    fun `turning encryption on during a plain backup publishes only an encrypted one`() = runBlocking<Unit> {
-        val env = Env()
-        var done = false
-        folder.beforeWrite = {
-            if (!done) {
-                done = true
-                env.controller.enableEncryption(GoodPassword.copyOf()) shouldBe null
-            }
-        }
-
-        val outcome = env.runner.run()
-
-        outcome.shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
-        folder.names().none { it.endsWith(".zip") || it.endsWith(".part") } shouldBe true
-        val bytes = finals.single().bytes
-        BackupCrypto.isEncrypted(bytes) shouldBe true
-        val restored = Wallet(tempFolder.newFolder())
-        restored.import(bytes, GoodPassword).failure shouldBe null
     }
 
     @Test
@@ -226,15 +208,18 @@ class AutoBackupSafetyTest {
     }
 
     @Test
-    fun `a marker left without its file, and a part file, are cleaned up`() = runBlocking<Unit> {
-        val env = Env()
-        folder.put(BackupFileNames.marker(name("20261203-000000")), ByteArray(0))
-        folder.put(BackupFileNames.partial(name("20261204-000000")), ByteArray(9))
+    fun `a part file is cleaned up, but a marker is never removed because its file isn't in a listing`() =
+        runBlocking<Unit> {
+            val env = Env()
+            val marker = BackupFileNames.marker(name("20261203-000000"))
+            folder.put(marker, ByteArray(0))
+            folder.put(BackupFileNames.partial(name("20261204-000000")), ByteArray(9))
 
-        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+            env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
 
-        folder.names() shouldBe listOf(name("20261214-103000"))
-    }
+            // The file the marker is for may exist and only be missing from a cached listing.
+            folder.names() shouldBe listOf(marker, name("20261214-103000")).sorted()
+        }
 
     @Test
     fun `without rename a write cut short leaves no file or marker, and the old backups stay`() = runBlocking<Unit> {
@@ -421,7 +406,7 @@ class AutoBackupSafetyTest {
                 }
             },
         )
-        val runner = AutoBackupRunner(tooBig.useCase, env.store, vault, env.folders, time)
+        val runner = AutoBackupRunner(tooBig.useCase, env.store, vault, env.folders, time, PlainWriteGate())
 
         runner.run() shouldBe AutoBackupOutcome.Failed(AutoBackupFailure.TOO_LARGE, retry = false)
 
@@ -437,7 +422,8 @@ class AutoBackupSafetyTest {
         val failing = object : BackupCredentialVault by vault {
             override fun save(password: CharArray) = throw java.security.GeneralSecurityException("keystore")
         }
-        val controller = AutoBackupController(env.store, failing, env.folders, mockk(relaxed = true), time)
+        val controller =
+            AutoBackupController(env.store, failing, env.folders, mockk(relaxed = true), time, PlainWriteGate())
 
         controller.enableEncryption(GoodPassword.copyOf()) shouldBe AutoBackupError.PASSWORD_NOT_SAVED
 

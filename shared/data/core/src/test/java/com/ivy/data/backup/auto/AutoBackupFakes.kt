@@ -57,13 +57,29 @@ internal class FakeBackupFolder : BackupFolder {
 
     override fun isAccessible(): Boolean = accessible
 
+    /** A listing that is a stale cache: these files exist (find and delete see them) but are not in it. */
+    var hiddenFromListing: (Entry) -> Boolean = { false }
+
+    /** Fails a lookup by id: the provider can't say what a document is. */
+    var failFind: IOException? = null
+
     override fun list(): List<BackupFolderFile> {
         failList?.let { throw it }
         if (!accessible) throw BackupFolderUnavailableException()
-        return entries.values.map { it.file() }
+        return entries.values.filterNot(hiddenFromListing).map { it.file() }
     }
 
-    override fun create(name: String, mimeType: String): BackupFolderFile {
+    override fun find(id: String): BackupFolderFile? {
+        failFind?.let { throw it }
+        if (!accessible) throw BackupFolderUnavailableException()
+        return entries[id]?.file()
+    }
+
+    /** Every name a file was created with, in order: what was ever put in the folder, even if it was deleted again. */
+    val created = mutableListOf<String>()
+
+    override fun create(name: String, mimeType: String, onCreated: (String) -> Unit): BackupFolderFile {
+        created += name
         if (!accessible) throw BackupFolderUnavailableException()
         var unique = name
         var n = 1
@@ -71,6 +87,7 @@ internal class FakeBackupFolder : BackupFolder {
             unique = name.replace(Regex("(\\.[a-z]+)(\\.part)?$"), " (${n++})$0")
         }
         val made = put(unique, ByteArray(0))
+        onCreated(made.id)
         createThenFail(name)?.let { throw it }
         return made.file()
     }
@@ -112,10 +129,11 @@ internal class FakeBackupFolder : BackupFolder {
         return entry.file()
     }
 
-    override fun delete(file: BackupFolderFile): Boolean {
-        if (failDelete || failDeleteIf(file.name)) return false
-        entries.remove(file.id)
-        return true
+    override fun deleteDocument(id: String): Boolean {
+        val entry = entries[id]
+        val blocked = entry != null && (failDelete || failDeleteIf(entry.name))
+        if (!blocked) entries.remove(id)
+        return !blocked
     }
 }
 
@@ -145,12 +163,30 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
     private var wrapped: String? = null
     private var revision = 0L
     var cleared = false
+    private var journal = listOf<UnfinishedBackup>()
+
+    override fun unfinished(): List<UnfinishedBackup> = journal
+    override fun saveUnfinished(entry: UnfinishedBackup) {
+        journal = journal.filter { it.name != entry.name } + entry
+    }
+
+    override fun forgetUnfinished(name: String) {
+        journal = journal.filter { it.name != name }
+    }
+
+    override fun clearUnfinished() {
+        journal = emptyList()
+    }
 
     /** Called inside every change, before it is made: a place for a test to interleave another change. */
     var beforeChange: () -> Unit = {}
     private val lock = java.util.concurrent.locks.ReentrantLock()
 
-    override fun revision(): Long = revision
+    /** Called with the number of this read, after every read of the revision: a place to pause a run between steps. */
+    var afterRevisionRead: (Int) -> Unit = {}
+    private var revisionReads = 0
+
+    override fun revision(): Long = revision.also { afterRevisionRead(++revisionReads) }
     override fun <T> transaction(block: () -> T): T = lock.withLock(block)
 
     override fun config(): AutoBackupConfig = config
@@ -187,6 +223,7 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
         config = AutoBackupConfig()
         status = AutoBackupStatus()
         wrapped = null
+        journal = emptyList()
     }
 }
 

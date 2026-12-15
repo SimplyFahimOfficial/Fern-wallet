@@ -107,6 +107,11 @@ class SharedPrefs @Inject constructor(
         editor.apply()
     }
 
+    /** Written to disk before it returns (`commit`): for what must survive the process being killed right after. */
+    fun putStringNow(key: String, value: String?) {
+        check(preferences.edit().putString(key, value).commit()) { "Couldn't save preferences" }
+    }
+
     fun putBoolean(key: String, value: Boolean) {
         val editor = preferences.edit()
         editor.putBoolean(key, value)

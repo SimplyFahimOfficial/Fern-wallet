@@ -1875,6 +1875,9 @@ Second review round on the fixes (HeyDeer, 7 findings), all confirmed and fixed:
 | 23 | Two quick settings changes could be applied in reverse order | Mutex taken on the calling thread before dispatching to IO; no test (needs a view model harness) |
 | 24 | Any other failure of a change said "password not saved" | New `NOT_CHANGED` error and message |
 | 25 | When the provider made a file and the cleanup can't be confirmed, the marker was still deleted | `BackupFolderCleanupException`: the marker stays until the file can be removed (`AutoBackupSafetyTest`) |
+| 26 | A stale SAF listing made recovery delete a marker whose file only wasn't listed yet | A journal of document ids written to disk before each step; a marker goes only after its file is confirmed gone by id, never because a listing lacks the file (`AutoBackupRecoveryTest`) |
+| 27 | Unfinished files tracked by name only: a provider-renamed file, a name collision, a failed lookup, an interrupted creation or a failed deletion could let an incomplete file count toward retention or a valid one be deleted | Ids from `BackupFolder.create(onCreated)` are journaled at once; retention excludes journaled files; a published `.part` is recognised and not deleted; failed lookups and deletes keep the entry (`AutoBackupRecoveryTest`) |
+| 28 | A plain backup in flight when encryption is turned on had already exposed plaintext (a `.part` in a synced folder) and was deleted afterwards | `PlainWriteGate`: encryption is acknowledged only after any plain write has ended, and no plain write starts meanwhile; a timeout changes nothing and says so (`BACKUP_RUNNING`) (`AutoBackupRecoveryTest`) |
 
 Audit items with no separate row above: low-memory handling and fewer full-buffer copies (`BackupBuffer`, `encryptTo`, in-memory verification), and an encrypted container limit equal to the reader's.
 

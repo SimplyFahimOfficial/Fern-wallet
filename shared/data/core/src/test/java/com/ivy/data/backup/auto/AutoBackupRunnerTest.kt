@@ -63,7 +63,8 @@ class AutoBackupRunnerTest {
             store,
             vault,
             FakeFolders(folder),
-            time
+            time,
+            PlainWriteGate(),
         ).apply { waitForWalletMillis = 200 }
         return Setup(wallet, store, runner)
     }

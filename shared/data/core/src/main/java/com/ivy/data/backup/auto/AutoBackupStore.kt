@@ -17,6 +17,20 @@ interface AutoBackupStore {
     fun wrappedCredential(): String?
     fun saveWrappedCredential(value: String?)
 
+    /**
+     * What runs have started in the folder and not published ([UnfinishedBackup]). Written to disk before it returns:
+     * a killed process must still know which documents are not backups. Not part of the settings: no revision.
+     */
+    fun unfinished(): List<UnfinishedBackup>
+
+    /** Adds [entry], or replaces the one with its name. */
+    fun saveUnfinished(entry: UnfinishedBackup)
+
+    fun forgetUnfinished(name: String)
+
+    /** Forgets all entries: they belong to a folder the app is giving up and can't reach any more. */
+    fun clearUnfinished()
+
     /** Forgets all of it ("Delete all data"). */
     fun clear()
 
@@ -28,8 +42,7 @@ interface AutoBackupStore {
 
     /**
      * Runs [block] with no other change to the settings or the saved password, and no publication by a run,
-     * happening at
-     * the same time. Short blocks only: other changes wait for it.
+     * happening at the same time. Short blocks only: other changes wait for it.
      */
     fun <T> transaction(block: () -> T): T
 
@@ -97,11 +110,30 @@ class SharedPrefsAutoBackupStore @Inject constructor(
         if (value == null) prefs.remove(CREDENTIAL) else prefs.putString(CREDENTIAL, value)
     }
 
+    override fun unfinished(): List<UnfinishedBackup> = synchronized(journal) {
+        UnfinishedBackupCodec.decode(prefs.getString(UNFINISHED, null))
+    }
+
+    override fun saveUnfinished(entry: UnfinishedBackup): Unit = synchronized(journal) {
+        writeJournal(unfinished().filter { it.name != entry.name } + entry)
+    }
+
+    override fun forgetUnfinished(name: String): Unit = synchronized(journal) {
+        writeJournal(unfinished().filter { it.name != name })
+    }
+
+    override fun clearUnfinished(): Unit = synchronized(journal) { writeJournal(emptyList()) }
+
+    private fun writeJournal(entries: List<UnfinishedBackup>) {
+        prefs.putStringNow(UNFINISHED, entries.takeIf { it.isNotEmpty() }?.let(UnfinishedBackupCodec::encode))
+    }
+
     override fun clear(): Unit = transaction {
         listOf(
             ENABLED, FOLDER, FOLDER_NAME, INTERVAL, KEEP, ENCRYPTED, LAST_SUCCESS, LAST_FILE, LAST_BYTES,
             LAST_ATTEMPT, LAST_FAILURE, CREDENTIAL, LAST_OMITTED,
         ).forEach(prefs::remove)
+        clearUnfinished()
         bump()
     }
 
@@ -130,8 +162,10 @@ class SharedPrefsAutoBackupStore @Inject constructor(
         const val CREDENTIAL = "auto_backup_credential"
         const val LAST_OMITTED = "auto_backup_last_omitted"
         const val REVISION = "auto_backup_revision"
+        const val UNFINISHED = "auto_backup_unfinished"
 
         // One lock for the process, whichever instance holds the preferences.
         private val lock = ReentrantLock()
+        private val journal = Any()
     }
 }

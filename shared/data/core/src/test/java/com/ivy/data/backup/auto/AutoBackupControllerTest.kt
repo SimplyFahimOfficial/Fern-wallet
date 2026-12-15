@@ -14,7 +14,7 @@ class AutoBackupControllerTest {
     private val vault = FakeVault()
     private val scheduler = mockk<AutoBackupScheduler>(relaxed = true)
     private val folders = FakeFolders(FakeBackupFolder())
-    private val controller = AutoBackupController(store, vault, folders, scheduler, FakeTime())
+    private val controller = AutoBackupController(store, vault, folders, scheduler, FakeTime(), PlainWriteGate())
 
     @Test
     fun `a short password is refused and changes nothing`() {

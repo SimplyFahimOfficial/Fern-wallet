@@ -50,6 +50,7 @@ class AutoBackupRunner @Inject constructor(
     private val vault: BackupCredentialVault,
     private val folders: BackupFolders,
     private val time: TimeProvider,
+    private val gate: PlainWriteGate,
 ) {
     private val running = Mutex()
 
@@ -107,23 +108,47 @@ class AutoBackupRunner @Inject constructor(
             // Settings changed while it was built: don't even write it.
             if (store.revision() != revision) return AutoBackupOutcome.Superseded
 
-            removeLeftovers(folder)
-            val staged = stage(folder, built, password)
-            val published = try {
-                publish(folder, staged, token, revision)
-            } catch (e: Throwable) {
-                discard(folder, staged)
-                throw e
+            // A plain file in the folder can be read by whatever syncs it from the moment it exists, so a plain write
+            // only begins while nobody is turning encryption on, and that waits for it (see [PlainWriteGate]).
+            val plain = password == null
+            if (plain && !gate.tryBegin { store.revision() == revision }) {
+                return if (store.revision() != revision) AutoBackupOutcome.Superseded else AutoBackupOutcome.Skipped
             }
-            return when (published) {
-                is Published.Done -> finish(folder, published.file, built, config.keep)
-                Published.Superseded -> discard(folder, staged).let { AutoBackupOutcome.Superseded }
-                Published.Wiped -> discard(folder, staged).let { AutoBackupOutcome.Skipped }
-                Published.Busy -> discard(folder, staged).let { failed(AutoBackupFailure.WALLET_BUSY, retry = true) }
+            try {
+                return writeAndPublish(folder, built, password, Publication(token, revision, config.keep))
+            } finally {
+                if (plain) gate.end()
             }
         } finally {
             password?.fill('\u0000')
             built?.wipe()
+        }
+    }
+
+    private class Publication(val token: Int, val revision: Long, val keep: Int)
+
+    private suspend fun writeAndPublish(
+        folder: BackupFolder,
+        built: Built,
+        password: CharArray?,
+        publication: Publication,
+    ): AutoBackupOutcome {
+        recover(folder)
+        val staged = stage(folder, built, password)
+        val published = try {
+            publish(folder, staged, publication.token, publication.revision)
+        } catch (e: Throwable) {
+            discard(folder, staged)
+            throw e
+        }
+        return when (published) {
+            is Published.Done -> {
+                store.forgetUnfinished(staged.key)
+                finish(folder, published.file, built, publication.keep)
+            }
+            Published.Superseded -> discard(folder, staged).let { AutoBackupOutcome.Superseded }
+            Published.Wiped -> discard(folder, staged).let { AutoBackupOutcome.Skipped }
+            Published.Busy -> discard(folder, staged).let { failed(AutoBackupFailure.WALLET_BUSY, retry = true) }
         }
     }
 
@@ -140,8 +165,16 @@ class AutoBackupRunner @Inject constructor(
         return Built(bytes, summary, sha256(bytes.array, bytes.length))
     }
 
-    /** A written, read back and checked file that isn't final yet, and the marker that says so if there is one. */
-    private class Staged(val file: BackupFolderFile, val marker: BackupFolderFile?, val finalName: String)
+    /**
+     * A written, read back and checked file that isn't final yet, and the marker that says so if there is one. [key] is
+     * its name in the journal ([AutoBackupStore.unfinished]).
+     */
+    private class Staged(
+        val file: BackupFolderFile,
+        val marker: BackupFolderFile?,
+        val finalName: String,
+        val key: String,
+    )
 
     private sealed interface Published {
         class Done(val file: BackupFolderFile) : Published
@@ -152,18 +185,27 @@ class AutoBackupRunner @Inject constructor(
 
     /** Writes [built] to the folder in the way its provider allows, reads it back, and returns it unpublished. */
     private suspend fun stage(folder: BackupFolder, built: Built, password: CharArray?): Staged {
-        val taken = folder.list().mapTo(mutableSetOf()) { it.name }
-        val finalName = BackupFileNames.unused(time.utcNow(), encrypted = password != null, taken = taken)
+        val finalName = BackupFileNames.unused(
+            time.utcNow(),
+            encrypted = password != null,
+            taken = BackupFileNames.taken(folder.list(), store.unfinished()),
+        )
         val mime = if (password == null) MIME_ZIP else MIME_BINARY
-        val part = folder.create(BackupFileNames.partial(finalName), mime)
-        val staged = if (folder.canRename(part)) {
-            Staged(part, marker = null, finalName = finalName)
+        val partName = BackupFileNames.partial(finalName)
+        // Journaled by id the moment it exists: a crash from here on leaves a file the next run knows to remove.
+        val part = folder.create(partName, mime) { store.saveUnfinished(UnfinishedBackup(partName, fileId = it)) }
+        val renames = try {
+            folder.canRename(part)
+        } catch (e: Throwable) {
+            removeAndForget(folder, part.id, partName)
+            throw e
+        }
+        val staged = if (renames) {
+            Staged(part, marker = null, finalName = finalName, key = partName)
         } else {
             // No rename: the marker is created first and deleted last, so a crash never leaves a file that looks done.
-            discard(folder, part)
-            val marker = createMarker(folder, finalName)
-            val file = createMarked(folder, finalName, mime, marker)
-            Staged(file, marker, finalName)
+            removeAndForget(folder, part.id, partName)
+            stageWithMarker(folder, finalName, mime)
         }
         try {
             check(
@@ -181,27 +223,37 @@ class AutoBackupRunner @Inject constructor(
         }
     }
 
-    /** Creates the file [marker] marks. If that fails, the marker goes too, unless a file may have been left. */
-    private suspend fun createMarked(
-        folder: BackupFolder,
-        name: String,
-        mime: String,
-        marker: BackupFolderFile,
-    ): BackupFolderFile = try {
-        folder.create(name, mime)
-    } catch (e: BackupFolderCleanupException) {
-        // A file that may be left without its handle keeps its marker: the next run removes both.
-        throw e
-    } catch (e: Throwable) {
-        discard(folder, marker)
-        throw e
+    /** The marker, then the file it marks, each journaled by id as soon as the provider has made it. */
+    private suspend fun stageWithMarker(folder: BackupFolder, finalName: String, mime: String): Staged {
+        val marker = createMarker(folder, finalName)
+        // Before the call that may make the file: if the process dies in it, the file may exist and isn't known yet.
+        store.saveUnfinished(UnfinishedBackup(finalName, markerId = marker.id, fileMayExist = true))
+        val file = try {
+            folder.create(finalName, mime) { id ->
+                store.saveUnfinished(
+                    UnfinishedBackup(finalName, fileId = id, markerId = marker.id, fileMayExist = true)
+                )
+            }
+        } catch (e: BackupFolderCleanupException) {
+            // A file may be left that nobody can name: the marker stays, and so does the journal's say-so.
+            throw e
+        } catch (e: Throwable) {
+            // The provider didn't make a file: only the marker is left to remove.
+            store.saveUnfinished(UnfinishedBackup(finalName, markerId = marker.id))
+            removeAndForget(folder, marker.id, finalName)
+            throw e
+        }
+        return Staged(file, marker, finalName, finalName)
     }
 
     private suspend fun createMarker(folder: BackupFolder, finalName: String): BackupFolderFile {
-        val marker = folder.create(BackupFileNames.marker(finalName), MIME_BINARY)
-        // Recovery pairs a marker with its file by name: a marker the provider renamed would pair with nothing.
-        if (marker.name != BackupFileNames.marker(finalName)) {
-            discard(folder, marker)
+        val name = BackupFileNames.marker(finalName)
+        val marker = folder.create(name, MIME_BINARY) { id ->
+            store.saveUnfinished(UnfinishedBackup(finalName, markerId = id))
+        }
+        // Recovery by name pairs a marker with its file: a marker the provider renamed would pair with nothing.
+        if (marker.name != name) {
+            removeAndForget(folder, marker.id, finalName)
             throw IOException("The provider changed the marker name")
         }
         return marker
@@ -264,39 +316,90 @@ class AutoBackupRunner @Inject constructor(
         return AutoBackupOutcome.Succeeded(file.name, built.bytes.length.toLong(), deleted)
     }
 
-    /** Deletes what an earlier run left unfinished: `.part` files, markers and the files the markers mark. */
-    private fun removeLeftovers(folder: BackupFolder) {
+    /**
+     * Removes what an earlier run left unfinished. The journal says it by document id, which holds when the listing
+     * is a stale cache or the provider changed a name; a marker goes only after its file is confirmed gone, never
+     * because a listing doesn't show the file. What the journal never heard of (a kill before it was written) is
+     * found by name.
+     */
+    private fun recover(folder: BackupFolder) {
+        store.unfinished().forEach { if (resolve(folder, it)) store.forgetUnfinished(it.name) }
         val files = folder.list()
-        // Unfinished files first: if this is interrupted, the markers that still say so are left.
-        val stuck = BackupFileNames.unfinished(files)
-            .filterNot { runCatching { folder.delete(it) }.getOrDefault(false) }
-            .mapTo(mutableSetOf()) { BackupFileNames.marker(it.name) }
-        // A marker stays while its file does: it is what says the file is not a backup.
-        BackupFileNames.leftovers(files).filter { it.name !in stuck }.forEach { runCatching { folder.delete(it) } }
+        val known = store.unfinished().flatMap { listOfNotNull(it.fileId, it.markerId) }.toSet()
+        BackupFileNames.leftovers(files).filter { BackupFileNames.isPartial(it.name) && it.id !in known }
+            .forEach { runCatching { folder.delete(it) } }
+        BackupFileNames.marked(files).filter { (marker, file) -> marker.id !in known && file.id !in known }
+            .forEach { (marker, file) ->
+                if (removeQuietly(folder, file.id)) removeQuietly(folder, marker.id)
+            }
     }
 
-    /** Deletes [staged]'s file, then its marker (so an interrupted cleanup leaves the marker), even when cancelled. */
+    /** True once [entry] is dealt with and can be forgotten; false if something couldn't be confirmed yet. */
+    private fun resolve(folder: BackupFolder, entry: UnfinishedBackup): Boolean = try {
+        if (entry.markerId == null) resolvePart(folder, entry) else resolveMarked(folder, entry, entry.markerId)
+    } catch (e: IOException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    // A `.part` that was renamed was published, so there is nothing left to remove.
+    private fun resolvePart(folder: BackupFolder, entry: UnfinishedBackup): Boolean {
+        val file = entry.fileId?.let(folder::find) ?: return true
+        return !BackupFileNames.isPartial(file.name) || folder.deleteDocument(file.id)
+    }
+
+    private fun resolveMarked(folder: BackupFolder, entry: UnfinishedBackup, markerId: String): Boolean {
+        // The marker is deleted last, to publish or after the file is gone: without it there is nothing to recover.
+        if (folder.find(markerId) == null) return true
+        val fileId = entry.fileId ?: if (entry.fileMayExist) listedFile(folder, entry.name)?.id else null
+        return when {
+            fileId != null -> folder.deleteDocument(fileId) && folder.deleteDocument(markerId)
+            // Not made (the process died before it was created), so only the marker is left.
+            !entry.fileMayExist -> folder.deleteDocument(markerId)
+            // Maybe made, and not shown by the listing: the marker stays until it is, however stale the listing is.
+            else -> false
+        }
+    }
+
+    private fun listedFile(folder: BackupFolder, name: String): BackupFolderFile? =
+        folder.list().firstOrNull { it.name == name }
+
+    private fun removeQuietly(folder: BackupFolder, id: String): Boolean = try {
+        folder.deleteDocument(id)
+    } catch (e: IOException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    /** Deletes the document [id] (which this run made), even when the run is being cancelled; true if it is gone. */
+    private suspend fun remove(folder: BackupFolder, id: String): Boolean = withContext(NonCancellable) {
+        val gone = removeQuietly(folder, id)
+        if (!gone) Timber.w("Couldn't remove an unfinished backup file")
+        gone
+    }
+
+    private suspend fun removeAndForget(folder: BackupFolder, id: String, key: String) {
+        if (remove(folder, id)) store.forgetUnfinished(key)
+    }
+
+    /**
+     * Removes the file, then its marker, even when cancelled. The marker goes only once its file is confirmed gone:
+     * while the file exists, the marker (and the journal) say it isn't a backup.
+     */
     private suspend fun discard(folder: BackupFolder, staged: Staged): Unit = withContext(NonCancellable) {
-        // The marker goes only once its file is gone: while the file exists, the marker says it isn't a backup.
-        if (discard(folder, staged.file)) staged.marker?.let { discard(folder, it) }
-    }
-
-    /** Deletes [file], which this run created, even when the run is being cancelled. */
-    private suspend fun discard(folder: BackupFolder, file: BackupFolderFile): Boolean = withContext(NonCancellable) {
-        try {
-            folder.delete(file)
-        } catch (e: IOException) {
-            Timber.w("Couldn't remove an unfinished backup file")
-            false
-        } catch (e: SecurityException) {
-            Timber.w("Couldn't remove an unfinished backup file")
-            false
+        if (!remove(folder, staged.file.id)) return@withContext
+        if (staged.marker == null || remove(folder, staged.marker.id)) {
+            store.forgetUnfinished(staged.key)
+        } else {
+            store.saveUnfinished(UnfinishedBackup(staged.key, markerId = staged.marker.id)) // the file is gone
         }
     }
 
     /** Deletes the backups beyond [keep]; a file that can't be deleted stays and doesn't fail the run. */
     private fun prune(folder: BackupFolder, newest: BackupFolderFile, keep: Int): Int = try {
-        BackupFileNames.obsolete(folder.list(), newest, keep)
+        BackupFileNames.obsolete(folder.list(), newest, keep, store.unfinished())
             .count { runCatching { folder.delete(it) }.getOrDefault(false) }
     } catch (e: IOException) {
         0

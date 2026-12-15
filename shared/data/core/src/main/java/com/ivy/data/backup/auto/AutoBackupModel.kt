@@ -68,6 +68,9 @@ enum class AutoBackupError {
     /** The password couldn't be wrapped and saved (the Keystore failed). Nothing was changed. */
     PASSWORD_NOT_SAVED,
 
+    /** A plain backup is being written, so encryption wasn't turned on: it is, once that is done. Nothing changed. */
+    BACKUP_RUNNING,
+
     /** Something else failed; what it was is not said (a message can name the folder). */
     NOT_CHANGED,
 }

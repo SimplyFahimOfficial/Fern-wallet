@@ -41,10 +41,15 @@ interface BackupFolder {
     fun list(): List<BackupFolderFile>
 
     /**
-     * A new empty file with [name]; the provider may change the name a little to keep it unique. Throws
-     * [BackupFolderCleanupException] if a file was made that this can't return and couldn't remove.
+     * A new empty file with [name]; the provider may change the name a little to keep it unique. [onCreated] gets the
+     * document's id the moment the provider has made it, before anything else is asked of it, so the id can be
+     * remembered whatever happens next. Throws [BackupFolderCleanupException] if a file was made that this can't
+     * return and couldn't remove.
      */
-    fun create(name: String, mimeType: String): BackupFolderFile
+    fun create(name: String, mimeType: String, onCreated: (id: String) -> Unit = {}): BackupFolderFile
+
+    /** The document with [id] as it is now, asked of the document itself and not a listing; null if it is gone. */
+    fun find(id: String): BackupFolderFile?
 
     fun openWrite(file: BackupFolderFile): OutputStream
 
@@ -56,7 +61,10 @@ interface BackupFolder {
     /** Renames [file]; null if the provider didn't. It is one step in the provider: never half renamed. */
     fun rename(file: BackupFolderFile, newName: String): BackupFolderFile?
 
-    fun delete(file: BackupFolderFile): Boolean
+    /** True if the document with [id] is deleted, or was already gone. */
+    fun deleteDocument(id: String): Boolean
+
+    fun delete(file: BackupFolderFile): Boolean = deleteDocument(file.id)
 }
 
 interface BackupFolders {
@@ -173,9 +181,15 @@ internal class SafBackupFolder(
         files
     }
 
-    override fun create(name: String, mimeType: String): BackupFolderFile = guarded {
+    override fun create(name: String, mimeType: String, onCreated: (String) -> Unit): BackupFolderFile = guarded {
         val uri = DocumentsContract.createDocument(resolver, rootDocument, mimeType, name)
             ?: throw IOException("The provider didn't create the file")
+        try {
+            onCreated(uri.toString())
+        } catch (e: Throwable) {
+            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+            throw e
+        }
         // The provider may have changed the name to keep it unique. The document is asked for its name, not looked
         // up in a listing, which a provider may answer from a cache that doesn't have it yet. If it can't say, the
         // file is removed again: the name is what tells a finished backup from an unfinished one.
@@ -234,8 +248,16 @@ internal class SafBackupFolder(
         throw BackupFolderUnavailableException(e)
     }
 
-    override fun delete(file: BackupFolderFile): Boolean = try {
-        DocumentsContract.deleteDocument(resolver, Uri.parse(file.id))
+    override fun find(id: String): BackupFolderFile? = guarded {
+        try {
+            describe(Uri.parse(id))
+        } catch (e: FileNotFoundException) {
+            null
+        }
+    }
+
+    override fun deleteDocument(id: String): Boolean = try {
+        DocumentsContract.deleteDocument(resolver, Uri.parse(id))
     } catch (e: FileNotFoundException) {
         true // already gone
     } catch (e: UnsupportedOperationException) {

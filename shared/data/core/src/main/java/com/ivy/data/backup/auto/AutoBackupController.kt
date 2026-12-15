@@ -40,7 +40,11 @@ class AutoBackupController @Inject constructor(
     private val folders: BackupFolders,
     private val scheduler: AutoBackupScheduler,
     private val time: TimeProvider,
+    private val gate: PlainWriteGate,
 ) {
+    /** How long turning encryption on waits for a plain backup that is being written. Settable for tests. */
+    internal var plainWriteWaitMillis = PLAIN_WRITE_WAIT_MILLIS
+
     suspend fun state(): AutoBackupState = withContext(Dispatchers.IO) {
         val config = store.config()
         AutoBackupState(
@@ -67,6 +71,8 @@ class AutoBackupController @Inject constructor(
             store.saveConfig(
                 before.copy(enabled = true, folderUri = folderUri, folderName = folders.displayName(folderUri))
             )
+            // The unfinished files of the old folder can't be reached once its permission is given back.
+            if (before.folderUri != folderUri) store.clearUnfinished()
             before.folderUri
         }
         previous?.takeIf { it != folderUri }?.let(folders::releaseAccess)
@@ -111,11 +117,16 @@ class AutoBackupController @Inject constructor(
 
     private fun savePassword(password: CharArray): AutoBackupError? {
         return try {
-            store.transaction {
-                vault.save(password)
-                store.saveConfig(store.config().copy(encrypted = true))
+            // Waits for a plain backup that is being written, and lets none start until this is done: it is
+            // acknowledged only when no plain file is being made. Not under the store's lock, which a run needs to
+            // publish.
+            val saved = gate.whileNoPlainWrite(plainWriteWaitMillis) {
+                store.transaction {
+                    vault.save(password)
+                    store.saveConfig(store.config().copy(encrypted = true))
+                }
             }
-            null
+            if (saved) null else AutoBackupError.BACKUP_RUNNING
         } catch (e: GeneralSecurityException) {
             Timber.e("Couldn't save the backup password: ${e.javaClass.simpleName}")
             AutoBackupError.PASSWORD_NOT_SAVED
@@ -149,5 +160,9 @@ class AutoBackupController @Inject constructor(
             vault.clear()
             store.clear()
         }
+    }
+
+    private companion object {
+        const val PLAIN_WRITE_WAIT_MILLIS = 60_000L
     }
 }

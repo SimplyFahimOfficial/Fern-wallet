@@ -25,6 +25,9 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
   password, the folder or encryption while a backup is being written can no longer leave a backup that doesn't match; a
   backup that was cut short is never kept in place of a good one; a backup Fern wrote is one it can restore, and it says when
   images were left out; Undo keeps its copy if it fails.
+- Automatic backups: a file a crash left half written is remembered by the folder's own file ids, so a cached folder listing
+  can't make Fern forget it or count it as a backup. Turning on a password waits for a backup that is being written, so no
+  readable file is made after the password is set.
 
 ### Review fixes (PR-10.1)
 - **Keyboard.** Escape closes a sheet also when a button at its bottom has the focus.
