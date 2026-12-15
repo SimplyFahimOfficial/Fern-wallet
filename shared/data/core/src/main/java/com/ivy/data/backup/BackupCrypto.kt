@@ -2,6 +2,7 @@ package com.ivy.data.backup
 
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
+import java.io.OutputStream
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.text.Normalizer
@@ -66,12 +67,24 @@ object BackupCrypto {
     private const val TAG_BYTES = TAG_BITS / 8
     private const val KEY_BITS = 256
 
-    /** A new backup password has at least this many characters (the UI enforces it; reading doesn't need it). */
+    /**
+     * A new backup password has at least this many characters (the UI and the controller enforce it; reading doesn't
+     * need it), and at most [MAX_PASSWORD_LENGTH], which every entry point shares so no password is accepted in one
+     * place and refused in another.
+     */
     const val MIN_PASSWORD_LENGTH = 8
-    private const val MAX_PASSWORD_LENGTH = 1024
+    const val MAX_PASSWORD_LENGTH = 1024
 
-    /** The largest encrypted file read: bigger than the largest backup the reader accepts, plus the header. */
-    const val MAX_FILE_BYTES: Long = BackupArchive.MAX_JSON_BYTES + BackupArchive.MAX_MEDIA_TOTAL_BYTES + 1024
+    /** True if a new password of this many characters is allowed. */
+    fun isAcceptableLength(length: Int): Boolean = length in MIN_PASSWORD_LENGTH..MAX_PASSWORD_LENGTH
+
+    /**
+     * The largest encrypted file read or written: the largest backup the reader accepts (JSON of any
+     * format and all images)
+     * plus a megabyte for the ZIP's own bookkeeping and the header.
+     */
+    const val MAX_FILE_BYTES: Long =
+        BackupArchive.MAX_LEGACY_JSON_BYTES + BackupArchive.MAX_MEDIA_TOTAL_BYTES + 1024L * 1024
 
     /** True if [prefix] (at least the first [MAGIC] bytes of a file) starts a password protected backup. */
     fun isEncrypted(prefix: ByteArray): Boolean =
@@ -87,10 +100,39 @@ object BackupCrypto {
         iterations: Int = DEFAULT_ITERATIONS,
         random: SecureRandom = SecureRandom(),
     ): ByteArray {
-        val salt = ByteArray(SALT_BYTES).also(random::nextBytes)
-        val nonce = ByteArray(NONCE_BYTES).also(random::nextBytes)
-        return encryptWith(plain, password, iterations, salt, nonce)
+        val sealed =
+            seal(
+                plain,
+                plain.size,
+                password,
+                iterations,
+                randomBytes(random, SALT_BYTES),
+                randomBytes(random, NONCE_BYTES)
+            )
+        return sealed.header + sealed.body
     }
+
+    /**
+     * Encrypts the first [length] bytes of [plain] and writes the container to [output]: the header and the
+     * ciphertext one
+     * after the other, so a large backup is not copied once more to put them together. Throws [BackupTooLargeException]
+     * if the container would be larger than a reader accepts ([MAX_FILE_BYTES]), before any key is derived.
+     */
+    fun encryptTo(
+        output: OutputStream,
+        plain: ByteArray,
+        length: Int,
+        password: CharArray,
+        iterations: Int = DEFAULT_ITERATIONS,
+        random: SecureRandom = SecureRandom(),
+    ) {
+        val sealed =
+            seal(plain, length, password, iterations, randomBytes(random, SALT_BYTES), randomBytes(random, NONCE_BYTES))
+        output.write(sealed.header)
+        output.write(sealed.body)
+    }
+
+    private fun randomBytes(random: SecureRandom, count: Int): ByteArray = ByteArray(count).also(random::nextBytes)
 
     /** [encrypt] with the random values given: for test vectors only; a nonce must never be used twice. */
     internal fun encryptWith(
@@ -99,18 +141,32 @@ object BackupCrypto {
         iterations: Int,
         salt: ByteArray,
         nonce: ByteArray,
-    ): ByteArray {
+    ): ByteArray = seal(plain, plain.size, password, iterations, salt, nonce).let { it.header + it.body }
+
+    private class Sealed(val header: ByteArray, val body: ByteArray)
+
+    private fun seal(
+        plain: ByteArray,
+        length: Int,
+        password: CharArray,
+        iterations: Int,
+        salt: ByteArray,
+        nonce: ByteArray,
+    ): Sealed {
         require(password.size in 1..MAX_PASSWORD_LENGTH) { "Password length out of range" }
         require(iterations in MIN_ITERATIONS..MAX_ITERATIONS) { "Iterations out of range" }
         require(salt.size in MIN_SALT_BYTES..MAX_SALT_BYTES) { "Salt length out of range" }
         require(nonce.size == NONCE_BYTES) { "Nonce length must be $NONCE_BYTES" }
         val header = header(iterations, salt, nonce)
+        if (header.size.toLong() + length + TAG_BYTES > MAX_FILE_BYTES) {
+            throw BackupTooLargeException("The encrypted backup would be larger than a restore accepts")
+        }
         val key = deriveKey(password, salt, iterations)
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, nonce))
             cipher.updateAAD(header)
-            return header + cipher.doFinal(plain)
+            return Sealed(header, cipher.doFinal(plain, 0, length))
         } finally {
             key.fill(0)
         }
@@ -122,8 +178,11 @@ object BackupCrypto {
      * doesn't know, [ImportFailure.CORRUPTED] if its header is out of bounds, and
      * [ImportFailure.WRONG_PASSWORD_OR_CORRUPTED] if authentication fails.
      */
-    fun decrypt(file: ByteArray, password: CharArray): ByteArray {
-        val parsed = parseHeader(file)
+    fun decrypt(file: ByteArray, password: CharArray): ByteArray = decrypt(file, file.size, password)
+
+    /** [decrypt] for the first [length] bytes of [file], which may be a larger buffer that was read into. */
+    fun decrypt(file: ByteArray, length: Int, password: CharArray): ByteArray {
+        val parsed = parseHeader(file, length)
         if (password.isEmpty() || password.size > MAX_PASSWORD_LENGTH) {
             throw BackupImportException(ImportFailure.WRONG_PASSWORD_OR_CORRUPTED)
         }
@@ -132,7 +191,7 @@ object BackupCrypto {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, parsed.nonce))
             cipher.updateAAD(file, 0, parsed.headerSize)
-            return cipher.doFinal(file, parsed.headerSize, file.size - parsed.headerSize)
+            return cipher.doFinal(file, parsed.headerSize, length - parsed.headerSize)
         } catch (e: GeneralSecurityException) {
             // AEADBadTagException (wrong key or any changed byte) and anything else the cipher refuses.
             throw BackupImportException(ImportFailure.WRONG_PASSWORD_OR_CORRUPTED, e)
@@ -144,12 +203,12 @@ object BackupCrypto {
     private class Header(val iterations: Int, val salt: ByteArray, val nonce: ByteArray, val headerSize: Int)
 
     @Suppress("ThrowsCount", "MagicNumber") // the iteration count is four big endian bytes
-    private fun parseHeader(file: ByteArray): Header {
-        if (!isEncrypted(file)) throw BackupImportException(ImportFailure.NOT_A_BACKUP)
-        if (file.size.toLong() > MAX_FILE_BYTES) throw BackupImportException(ImportFailure.TOO_LARGE)
+    private fun parseHeader(file: ByteArray, length: Int): Header {
+        if (length < MAGIC.size || !isEncrypted(file)) throw BackupImportException(ImportFailure.NOT_A_BACKUP)
+        if (length.toLong() > MAX_FILE_BYTES) throw BackupImportException(ImportFailure.TOO_LARGE)
         var i = MAGIC.size
         fun u8(): Int {
-            if (i >= file.size) throw BackupImportException(ImportFailure.CORRUPTED)
+            if (i >= length) throw BackupImportException(ImportFailure.CORRUPTED)
             return file[i++].toInt() and 0xFF
         }
         // Versions, algorithms and flags this version doesn't know are a newer file, not a damaged one.
@@ -159,15 +218,15 @@ object BackupCrypto {
         if (iterations !in MIN_ITERATIONS..MAX_ITERATIONS) throw BackupImportException(ImportFailure.CORRUPTED)
         val saltLength = u8()
         if (saltLength !in MIN_SALT_BYTES..MAX_SALT_BYTES) throw BackupImportException(ImportFailure.CORRUPTED)
-        val salt = take(file, i, saltLength).also { i += saltLength }
+        val salt = take(file, length, i, saltLength).also { i += saltLength }
         if (u8() != NONCE_BYTES) throw BackupImportException(ImportFailure.CORRUPTED)
-        val nonce = take(file, i, NONCE_BYTES).also { i += NONCE_BYTES }
-        if (file.size - i < TAG_BYTES) throw BackupImportException(ImportFailure.CORRUPTED)
+        val nonce = take(file, length, i, NONCE_BYTES).also { i += NONCE_BYTES }
+        if (length - i < TAG_BYTES) throw BackupImportException(ImportFailure.CORRUPTED)
         return Header(iterations, salt, nonce, headerSize = i)
     }
 
-    private fun take(file: ByteArray, from: Int, count: Int): ByteArray {
-        if (from + count > file.size) throw BackupImportException(ImportFailure.CORRUPTED)
+    private fun take(file: ByteArray, length: Int, from: Int, count: Int): ByteArray {
+        if (from + count > length) throw BackupImportException(ImportFailure.CORRUPTED)
         return file.copyOfRange(from, from + count)
     }
 

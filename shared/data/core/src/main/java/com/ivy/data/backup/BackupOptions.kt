@@ -21,11 +21,17 @@ class BackupExportOptions(
     val password: CharArray? = null,
 )
 
-/** What a backup contains, for the confirmation shown after it is written. */
+/**
+ * What a backup contains, for the confirmation shown after it is written: the contents of the file, not what was
+ * meant to
+ * go in. [mediaOmitted] images were left out (they vanished, or the images would have been more than a restore reads).
+ */
+@Suppress("DataClassDefaultValues") // an exporter that leaves nothing out says nothing
 data class BackupSummary(
     val formatVersion: Int,
     val accounts: Int,
     val transactions: Int,
     val mediaFiles: Int,
     val encrypted: Boolean,
+    val mediaOmitted: Int = 0,
 )

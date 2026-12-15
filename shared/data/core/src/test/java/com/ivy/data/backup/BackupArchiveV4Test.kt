@@ -23,7 +23,7 @@ class BackupArchiveV4Test {
         val contents = contentsOf(backup4Of(json, media))
 
         contents.utf8 shouldBe true
-        String(contents.json, Charsets.UTF_8) shouldBe json
+        String(contents.jsonBytes(), Charsets.UTF_8) shouldBe json
         contents.media shouldBe media
     }
 
@@ -202,7 +202,7 @@ class BackupArchiveV4Test {
         val bytes = backup4Of(big)
         val contents = contentsOf(bytes)
 
-        contents.json.size shouldBe big.toByteArray().size
+        contents.jsonLength shouldBe big.toByteArray().size
         (bytes.size < big.length / 5) shouldBe true // compressed, as a backup is
     }
 

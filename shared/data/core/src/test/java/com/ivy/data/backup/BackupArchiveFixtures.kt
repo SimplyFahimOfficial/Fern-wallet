@@ -19,7 +19,7 @@ internal fun zipOf(vararg entries: Pair<String, ByteArray>): ByteArray {
     return out.toByteArray()
 }
 
-internal fun readBackup(bytes: ByteArray, max: Long = BackupArchive.MAX_JSON_BYTES): String =
+internal fun readBackup(bytes: ByteArray, max: Long = BackupArchive.MAX_LEGACY_JSON_BYTES): String =
     BackupArchive.readJson(ByteArrayInputStream(bytes), max)
 
 /** A real PNG of [width] x [height] pixels (small images only: the pixels are really encoded). */
@@ -59,5 +59,5 @@ internal fun backup4Of(json: String = BackupTestJson, media: Map<String, ByteArr
     return out.toByteArray()
 }
 
-internal fun contentsOf(bytes: ByteArray, max: Long = BackupArchive.MAX_JSON_BYTES): BackupContents =
+internal fun contentsOf(bytes: ByteArray, max: Long = BackupArchive.MAX_LEGACY_JSON_BYTES): BackupContents =
     BackupArchive.readContents(ByteArrayInputStream(bytes), max)

@@ -88,7 +88,7 @@ class BackupV4UseCaseTest {
         return withImages
     }
 
-    private fun json(bytes: ByteArray): String = String(contentsOf(bytes).json, Charsets.UTF_8)
+    private fun json(bytes: ByteArray): String = String(contentsOf(bytes).jsonBytes(), Charsets.UTF_8)
 
     // region what is written
 
@@ -121,7 +121,7 @@ class BackupV4UseCaseTest {
         val contents = contentsOf(bytes)
         contents.utf8 shouldBe false
         contents.media shouldBe emptyMap()
-        val text = BackupArchive.decode(contents.json)
+        val text = BackupArchive.decode(contents.json, contents.jsonLength)
         text shouldContain "\"formatVersion\":3" // it has a rate
         text shouldNotContain "dataStorePrefs"
         text shouldNotContain SharedPrefs.START_DATE_OF_MONTH

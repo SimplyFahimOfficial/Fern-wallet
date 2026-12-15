@@ -4,7 +4,6 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,15 +32,20 @@ class PreRestoreSnapshots internal constructor(
         val dir = directory().apply { mkdirs() }
         val target = File(dir, "$PREFIX$timestampMillis.zip")
         val partial = File(dir, "${target.name}.partial")
-        try {
+        val failure = try {
             FileOutputStream(partial).use { out ->
                 write(out)
                 out.flush()
                 out.fd.sync()
             }
-        } catch (e: IOException) {
+            null
+        } catch (t: Throwable) {
+            // Whatever went wrong, including the heap running out: a half written copy is never kept or counted.
+            t
+        }
+        if (failure != null) {
             partial.delete()
-            throw e
+            throw failure
         }
         if (!partial.renameTo(target)) {
             partial.delete()

@@ -44,6 +44,12 @@ internal class FakeBackupMedia(val dir: File) : BackupMedia {
     val discarded = mutableListOf<String>()
     var rejects: (ByteArray) -> Boolean = { false }
 
+    /** Called with a file just after it was found for an export: a place to make it vanish before it is read. */
+    var afterLookup: (File) -> Unit = {}
+
+    /** Called before an image is stored: a place to throw what a decoder throws (OOM, a cancellation). */
+    var beforeStore: (ByteArray) -> Unit = {}
+
     init {
         dir.mkdirs()
     }
@@ -52,12 +58,14 @@ internal class FakeBackupMedia(val dir: File) : BackupMedia {
 
     override fun fileFor(path: String?): File? =
         path?.let(::File)?.takeIf { it.isFile && it.canonicalFile.parentFile == dir.canonicalFile }
+            ?.also { afterLookup(it) }
 
     override suspend fun storeLogo(bytes: ByteArray): String = store(bytes, "png")
 
     override suspend fun storeBackground(bytes: ByteArray): String = store(bytes, "jpg")
 
     private fun store(bytes: ByteArray, extension: String): String {
+        beforeStore(bytes)
         if (rejects(bytes)) throw BackupImportException(ImportFailure.CORRUPTED)
         return File(dir, "${UUID.randomUUID()}.$extension").also { it.writeBytes(bytes) }.absolutePath.also(stored::add)
     }
@@ -106,6 +114,10 @@ internal class Wallet(
     val dataStore: DataStore<Preferences> = preferencesStore(root),
     val runner: DbTransactionRunner = FakeDbTransactionRunner(),
     val accountWriter: (FakeAccountDao) -> WriteAccountDao = { it },
+    /** Replaces the DataStore preferences, to make them fail. */
+    val wrapPreferences: (BackupPreferences) -> BackupPreferences = { it },
+    /** Where the copies for Undo go: a path that can't be a folder makes saving a copy fail. */
+    val snapshotDir: File = File(root, "pre-restore"),
 ) {
     val folder: File = root
     val accounts = FakeAccountDao()
@@ -121,7 +133,7 @@ internal class Wallet(
     val cards = FakeCreditCardDao()
     val rates = FakeExchangeRatesDao()
     val media = FakeBackupMedia(File(root, "account_media"))
-    val snapshots = PreRestoreSnapshots { File(root, "pre-restore") }
+    val snapshots = PreRestoreSnapshots { snapshotDir }
     val preferences = DataStoreBackupPreferences(dataStore)
 
     val useCase: BackupDataUseCase by lazy {
@@ -166,7 +178,7 @@ internal class Wallet(
             exchangeRatesDao = rates,
             exchangeRatesWriter = rates,
             backupMedia = media,
-            backupPreferences = preferences,
+            backupPreferences = wrapPreferences(preferences),
         )
     }
 
