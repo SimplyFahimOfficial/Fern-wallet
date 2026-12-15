@@ -151,7 +151,7 @@ object BenchmarkSeed {
         val exchangeRates = rates.filterKeys { it != BASE_CURRENCY }
             .map { (currency, rate) -> ExchangeRateEntity(BASE_CURRENCY, currency, rate) }
         val data = IvyWalletCompleteData(
-            formatVersion = IvyWalletCompleteData.CURRENT_FORMAT_VERSION,
+            formatVersion = IvyWalletCompleteData.FORMAT_VERSION_WITH_RATES,
             accounts = accounts,
             categories = categories,
             plannedPaymentRules = rules,

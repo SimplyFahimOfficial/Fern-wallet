@@ -302,7 +302,7 @@ class BackupDataUseCaseTest {
         val withRates = newBackupDataUseCase(rates = FakeExchangeRatesDao().with(userRate))
         withRates.importJson(backupJson())
         withRates.generateJsonBackup() shouldContain
-            "\"formatVersion\":${IvyWalletCompleteData.CURRENT_FORMAT_VERSION}"
+            "\"formatVersion\":${IvyWalletCompleteData.FORMAT_VERSION_WITH_RATES}"
     }
 
     @Test

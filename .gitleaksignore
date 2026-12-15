@@ -2,7 +2,7 @@
 # covers only that one historical occurrence. Any new secret, or the same value in another
 # commit or file, is still reported. Never add broad path or regex allowlists here.
 #
-# All seven are in upstream Ivy Wallet history (author: Iliyan Germanov, 2021-2022), inherited by
+# The first seven are in upstream Ivy Wallet history (author: Iliyan Germanov, 2021-2022), inherited by
 # this fork. They cannot be removed without rewriting public history, and deleting them from the
 # tree does not invalidate them. Status and required owner actions: docs/SECURITY.md, "Secrets in git history".
 #
@@ -16,3 +16,19 @@ d16abaf03c821a7870255fbd87b7b2f1db95ab18:google-services.json:gcp-api-key:69
 ceb0e765086d71e7759a3d6e0b2434c3685fb669:app/src/main/java/com/ivy/wallet/network/service/GithubService.kt:github-pat:15
 102665fb1e0b7f0d3b62e61aec7839f1f1b03185:app/src/main/java/com/ivy/wallet/network/service/GithubService.kt:generic-api-key:18
 102665fb1e0b7f0d3b62e61aec7839f1f1b03185:app/src/main/java/com/ivy/wallet/network/service/GithubService.kt:generic-api-key:19
+
+# PR-11 test vectors (Fern Wallet, commit 4488447194db, 2026-12-14): five 64 hex digit values that the generic-api-key rule
+# takes for keys. None is a credential; each is a public constant or is derived from public test input, and each was
+# reproduced independently before it was exempted (shared/data/core/src/test/resources/backup-crypto/generate_vectors.py
+# recomputes all four vectors.json values with Python's hashlib; the AES key is a published constant). They protect nothing:
+# no backup, device or service uses them. Why each one, and how to check it again: docs/SECURITY.md, "Secrets in git history".
+# - BackupCryptoTest.kt:57  AES-256 key of NIST/McGrew-Viega GCM test case 16 (feffe992...), published in the GCM specification.
+# - vectors.json:7   PBKDF2-HMAC-SHA256("passwd", "salt", 1), first 32 bytes of the RFC 7914 section 11 value.
+# - vectors.json:13  PBKDF2-HMAC-SHA256("password", "salt", 1), the widely published test value.
+# - vectors.json:19  PBKDF2-HMAC-SHA256("password", "salt", 2), the widely published test value.
+# - vectors.json:25  PBKDF2-HMAC-SHA256 of the test password in that file, salt 000102..0f, 1000 rounds: output of public inputs.
+4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/java/com/ivy/data/backup/BackupCryptoTest.kt:generic-api-key:57
+4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:7
+4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:13
+4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:19
+4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:25

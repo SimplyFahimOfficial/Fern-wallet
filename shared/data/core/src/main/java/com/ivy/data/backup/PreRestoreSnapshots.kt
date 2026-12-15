@@ -4,6 +4,7 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,10 +21,32 @@ class PreRestoreSnapshots internal constructor(
     constructor(@ApplicationContext context: Context) : this({ File(context.filesDir, DIRECTORY) })
 
     fun save(json: String, timestampMillis: Long) {
+        save(timestampMillis) { BackupArchive.writeZip(it, json) }
+    }
+
+    /**
+     * Saves a copy written by [write] (which may close the stream). Streaming, so a large wallet is never
+     * held as one string. Written to a `.partial` file and renamed, so a copy that exists is complete.
+     */
+    fun save(timestampMillis: Long, write: (OutputStream) -> Unit) {
         val dir = directory().apply { mkdirs() }
         val target = File(dir, "$PREFIX$timestampMillis.zip")
         val partial = File(dir, "${target.name}.partial")
-        FileOutputStream(partial).use { BackupArchive.writeZip(it, json) }
+        val failure = try {
+            FileOutputStream(partial).use { out ->
+                write(out)
+                out.flush()
+                out.fd.sync()
+            }
+            null
+        } catch (t: Throwable) {
+            // Whatever went wrong, including the heap running out: a half written copy is never kept or counted.
+            t
+        }
+        if (failure != null) {
+            partial.delete()
+            throw failure
+        }
         if (!partial.renameTo(target)) {
             partial.delete()
             error("Couldn't save the pre-restore copy")

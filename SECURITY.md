@@ -29,6 +29,7 @@ gh attestation verify FernWallet-<version>.apk --repo SimplyFahimOfficial/Fern-w
 - `debug.jks` in the repository is a **public** debug key used only for `debug`/`demo` builds. Builds signed with
   it must never be distributed. Official releases are signed with a private key that only the release workflow
   can use, and the workflow rejects the debug key.
-- Backup ZIP and CSV export files are not encrypted by design; protecting exported files is the user's responsibility.
+- CSV export files are not encrypted. Backups are plain ZIP files unless the user sets a password (AES-256-GCM, PBKDF2-HMAC-SHA256);
+  protecting files that leave the device is the user's responsibility. Format, threat model and limits: `docs/BACKUP_FORMAT.md`.
 
 Security practices, severity policy, known issues and the CI security checks: [docs/SECURITY.md](docs/SECURITY.md).

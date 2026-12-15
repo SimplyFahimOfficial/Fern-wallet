@@ -158,6 +158,8 @@ private fun ImportFailure.messageRes(): Int = when (this) {
     ImportFailure.SAVE_FAILED -> R.string.backup_error_save_failed
     ImportFailure.CANCELLED -> R.string.backup_error_cancelled
     ImportFailure.CHANGED -> R.string.backup_error_changed
+    ImportFailure.PASSWORD_REQUIRED -> R.string.backup_error_password_required
+    ImportFailure.WRONG_PASSWORD_OR_CORRUPTED -> R.string.backup_error_wrong_password
 }
 
 @Composable

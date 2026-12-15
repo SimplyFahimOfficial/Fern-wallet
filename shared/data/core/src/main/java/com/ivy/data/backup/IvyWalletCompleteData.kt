@@ -64,10 +64,27 @@ data class IvyWalletCompleteData(
      */
     @SerialName("exchangeRates")
     val exchangeRates: List<ExchangeRateEntity>? = null,
+    /**
+     * Appearance and feature switches from the DataStore (see [BackupPreferences]), format 4 and later; null
+     * in older files, which leaves the wallet's own alone. Account images are not here: they are `media/`
+     * entries of the ZIP, and in format 4 an account's `customLogoPath` and `backgroundImagePath` are the
+     * entry names (`media/<id>.png`), not paths of the device that made the backup.
+     */
+    @SerialName("dataStorePrefs")
+    val dataStorePrefs: HashMap<String, String>? = null,
 ) {
     companion object {
         const val LEGACY_FORMAT_VERSION = 1
         const val FORMAT_VERSION_WITHOUT_RATES = 2
-        const val CURRENT_FORMAT_VERSION = 3
+
+        /** Rates (PR-05). Still written by "previous format" exports that have rates. */
+        const val FORMAT_VERSION_WITH_RATES = 3
+
+        /**
+         * Preferences, account images as `media/` entries, UTF-8 JSON (PR-11). Versions that only know 3 refuse it
+         * (`NEWER_VERSION`) instead of restoring a wallet whose images and settings are silently missing.
+         */
+        const val FORMAT_VERSION_WITH_MEDIA = 4
+        const val CURRENT_FORMAT_VERSION = FORMAT_VERSION_WITH_MEDIA
     }
 }

@@ -43,15 +43,24 @@ import com.ivy.data.transfer.resolve
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import timber.log.Timber
+import java.io.BufferedInputStream
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
 import javax.inject.Inject
 
@@ -62,6 +71,7 @@ import javax.inject.Inject
  * is saved ([PreRestoreSnapshots]) so the import can be undone, and then every row is written in
  * one database transaction. If anything fails, the database is left as it was.
  */
+@Suppress("LargeClass") // export, restore, undo and wipe share one lock and one transaction runner
 class BackupDataUseCase @Inject constructor(
     private val accountDao: AccountDao,
     private val budgetDao: BudgetDao,
@@ -96,37 +106,133 @@ class BackupDataUseCase @Inject constructor(
     private val preRestoreSnapshots: PreRestoreSnapshots,
     private val exchangeRatesDao: ExchangeRatesDao,
     private val exchangeRatesWriter: WriteExchangeRatesDao,
+    // Account images and the DataStore preferences (format 4). The defaults carry neither, so a caller
+    // that has no use for them (a test of something else) gets the behaviour of format 3.
+    private val backupMedia: BackupMedia = NoBackupMedia,
+    private val backupPreferences: BackupPreferences = NoBackupPreferences,
 ) {
+    /**
+     * Writes a backup of the wallet to the file at [zipFileUri]: format 4 by default, or the previous format
+     * ([BackupFormat.PREVIOUS]); password protected if [options] has a password. Throws if the file can't be
+     * written; the caller decides what to do with the partial file.
+     */
     suspend fun exportToFile(
-        zipFileUri: Uri
-    ) {
-        val jsonString = generateJsonBackup()
-        withContext(dispatchersProvider.io) {
-            val descriptor = context.contentResolver.openFileDescriptor(zipFileUri, MODE_WRITE)
-                ?: error("Couldn't open the backup file for writing")
-            descriptor.use {
-                FileOutputStream(it.fileDescriptor).use { out -> BackupArchive.writeZip(out, jsonString) }
+        zipFileUri: Uri,
+        options: BackupExportOptions = BackupExportOptions(),
+    ): BackupSummary = withContext(dispatchersProvider.io) {
+        val descriptor = context.contentResolver.openFileDescriptor(zipFileUri, MODE_WRITE)
+            ?: error("Couldn't open the backup file for writing")
+        descriptor.use {
+            FileOutputStream(it.fileDescriptor).use { out ->
+                createBackup(out, options).also { _ ->
+                    out.flush()
+                    out.fd.sync()
+                }
             }
         }
     }
 
-    suspend fun generateJsonBackup(): String {
-        return withContext(dispatchersProvider.io) {
-            json.encodeToString(readCompleteData())
+    /**
+     * Writes a complete backup to [output], which stays open. Nothing is written to disk but [output]: a
+     * password protected backup is built in memory, encrypted and then written, so no readable copy of it
+     * ever exists as a file. The plain bytes in memory are wiped afterwards. Throws [BackupTooLargeException]
+     * if the backup would be more than a restore accepts, before anything is written for an encrypted one.
+     */
+    suspend fun createBackup(
+        output: OutputStream,
+        options: BackupExportOptions = BackupExportOptions(),
+    ): BackupSummary = withContext(dispatchersProvider.io) {
+        val password = options.password
+        if (password == null) {
+            write(output, options.format)
+        } else {
+            val buffer = BackupBuffer()
+            try {
+                val summary = write(buffer, options.format)
+                val plain = buffer.bytes()
+                BackupCrypto.encryptTo(output, plain.array, plain.length, password)
+                summary.copy(encrypted = true)
+            } finally {
+                buffer.wipe()
+            }
         }
     }
 
-    private suspend fun readCompleteData(): IvyWalletCompleteData {
+    private suspend fun write(sink: OutputStream, format: BackupFormat): BackupSummary = when (format) {
+        BackupFormat.PREVIOUS -> writePrevious(sink)
+        BackupFormat.CURRENT -> writeCurrent(sink)
+    }
+
+    private suspend fun writePrevious(sink: OutputStream): BackupSummary {
+        val data = readCompleteData(Shape.PREVIOUS)
+        BackupArchive.writeZip(sink, json.encodeToString(data))
+        return data.summary(BackupWriteResult(mediaWritten = 0, mediaOmitted = 0))
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private suspend fun writeCurrent(sink: OutputStream): BackupSummary {
+        val (data, media) = withMediaEntries(readCompleteData(Shape.CURRENT))
+        val result = BackupArchive.write(sink, media) { json.encodeToStream(data, it) }
+        return data.summary(result)
+    }
+
+    // The counts are of what is in the file, not of what was meant to go in.
+    private fun IvyWalletCompleteData.summary(result: BackupWriteResult): BackupSummary = BackupSummary(
+        formatVersion = formatVersion,
+        accounts = accounts.size,
+        transactions = transactions.count { !it.isDeleted },
+        mediaFiles = result.mediaWritten,
+        encrypted = false,
+        mediaOmitted = result.mediaOmitted,
+    )
+
+    /**
+     * Account image paths become the names of `media/` entries; an image that isn't there (a path to
+     * nothing, or a file that isn't ours) is dropped from the account, so the file has no dangling reference.
+     */
+    private fun withMediaEntries(data: IvyWalletCompleteData): Pair<IvyWalletCompleteData, List<BackupMediaSource>> {
+        val sources = linkedMapOf<String, BackupMediaSource>()
+        fun entryFor(path: String?): String? {
+            val file = backupMedia.fileFor(path)
+            val name = file?.let { BackupImages.MEDIA_PREFIX + it.name }?.takeIf(BackupImages::isValidEntryName)
+            if (file != null && name != null) {
+                sources.getOrPut(name) { BackupMediaSource(name) { FileInputStream(file) } }
+            }
+            return name
+        }
+        val accounts = data.accounts.map {
+            it.copy(
+                customLogoPath = entryFor(it.customLogoPath),
+                backgroundImagePath = entryFor(it.backgroundImagePath)
+            )
+        }
+        return data.copy(accounts = accounts) to sources.values.toList()
+    }
+
+    /** The previous exporter's JSON (format 2 or 3): kept for tests and for [BackupFormat.PREVIOUS]. */
+    suspend fun generateJsonBackup(): String {
+        return withContext(dispatchersProvider.io) {
+            json.encodeToString(readCompleteData(Shape.PREVIOUS))
+        }
+    }
+
+    /** What a read of the wallet is for: [PREVIOUS] and [CURRENT] are exports, [SNAPSHOT] a copy for Undo. */
+    private enum class Shape { PREVIOUS, CURRENT, SNAPSHOT }
+
+    private suspend fun readCompleteData(shape: Shape): IvyWalletCompleteData {
+        // Read before the transaction: DataStore is not part of the database.
+        val preferences = if (shape == Shape.PREVIOUS) null else HashMap(backupPreferences.read())
         // One read transaction, so the backup is a consistent snapshot of the wallet.
         return transactionRunner.run {
             val rates = exchangeRatesDao.findAllRates()
             IvyWalletCompleteData(
-                // Format 3 only when rates are recorded: older versions then refuse the file rather
-                // than restore it without the rates the user can't download again.
-                formatVersion = if (rates.isEmpty()) {
-                    IvyWalletCompleteData.FORMAT_VERSION_WITHOUT_RATES
-                } else {
-                    IvyWalletCompleteData.CURRENT_FORMAT_VERSION
+                formatVersion = when {
+                    // A copy for Undo and a format 4 export record preferences, so they are 4.
+                    shape != Shape.PREVIOUS -> IvyWalletCompleteData.CURRENT_FORMAT_VERSION
+                    // Format 3 only when rates are recorded: older versions then refuse the file rather
+                    // than restore it without the rates the user can't download again.
+                    rates.isEmpty() -> IvyWalletCompleteData.FORMAT_VERSION_WITHOUT_RATES
+                    else -> IvyWalletCompleteData.FORMAT_VERSION_WITH_RATES
                 },
                 accounts = accountDao.findAll(),
                 budgets = budgetDao.findAll(),
@@ -137,17 +243,18 @@ class BackupDataUseCase @Inject constructor(
                 settings = settingsDao.findAll(),
                 // Skipped occurrences travel as soft-deleted rows, so a restored wallet doesn't regenerate them.
                 transactions = transactionDao.findAll() + transactionDao.findAllSkippedOccurrences(),
-                sharedPrefs = getSharedPrefsData(),
+                sharedPrefs = getSharedPrefsData(extended = shape != Shape.PREVIOUS),
                 tags = tagsReader.findAll(),
                 tagAssociations = tagAssociationReader.findAll(),
                 creditCards = creditCardDao.findAll(),
                 creditCardStatements = creditCardDao.findAllStatements(),
                 exchangeRates = rates,
+                dataStorePrefs = preferences,
             )
         }
     }
 
-    private fun getSharedPrefsData(): HashMap<String, String> {
+    private fun getSharedPrefsData(extended: Boolean): HashMap<String, String> {
         val hashmap = HashMap<String, String>()
         hashmap[SharedPrefs.SHOW_NOTIFICATIONS] =
             sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true).toString()
@@ -164,21 +271,63 @@ class BackupDataUseCase @Inject constructor(
         hashmap[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false).toString()
 
+        if (extended) {
+            hashmap[SharedPrefs.START_DATE_OF_MONTH] =
+                sharedPrefs.getInt(SharedPrefs.START_DATE_OF_MONTH, 1).toString()
+            hashmap[SharedPrefs.HIDE_INCOME] = sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false).toString()
+            hashmap[SharedPrefs.CATEGORY_SORT_ORDER] =
+                sharedPrefs.getInt(SharedPrefs.CATEGORY_SORT_ORDER, 0).toString()
+        }
+
         return hashmap
     }
 
+    /**
+     * Imports the backup file at [backupFileUri]. A password protected file needs [password]: without it the
+     * result is [ImportFailure.PASSWORD_REQUIRED], with a wrong one [ImportFailure.WRONG_PASSWORD_OR_CORRUPTED],
+     * and in both cases nothing was read into the wallet. The password is not kept or logged.
+     */
     suspend fun importBackupFile(
         backupFileUri: Uri,
         orphanFallbackTitle: String? = null,
         chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice? = { null },
+        password: CharArray? = null,
         onProgress: suspend (progressPercent: Double) -> Unit
+    ): ImportResult = importFrom(
+        read = {
+            val descriptor = context.contentResolver.openFileDescriptor(backupFileUri, MODE_READ)
+                ?: throw BackupImportException(ImportFailure.NOT_A_BACKUP)
+            descriptor.use { readBackup(FileInputStream(it.fileDescriptor), password) }
+        },
+        orphanFallbackTitle = orphanFallbackTitle,
+        chooseOrphanTransfers = chooseOrphanTransfers,
+        onProgress = onProgress,
+    )
+
+    /** [importBackupFile] for a stream (read to its end, not closed): what a file read back from a backup folder is. */
+    suspend fun importBackup(
+        input: InputStream,
+        orphanFallbackTitle: String? = null,
+        chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice? = { null },
+        password: CharArray? = null,
+        onProgress: suspend (progressPercent: Double) -> Unit = {},
+    ): ImportResult = importFrom(
+        read = { readBackup(input, password) },
+        orphanFallbackTitle = orphanFallbackTitle,
+        chooseOrphanTransfers = chooseOrphanTransfers,
+        onProgress = onProgress,
+    )
+
+    private suspend fun importFrom(
+        read: () -> Loaded,
+        orphanFallbackTitle: String?,
+        chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice?,
+        onProgress: suspend (Double) -> Unit,
     ): ImportResult = withContext(dispatchersProvider.io) {
         val token = importToken()
         try {
-            val jsonString = try {
-                val descriptor = context.contentResolver.openFileDescriptor(backupFileUri, MODE_READ)
-                    ?: throw BackupImportException(ImportFailure.NOT_A_BACKUP)
-                descriptor.use { BackupArchive.readJson(java.io.FileInputStream(it.fileDescriptor)) }
+            val loaded = try {
+                read()
             } catch (e: BackupImportException) {
                 throw e
             } catch (e: CancellationException) {
@@ -187,11 +336,64 @@ class BackupDataUseCase @Inject constructor(
                 throw BackupImportException(ImportFailure.CORRUPTED, e)
             }
             onProgress(PROGRESS_READ)
-            importJson(jsonString, onProgress, orphanFallbackTitle, chooseOrphanTransfers, token)
+            importLoaded({ loaded }, onProgress, orphanFallbackTitle, chooseOrphanTransfers, token)
         } catch (e: BackupImportException) {
             Timber.e(e, "Backup import failed: ${e.failure}")
             failedImport(e.failure)
+        } catch (e: OutOfMemoryError) {
+            // A file under the size limit can still be more than this device's heap can hold (REL-03).
+            Timber.e("Backup import ran out of memory")
+            failedImport(ImportFailure.TOO_LARGE)
         }
+    }
+
+    /** What a backup file holds, ready to import: the data and the images it carries. */
+    private class Loaded(val data: IvyWalletCompleteData, val media: Map<String, ByteArray>)
+
+    /**
+     * Reads, decrypts (if it is password protected), checks and decodes a backup. Nothing of it reaches
+     * the wallet: a wrong password or any changed byte fails here, before a single row is looked at.
+     */
+    private fun readBackup(input: InputStream, password: CharArray?): Loaded {
+        val buffered = BufferedInputStream(input)
+        if (!BackupCrypto.isEncrypted(BackupArchive.peek(buffered, BackupCrypto.MAGIC_SIZE))) {
+            return load(BackupArchive.readContents(buffered))
+        }
+        if (password == null) throw BackupImportException(ImportFailure.PASSWORD_REQUIRED)
+        val encrypted = BackupArchive.readFully(buffered, BackupCrypto.MAX_FILE_BYTES)
+        return readEncrypted(encrypted.array, encrypted.length, password)
+    }
+
+    // Decrypting authenticates everything first; the decrypted ZIP only lives in this array and is wiped.
+    private fun readEncrypted(file: ByteArray, length: Int, password: CharArray?): Loaded {
+        if (password == null) throw BackupImportException(ImportFailure.PASSWORD_REQUIRED)
+        val plain = BackupCrypto.decrypt(file, length, password)
+        try {
+            return load(BackupArchive.readContents(ByteArrayInputStream(plain)))
+        } finally {
+            plain.fill(0)
+        }
+    }
+
+    private fun load(contents: BackupContents): Loaded = Loaded(decode(contents), contents.media)
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun decode(contents: BackupContents): IvyWalletCompleteData {
+        val data = try {
+            if (contents.utf8) {
+                json.decodeFromStream<IvyWalletCompleteData>(
+                    ByteArrayInputStream(contents.json, 0, contents.jsonLength)
+                )
+            } else {
+                json.decodeFromString<IvyWalletCompleteData>(BackupArchive.decode(contents.json, contents.jsonLength))
+            }
+        } catch (e: IllegalArgumentException) {
+            // Includes SerializationException: malformed JSON or unexpected values.
+            throw BackupImportException(ImportFailure.CORRUPTED, e)
+        } catch (e: java.io.IOException) {
+            throw BackupImportException(ImportFailure.CORRUPTED, e)
+        }
+        return data.also(::checkVersion)
     }
 
     /**
@@ -209,12 +411,78 @@ class BackupDataUseCase @Inject constructor(
         orphanFallbackTitle: String? = null,
         chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice? = { null },
         token: Int = importToken(),
+    ): ImportResult = importLoaded(
+        { Loaded(parse(jsonString), emptyMap()) },
+        onProgress,
+        orphanFallbackTitle,
+        chooseOrphanTransfers,
+        token,
+    )
+
+    private suspend fun importLoaded(
+        load: () -> Loaded,
+        onProgress: suspend (Double) -> Unit,
+        orphanFallbackTitle: String?,
+        chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice?,
+        token: Int,
     ): ImportResult = withContext(dispatchersProvider.io) {
         walletWrites.withLock {
             if (!importAllowed(token)) return@withLock failedImport(ImportFailure.CANCELLED)
-            importLocked(jsonString, onProgress, orphanFallbackTitle, chooseOrphanTransfers)
+            importLocked(load, onProgress, orphanFallbackTitle, chooseOrphanTransfers)
         }
     }
+
+    /**
+     * Reads and checks a backup the way a restore would, without touching the wallet: a password protected one
+     * is decrypted, the archive and its images are validated and the JSON is decoded. Returns what the file
+     * holds, or throws [BackupImportException]. Used to verify a backup that was just written.
+     */
+    suspend fun inspectBackup(input: InputStream, password: CharArray? = null): BackupSummary =
+        withContext(dispatchersProvider.io) { readBackup(input, password).summary(password != null) }
+
+    /** [inspectBackup] for a backup already in memory (the first [length] bytes of [bytes]): no second copy. */
+    suspend fun inspectBackup(bytes: ByteArray, length: Int, password: CharArray? = null): BackupSummary =
+        withContext(dispatchersProvider.io) {
+            val loaded = if (BackupCrypto.isEncrypted(bytes.copyOf(minOf(length, BackupCrypto.MAGIC_SIZE)))) {
+                readEncrypted(bytes, length, password)
+            } else {
+                load(BackupArchive.readContents(ByteArrayInputStream(bytes, 0, length)))
+            }
+            loaded.summary(password != null)
+        }
+
+    private fun Loaded.summary(encrypted: Boolean): BackupSummary = BackupSummary(
+        formatVersion = data.formatVersion,
+        accounts = data.accounts.size,
+        transactions = data.transactions.count { !it.isDeleted },
+        mediaFiles = media.size,
+        encrypted = encrypted,
+    )
+
+    /**
+     * Runs [block] while no restore, Undo, repair or "Delete all data" is writing the wallet, so a backup
+     * can be made final knowing the wallet wasn't erased meanwhile. [WalletAccess.Wiped] if "Delete all data"
+     * ran since [token] (from [importToken]) or is unfinished; [WalletAccess.Busy] if a restore still holds
+     * the wallet after [waitMillis] (it may be waiting for the user's answer).
+     */
+    suspend fun <T> withStableWallet(token: Int, waitMillis: Long, block: suspend () -> T): WalletAccess<T> =
+        withContext(dispatchersProvider.io) {
+            var locked = false
+            try {
+                // The flag, not the result, says whether the lock was taken: a timeout can drop a finished block.
+                withTimeoutOrNull(waitMillis) {
+                    walletWrites.lock()
+                    locked = true
+                }
+                when {
+                    !locked -> WalletAccess.Busy
+                    !importAllowed(token) -> WalletAccess.Wiped
+                    else -> WalletAccess.Granted(block())
+                }
+            } finally {
+                if (locked) walletWrites.unlock()
+            }
+        }
 
     /** Taken when an import starts (before its file is read); see [importAllowed]. */
     fun importToken(): Int = wipes
@@ -230,20 +498,22 @@ class BackupDataUseCase @Inject constructor(
         walletWrites.withLock { if (importAllowed(token)) import() else null }
     }
 
-    // Each early return is a refusal before anything is written; one pipeline reads better than five.
-    @Suppress("ReturnCount", "ThrowsCount")
+    // Each early return is a refusal before anything is written; one pipeline, with its cleanup in one `finally`,
+    // reads better than five functions that would each have to know what the others made.
+    @Suppress("ReturnCount", "ThrowsCount", "CyclomaticComplexMethod", "NestedBlockDepth")
     private suspend fun importLocked(
-        jsonString: String,
+        load: () -> Loaded,
         onProgress: suspend (Double) -> Unit,
         orphanFallbackTitle: String?,
         chooseOrphanTransfers: suspend (OrphanTransfers) -> OrphanTransferChoice?,
     ): ImportResult {
-        val parsed = try {
-            parse(jsonString)
+        val loaded = try {
+            load()
         } catch (e: BackupImportException) {
             Timber.e(e, "Backup import failed: ${e.failure}")
             return failedImport(e.failure)
         }
+        val parsed = loaded.data
         onProgress(PROGRESS_PARSED)
 
         // Nothing has been written yet: no copy, no transaction.
@@ -255,39 +525,68 @@ class BackupDataUseCase @Inject constructor(
         }
         val resolution = choice?.let { prepared.orphans.resolve(it, orphanFallbackTitle) }
 
-        val snapshot = try {
-            savePreRestoreCopyUnlessWalletIsEmpty()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Without a copy of the current data, don't risk changing it.
-            Timber.e(e, "Couldn't save the pre-restore copy")
-            return failedImport(ImportFailure.SAVE_FAILED)
-        }
-        onProgress(PROGRESS_SNAPSHOT)
-
+        // Everything this attempt made before the transaction commits (the new image files and the copy for Undo)
+        // is removed again on any way out that isn't a commit: a refusal, a failure, a cancellation or an OOM.
+        val stored = mutableListOf<String>()
+        var snapshot: java.io.File? = null
+        var committed = false
         val completeData = try {
-            transactionRunner.run {
-                // The user may have taken a while to answer: write only what they were shown.
-                if (resolution != null && prepare(parsed) != prepared) {
-                    throw BackupImportException(ImportFailure.CHANGED)
-                }
-                val data = prepared.resolvedData(resolution)
-                removeWalletCopies(prepared, resolution)
-                insertDataToDb(data, prepared.accounts)
-                data
+            // The images are decoded and stored before the copy and the transaction, under new names: a bad image
+            // refuses the import with the wallet untouched.
+            val accountsToWrite = try {
+                storeMedia(prepared.accounts, parsed.formatVersion, loaded.media, stored)
+            } catch (e: BackupImportException) {
+                Timber.e(e, "Backup import refused: an image can't be read")
+                return failedImport(e.failure)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Backup import failed while storing images; nothing was changed")
+                return failedImport(ImportFailure.SAVE_FAILED)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Backup import failed while saving; nothing was changed")
-            snapshot?.let(preRestoreSnapshots::delete)
-            return failedImport((e as? BackupImportException)?.failure ?: ImportFailure.SAVE_FAILED)
+
+            snapshot = try {
+                savePreRestoreCopyUnlessWalletIsEmpty()
+            } catch (e: BackupTooLargeException) {
+                // A copy that Undo couldn't read back is no copy: refuse, rather than change the wallet without one.
+                Timber.e("The pre-restore copy would be too large to restore")
+                return failedImport(ImportFailure.TOO_LARGE)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Without a copy of the current data, don't risk changing it.
+                Timber.e(e, "Couldn't save the pre-restore copy")
+                return failedImport(ImportFailure.SAVE_FAILED)
+            }
+            onProgress(PROGRESS_SNAPSHOT)
+
+            try {
+                transactionRunner.run {
+                    // The user may have taken a while to answer: write only what they were shown.
+                    if (resolution != null && prepare(parsed) != prepared) {
+                        throw BackupImportException(ImportFailure.CHANGED)
+                    }
+                    val data = prepared.resolvedData(resolution)
+                    removeWalletCopies(prepared, resolution)
+                    insertDataToDb(data, accountsToWrite)
+                    data
+                }.also { committed = true }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Backup import failed while saving; nothing was changed")
+                return failedImport((e as? BackupImportException)?.failure ?: ImportFailure.SAVE_FAILED)
+            } finally {
+                dataObserver.post(DataWriteEvent.AllDataChange)
+            }
         } finally {
-            dataObserver.post(DataWriteEvent.AllDataChange)
+            if (!committed) {
+                discardMedia(stored)
+                snapshot?.let { withContext(NonCancellable) { preRestoreSnapshots.delete(it) } }
+            }
         }
         preRestoreSnapshots.prune()
-        applySharedPrefs(completeData)
+        applyPreferences(completeData, exact = false)
         onProgress(1.0)
 
         return ImportResult(
@@ -300,6 +599,31 @@ class BackupDataUseCase @Inject constructor(
             orphanTransfersKept = resolution?.save?.size ?: 0,
             orphanTransfersRemoved = resolution?.delete?.size ?: 0,
         )
+    }
+
+    /**
+     * The accounts as they are written: from format 4 on, an account's image fields name `media/` entries,
+     * and each is replaced by the path of a new private copy ([BackupMedia.storeLogo], [BackupMedia.storeBackground],
+     * appended to [stored] as they are made). A name with no entry, or one that isn't a valid entry name (an
+     * absolute path, say), becomes no image at all; earlier formats keep their paths as they always did.
+     */
+    private suspend fun storeMedia(
+        accounts: List<AccountEntity>,
+        formatVersion: Int,
+        media: Map<String, ByteArray>,
+        stored: MutableList<String>,
+    ): List<AccountEntity> {
+        if (formatVersion < IvyWalletCompleteData.FORMAT_VERSION_WITH_MEDIA) return accounts
+        return accounts.map { account ->
+            val logo = account.customLogoPath?.let(media::get)?.let { backupMedia.storeLogo(it) }?.also(stored::add)
+            val background = account.backgroundImagePath?.let(media::get)
+                ?.let { backupMedia.storeBackground(it) }?.also(stored::add)
+            account.copy(customLogoPath = logo, backgroundImagePath = background)
+        }
+    }
+
+    private suspend fun discardMedia(paths: List<String>) {
+        if (paths.isNotEmpty()) withContext(NonCancellable) { backupMedia.discard(paths) }
     }
 
     /** The backup merged into the wallet, or null if a transaction can't be attributed to an account. */
@@ -479,12 +803,26 @@ class BackupDataUseCase @Inject constructor(
     private suspend fun undoLastImportLocked(): Boolean {
         val snapshot = preRestoreSnapshots.latest() ?: return false
         return try {
-            val data = parse(snapshot.inputStream().use { BackupArchive.readJson(it) })
-            transactionRunner.run {
-                // A copy made by an older version has no rates: keep the wallet's then.
-                deleteAllWalletData(includingRates = data.exchangeRates != null)
-                // Exactly the previous rows: they came from this database, so no re-validation.
-                insertDataToDb(data, data.accounts, exactRates = true)
+            val data = snapshot.inputStream().use { decode(BackupArchive.readContents(it)) }
+            // The DataStore goes first, and back again if the rows then fail: the copy is only deleted once both are
+            // restored, so a failure of either leaves Undo to try again, never half done with nothing to retry from.
+            val saved = data.dataStorePrefs
+            val before = if (saved != null) backupPreferences.read() else null
+            if (saved != null) backupPreferences.apply(saved, exact = true)
+            try {
+                transactionRunner.run {
+                    // A copy made by an older version has no rates: keep the wallet's then.
+                    deleteAllWalletData(includingRates = data.exchangeRates != null)
+                    // Exactly the previous rows: they came from this database, so no re-validation.
+                    insertDataToDb(data, data.accounts, exactRates = true)
+                }
+            } catch (e: Throwable) {
+                if (before != null) {
+                    withContext(
+                        NonCancellable
+                    ) { runCatching { backupPreferences.apply(before, exact = true) } }
+                }
+                throw e
             }
             applySharedPrefs(data)
             preRestoreSnapshots.delete(snapshot)
@@ -506,16 +844,24 @@ class BackupDataUseCase @Inject constructor(
             // Includes SerializationException: malformed JSON or unexpected values.
             throw BackupImportException(ImportFailure.CORRUPTED, e)
         }
+        return data.also(::checkVersion)
+    }
+
+    private fun checkVersion(data: IvyWalletCompleteData) {
         if (data.formatVersion > IvyWalletCompleteData.CURRENT_FORMAT_VERSION) {
             throw BackupImportException(ImportFailure.NEWER_VERSION)
         }
-        return data
     }
 
+    // Streamed to the file as UTF-8 (format 4): a large wallet is never held as one string. The copy keeps
+    // the account image paths as they are: the files stay where they are, so Undo finds them.
+    @OptIn(ExperimentalSerializationApi::class)
     private suspend fun savePreRestoreCopyUnlessWalletIsEmpty(): java.io.File? {
-        val current = readCompleteData()
+        val current = readCompleteData(Shape.SNAPSHOT)
         if (!current.hasRestorableRows()) return null
-        preRestoreSnapshots.save(json.encodeToString(current), System.currentTimeMillis())
+        preRestoreSnapshots.save(System.currentTimeMillis()) { out ->
+            BackupArchive.write(out, media = emptyList()) { json.encodeToStream(current, it) }
+        }
         return preRestoreSnapshots.latest()
     }
 
@@ -612,38 +958,59 @@ class BackupDataUseCase @Inject constructor(
         }
     }
 
+    /**
+     * Applies the backup's preferences after its rows are saved. Each is checked: a value that isn't one
+     * the app offers is ignored. Security settings are never loosened: a backup can turn the app lock on,
+     * never off. With [exact] (Undo) the DataStore preferences go back to the copy, including being unset.
+     */
+    private suspend fun applyPreferences(completeData: IvyWalletCompleteData, exact: Boolean) {
+        applySharedPrefs(completeData)
+        val stored = completeData.dataStorePrefs ?: return // an older file: the wallet's own stay
+        try {
+            backupPreferences.apply(stored, exact)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The rows are saved and the import stands; these settings can be set again by hand.
+            Timber.e(e, "Couldn't restore the app preferences")
+        }
+    }
+
     private fun applySharedPrefs(completeData: IvyWalletCompleteData) {
+        val prefs = completeData.sharedPrefs
         sharedPrefs.putBoolean(
             SharedPrefs.SHOW_NOTIFICATIONS,
-            (completeData.sharedPrefs[SharedPrefs.SHOW_NOTIFICATIONS] ?: "true").toBoolean()
+            (prefs[SharedPrefs.SHOW_NOTIFICATIONS] ?: "true").toBoolean()
         )
 
-        completeData.sharedPrefs[SharedPrefs.PLANNED_REMINDER_DAYS]?.toIntOrNull()
+        prefs[SharedPrefs.PLANNED_REMINDER_DAYS]?.toIntOrNull()
             ?.takeIf { it in SharedPrefs.PLANNED_REMINDER_DAY_OPTIONS }
             ?.let { sharedPrefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, it) }
 
         // Importing a backup may turn the app lock on, but must never silently turn it off
         // on a device where the user has enabled it.
         val appLockCurrentlyEnabled = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
-        val appLockInBackup =
-            (completeData.sharedPrefs[SharedPrefs.APP_LOCK_ENABLED] ?: "false").toBoolean()
-        sharedPrefs.putBoolean(
-            SharedPrefs.APP_LOCK_ENABLED,
-            appLockCurrentlyEnabled || appLockInBackup
-        )
+        val appLockInBackup = (prefs[SharedPrefs.APP_LOCK_ENABLED] ?: "false").toBoolean()
+        sharedPrefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, appLockCurrentlyEnabled || appLockInBackup)
 
         sharedPrefs.putBoolean(
             SharedPrefs.HIDE_CURRENT_BALANCE,
-            (completeData.sharedPrefs[SharedPrefs.HIDE_CURRENT_BALANCE] ?: "false").toBoolean()
+            (prefs[SharedPrefs.HIDE_CURRENT_BALANCE] ?: "false").toBoolean()
         )
 
         sharedPrefs.putBoolean(
             SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
-            (
-                completeData.sharedPrefs[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE]
-                    ?: "false"
-                ).toBoolean()
+            (prefs[SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE] ?: "false").toBoolean()
         )
+
+        // Added in format 4: absent in older files, which leave these as they are.
+        prefs[SharedPrefs.START_DATE_OF_MONTH]?.toIntOrNull()?.takeIf { it in START_DAY_RANGE }
+            ?.let { sharedPrefs.putInt(SharedPrefs.START_DATE_OF_MONTH, it) }
+        prefs[SharedPrefs.HIDE_INCOME]?.toBooleanStrictOrNull()
+            ?.let { sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, it) }
+        // The reader of this setting falls back to the default for a number it doesn't know.
+        prefs[SharedPrefs.CATEGORY_SORT_ORDER]?.toIntOrNull()?.takeIf { it in 0..MAX_SORT_ORDER }
+            ?.let { sharedPrefs.putInt(SharedPrefs.CATEGORY_SORT_ORDER, it) }
     }
 
     private fun failedImport(failure: ImportFailure): ImportResult = ImportResult(
@@ -667,12 +1034,27 @@ class BackupDataUseCase @Inject constructor(
         private var wipes = 0
         private const val WIPE_WAIT_MS = 30_000L
         private const val QUERY_CHUNK = 500
+        private val START_DAY_RANGE = 1..31
+        private const val MAX_SORT_ORDER = 1000
         private const val MODE_READ = "r"
-        private const val MODE_WRITE = "w"
+
+        // "wt" truncates: a backup written over a longer file must not leave the old tail behind.
+        private const val MODE_WRITE = "wt"
         private const val PROGRESS_READ = 0.1
         private const val PROGRESS_PARSED = 0.3
         private const val PROGRESS_SNAPSHOT = 0.5
     }
+}
+
+/** The outcome of [BackupDataUseCase.withStableWallet]. */
+sealed interface WalletAccess<out T> {
+    class Granted<T>(val value: T) : WalletAccess<T>
+
+    /** "Delete all data" ran, or hasn't finished: nothing may be written from data read before it. */
+    data object Wiped : WalletAccess<Nothing>
+
+    /** A restore or repair held the wallet for longer than was waited. */
+    data object Busy : WalletAccess<Nothing>
 }
 
 private data class PreparedImport(

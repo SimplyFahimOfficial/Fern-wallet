@@ -107,6 +107,36 @@ class SharedPrefs @Inject constructor(
         editor.apply()
     }
 
+    /** Written to disk before it returns (`commit`): for what must survive the process being killed right after. */
+    fun putStringNow(key: String, value: String?): Unit = putAllNow(mapOf(key to value))
+
+    /**
+     * Writes all [values] (null removes the key) in one `commit`: the file on disk is replaced as a whole, so after a
+     * kill it has all of them or none, and they are on disk when this returns. If the commit fails it throws and the
+     * old values are put back in memory (Android keeps the new ones there after a failed commit), so memory and disk
+     * agree on the old state. Values are Boolean, Int, Long or String.
+     */
+    fun putAllNow(values: Map<String, Any?>) {
+        val before = values.keys.associateWith { preferences.all[it] }
+        if (!edit(values).commit()) {
+            edit(before).commit()
+            error("Couldn't save preferences")
+        }
+    }
+
+    private fun edit(values: Map<String, Any?>): SharedPreferences.Editor = preferences.edit().also { editor ->
+        values.forEach { (key, value) ->
+            when (value) {
+                null -> editor.remove(key)
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is String -> editor.putString(key, value)
+                else -> error("Unsupported preference type")
+            }
+        }
+    }
+
     fun putBoolean(key: String, value: Boolean) {
         val editor = preferences.edit()
         editor.putBoolean(key, value)

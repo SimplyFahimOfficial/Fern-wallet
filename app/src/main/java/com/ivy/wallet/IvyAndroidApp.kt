@@ -6,12 +6,14 @@ import androidx.work.Configuration
 import com.fernwallet.app.BuildConfig
 import com.ivy.base.di.AppCoroutineScope
 import com.ivy.base.legacy.appContext
+import com.ivy.data.backup.auto.AutoBackupScheduler
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
 import com.ivy.widget.balance.WalletBalanceWidgetWorker
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
@@ -37,6 +39,9 @@ class IvyAndroidApp : Application(), Configuration.Provider {
 
     @Inject
     lateinit var plannedReminders: PlannedPaymentReminders
+
+    @Inject
+    lateinit var autoBackupScheduler: AutoBackupScheduler
 
     private companion object {
         const val REMINDER_SYNC_DELAY_MILLIS = 1_500L
@@ -80,6 +85,17 @@ class IvyAndroidApp : Application(), Configuration.Provider {
                 .createFlow("transactions", "planned_payment_rules", emitInitialState = false)
                 .debounce(REMINDER_SYNC_DELAY_MILLIS)
                 .enqueueOnEach { appScope.launch { plannedReminders.syncSafely() } }
+        }
+
+        // NEW-01: the schedule in WorkManager follows the settings. A running schedule is left as it is.
+        appScope.launch(Dispatchers.IO) {
+            try {
+                autoBackupScheduler.sync(replace = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                Timber.e(e, "Couldn't schedule automatic backups")
+            }
         }
     }
 }

@@ -5,9 +5,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.ivy.design.IvyContext
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.data.model.Category
+import com.ivy.design.IvyContext
 import com.ivy.legacy.datamodel.Account
 import java.time.LocalDate
 import java.time.LocalTime
@@ -147,6 +147,13 @@ class IvyWalletCtx @Inject constructor() : IvyContext() {
 
     @Deprecated("Legacy code. Don't use it, please.")
     lateinit var createNewFile: (fileName: String, onCreated: (Uri) -> Unit) -> Unit
+
+    /**
+     * Called once if the user leaves the file picker of [createNewFile] without choosing a file, then forgotten (a
+     * file chosen forgets it too). For a caller holding something that must not outlive the request, like a password.
+     */
+    @Deprecated("Legacy code. Don't use it, please.")
+    var onCreateFileCancelled: (() -> Unit)? = null
 
     @Deprecated("Legacy code. Don't use it, please.")
     lateinit var openFile: (onOpened: (Uri) -> Unit) -> Unit

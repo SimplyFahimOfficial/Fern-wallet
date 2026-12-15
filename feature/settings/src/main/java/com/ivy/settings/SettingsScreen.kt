@@ -54,6 +54,13 @@ import com.ivy.legacy.rootScreen
 import com.ivy.legacy.ui.component.OrphanTransfersRecovery
 import com.ivy.legacy.utils.drawColoredShadow
 import com.ivy.navigation.AttributionsScreen
+import com.ivy.navigation.AutoBackupScreen
+import com.ivy.settings.backup.BackupExportDialog
+import com.ivy.settings.backup.BackupRequest
+import com.ivy.settings.backup.BackupSavedDialog
+import com.ivy.settings.backup.BackupStatusUi
+import com.ivy.settings.backup.relativeTime
+import com.ivy.settings.backup.statusUi
 import com.ivy.navigation.ExchangeRatesScreen
 import com.ivy.navigation.FeaturesScreen
 import com.ivy.navigation.HelpSupportScreen
@@ -89,6 +96,19 @@ fun BoxWithConstraintsScope.SettingsScreen() {
     val rootScreen = rootScreen()
     val requestNotifications = rememberNotificationPermissionRequest()
 
+    // The line under "Automatic backups": off, waiting for the first backup, how long ago, or that it needs a look.
+    val autoBackupStatus = uiState.autoBackup?.statusUi()
+    val autoBackupSummary = when {
+        autoBackupStatus == null -> null
+        autoBackupStatus is BackupStatusUi.Off -> stringResource(R.string.auto_backup_summary_off)
+        autoBackupStatus.needsAttention -> stringResource(R.string.auto_backup_summary_attention)
+        autoBackupStatus is BackupStatusUi.Ok -> stringResource(
+            R.string.auto_backup_summary_last,
+            relativeTime(autoBackupStatus.lastAt, checkNotNull(uiState.autoBackup).nowMillis),
+        )
+        else -> stringResource(R.string.auto_backup_summary_never)
+    }
+
     UI(
         currencyCode = uiState.currencyCode,
         theme = uiState.currentTheme,
@@ -118,9 +138,10 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         onSetName = {
             viewModel.onEvent(SettingsEvent.SetName(it))
         },
-        onBackupData = {
-            viewModel.onEvent(SettingsEvent.BackupData(rootScreen))
+        onBackupData = { request ->
+            viewModel.onEvent(SettingsEvent.BackupData(rootScreen, request))
         },
+        autoBackupSummary = autoBackupSummary,
         onExportToCSV = {
             viewModel.onEvent(SettingsEvent.ExportToCsv(rootScreen))
         },
@@ -156,6 +177,15 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         attentionNotice = { OrphanTransfersRecovery(autoOpen = false, showNotice = true) },
         notificationsNotice = { NotificationsOffNotice() },
     )
+
+    uiState.backupSaved?.let { saved ->
+        BackupSavedDialog(
+            summary = saved.summary,
+            previousFormat = saved.previousFormat,
+            onShare = { viewModel.onEvent(SettingsEvent.ShareBackup(rootScreen)) },
+            onDismiss = { viewModel.onEvent(SettingsEvent.DismissBackupSaved) },
+        )
+    }
 }
 
 @ExperimentalFoundationApi
@@ -184,7 +214,8 @@ private fun BoxWithConstraintsScope.UI(
     progressState: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
     onSetName: (String) -> Unit = {},
-    onBackupData: () -> Unit = {},
+    onBackupData: (BackupRequest) -> Unit = {},
+    autoBackupSummary: String? = null,
     onExportToCSV: () -> Unit = {},
     onSetLockApp: (Boolean) -> Unit = {},
     onSetShowNotifications: (Boolean) -> Unit = {},
@@ -204,6 +235,7 @@ private fun BoxWithConstraintsScope.UI(
     var deleteCloudDataModalVisible by remember { mutableStateOf(false) }
     var deleteAllDataModalVisible by remember { mutableStateOf(false) }
     var deleteAllDataModalFinalVisible by remember { mutableStateOf(false) }
+    var backupDialogVisible by remember { mutableStateOf(false) }
     val nav = navigation()
 
     LazyColumn(
@@ -286,9 +318,21 @@ private fun BoxWithConstraintsScope.UI(
             SettingsDefaultButton(
                 icon = R.drawable.ic_chrome_security_shield,
                 text = stringResource(R.string.backup_data),
+                description = stringResource(R.string.backup_data_description),
                 iconPadding = 8.dp
             ) {
-                onBackupData()
+                backupDialogVisible = true
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            SettingsDefaultButton(
+                icon = R.drawable.ic_vue_files_folder,
+                text = stringResource(R.string.auto_backup),
+                description = autoBackupSummary,
+                iconPadding = 6.dp
+            ) {
+                nav.navigateTo(AutoBackupScreen)
             }
 
             Spacer(Modifier.height(12.dp))
@@ -657,6 +701,16 @@ private fun BoxWithConstraintsScope.UI(
         description = stringResource(R.string.exporting_data_description),
         visible = progressState
     )
+
+    if (backupDialogVisible) {
+        BackupExportDialog(
+            onDismiss = { backupDialogVisible = false },
+            onChoose = { request ->
+                backupDialogVisible = false
+                onBackupData(request)
+            },
+        )
+    }
 }
 
 @Composable

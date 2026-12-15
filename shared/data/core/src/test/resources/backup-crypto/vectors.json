@@ -1,0 +1,49 @@
+{
+  "kdf": [
+    {
+      "password": "passwd",
+      "salt": "73616c74",
+      "iterations": 1,
+      "key": "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc"
+    },
+    {
+      "password": "password",
+      "salt": "73616c74",
+      "iterations": 1,
+      "key": "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b"
+    },
+    {
+      "password": "password",
+      "salt": "73616c74",
+      "iterations": 2,
+      "key": "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43"
+    },
+    {
+      "password": "p\u00e4ssw\u00f6rd-\u65e5\u672c\u8a9e-\ud83d\udd11",
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "iterations": 1000,
+      "key": "4b5472040cb59efa636b1a13ae002f9b0331e70a2027f75accf90f9af02d9d66"
+    }
+  ],
+  "container": [
+    {
+      "name": "ascii password, minimum iterations",
+      "password": "correct horse battery staple",
+      "iterations": 100000,
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
+      "plain": "7b22666f726d617456657273696f6e223a342c226e6f7465223a224665726e2057616c6c6574207465737420766563746f7220e29c93227d",
+      "file": "4645524e454e430001010100000186a010000102030405060708090a0b0c0d0e0f0ca0a1a2a3a4a5a6a7a8a9aaab52711d3a372b9e43c1ebb565cab10db544228938ccb1648bd69227774c0e70a06e4e52037843e430ab9386e30f92c7aac0a8530be5b44ab369b1a05cd1a7c33dfd6a14807bb5cf28"
+    },
+    {
+      "name": "non-ASCII password, default iterations",
+      "password": "p\u00e4ssw\u00f6rd-\u65e5\u672c\u8a9e-\ud83d\udd11",
+      "iterations": 600000,
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "nonce": "a0a1a2a3a4a5a6a7a8a9aaab",
+      "plain": "7b22666f726d617456657273696f6e223a342c226e6f7465223a224665726e2057616c6c6574207465737420766563746f7220e29c93227d",
+      "file": "4645524e454e430001010100000927c010000102030405060708090a0b0c0d0e0f0ca0a1a2a3a4a5a6a7a8a9aaab6b94d3e8bd61b360e53ec726b5c637f730b1bf0bb0c9668a61d82530d1c0fe8019630ecc86d04c59dfd5eb717f6358ec6d24c0ce245490cb9ecf851908f416783473b07944d8cab4"
+    }
+  ],
+  "decomposedPassword": "pa\u0308sswo\u0308rd-\u65e5\u672c\u8a9e-\ud83d\udd11"
+}
