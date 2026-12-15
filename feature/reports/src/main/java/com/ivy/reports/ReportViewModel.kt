@@ -161,7 +161,9 @@ class ReportViewModel @Inject constructor(
             dataObserver.writeEvents.collect {
                 if (it == DataWriteEvent.TransactionsChanged || it == DataWriteEvent.AllDataChange) {
                     reportJob?.cancel()
-                    reportJob = launch(Dispatchers.IO) { requestedFilter?.let { latest -> setFilter(latest) } }
+                    reportJob = launch(Dispatchers.IO) {
+                        requestedFilter?.let { latest -> setFilter(latest, refresh = true) }
+                    }
                     refreshInsights()
                 }
             }
@@ -337,9 +339,15 @@ class ReportViewModel @Inject constructor(
         savedFilters = savedFilterStore.all().toImmutableList()
     }
 
-    private suspend fun setFilter(reportFilter: ReportFilter?) {
-        if (reportFilter != null) requestedFilter = reportFilter
-        val mine = requestCount.incrementAndGet()
+    /**
+     * @param refresh reloads the filter that was last asked for, without asking for it again: it does not replace a
+     * newer choice, and is dropped if one is made meanwhile.
+     */
+    private suspend fun setFilter(reportFilter: ReportFilter?, refresh: Boolean = false) {
+        // An invalid draft (no account, no type) is refused before it can become the filter to refresh.
+        if (reportFilter != null && !reportFilter.validate()) return
+        if (!refresh && reportFilter != null) requestedFilter = reportFilter
+        val mine = if (refresh) requestCount.get() else requestCount.incrementAndGet()
         scopedIOThread { scope ->
             if (reportFilter == null) {
                 setReportValues(
@@ -359,7 +367,6 @@ class ReportViewModel @Inject constructor(
                 return@scopedIOThread
             }
 
-            if (!reportFilter.validate()) return@scopedIOThread
             val tempAccounts = reportFilter.accounts
             val baseCurrency = baseCurrency
             loading = true

@@ -39,6 +39,11 @@ class DataObserver @Inject constructor() {
         synchronized(this) { walletReplacements++ }
     }
 
+    /** Takes back one [markWalletReplaced] whose database transaction failed and rolled back. */
+    fun cancelWalletReplacement() {
+        synchronized(this) { walletReplacements-- }
+    }
+
     suspend fun post(event: DataWriteEvent) {
         if (event == DataWriteEvent.AllDataChange) {
             synchronized(this) { allDataChangeGeneration++ }
