@@ -21,6 +21,10 @@ First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 - Importing a protected backup asks for the password (and again, with an explanation, if it was wrong). "Delete all data" also
   switches automatic backups off and removes the saved password.
 - Large backups are written and read as UTF-8 streams; a backup too big for the phone's memory shows "too large" instead of crashing.
+- Review fixes: a password is wiped as soon as it is no longer needed (also when you cancel the file picker); changing the
+  password, the folder or encryption while a backup is being written can no longer leave a backup that doesn't match; a
+  backup that was cut short is never kept in place of a good one; a backup Fern wrote is one it can restore, and it says when
+  images were left out; Undo keeps its copy if it fails.
 
 ### Review fixes (PR-10.1)
 - **Keyboard.** Escape closes a sheet also when a button at its bottom has the focus.

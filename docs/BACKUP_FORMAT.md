@@ -27,7 +27,9 @@ keys without bumping the number, as long as an older reader that ignores them st
 
 Settings > Back up data > Use the previous format writes format 2 or 3 exactly as before PR-11 (UTF-16, one entry, no
 images, the five original preferences). It stays for one release so a backup can still be opened in an older Fern or in
-Ivy Wallet. Both exporters can be combined with a password.
+Ivy Wallet. Both exporters can be combined with a password, but then only **a Fern version that knows password
+protection** can open the file (an older Fern or Ivy Wallet sees an unknown file), so the export dialog says so when both
+are chosen.
 
 ## 2. Format 4 ZIP layout
 
@@ -54,11 +56,23 @@ media/<id>.jpg       account card background (at most 1080 px on the long side)
 
 | What | Limit | Result when exceeded |
 |------|-------|----------------------|
-| `data.json` and all non-image entries together | 128 MiB (`BackupArchive.MAX_JSON_BYTES`) | `TOO_LARGE` |
+| `data.json` and all non-image entries together, format 4 (UTF-8) | 128 MiB (`BackupArchive.MAX_JSON_BYTES`) | `TOO_LARGE` |
+| The same, UTF-16 files (formats 1 to 3, bare legacy JSON) | 256 MiB (`MAX_LEGACY_JSON_BYTES`), the limit before format 4 | `TOO_LARGE` |
 | One image | 4 MiB | `TOO_LARGE` |
 | All images together | 64 MiB | `TOO_LARGE` |
+| Images (`media/` entries) | 512 (`MAX_MEDIA_ENTRIES`, enforced by the reader) | `NOT_A_BACKUP` |
 | Entries | 544 | `NOT_A_BACKUP` |
-| Encrypted container | the sum of the limits above plus 1 KiB | `TOO_LARGE` |
+| Encrypted container | `MAX_LEGACY_JSON_BYTES` + all images + 1 MiB (`BackupCrypto.MAX_FILE_BYTES`) | `TOO_LARGE` |
+
+The JSON limit is picked after looking at the first 64 bytes of the entry, so an old 256 MiB UTF-16 backup keeps restoring
+while a format 4 file must fit 128 MiB.
+
+**The writer enforces what the reader accepts**, so Fern never reports a backup as saved that it would then refuse:
+the JSON is at most 128 MiB (otherwise `BackupTooLargeException`, shown as "too large", nothing written), and images beyond 512
+or 64 MiB in total, and images that vanished between being found and being written, are **left out and counted**
+(`BackupWriteResult.mediaOmitted`). The confirmation and the scheduled-backup status say how many images were left out; the
+counts of images saved are those of the file, not of what was meant to be written. `encryptTo` refuses an over-size
+payload before deriving a key.
 
 128 MiB is a reasoned bound, **not a measured one**: 100,000 transactions are about 60 MB as UTF-8 (about 120 MB as the
 UTF-16 of format 3). `REL-03` asked for a limit tested on the low-end reference device; no device was available, so
@@ -71,6 +85,13 @@ Export writes the JSON straight into the ZIP as UTF-8 (`encodeToStream`), and th
 way. Import keeps the JSON bytes once (UTF-8, half the size of format 3's UTF-16) and decodes them as a stream, so there is
 no string copy next to the bytes. A password protected backup is held in memory twice while it is opened (the file and the
 decrypted ZIP); the decrypted bytes are wiped as soon as they are parsed.
+
+An encrypted export builds the ZIP in a `BackupBuffer` (no copy on growth beyond the buffer itself, no `toByteArray`), and
+`BackupCrypto.encryptTo` writes the header and then the ciphertext to the output without joining them; the plain buffer is
+wiped afterwards. A scheduled run checks the stored file by streaming its SHA-256 and inspecting the bytes it already holds in
+memory, so there is no second copy. Running out of memory is caught at the boundaries (manual export, import, scheduled run).
+A manual export that fails or is too large deletes the document the system picker had just created, so no empty or half file
+is left under a backup's name.
 
 ## 3. What a format 4 backup contains
 
@@ -103,13 +124,18 @@ Unchanged from earlier versions, and tested by the same suites:
 * Accounts and categories merge with the wallet's own by id, then by unique name (`BackupIdentity`); transfers to missing
   accounts ask the user first.
 * A copy of the wallet is saved, then everything is written in **one database transaction**; any failure leaves the database as it
-  was and removes the copy.
+  was and removes the copy. A copy that would be too large for Undo to read back refuses the restore (`TOO_LARGE`) instead of
+  changing the wallet without one. A copy whose write failed in any way (an I/O error, running out of memory) leaves no
+  `.partial` file.
 * New in format 4: the images are stored (under new random names) after the checks and before the transaction, and deleted again
-  if the restore fails or is cancelled. A restore never deletes an existing image file, so Undo (which restores the
+  on any exit that is not a commit: a refusal, a failure, a cancellation or running out of memory (a `finally`). A restore never deletes an existing image file, so Undo (which restores the
   old rows with their old paths) finds them. Files that no account uses any more stay until "Delete all data";
   this is a known, small leak.
 * Preferences are applied after the transaction commits. Undo puts the SharedPreferences and the DataStore back from the
   copy exactly, including a preference that was unset.
+* **Undo order.** Undo reads the current DataStore, applies the copy's preferences, then restores the database in a
+  transaction. If the database step fails, the DataStore is put back as it was read, and **the copy is kept** (Undo
+  returns false and can be tried again). The copy is deleted only after both steps succeeded.
 
 ## 4. Password protection (`BackupCrypto`)
 
@@ -136,7 +162,9 @@ All numbers are big endian.
 * **Key**: `PBKDF2-HMAC-SHA256(NFKC(password) as UTF-8, salt, iterations)`, 256 bits. The default is **600,000** iterations (the
   OWASP Password Storage Cheat Sheet value for this PRF). The reader accepts **100,000 to 2,000,000**; a header outside that
   is refused before any key is derived, so a crafted file can neither skip the work nor cost minutes. The password must be
-  1 to 1,024 characters when opening; a new one needs at least 8 (enforced by the UI).
+  1 to 1,024 characters when opening; a new one needs 8 to 1,024 (`BackupCrypto.isAcceptableLength`). The same bounds are
+  enforced by the dialogs (`NewPasswordFields`), the scheduled-backup controller (`PASSWORD_TOO_SHORT`/`PASSWORD_TOO_LONG`) and
+  `BackupCrypto`, so no layer accepts a password another would refuse.
 * **Authentication**: the header, every byte before the ciphertext, is the GCM additional authenticated data. Changing the version,
   iteration count, salt or nonce fails authentication exactly like changing the ciphertext.
 * **Decryption** releases no plaintext before the tag has been checked (the JCA APIs return it only from `doFinal`), and the
@@ -145,6 +173,15 @@ All numbers are big endian.
   until after that.
 * **Why not chunked**: a chunked GCM stream would be a protocol of our own to get wrong; one message is simple and standard.
   The cost is memory (twice the file), covered by the limits above.
+
+### Who owns a password, and when it is wiped
+
+A password is a `CharArray` and every holder wipes the array it owns. A dialog hands over a **copy** (`copyOf()`) and wipes its
+own as it leaves the screen, so the request no longer depends on the dialog's lifetime. `BackupRequest` owns its copy.
+Settings export wipes the copy when the file has been written, when it fails, **when the file picker is cancelled**
+(`IvyWalletCtx.onCreateFileCancelled`, called by `RootActivity` when no document is returned) and in `onCleared`.
+`AutoBackupViewModel.enableEncryption` owns its array and wipes it in a `finally`; both view-model launches start `ATOMIC`, so
+the body, and its wipe, run even when the screen is gone before it starts.
 
 ### Test vectors
 
@@ -163,21 +200,38 @@ the folder, that app does the syncing.
 
 ### A run (`AutoBackupRunner`)
 
+0. **Settings are changed atomically.** `AutoBackupStore` keeps a revision that every change to the settings, the saved password
+   and `clear()` bumps, and `transaction {}` (one process-wide lock) makes a read-modify-write of those one step. The
+   controller (`chooseFolder`, `enableEncryption`, `disableEncryption`, `forgetEverything`, `setKeep`, ...) only changes
+   them through it, so a half-changed state (encryption on with no password) is never visible, and `Delete all data` can't
+   interleave with a change.
 1. Skipped if off, no folder, or "Delete all data" is running or unfinished. One run at a time per process.
 2. The folder's grant must still exist, or `PERMISSION_REVOKED` (not retried; the user chooses the folder again).
 3. If encryption is on, the password is unwrapped from the Keystore. If that fails the run fails with
    `CREDENTIALS_UNAVAILABLE`. **It never writes a plain file instead.**
 4. The backup is built **in memory** while no restore, Undo or wipe is writing the wallet (`withStableWallet`; a restore that holds
    the wallet for over a minute makes the run fail as `WALLET_BUSY` and retry).
-5. It is written to `FernWalletAuto_<UTC yyyyMMdd-HHmmss>.zip.part` (or `.fernbak.part`), then **read back**: same size, same SHA-256,
-   and it must open as a backup (decrypted with the same password) with the same format, account, transaction and image counts.
-6. Only then, with the wallet held again, it is renamed to its final name. A provider that can't rename gets the final file
-   written and verified, then the `.part` removed. If "Delete all data" ran during the write, the file is deleted and nothing
-   becomes final.
+5. The wallet is held only while the bytes are built (memory), not while the storage provider writes. The run records the
+   settings revision first. The file is written and then **read back**: same size, same SHA-256 as the bytes built, and the
+   bytes must open as a backup (decrypted with the same password) with the same format, account, transaction and image counts
+   (images that were left out are not compared).
+6. Publishing depends on the provider (`BackupFolder.canRename`, from `FLAG_SUPPORTS_RENAME`):
+   * **With rename:** write `<name>.part`, verify, then rename to `<name>` with the wallet held. A `null` from `rename` despite
+     the flag fails the run (`WRITE_FAILED`).
+   * **Without rename:** create the marker `<name>.incomplete` first, then `<name>`, write and verify, then **delete the
+     marker** to publish. A `<name>` that has a marker is unfinished: never listed, counted or kept. Nothing is copied under the
+     wallet lock.
+   Before publishing, with the wallet held and the store locked, the run checks that the revision is unchanged and that
+   scheduled backups are still on; otherwise the result is `Superseded`: the file is discarded and the run starts again from
+   the current settings (at most 3 attempts, then it is skipped). So a run that began as plain can never publish a plain file
+   after encryption was turned on, and a changed password never leaves a file only the old one opens. If "Delete all data"
+   ran during the write, the file is deleted and nothing becomes final.
 7. Only after that, older files **with Fern's own names** beyond the newest *N* (3, 5, 10 or 30; default 5) are deleted, oldest
    first. The new file is never a candidate and at least one is always kept. Files with other names are never listed for deletion.
-8. Failure at any step, or cancellation, deletes the `.part` file and leaves every earlier backup alone. A `.part` left by a killed
-   process is deleted by the next run and was never counted as a backup.
+8. Failure at any step, or cancellation, deletes the `.part` file (or the file and its marker, marker last, so an interrupted
+   cleanup leaves the marker that says the file is unfinished) and leaves every earlier backup alone. `.part` files, markers and the
+   files they mark left by a killed process are deleted at the start of the next run and were never counted as backups, so a
+   retention pass can't delete a good backup in favour of an incomplete one.
 
 Failures are shown in Settings with what happened and what to do: folder permission revoked, folder full, write failed, file
 didn't read back, password unreadable, not enough memory, a restore was running. Messages carry no data, and logs hold only the
@@ -191,12 +245,16 @@ exception's class name.
   (`fern_auto_backup_password_v1`, no user-authentication requirement, because no user is there). The key is replaced when the
   password is set again and deleted with "Delete all data".
 * Turning encryption off is a separate, confirmed action that also deletes the saved password.
+* Switching scheduled backups off keeps the folder grant on purpose, so switching them on again works without choosing the folder
+  again. Choosing another folder and "Delete all data" release it. If Android refuses to keep a chosen folder (`keepAccess`
+  returns false), nothing is saved and the screen says the folder can't be kept.
+* Errors of a change (folder access, password not saved, password too short or too long) are shown in a dialog, not dropped.
 * Not recoverable: if the password is forgotten, or the Keystore key is lost, encrypted backups cannot be opened. Fern says so
   where the password is set.
 
 ### Delete all data
 
-Cancels the work, gives back the folder grant, deletes the saved password and key, clears the settings. Backup files already in the
+Cancels the work (periodic and "Back up now"), gives back the folder grant, deletes the saved password and key, clears the settings. Backup files already in the
 folder (and exports saved elsewhere) are the user's and stay, as the confirmation says.
 
 ## 6. Threat model
@@ -210,7 +268,9 @@ folder (and exports saved elsewhere) are the user's and stay, as the confirmatio
 | Downgrade by editing the iteration count | The header is authenticated; bounds 100,000 to 2,000,000 | A file made by someone else with few iterations opens for whoever knows its password; that is their file |
 | Another app reads the saved scheduled-backup password | App-private storage + Keystore wrapping | Code running as Fern on an unlocked device can ask the Keystore to unwrap it, as the scheduled run does. Root or a debugger defeats this. This is the cost of unattended encryption |
 | Android backup/transfer copying the wrapped password | `allowBackup=false`, data extraction rules; the key can't leave the Keystore | A wrapped value without its key is useless, and scheduled backups would need to be set up again |
-| A scheduled run races "Delete all data" or a restore | `withStableWallet` and the wipe token; final rename only with the wallet held | None known |
+| A scheduled run races "Delete all data" or a restore | `withStableWallet` and the wipe token; publishing only with the wallet held | None known |
+| A run races a change of encryption, password or folder | Settings revision checked at the moment of publishing, under the same locks as the change | None known |
+| A crash or a full disk while writing | `.part` / marker protocol; leftovers removed next run and never counted | A provider whose delete fails leaves the leftover until it can be deleted |
 | Silent fallback to plain text | Run fails with `CREDENTIALS_UNAVAILABLE`; turning encryption off is a confirmed action | None |
 | The pre-restore copy (for Undo) | Stays in app-private storage and is deleted by "Delete all data" | It is a plain copy of the wallet as it was before the restore, as it has been since the Undo feature; the app's own storage protection applies |
 | Passwords in memory | Char arrays wiped after use; never in saved instance state, logs or files; no readable decrypted copy is ever written to a file | The JVM can't wipe `String`s (Unicode normalisation and the text field copy the password into immutable strings); they live until garbage collected |
@@ -237,8 +297,12 @@ JVM: `BackupArchiveV4Test`, `BackupArchiveRejectionTest`, `BackupArchiveTest` (f
 tamper, bounds), `BackupV4UseCaseTest` (round trip, images, preferences, rollback, Undo, encrypted restore, old format),
 `BackupPreferencesTest`, `BackupFeatureKeysTest`, `AutoBackupRunnerTest` (fake folder with injected failures: revoked grant, full
 folder, interrupted write, corrupt read-back, killed process, cancellation, wipe and restore races, retention, no-rename
-providers), `AutoBackupControllerTest`, `CredentialWrapperTest`, `AutoBackupStatusUiTest`.
+providers), `AutoBackupSafetyTest` (changes of encryption, password, folder and schedule while a run is in flight, marker
+protocol, retention, oversize and omitted images, password limits, folder access), `BackupLimitsTest` (reader and writer limits,
+the 256 MiB legacy case), `BackupResilienceTest` (cleanup after failure, cancellation and out of memory, failed Undo keeps its
+copy, honest counts), `AutoBackupControllerTest`, `CredentialWrapperTest`, `AutoBackupStatusUiTest`.
 Robolectric: `AutoBackupWorkTest` (the real WorkManager: constraints, periodic interval, replace and keep policies),
-`BackupDialogsTest` (password dialogs and the automatic backup screen), `AtomicWritesRoomTest` (wipe).
+`BackupDialogsTest` (password dialogs and the automatic backup screen), `BackupPasswordOwnershipTest` (a request keeps its
+password after the dialog is gone; the arrays are wiped), `AtomicWritesRoomTest` (wipe).
 Paparazzi: `AutoBackupScreenPaparazziTest`. Instrumented (emulator job): `BackupV4AndroidTest` with the real Room, ImageDecoder and
 DataStore, and `BackupDataUseCaseAndroidTest`.
