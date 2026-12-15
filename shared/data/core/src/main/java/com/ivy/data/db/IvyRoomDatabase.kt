@@ -8,6 +8,7 @@ import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.data.db.dao.read.CreditCardDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
+import com.ivy.data.db.dao.read.InsightsDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
@@ -105,6 +106,7 @@ abstract class IvyRoomDatabase : RoomDatabase() {
     abstract val tagDao: TagDao
     abstract val tagAssociationDao: TagAssociationDao
     abstract val creditCardDao: CreditCardDao
+    abstract val insightsDao: InsightsDao
 
     abstract val writeAccountDao: WriteAccountDao
     abstract val writeTransactionDao: WriteTransactionDao

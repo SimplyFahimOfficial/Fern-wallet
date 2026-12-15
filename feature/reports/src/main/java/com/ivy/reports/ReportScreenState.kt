@@ -4,6 +4,7 @@ import com.ivy.base.legacy.TransactionHistoryItem
 import com.ivy.data.model.Category
 import com.ivy.data.model.Tag
 import com.ivy.data.search.SavedFilter
+import com.ivy.domain.insights.InsightsResult
 import com.ivy.legacy.datamodel.Account
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -46,4 +47,7 @@ data class ReportScreenState(
     val missingRates: ImmutableList<String> = persistentListOf(),
     /** Filters the user kept, newest first (NEW-04). */
     val savedFilters: ImmutableList<SavedFilter> = persistentListOf(),
+    /** Net worth and its trend, shown as the first card; null while loading or if it couldn't be loaded. */
+    val insights: InsightsResult? = null,
+    val hideBalance: Boolean = false,
 )

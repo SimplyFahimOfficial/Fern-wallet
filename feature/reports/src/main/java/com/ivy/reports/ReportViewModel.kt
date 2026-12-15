@@ -28,6 +28,10 @@ import com.ivy.data.repository.TagRepository
 import com.ivy.data.repository.TransactionRepository
 import com.ivy.data.repository.mapper.TransactionMapper
 import com.ivy.data.search.AmountContextLoader
+import com.ivy.domain.insights.InsightsResult
+import com.ivy.domain.insights.InsightsSpan
+import com.ivy.domain.insights.InsightsUseCase
+import com.ivy.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import com.ivy.data.search.SavedFilter
 import com.ivy.data.search.SavedFilterStore
 import com.ivy.domain.RootScreen
@@ -80,6 +84,8 @@ class ReportViewModel @Inject constructor(
     private val tagRepository: TagRepository,
     private val amountContextLoader: AmountContextLoader,
     private val savedFilterStore: SavedFilterStore,
+    private val insightsUseCase: InsightsUseCase,
+    private val shouldHideBalanceAct: ShouldHideBalanceAct,
     private val exportCsvUseCase: ExportCsvUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -123,6 +129,8 @@ class ReportViewModel @Inject constructor(
     private var allTags by mutableStateOf<ImmutableList<Tag>>(persistentListOf())
     private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
     private var savedFilters by mutableStateOf<ImmutableList<SavedFilter>>(persistentListOf())
+    private var insights by mutableStateOf<InsightsResult?>(null)
+    private var hideBalance by mutableStateOf(false)
 
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
@@ -161,6 +169,8 @@ class ReportViewModel @Inject constructor(
             allTags = allTags,
             missingRates = missingRates,
             savedFilters = savedFilters,
+            insights = insights,
+            hideBalance = hideBalance,
         )
     }
 
@@ -217,9 +227,21 @@ class ReportViewModel @Inject constructor(
                 (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
             allTags = tagRepository.findAll().toImmutableList()
             savedFilters = savedFilterStore.all().toImmutableList()
+            hideBalance = shouldHideBalanceAct(Unit)
             // Reports opens on this month, with every account and category (a filter you refine, not an empty page).
             if (filter == null) setFilter(defaultFilter())
+            insights = loadInsights() // after the report itself: the card must not delay it
         }
+    }
+
+    /** The card at the top: net worth and its trend. A failure only hides the card; the report itself still loads. */
+    private suspend fun loadInsights(): InsightsResult? = try {
+        insightsUseCase.load(InsightsSpan.SixMonths, ivyContext.startDayOfMonth, baseCurrency)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        timber.log.Timber.e(e, "Loading the insights card failed")
+        null
     }
 
     private fun defaultFilter(): ReportFilter = defaultReportFilter(

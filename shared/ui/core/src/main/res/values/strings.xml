@@ -1220,4 +1220,45 @@
     <string name="reports_filter_summary_n_tags">%1$d tags</string>
     <string name="reports_filter_summary_keywords">Keywords</string>
     <string name="reports_amount_range_missing_rates">Left out of the amount range: no exchange rate for %1$s.</string>
+
+    <!-- PR-12 Part B: net worth and cash-flow trends (NEW-03) -->
+    <string name="insights_title">Net worth and cash flow</string>
+    <string name="insights_span_6">6 months</string>
+    <string name="insights_span_12">12 months</string>
+    <string name="insights_span_all">All</string>
+    <string name="insights_net_worth">Net worth</string>
+    <string name="insights_assets">Assets</string>
+    <string name="insights_liabilities">Liabilities</string>
+    <string name="insights_after_planned">After planned payments in the next 30 days: %1$s</string>
+    <string name="insights_income">Income</string>
+    <string name="insights_expenses">Expenses</string>
+    <string name="insights_net">Net</string>
+    <string name="insights_cash_flow_title">Income and expenses</string>
+    <string name="insights_cash_flow_note">Transfers between your accounts are not income or expenses. The latest month is the month so far.</string>
+    <string name="insights_net_worth_title">Net worth by month end</string>
+    <string name="insights_categories_title">Spending by category</string>
+    <string name="insights_categories_caption">This period so far, against the average of the %1$d before it.</string>
+    <string name="insights_categories_no_average">This period so far. There is no earlier period to compare with yet.</string>
+    <string name="insights_categories_none">No spending in this period yet.</string>
+    <string name="insights_category_row">%1$s: %2$s this period, average %3$s</string>
+    <string name="insights_category_row_no_average">%1$s: %2$s this period</string>
+    <string name="insights_vs_more">%1$s more</string>
+    <string name="insights_vs_less">%1$s less</string>
+    <string name="insights_valuation_note">Past months are valued at today\'s exchange rates. Fern keeps one rate per currency, not a history, so what a month was worth then can differ.</string>
+    <string name="insights_chart_net_worth_summary">Net worth over %1$d months, from %2$s to %3$s. Use the actions to move between months.</string>
+    <string name="insights_chart_cash_flow_summary">Income and expenses over %1$d months. Use the actions to move between months.</string>
+    <string name="insights_selected_net_worth">%1$s: net worth %2$s, assets %3$s, liabilities %4$s</string>
+    <string name="insights_selected_cash_flow">%1$s: income %2$s, expenses %3$s, net %4$s</string>
+    <string name="insights_previous_month">Previous month</string>
+    <string name="insights_next_month">Next month</string>
+    <string name="insights_month_by_month">Month by month</string>
+    <string name="insights_month_row">%1$s: net worth %2$s, income %3$s, expenses %4$s</string>
+    <string name="insights_show_amounts">Show amounts</string>
+    <string name="insights_hide_amounts">Hide amounts</string>
+    <string name="insights_failed">Couldn\'t load the trends.</string>
+    <string name="insights_retry">Try again</string>
+    <string name="insights_empty">Add accounts and transactions, and your net worth shows here.</string>
+    <string name="insights_card_title">Net worth</string>
+    <string name="insights_card_action">See trends</string>
+    <string name="insights_card_this_month">This month: %1$s income, %2$s expenses</string>
 </resources>
