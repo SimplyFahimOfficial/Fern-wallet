@@ -70,6 +70,25 @@ tree and are listed by fingerprint in `.gitleaksignore`:
 
 Rewriting public history would break every fork and clone and wouldn't revoke anything, so it is not planned.
 
+#### Test vectors that gitleaks reports (PR-11), and why they are not secrets
+
+Commit `4488447194db` (the encryption container of PR-11) adds known-answer vectors for the backup encryption. gitleaks'
+`generic-api-key` rule takes five of their 64 hex digit values for keys. Each was checked, none is a credential, and each is
+exempted by its exact fingerprint (commit, file, rule, line), never by path or pattern, so the same value added anywhere
+else, or any other secret in the same files, is still reported. Secret scanning itself is unchanged.
+
+| Fingerprint line | What the value is | How it was verified |
+|---|---|---|
+| `BackupCryptoTest.kt:57` | The AES-256 key of GCM test case 16, a constant printed in the GCM specification (McGrew and Viega) and reused by every AES-GCM test suite | The same test checks the specification's ciphertext and tag with it |
+| `vectors.json:7` | `PBKDF2-HMAC-SHA256("passwd", "salt", 1)` (first 32 of the 64 bytes of RFC 7914, section 11) | `BackupCryptoTest` compares it with the RFC value |
+| `vectors.json:13` and `:19` | `PBKDF2-HMAC-SHA256("password", "salt", 1)` and `(..., 2)`, published test values | `BackupCryptoTest` compares both with the published values |
+| `vectors.json:25` | PBKDF2 output for the test password written in the same file, with a fixed salt (`00 01 02 ... 0f`) and 1,000 rounds | `generate_vectors.py` recomputes it from those public inputs |
+
+No backup, device, service or account uses any of them, and they cannot be turned into one. To check again, run
+`PYTHONPATH=<dir with the cryptography package> python3 shared/data/core/src/test/resources/backup-crypto/generate_vectors.py`
+and compare its output with `vectors.json`, then run `gitleaks git --gitleaks-ignore-path .gitleaksignore .`: it must report
+no leaks, and with the five lines removed it reports exactly these five.
+
 ## Dependency updates
 
 - Dependabot (`.github/dependabot.yml`): security updates as soon as an advisory exists; version updates weekly

@@ -56,7 +56,7 @@ class BackupV4AndroidTest {
         AccountMedia.dir(context).deleteRecursively()
         db = Room.inMemoryDatabaseBuilder(context, IvyRoomDatabase::class.java).build()
         val dataStore = PreferenceDataStoreFactory.create(scope = scope) {
-            File(context.cacheDir, "v4-${UUID.randomUUID()}.pb")
+            File(context.cacheDir, "v4-${UUID.randomUUID()}.preferences_pb")
         }
         val accountMapper = AccountMapper(
             CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider)
@@ -117,21 +117,24 @@ class BackupV4AndroidTest {
         val logo = File(dir, "${UUID.randomUUID()}.png").also { it.writeBytes(image(64)) }
         val account = AccountEntity(name = "Bank", currency = "EUR", color = 1, customLogoPath = logo.absolutePath)
         db.writeAccountDao.save(account)
-        db.writeTransactionDao.saveMany(
-            List(transactions) {
-                TransactionEntity(
-                    accountId = account.id,
-                    type = TransactionType.EXPENSE,
-                    amount = it + 0.5,
-                    title = "T$it",
-                    dateTime = Instant.EPOCH.plusSeconds(it.toLong()),
-                )
-            }
-        )
+        // In chunks: the list of a hundred thousand rows is never held at once next to the database's own.
+        (0 until transactions).chunked(SEED_CHUNK).forEach { chunk ->
+            db.writeTransactionDao.saveMany(
+                chunk.map {
+                    TransactionEntity(
+                        accountId = account.id,
+                        type = TransactionType.EXPENSE,
+                        amount = it + 0.5,
+                        title = "T$it",
+                        dateTime = Instant.EPOCH.plusSeconds(it.toLong()),
+                    )
+                }
+            )
+        }
         return account
     }
 
-    private fun tempFile(): File = File.createTempFile("v4", ".bak", context.filesDir)
+    private fun tempFile(): File = File.createTempFile("backup-v4-", ".bak", context.filesDir)
 
     @Test
     fun anImageSurvivesExportWipeAndRestoreAsARealDecodableFile() = runBlocking<Unit> {
@@ -203,5 +206,9 @@ class BackupV4AndroidTest {
         useCase.importBackupFile(file.toUri(), onProgress = {}).failure shouldBe null
 
         db.transactionDao.findAll().size shouldBe 100_000
+    }
+
+    private companion object {
+        const val SEED_CHUNK = 5_000
     }
 }
