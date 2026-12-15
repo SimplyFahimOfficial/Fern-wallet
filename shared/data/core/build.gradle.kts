@@ -13,6 +13,7 @@ dependencies {
     api(projects.shared.data.model)
 
     api(libs.datastore)
+    implementation(libs.androidx.work)
 
     testImplementation(projects.shared.data.modelTesting)
     androidTestImplementation(libs.bundles.integration.testing)

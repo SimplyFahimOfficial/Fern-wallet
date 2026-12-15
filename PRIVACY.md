@@ -8,9 +8,14 @@ of the current source code in this repository.
 Accounts (including credit-card details: only the last four digits, never the full card number, CVV or expiry), transactions, categories, budgets, planned payments, loans, tags and settings are stored locally
 in an app-private SQLite database and preferences. Android backup is disabled (`allowBackup="false"`), so
 this data is not copied to Google Drive by the system. Backups are only created when you choose
-**Settings → Backup data**, and saved wherever you pick. They include your exchange rates.
+**Settings → Backup data** (saved wherever you pick) or when you turn on **Settings → Automatic backups**
+(saved in the folder you pick, on the schedule you pick). They include your accounts, transactions, exchange rates, settings
+and account images. Fern never sends a backup anywhere: it has no network access; if another app syncs your folder, that app does.
 
-> Backup ZIP and CSV export files are **not encrypted**. Store and share them carefully.
+> CSV exports are **not encrypted**. Backups are plain ZIP files unless you protect them with a password (optional, AES-256).
+> A forgotten password cannot be recovered. For automatic encrypted backups the password is kept on this device, protected by
+> the Android Keystore, only if you agree. Store and share backup files carefully; turn the password on if the folder is synced.
+> Details: [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md).
 
 ## No network access
 

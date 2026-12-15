@@ -6,32 +6,36 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
+import com.ivy.base.legacy.SharedPrefs
+import com.ivy.base.legacy.getFileName
 import com.ivy.base.resource.ResourceProvider
+import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.data.backup.ImportFailure
+import com.ivy.data.backup.ImportResult
+import com.ivy.data.datasource.AppearanceDataSource
+import com.ivy.data.file.FileSystem
+import com.ivy.data.transfer.OrphanTransferChoice
+import com.ivy.data.transfer.OrphanTransfers
+import com.ivy.design.system.appearance.decodeAppearance
 import com.ivy.frp.test.TestIdlingResource
-import com.ivy.ui.R
-import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentActions
 import com.ivy.legacy.domain.deprecated.logic.csv.CSVImporter
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
-import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.legacy.utils.asLiveData
-import com.ivy.base.legacy.getFileName
+import com.ivy.legacy.utils.toSummary
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.Navigation
 import com.ivy.onboarding.viewmodel.OnboardingViewModel
+import com.ivy.ui.R
+import com.ivy.ui.transfers.OrphanTransfersSummary
 import com.ivy.wallet.domain.deprecated.logic.csv.CSVMapper
 import com.ivy.wallet.domain.deprecated.logic.csv.CSVNormalizer
-import com.ivy.data.file.FileSystem
-import com.ivy.data.backup.ImportResult
-import com.ivy.data.transfer.OrphanTransferChoice
-import com.ivy.data.transfer.OrphanTransfers
-import com.ivy.legacy.utils.toSummary
-import com.ivy.ui.transfers.OrphanTransfersSummary
-import kotlinx.coroutines.CompletableDeferred
+import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentActions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -49,6 +53,8 @@ class ImportViewModel @Inject constructor(
     private val plannedPayments: PlannedPaymentActions,
     private val toaster: Toaster,
     private val resourceProvider: ResourceProvider,
+    private val appearanceDataSource: AppearanceDataSource,
+    private val sharedPrefs: SharedPrefs,
 ) : ViewModel() {
     private val _importStep = MutableLiveData<ImportStep>()
     val importStep = _importStep.asLiveData()
@@ -66,8 +72,15 @@ class ImportViewModel @Inject constructor(
     private val _orphanQuestion = MutableLiveData<OrphanQuestion?>(null)
     val orphanQuestion = _orphanQuestion.asLiveData()
 
+    // Set while a password protected backup waits for its password. Main thread only.
+    private val _passwordPrompt = MutableLiveData<PasswordPrompt?>(null)
+    val passwordPrompt = _passwordPrompt.asLiveData()
+
     // One import at a time: a second pick while one runs is ignored.
     private var importJob: Job? = null
+
+    /** [wrong]: the password tried before didn't work (or the file is damaged: the app can't tell which). */
+    class PasswordPrompt(val file: Uri, val wrong: Boolean)
 
     fun onBackStep() {
         when (importStep.value) {
@@ -81,33 +94,84 @@ class ImportViewModel @Inject constructor(
     fun uploadFile(context: Context) {
         val importType = importType.value ?: return
 
-        ivyContext.openFile { fileUri ->
-            if (importJob?.isActive == true) return@openFile
-            importJob = viewModelScope.launch {
-                TestIdlingResource.increment()
+        ivyContext.openFile { fileUri -> startImport(context, fileUri, importType, password = null) }
+    }
 
+    /** The password for the file the prompt is about; wiped once the attempt is over. */
+    @ExperimentalStdlibApi
+    fun submitPassword(context: Context, password: CharArray) {
+        val prompt = _passwordPrompt.value
+        val importType = importType.value
+        if (prompt == null || importType == null) {
+            password.fill('\u0000')
+            return
+        }
+        _passwordPrompt.value = null
+        startImport(context, prompt.file, importType, password)
+    }
+
+    /** Stays on the instructions: nothing was read and nothing changed. */
+    fun cancelPassword() {
+        _passwordPrompt.value = null
+    }
+
+    @ExperimentalStdlibApi
+    private fun startImport(context: Context, fileUri: Uri, importType: ImportType, password: CharArray?) {
+        if (importJob?.isActive == true) {
+            password?.fill('\u0000')
+            return
+        }
+        importJob = viewModelScope.launch {
+            TestIdlingResource.increment()
+            try {
                 _importStep.value = ImportStep.LOADING
 
-                _importResult.value = if (hasCSVExtension(context, fileUri)) {
+                val isCsv = hasCSVExtension(context, fileUri)
+                val result = if (isCsv) {
                     restoreCSVFile(fileUri = fileUri, importType = importType)
                 } else {
                     backupDataUseCase.importBackupFile(
                         backupFileUri = fileUri,
                         orphanFallbackTitle = resourceProvider.getString(R.string.orphan_transfer_title),
                         chooseOrphanTransfers = ::askAboutOrphanTransfers,
+                        password = password,
                     ) { progressPercent ->
                         com.ivy.legacy.utils.uiThread {
                             _importProgressPercent.value =
                                 (progressPercent * 100).roundToInt()
                         }
-                    }.also { if (it.failure == null) plannedPayments.refresh() } // FIN-04: restored rules continue
+                    }.also {
+                        if (it.failure == null) {
+                            plannedPayments.refresh() // FIN-04: restored rules continue
+                            applyRestoredPreferences()
+                        }
+                    }
                 }
 
-                _importStep.value = ImportStep.RESULT
-
+                val needsPassword = result.failure == ImportFailure.PASSWORD_REQUIRED ||
+                    result.failure == ImportFailure.WRONG_PASSWORD_OR_CORRUPTED
+                if (needsPassword) {
+                    // Ask again, here, instead of ending on a failure screen: nothing was changed.
+                    _passwordPrompt.value = PasswordPrompt(
+                        fileUri,
+                        wrong = result.failure == ImportFailure.WRONG_PASSWORD_OR_CORRUPTED,
+                    )
+                    _importStep.value = ImportStep.INSTRUCTIONS
+                } else {
+                    _importResult.value = result
+                    _importStep.value = ImportStep.RESULT
+                }
+            } finally {
+                password?.fill('\u0000')
                 TestIdlingResource.decrement()
             }
         }
+    }
+
+    /** The restored appearance and start day of the month apply now, not at the next start. */
+    private suspend fun applyRestoredPreferences() {
+        ivyContext.appearance = decodeAppearance(appearanceDataSource.get())
+        ivyContext.initStartDayOfMonthInMemory(sharedPrefs = sharedPrefs)
     }
 
     @ExperimentalStdlibApi
@@ -243,6 +307,7 @@ class ImportViewModel @Inject constructor(
             val restored = backupDataUseCase.undoLastImport()
             if (restored) {
                 plannedPayments.refresh()
+                applyRestoredPreferences()
                 toaster.show(R.string.undo_import_done)
                 finish(screen, onboardingViewModel)
             } else {

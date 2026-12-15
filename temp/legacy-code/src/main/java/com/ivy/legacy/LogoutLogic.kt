@@ -10,6 +10,7 @@ import androidx.work.await
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.media.AccountMedia
 import com.ivy.data.backup.BackupDataUseCase
+import com.ivy.data.backup.auto.AutoBackupController
 import com.ivy.data.db.dao.read.UserDao
 import com.ivy.data.db.dao.write.WriteExchangeRatesDao
 import com.ivy.data.media.AccountMediaFiles
@@ -36,7 +37,7 @@ enum class WipeState { RUNNING, UNFINISHED }
 
 /**
  * "Delete all data": erases the wallet and everything the app keeps about it on the device. Exported
- * backup and CSV files the user saved elsewhere are not touched.
+ * backup and CSV files the user saved elsewhere, and the files of scheduled backups in their folder, are not touched.
  *
  * A marker file is written (and synced) before anything is erased and removed only when everything
  * is. While it exists the app shows nothing but the wipe screen ([state]), imports refuse to start
@@ -57,6 +58,7 @@ class LogoutLogic @Inject constructor(
     private val exchangeRatesWriter: WriteExchangeRatesDao,
     private val mediaFiles: AccountMediaFiles,
     private val undoController: UndoController,
+    private val autoBackup: AutoBackupController,
 ) {
     private val wipeState = MutableStateFlow(WipeState.RUNNING.takeIf { marker(context).exists() })
     val state: StateFlow<WipeState?> = wipeState
@@ -117,6 +119,9 @@ class LogoutLogic @Inject constructor(
                 WorkManager.getInstance(context).cancelAllWork().await()
                 NotificationManagerCompat.from(context).cancelAll()
                 dataStore.edit { it.clear() }
+                // Scheduled backups: the schedule, the folder permission, the saved password and its Keystore key.
+                // The files already in the user's folder stay: they are theirs, like any exported backup.
+                autoBackup.forgetEverything()
                 sharedPrefs.removeAll()
                 check(marker.delete()) { "Couldn't remove the wipe marker" }
             } catch (e: Exception) {

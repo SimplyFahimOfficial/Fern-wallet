@@ -45,7 +45,7 @@ interface RootScreen {
 
     fun shareCSVFile(fileUri: Uri)
 
-    fun shareZipFile(fileUri: Uri)
+    fun shareZipFile(fileUri: Uri, mimeType: String = "application/zip")
 
     fun openGooglePlayAppPage(appId: String)
 

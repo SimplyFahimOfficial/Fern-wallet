@@ -7,6 +7,28 @@ Release notes for published builds are generated on the
 
 First Fern Wallet changes on top of Ivy Wallet `2025.07.17 (206)`.
 
+### Backups: complete, automatic, optionally encrypted (PR-11)
+- **Complete backups (format 4).** A backup now also holds your account logos and card backgrounds, the appearance and
+  switches you set, the start day of the month and the other supported preferences. Older backups (Ivy Wallet and
+  earlier Fern versions) still restore, and "Use the previous format" makes a file older versions can open. Images are checked
+  (type, size, dimensions) and re-encoded on restore; restoring and Undo behave as before.
+- **Password protection.** Back up data can encrypt the file with a password (AES-256-GCM, key from PBKDF2-HMAC-SHA256).
+  A wrong password or any changed byte is refused before anything is restored. A forgotten password can't be recovered.
+- **Automatic backups.** Settings has a new Automatic backups screen: pick a folder, daily or weekly, how many to keep, and an
+  optional saved password (protected by the Android Keystore, only if you agree). Each file is read back and checked before older ones
+  are deleted; if anything fails the last good backup stays. Revoked folder, full storage and other failures are explained.
+  Nothing uses the network.
+- Importing a protected backup asks for the password (and again, with an explanation, if it was wrong). "Delete all data" also
+  switches automatic backups off and removes the saved password.
+- Large backups are written and read as UTF-8 streams; a backup too big for the phone's memory shows "too large" instead of crashing.
+- Review fixes: a password is wiped as soon as it is no longer needed (also when you cancel the file picker); changing the
+  password, the folder or encryption while a backup is being written can no longer leave a backup that doesn't match; a
+  backup that was cut short is never kept in place of a good one; a backup Fern wrote is one it can restore, and it says when
+  images were left out; Undo keeps its copy if it fails.
+- Automatic backups: a file a crash left half written is remembered by the folder's own file ids, so a cached folder listing
+  can't make Fern forget it or count it as a backup. Turning on a password waits for a backup that is being written, so no
+  readable file is made after the password is set.
+
 ### Review fixes (PR-10.1)
 - **Keyboard.** Escape closes a sheet also when a button at its bottom has the focus.
 - **Amounts never get cut.** A compact row shrinks a long amount, then puts the currency on its own line, instead of
