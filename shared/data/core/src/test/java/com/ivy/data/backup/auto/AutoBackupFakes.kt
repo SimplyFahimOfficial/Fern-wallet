@@ -15,6 +15,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import kotlin.concurrent.withLock
 
 /** A folder in memory, with the ways a real one fails. */
 internal class FakeBackupFolder : BackupFolder {
@@ -34,6 +35,12 @@ internal class FakeBackupFolder : BackupFolder {
     var corruptReads: ((ByteArray) -> ByteArray)? = null
     var failList: IOException? = null
     var failDelete = false
+
+    /** Files with these names can't be deleted. */
+    var failDeleteIf: (String) -> Boolean = { false }
+
+    /** The provider says it can rename and then doesn't. */
+    var renameReturnsNull = false
     var clock = 1_000L
 
     fun names(): List<String> = entries.values.map { it.name }.sorted()
@@ -83,8 +90,14 @@ internal class FakeBackupFolder : BackupFolder {
         return ByteArrayInputStream(corruptReads?.invoke(bytes) ?: bytes)
     }
 
+    /** Called when a file is renamed, before the rename: a place for a test to change the settings meanwhile. */
+    var beforeRename: () -> Unit = {}
+
+    override fun canRename(file: BackupFolderFile): Boolean = supportsRename
+
     override fun rename(file: BackupFolderFile, newName: String): BackupFolderFile? {
-        if (!supportsRename) return null
+        beforeRename()
+        if (!supportsRename || renameReturnsNull) return null
         val entry = file.entry()
         var unique = newName
         if (entries.values.any { it !== entry && it.name == newName }) {
@@ -95,7 +108,7 @@ internal class FakeBackupFolder : BackupFolder {
     }
 
     override fun delete(file: BackupFolderFile): Boolean {
-        if (failDelete) return false
+        if (failDelete || failDeleteIf(file.name)) return false
         entries.remove(file.id)
         return true
     }
@@ -105,9 +118,13 @@ internal class FakeFolders(val folder: FakeBackupFolder) : BackupFolders {
     val kept = mutableSetOf<String>()
     val released = mutableSetOf<String>()
 
+    /** False: the system refuses to keep access to a folder. */
+    var grantAccess = true
+
     override fun open(folderUri: String): BackupFolder = folder
-    override fun keepAccess(folderUri: String) {
-        kept += folderUri
+    override fun keepAccess(folderUri: String): Boolean {
+        if (grantAccess) kept += folderUri
+        return grantAccess
     }
 
     override fun releaseAccess(folderUri: String) {
@@ -121,20 +138,31 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
     private var config = config
     private var status = AutoBackupStatus()
     private var wrapped: String? = null
+    private var revision = 0L
     var cleared = false
 
+    /** Called inside every change, before it is made: a place for a test to interleave another change. */
+    var beforeChange: () -> Unit = {}
+    private val lock = java.util.concurrent.locks.ReentrantLock()
+
+    override fun revision(): Long = revision
+    override fun <T> transaction(block: () -> T): T = lock.withLock(block)
+
     override fun config(): AutoBackupConfig = config
-    override fun saveConfig(config: AutoBackupConfig) {
+    override fun saveConfig(config: AutoBackupConfig): Unit = transaction {
+        beforeChange()
+        revision++
         this.config = config
     }
 
     override fun status(): AutoBackupStatus = status
-    override fun recordSuccess(at: Long, fileName: String, bytes: Long) {
+    override fun recordSuccess(at: Long, fileName: String, bytes: Long, omittedImages: Int) {
         status = AutoBackupStatus(
             lastSuccessAt = at,
             lastFileName = fileName,
             lastFileBytes = bytes,
             lastAttemptAt = at,
+            lastOmittedImages = omittedImages,
         )
     }
 
@@ -143,11 +171,13 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
     }
 
     override fun wrappedCredential(): String? = wrapped
-    override fun saveWrappedCredential(value: String?) {
+    override fun saveWrappedCredential(value: String?): Unit = transaction {
+        revision++
         wrapped = value
     }
 
-    override fun clear() {
+    override fun clear(): Unit = transaction {
+        revision++
         cleared = true
         config = AutoBackupConfig()
         status = AutoBackupStatus()

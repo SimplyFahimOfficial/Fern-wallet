@@ -1,14 +1,16 @@
 package com.ivy.data.backup.auto
 
 import com.ivy.base.legacy.SharedPrefs
+import java.util.concurrent.locks.ReentrantLock
 import javax.inject.Inject
+import kotlin.concurrent.withLock
 
 /** Where the schedule, the status and the wrapped password live. A seam so the runner is tested without Android. */
 interface AutoBackupStore {
     fun config(): AutoBackupConfig
     fun saveConfig(config: AutoBackupConfig)
     fun status(): AutoBackupStatus
-    fun recordSuccess(at: Long, fileName: String, bytes: Long)
+    fun recordSuccess(at: Long, fileName: String, bytes: Long, omittedImages: Int)
     fun recordFailure(at: Long, failure: AutoBackupFailure)
 
     /** The password under Keystore wrapping, as text; null if none is saved. Opaque to the store. */
@@ -17,6 +19,23 @@ interface AutoBackupStore {
 
     /** Forgets all of it ("Delete all data"). */
     fun clear()
+
+    /**
+     * Counts every change to the settings or the saved password. A run notes it when it starts and publishes its file
+     * only if it is still the same: a backup made under settings that have since changed is never published.
+     */
+    fun revision(): Long
+
+    /**
+     * Runs [block] with no other change to the settings or the saved password, and no publication by a run,
+     * happening at
+     * the same time. Short blocks only: other changes wait for it.
+     */
+    fun <T> transaction(block: () -> T): T
+
+    /** Changes the settings in one step under [transaction], so two changes can never overwrite each other. */
+    fun update(transform: (AutoBackupConfig) -> AutoBackupConfig): AutoBackupConfig =
+        transaction { transform(config()).also(::saveConfig) }
 }
 
 /**
@@ -38,7 +57,8 @@ class SharedPrefsAutoBackupStore @Inject constructor(
         encrypted = prefs.getBoolean(ENCRYPTED, false),
     )
 
-    override fun saveConfig(config: AutoBackupConfig) {
+    override fun saveConfig(config: AutoBackupConfig): Unit = transaction {
+        bump()
         prefs.putBoolean(ENABLED, config.enabled)
         prefs.putString(FOLDER, config.folderUri)
         prefs.putString(FOLDER_NAME, config.folderName)
@@ -52,10 +72,12 @@ class SharedPrefsAutoBackupStore @Inject constructor(
         lastFileName = prefs.getString(LAST_FILE, null),
         lastFileBytes = prefs.getLong(LAST_BYTES, NONE).takeIf { it != NONE },
         lastAttemptAt = prefs.getLong(LAST_ATTEMPT, NONE).takeIf { it != NONE },
+        lastOmittedImages = prefs.getInt(LAST_OMITTED, 0),
         lastFailure = AutoBackupFailure.entries.firstOrNull { it.name == prefs.getString(LAST_FAILURE, null) },
     )
 
-    override fun recordSuccess(at: Long, fileName: String, bytes: Long) {
+    override fun recordSuccess(at: Long, fileName: String, bytes: Long, omittedImages: Int) {
+        prefs.putInt(LAST_OMITTED, omittedImages)
         prefs.putLong(LAST_ATTEMPT, at)
         prefs.putLong(LAST_SUCCESS, at)
         prefs.putString(LAST_FILE, fileName)
@@ -70,15 +92,26 @@ class SharedPrefsAutoBackupStore @Inject constructor(
 
     override fun wrappedCredential(): String? = prefs.getString(CREDENTIAL, null)
 
-    override fun saveWrappedCredential(value: String?) {
+    override fun saveWrappedCredential(value: String?): Unit = transaction {
+        bump()
         if (value == null) prefs.remove(CREDENTIAL) else prefs.putString(CREDENTIAL, value)
     }
 
-    override fun clear() {
+    override fun clear(): Unit = transaction {
         listOf(
             ENABLED, FOLDER, FOLDER_NAME, INTERVAL, KEEP, ENCRYPTED, LAST_SUCCESS, LAST_FILE, LAST_BYTES,
-            LAST_ATTEMPT, LAST_FAILURE, CREDENTIAL,
+            LAST_ATTEMPT, LAST_FAILURE, CREDENTIAL, LAST_OMITTED,
         ).forEach(prefs::remove)
+        bump()
+    }
+
+    override fun revision(): Long = prefs.getLong(REVISION, 0L)
+
+    // Reentrant: a change made inside a transaction (update, or the controller's password and setting together) nests.
+    override fun <T> transaction(block: () -> T): T = lock.withLock(block)
+
+    private fun bump() {
+        prefs.putLong(REVISION, revision() + 1)
     }
 
     companion object {
@@ -95,5 +128,10 @@ class SharedPrefsAutoBackupStore @Inject constructor(
         const val LAST_ATTEMPT = "auto_backup_last_attempt"
         const val LAST_FAILURE = "auto_backup_last_failure"
         const val CREDENTIAL = "auto_backup_credential"
+        const val LAST_OMITTED = "auto_backup_last_omitted"
+        const val REVISION = "auto_backup_revision"
+
+        // One lock for the process, whichever instance holds the preferences.
+        private val lock = ReentrantLock()
     }
 }

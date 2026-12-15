@@ -1,0 +1,413 @@
+package com.ivy.data.backup.auto
+
+import com.ivy.base.model.TransactionType
+import com.ivy.data.backup.BackupCrypto
+import com.ivy.data.backup.BackupTooLargeException
+import com.ivy.data.backup.ImportFailure
+import com.ivy.data.backup.Wallet
+import com.ivy.data.backup.pngClaiming
+import com.ivy.data.backup.pngOf
+import com.ivy.data.db.entity.AccountEntity
+import com.ivy.data.db.entity.TransactionEntity
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.rules.Timeout
+import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlin.coroutines.cancellation.CancellationException
+
+/**
+ * NEW-01 under pressure: settings changing while a backup is made, files left half done, and what retention may delete.
+ * The settings, the runner and the controller share one store, as in the app.
+ */
+class AutoBackupSafetyTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    @get:Rule
+    val timeout: Timeout = Timeout(120, TimeUnit.SECONDS)
+
+    private val folder = FakeBackupFolder()
+    private val time = FakeTime()
+    private val vault = FakeVault()
+    private val newPassword = "a different password entirely".toCharArray()
+
+    private inner class Env(config: AutoBackupConfig = baseConfig()) {
+        val wallet = Wallet(tempFolder.newFolder()).also { runBlocking { it.seed() } }
+        val store = FakeAutoBackupStore(config)
+        val folders = FakeFolders(folder)
+        val controller = AutoBackupController(store, vault, folders, mockk(relaxed = true), time)
+        val runner = AutoBackupRunner(wallet.useCase, store, vault, folders, time).apply { waitForWalletMillis = 200 }
+    }
+
+    private fun baseConfig(encrypted: Boolean = false, keep: Int = 3) =
+        AutoBackupConfig(
+            enabled = true,
+            folderUri = "content://tree/b",
+            folderName = "B",
+            keep = keep,
+            encrypted = encrypted
+        )
+
+    private suspend fun Wallet.seed() {
+        val bank =
+            AccountEntity(name = "Bank", currency = "EUR", color = 1, customLogoPath = media.add("logo.png", pngOf()))
+        accounts.save(bank)
+        transactions.save(
+            TransactionEntity(
+                accountId = bank.id,
+                type = TransactionType.EXPENSE,
+                amount = 1.5,
+                title = "Lunch",
+                dateTime = Instant.EPOCH
+            )
+        )
+    }
+
+    private fun name(at: String, ext: String = "zip") = "FernWalletAuto_$at.$ext"
+    private val finals get() = folder.entries.values.filter { BackupFileNames.isComplete(it.name) }
+
+    // region settings change while a backup is being made
+
+    @Test
+    fun `a change made while another is half done waits for it, so neither undoes the other`() {
+        val env = Env()
+        val inside = CountDownLatch(1)
+        val letGo = CountDownLatch(1)
+        val first = thread {
+            env.store.update {
+                inside.countDown()
+                letGo.await(10, TimeUnit.SECONDS)
+                it.copy(keep = 10) // computed from the settings it read before the password was set
+            }
+        }
+        inside.await(10, TimeUnit.SECONDS) shouldBe true
+
+        val second = thread { env.controller.enableEncryption(GoodPassword.copyOf()) }
+        Thread.sleep(200) // the password change is waiting for the first change, not overtaking it
+        env.store.config().encrypted shouldBe false
+        letGo.countDown()
+        first.join(10_000)
+        second.join(10_000)
+
+        env.store.config().keep shouldBe 10
+        env.store.config().encrypted shouldBe true
+    }
+
+    @Test
+    fun `retention and schedule changes racing a password change never turn encryption off`() {
+        repeat(30) {
+            val env = Env()
+            val keepers = List(3) { n ->
+                thread {
+                    repeat(50) { i ->
+                        env.controller.setKeep(3 + (i + n) % 10)
+                        env.controller.setInterval(
+                            if (i % 2 == 0) AutoBackupInterval.DAILY else AutoBackupInterval.WEEKLY
+                        )
+                    }
+                }
+            }
+            val encrypt = thread { env.controller.enableEncryption(GoodPassword.copyOf()) }
+            (keepers + encrypt).forEach { it.join(20_000) }
+
+            env.store.config().encrypted shouldBe true
+        }
+    }
+
+    @Test
+    fun `turning encryption on during a plain backup publishes only an encrypted one`() = runBlocking<Unit> {
+        val env = Env()
+        var done = false
+        folder.beforeWrite = {
+            if (!done) {
+                done = true
+                env.controller.enableEncryption(GoodPassword.copyOf()) shouldBe null
+            }
+        }
+
+        val outcome = env.runner.run()
+
+        outcome.shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+        folder.names().none { it.endsWith(".zip") || it.endsWith(".part") } shouldBe true
+        val bytes = finals.single().bytes
+        BackupCrypto.isEncrypted(bytes) shouldBe true
+        val restored = Wallet(tempFolder.newFolder())
+        restored.import(bytes, GoodPassword).failure shouldBe null
+    }
+
+    @Test
+    fun `changing the password during a backup publishes one only the new password opens`() = runBlocking<Unit> {
+        vault.save(GoodPassword)
+        val env = Env(baseConfig(encrypted = true))
+        var done = false
+        folder.beforeWrite = {
+            if (!done) {
+                done = true
+                env.controller.enableEncryption(newPassword.copyOf()) shouldBe null
+            }
+        }
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+        val bytes = finals.single().bytes
+        val restored = Wallet(tempFolder.newFolder())
+        restored.import(bytes, GoodPassword).failure shouldBe ImportFailure.WRONG_PASSWORD_OR_CORRUPTED
+        restored.import(bytes, newPassword).failure shouldBe null
+    }
+
+    @Test
+    fun `turning encryption off during an encrypted backup publishes only a plain one`() = runBlocking<Unit> {
+        vault.save(GoodPassword)
+        val env = Env(baseConfig(encrypted = true))
+        var done = false
+        folder.beforeWrite = {
+            if (!done) {
+                done = true
+                env.controller.disableEncryption()
+            }
+        }
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+        folder.names().none { it.endsWith(".fernbak") } shouldBe true
+        BackupCrypto.isEncrypted(finals.single().bytes) shouldBe false
+    }
+
+    @Test
+    fun `turning scheduled backups off during a backup publishes nothing and leaves nothing`() = runBlocking<Unit> {
+        val env = Env()
+        val old = folder.put(name("20261201-000000"))
+        folder.beforeWrite = { env.controller.setEnabled(false) }
+
+        env.runner.run() shouldBe AutoBackupOutcome.Skipped
+
+        folder.entries.keys shouldBe setOf(old.id)
+    }
+
+    @Test
+    fun `settings that keep changing leave nothing unpublished in the folder`() = runBlocking<Unit> {
+        val env = Env()
+        val old = folder.put(name("20261201-000000"))
+        var n = 3
+        folder.beforeWrite = { env.controller.setKeep(n++) } // every attempt is superseded
+
+        env.runner.run() shouldBe AutoBackupOutcome.Skipped
+
+        folder.entries.keys shouldBe setOf(old.id)
+    }
+
+    // endregion
+
+    // region files that are not finished
+
+    @Test
+    fun `an unfinished file of a provider without rename never takes the place of a good backup`() = runBlocking<Unit> {
+        val env = Env(baseConfig(keep = 2))
+        val older = folder.put(name("20261201-000000"))
+        val good = folder.put(name("20261202-000000"))
+        // A crash during the write: the marker is there, and the file is cut short.
+        folder.put(name("20261203-000000"), ByteArray(40))
+        folder.put(BackupFileNames.marker(name("20261203-000000")), ByteArray(0))
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+        // The new backup and the newest good one: the cut file was deleted, not counted.
+        finals.map { it.name }.sorted() shouldBe listOf(good.name, name("20261214-103000")).sorted()
+        (older.id in folder.entries) shouldBe false
+        folder.names().none { it.endsWith(".incomplete") } shouldBe true
+    }
+
+    @Test
+    fun `a marker left without its file, and a part file, are cleaned up`() = runBlocking<Unit> {
+        val env = Env()
+        folder.put(BackupFileNames.marker(name("20261203-000000")), ByteArray(0))
+        folder.put(BackupFileNames.partial(name("20261204-000000")), ByteArray(9))
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+        folder.names() shouldBe listOf(name("20261214-103000"))
+    }
+
+    @Test
+    fun `without rename a write cut short leaves no file or marker, and the old backups stay`() = runBlocking<Unit> {
+        folder.supportsRename = false
+        val env = Env(baseConfig(keep = 1))
+        val old = folder.put(name("20261201-000000"))
+        folder.cutWriteAfter = 100
+
+        env.runner.run() shouldBe AutoBackupOutcome.Failed(AutoBackupFailure.WRITE_FAILED, retry = true)
+
+        folder.entries.keys shouldBe setOf(old.id)
+    }
+
+    @Test
+    fun `without rename the marker's deletion publishes the file, then older ones are pruned`() = runBlocking<Unit> {
+        folder.supportsRename = false
+        val env = Env(baseConfig(keep = 1))
+        folder.put(name("20261201-000000"))
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+        folder.names() shouldBe listOf(name("20261214-103000"))
+    }
+
+    @Test
+    fun `without rename an undeletable marker leaves it unpublished, the next run removes it`() = runBlocking<Unit> {
+        folder.supportsRename = false
+        val env = Env(baseConfig(keep = 1))
+        val old = folder.put(name("20261201-000000"))
+        folder.failDeleteIf = { it.endsWith(".incomplete") }
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Failed>()
+
+        // The file that was written is gone (only the marker couldn't be deleted); the old backup is untouched.
+        finals.map { it.id } shouldBe listOf(old.id)
+        BackupFileNames.leftovers(folder.list()).size shouldBe 1
+
+        folder.failDeleteIf = { false }
+        time.now = time.now.plusSeconds(120)
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+        finals.size shouldBe 1
+        folder.names().none { it.endsWith(".incomplete") } shouldBe true
+    }
+
+    @Test
+    fun `a provider that says it renames and doesn't fails the run and leaves nothing`() = runBlocking<Unit> {
+        folder.renameReturnsNull = true
+        val env = Env(baseConfig(keep = 1))
+        val old = folder.put(name("20261201-000000"))
+
+        env.runner.run() shouldBe AutoBackupOutcome.Failed(AutoBackupFailure.WRITE_FAILED, retry = true)
+
+        folder.entries.keys shouldBe setOf(old.id)
+    }
+
+    @Test
+    fun `cancelling a run without rename removes the file and the marker`() = runBlocking<Unit> {
+        folder.supportsRename = false
+        val env = Env()
+        folder.beforeWrite = { throw CancellationException("stopped") }
+
+        runCatching { env.runner.run() }.exceptionOrNull().shouldBeInstanceOf<CancellationException>()
+
+        folder.entries.size shouldBe 0
+    }
+
+    // endregion
+
+    // region the wallet lock is not held for provider work
+
+    @Test
+    fun `Delete all data is not held up by a slow write on a provider without rename`() = runBlocking<Unit> {
+        folder.supportsRename = false
+        val env = Env(baseConfig(keep = 1))
+        val old = folder.put(name("20261201-000000"))
+        // would wait for the lock if it were held
+        folder.beforeWrite = { runBlocking { env.wallet.useCase.deleteAllData { } } }
+
+        env.runner.run() shouldBe AutoBackupOutcome.Skipped
+
+        folder.entries.keys shouldBe setOf(old.id)
+    }
+
+    // endregion
+
+    // region size
+
+    @Test
+    fun `images past what a restore reads are left out, the run succeeds and the status says so`() = runBlocking<Unit> {
+        val env = Env()
+        val huge = pngClaiming(8, 8) + ByteArray(4_000_000)
+        repeat(17) { i ->
+            env.wallet.accounts.save(
+                AccountEntity(name = "A$i", color = 0, customLogoPath = env.wallet.media.add("big$i.png", huge))
+            )
+        }
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+        env.store.status().lastOmittedImages shouldBe 1 // 17 big ones and a small logo: 16 big ones and the logo fit
+        val restored = Wallet(tempFolder.newFolder())
+        restored.import(finals.single().bytes).failure shouldBe null
+    }
+
+    @Test
+    fun `a backup larger than a restore reads is not written and is reported as too large`() = runBlocking<Unit> {
+        val env = Env()
+        val old = folder.put(name("20261201-000000"))
+        val tooBig = Wallet(
+            tempFolder.newFolder(),
+            wrapPreferences = {
+                object : com.ivy.data.backup.BackupPreferences by it {
+                    override suspend fun read(): Map<String, String> = throw BackupTooLargeException(
+                        "larger than a restore reads"
+                    )
+                }
+            },
+        )
+        val runner = AutoBackupRunner(tooBig.useCase, env.store, vault, env.folders, time)
+
+        runner.run() shouldBe AutoBackupOutcome.Failed(AutoBackupFailure.TOO_LARGE, retry = false)
+
+        folder.entries.keys shouldBe setOf(old.id)
+        env.store.status().lastFailure shouldBe AutoBackupFailure.TOO_LARGE
+    }
+
+    // endregion
+
+    @Test
+    fun `a failed password write changes nothing`() {
+        val env = Env()
+        val failing = object : BackupCredentialVault by vault {
+            override fun save(password: CharArray) = throw java.security.GeneralSecurityException("keystore")
+        }
+        val controller = AutoBackupController(env.store, failing, env.folders, mockk(relaxed = true), time)
+
+        controller.enableEncryption(GoodPassword.copyOf()) shouldBe AutoBackupError.PASSWORD_NOT_SAVED
+
+        env.store.config().encrypted shouldBe false
+    }
+
+    @Test
+    fun `a password outside the limits is refused by the controller before anything is saved`() {
+        val env = Env()
+
+        fun enable(length: Int) = env.controller.enableEncryption(CharArray(length) { 'x' })
+
+        enable(BackupCrypto.MAX_PASSWORD_LENGTH + 1) shouldBe AutoBackupError.PASSWORD_TOO_LONG
+        enable(BackupCrypto.MIN_PASSWORD_LENGTH - 1) shouldBe AutoBackupError.PASSWORD_TOO_SHORT
+        enable(BackupCrypto.MAX_PASSWORD_LENGTH) shouldBe null
+
+        env.store.config().encrypted shouldBe true
+    }
+
+    @Test
+    fun `a folder the system won't keep access to is not saved as connected`() {
+        val env = Env(AutoBackupConfig())
+        env.folders.grantAccess = false
+
+        env.controller.chooseFolder("content://tree/new") shouldBe AutoBackupError.FOLDER_ACCESS
+
+        env.store.config() shouldBe AutoBackupConfig()
+    }
+
+    @Test
+    fun `turning backups off keeps the folder permission so they can be turned on again`() {
+        val env = Env()
+
+        env.controller.setEnabled(false)
+
+        env.store.config().enabled shouldBe false
+        env.folders.released shouldBe emptySet()
+        env.controller.setEnabled(true)
+        env.store.config().enabled shouldBe true
+    }
+}

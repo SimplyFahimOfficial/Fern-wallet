@@ -1,19 +1,21 @@
 package com.ivy.data.backup.auto
 
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.backup.BackupBuffer
+import com.ivy.data.backup.BackupBytes
 import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.data.backup.BackupExportOptions
 import com.ivy.data.backup.BackupImportException
 import com.ivy.data.backup.BackupSummary
+import com.ivy.data.backup.BackupTooLargeException
 import com.ivy.data.backup.WalletAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,19 +24,24 @@ import javax.inject.Singleton
  * One scheduled (or "Back up now") backup into the folder the user picked (NEW-01).
  *
  * The order is what keeps the last good backup safe:
- * 1. The backup is built in memory while no restore or wipe is writing the wallet
- *    ([BackupDataUseCase.withStableWallet]), encrypted if the user chose that. If encryption is on and the
- *    password can't be read, the run fails: it never writes a plain file instead.
- * 2. It is written to `<name>.part`, then read back: the bytes must be exactly what was written and the file
- *    must open as a backup with the same number of accounts, transactions and images
- *    ([BackupDataUseCase.inspectBackup]).
- * 3. Only then is it renamed to its final name (again with the wallet held, so "Delete all data" can't have
- *    run in between and left a pre-wipe file behind), and only after that are older backups deleted, the
- *    newest [AutoBackupConfig.keep] kept.
+ * 1. The settings are read together with their revision ([AutoBackupStore.revision]). The backup is built in
+ *    memory while no restore or wipe is writing the wallet ([BackupDataUseCase.withStableWallet]), encrypted if the
+ *    settings say so. If encryption is on and the password can't be read, the run fails: it never writes a plain file.
+ * 2. It is written to the folder and read back: the bytes must be exactly what was built, and what was built must open
+ *    as a backup with the same number of accounts, transactions and images ([BackupDataUseCase.inspectBackup]).
+ *    Where the provider can rename, the file is `<name>.part` until step 3. Where it can't, a marker
+ *    `<name>.incomplete` is created first and the file is written under its final name next to it. Either way a file
+ *    that is not finished is recognisable after a crash, and is never counted as a backup.
+ * 3. It is published in one short step, with the wallet held and the settings locked: the rename, or deleting the
+ *    marker. Only if the revision is still the one the run started with, so a backup made under settings that have
+ *    changed meanwhile (encryption turned on, a password changed, the schedule turned off, another folder) is thrown
+ *    away, never published, and made again. Nothing slow happens under those locks: the writing and the reading back
+ *    are before them.
+ * 4. Only then are older backups with Fern's own names beyond the newest [AutoBackupConfig.keep] deleted.
  *
- * Any failure or cancellation deletes the `.part` file and leaves every earlier backup as it was. A `.part`
- * file left by a killed process is deleted by the next run. Nothing of the backup is ever written anywhere
- * but the folder, and nothing of it is logged.
+ * Any failure or cancellation deletes the unfinished file (and marker) and leaves every earlier backup as it was.
+ * Leftovers of a killed process are deleted by the next run. Nothing of the backup is ever written anywhere but the
+ * folder, and nothing of it is logged.
  */
 @Singleton
 class AutoBackupRunner @Inject constructor(
@@ -51,12 +58,17 @@ class AutoBackupRunner @Inject constructor(
 
     @Suppress("TooGenericExceptionCaught", "ReturnCount")
     suspend fun run(): AutoBackupOutcome {
-        val config = store.config()
-        val folderUri = config.folderUri
-        if (!config.enabled || folderUri == null) return AutoBackupOutcome.Skipped
+        if (!store.config().isReady()) return AutoBackupOutcome.Skipped
         if (!running.tryLock()) return AutoBackupOutcome.AlreadyRunning
         try {
-            return runLocked(config, folderUri)
+            repeat(MAX_ATTEMPTS) {
+                val (config, revision) = store.transaction { store.config() to store.revision() }
+                val folderUri = config.folderUri
+                if (!config.isReady() || folderUri == null) return AutoBackupOutcome.Skipped
+                val outcome = attempt(config, folderUri, revision)
+                if (outcome != AutoBackupOutcome.Superseded) return outcome
+            }
+            return AutoBackupOutcome.Skipped // settings kept changing under it: the next run starts from the final ones
         } catch (e: CancellationException) {
             throw e
         } catch (e: OutOfMemoryError) {
@@ -72,8 +84,10 @@ class AutoBackupRunner @Inject constructor(
         }
     }
 
-    @Suppress("ReturnCount", "LongMethod")
-    private suspend fun runLocked(config: AutoBackupConfig, folderUri: String): AutoBackupOutcome {
+    private fun AutoBackupConfig.isReady(): Boolean = enabled && folderUri != null
+
+    @Suppress("ReturnCount")
+    private suspend fun attempt(config: AutoBackupConfig, folderUri: String, revision: Long): AutoBackupOutcome {
         val folder = folders.open(folderUri)
         if (!folder.isAccessible()) return failed(AutoBackupFailure.PERMISSION_REVOKED, retry = false)
 
@@ -82,114 +96,166 @@ class AutoBackupRunner @Inject constructor(
         } else {
             null
         }
+        var built: Built? = null
         try {
             val token = backup.importToken()
-            val built = when (val access = backup.withStableWallet(token, waitForWalletMillis) { build(password) }) {
+            built = when (val access = backup.withStableWallet(token, waitForWalletMillis) { build(password) }) {
                 is WalletAccess.Granted -> access.value
                 WalletAccess.Wiped -> return AutoBackupOutcome.Skipped
                 WalletAccess.Busy -> return failed(AutoBackupFailure.WALLET_BUSY, retry = true)
             }
+            // Settings changed while it was built: don't even write it.
+            if (store.revision() != revision) return AutoBackupOutcome.Superseded
 
-            val now = time.utcNow()
-            val finalName = BackupFileNames.complete(now, encrypted = password != null)
-            removeStaleParts(folder)
-            val part = writeAndVerify(folder, built, password, BackupFileNames.partial(finalName))
-
-            val committed = try {
-                when (
-                    val access = backup.withStableWallet(token, waitForWalletMillis) {
-                        commit(folder, part, finalName, built, password)
-                    }
-                ) {
-                    is WalletAccess.Granted -> access.value
-                    WalletAccess.Wiped -> {
-                        discard(folder, part)
-                        return AutoBackupOutcome.Skipped
-                    }
-                    WalletAccess.Busy -> {
-                        discard(folder, part)
-                        return failed(AutoBackupFailure.WALLET_BUSY, retry = true)
-                    }
-                }
+            removeLeftovers(folder)
+            val staged = stage(folder, built, password)
+            val published = try {
+                publish(folder, staged, token, revision)
             } catch (e: Throwable) {
-                discard(folder, part)
+                discard(folder, staged)
                 throw e
             }
-
-            val deleted = prune(folder, committed, config.keep)
-            val at = time.utcNow().toEpochMilli()
-            if (store.config().enabled) store.recordSuccess(at, committed.name, built.bytes.size.toLong())
-            return AutoBackupOutcome.Succeeded(committed.name, built.bytes.size.toLong(), deleted)
+            return when (published) {
+                is Published.Done -> finish(folder, published.file, built, config.keep)
+                Published.Superseded -> discard(folder, staged).let { AutoBackupOutcome.Superseded }
+                Published.Wiped -> discard(folder, staged).let { AutoBackupOutcome.Skipped }
+                Published.Busy -> discard(folder, staged).let { failed(AutoBackupFailure.WALLET_BUSY, retry = true) }
+            }
         } finally {
             password?.fill('\u0000')
+            built?.wipe()
         }
     }
 
-    private class Built(val bytes: ByteArray, val summary: BackupSummary, val digest: ByteArray)
-
-    private suspend fun build(password: CharArray?): Built {
-        val out = ByteArrayOutputStream()
-        val summary = backup.createBackup(out, BackupExportOptions(password = password))
-        val bytes = out.toByteArray()
-        return Built(bytes, summary, sha256(bytes))
+    // Not a pass-through: it is the one place the built bytes are wiped.
+    @Suppress("UnnecessaryPassThroughClass")
+    private class Built(val bytes: BackupBytes, val summary: BackupSummary, val digest: ByteArray) {
+        fun wipe(): Unit = bytes.wipe()
     }
 
-    /** Writes [built] to a new file called [name] and reads it back; throws, after deleting the file, if wrong. */
-    private suspend fun writeAndVerify(
-        folder: BackupFolder,
-        built: Built,
-        password: CharArray?,
-        name: String,
-    ): BackupFolderFile {
+    private suspend fun build(password: CharArray?): Built {
+        val out = BackupBuffer()
+        val summary = backup.createBackup(out, BackupExportOptions(password = password))
+        val bytes = out.bytes()
+        return Built(bytes, summary, sha256(bytes.array, bytes.length))
+    }
+
+    /** A written, read back and checked file that isn't final yet, and the marker that says so if there is one. */
+    private class Staged(val file: BackupFolderFile, val marker: BackupFolderFile?, val finalName: String)
+
+    private sealed interface Published {
+        class Done(val file: BackupFolderFile) : Published
+        data object Superseded : Published
+        data object Wiped : Published
+        data object Busy : Published
+    }
+
+    /** Writes [built] to the folder in the way its provider allows, reads it back, and returns it unpublished. */
+    private suspend fun stage(folder: BackupFolder, built: Built, password: CharArray?): Staged {
+        val taken = folder.list().mapTo(mutableSetOf()) { it.name }
+        val finalName = BackupFileNames.unused(time.utcNow(), encrypted = password != null, taken = taken)
         val mime = if (password == null) MIME_ZIP else MIME_BINARY
-        val file = folder.create(name, mime)
+        val part = folder.create(BackupFileNames.partial(finalName), mime)
+        val staged = if (folder.canRename(part)) {
+            Staged(part, marker = null, finalName = finalName)
+        } else {
+            // No rename: the marker is created first and deleted last, so a crash never leaves a file that looks done.
+            discard(folder, part)
+            val marker = folder.create(BackupFileNames.marker(finalName), MIME_BINARY)
+            val file = try {
+                folder.create(finalName, mime)
+            } catch (e: Throwable) {
+                discard(folder, marker)
+                throw e
+            }
+            Staged(file, marker, finalName)
+        }
         try {
-            folder.openWrite(file).use {
-                it.write(built.bytes)
+            check(
+                staged.marker == null || staged.file.name == staged.finalName
+            ) { "The provider changed the file name" }
+            folder.openWrite(staged.file).use {
+                it.write(built.bytes.array, 0, built.bytes.length)
                 it.flush()
             }
-            verify(folder, file, built, password)
-            return file
+            verify(folder, staged.file, built, password)
+            return staged
         } catch (e: Throwable) {
-            discard(folder, file)
+            discard(folder, staged)
             throw e
         }
     }
 
     private suspend fun verify(folder: BackupFolder, file: BackupFolderFile, built: Built, password: CharArray?) {
-        val readBack = folder.openRead(file).use { it.readAtMost(built.bytes.size + 1) }
-        val sameBytes = readBack.size == built.bytes.size && MessageDigest.isEqual(sha256(readBack), built.digest)
-        // The same bytes also have to be a backup that can be restored, with what was exported.
+        val sameBytes = folder.openRead(file).use { it.digest(built.bytes.length + 1L) }.let { (size, digest) ->
+            size == built.bytes.length.toLong() && MessageDigest.isEqual(digest, built.digest)
+        }
+        // The bytes in the folder are the bytes that were built; they also have to be a backup that can be
+        // restored, with what was exported. Checked on the bytes in memory, so there is no second copy of them.
         val found = if (sameBytes) {
             try {
-                backup.inspectBackup(ByteArrayInputStream(readBack), password)
+                backup.inspectBackup(built.bytes.array, built.bytes.length, password)
             } catch (e: BackupImportException) {
                 null
             }
         } else {
             null
         }
-        if (found != built.summary) throw VerificationException()
+        val expected = built.summary
+        val ok = found != null && found.formatVersion == expected.formatVersion &&
+            found.accounts == expected.accounts && found.transactions == expected.transactions &&
+            found.mediaFiles == expected.mediaFiles
+        if (!ok) throw VerificationException()
     }
 
-    /** Makes the verified [part] a complete backup. Called with the wallet held. */
-    private suspend fun commit(
-        folder: BackupFolder,
-        part: BackupFolderFile,
-        finalName: String,
-        built: Built,
-        password: CharArray?,
-    ): BackupFolderFile {
-        val renamed = folder.rename(part, finalName)
-        if (renamed != null) return renamed
-        // A provider without rename: write the same bytes under the final name, check them again, drop the part.
-        val copy = writeAndVerify(folder, built, password, finalName)
-        discard(folder, part)
-        return copy
+    /**
+     * Makes the staged file a complete backup, as one short step with the wallet held and the settings locked. Nothing
+     * here takes longer than one provider call.
+     */
+    private suspend fun publish(folder: BackupFolder, staged: Staged, token: Int, revision: Long): Published =
+        when (
+            val access = backup.withStableWallet(token, waitForWalletMillis) {
+                store.transaction {
+                    if (store.revision() != revision) {
+                        null
+                    } else if (staged.marker == null) {
+                        folder.rename(staged.file, staged.finalName)
+                            ?: throw IOException("The provider didn't rename the file")
+                    } else {
+                        if (!folder.delete(staged.marker)) throw IOException("The provider didn't delete the marker")
+                        staged.file
+                    }
+                }
+            }
+        ) {
+            is WalletAccess.Granted -> access.value?.let { Published.Done(it) } ?: Published.Superseded
+            WalletAccess.Wiped -> Published.Wiped
+            WalletAccess.Busy -> Published.Busy
+        }
+
+    private fun finish(folder: BackupFolder, file: BackupFolderFile, built: Built, keep: Int): AutoBackupOutcome {
+        val deleted = prune(folder, file, keep)
+        val at = time.utcNow().toEpochMilli()
+        // Turned off, or cleared by "Delete all data", while it finished: there is nothing left to report to.
+        if (store.config().enabled) {
+            store.recordSuccess(at, file.name, built.bytes.length.toLong(), built.summary.mediaOmitted)
+        }
+        return AutoBackupOutcome.Succeeded(file.name, built.bytes.length.toLong(), deleted)
     }
 
-    private fun removeStaleParts(folder: BackupFolder) {
-        folder.list().filter { BackupFileNames.isPartial(it.name) }.forEach { runCatching { folder.delete(it) } }
+    /** Deletes what an earlier run left unfinished: `.part` files, markers and the files the markers mark. */
+    private fun removeLeftovers(folder: BackupFolder) {
+        val files = folder.list()
+        // Unfinished files first: if this is interrupted, the markers that still say so are left.
+        (BackupFileNames.unfinished(files) + BackupFileNames.leftovers(files)).forEach {
+            runCatching { folder.delete(it) }
+        }
+    }
+
+    /** Deletes [staged]'s file, then its marker (so an interrupted cleanup leaves the marker), even when cancelled. */
+    private suspend fun discard(folder: BackupFolder, staged: Staged): Unit = withContext(NonCancellable) {
+        discard(folder, staged.file)
+        staged.marker?.let { discard(folder, it) }
     }
 
     /** Deletes [file], which this run created, even when the run is being cancelled. */
@@ -205,11 +271,8 @@ class AutoBackupRunner @Inject constructor(
 
     /** Deletes the backups beyond [keep]; a file that can't be deleted stays and doesn't fail the run. */
     private fun prune(folder: BackupFolder, newest: BackupFolderFile, keep: Int): Int = try {
-        BackupFileNames.obsolete(
-            folder.list(),
-            newest,
-            keep
-        ).count { runCatching { folder.delete(it) }.getOrDefault(false) }
+        BackupFileNames.obsolete(folder.list(), newest, keep)
+            .count { runCatching { folder.delete(it) }.getOrDefault(false) }
     } catch (e: IOException) {
         0
     } catch (e: SecurityException) {
@@ -225,6 +288,7 @@ class AutoBackupRunner @Inject constructor(
     private fun classify(e: Exception): Pair<AutoBackupFailure, Boolean> = when (e) {
         is BackupFolderUnavailableException -> AutoBackupFailure.PERMISSION_REVOKED to false
         is BackupFolderFullException -> AutoBackupFailure.STORAGE_FULL to false
+        is BackupTooLargeException -> AutoBackupFailure.TOO_LARGE to false
         is VerificationException -> AutoBackupFailure.VERIFICATION_FAILED to true
         is IOException -> (if (e.isNoSpace()) AutoBackupFailure.STORAGE_FULL else AutoBackupFailure.WRITE_FAILED).let {
             it to (it == AutoBackupFailure.WRITE_FAILED)
@@ -233,26 +297,28 @@ class AutoBackupRunner @Inject constructor(
         else -> AutoBackupFailure.UNKNOWN to false
     }
 
-    private class VerificationException(cause: Throwable? = null) : IOException("Backup didn't read back", cause)
+    private class VerificationException : IOException("Backup did not read back")
 
-    private fun java.io.InputStream.readAtMost(limit: Int): ByteArray {
-        val out = ByteArrayOutputStream()
+    /** The size read (more than [limit] stops the read and counts as "too long") and the SHA-256 of what was read. */
+    private fun InputStream.digest(limit: Long): Pair<Long, ByteArray> {
+        val digest = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(BUFFER)
-        var total = 0
-        while (true) {
+        var total = 0L
+        while (total <= limit) {
             val read = read(buffer)
             if (read < 0) break
             total += read
-            if (total > limit) throw VerificationException()
-            out.write(buffer, 0, read)
+            digest.update(buffer, 0, read)
         }
-        return out.toByteArray()
+        return total to digest.digest()
     }
 
-    private fun sha256(bytes: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(bytes)
+    private fun sha256(bytes: ByteArray, length: Int): ByteArray =
+        MessageDigest.getInstance("SHA-256").apply { update(bytes, 0, length) }.digest()
 
     private companion object {
         const val WAIT_FOR_WALLET_MILLIS = 60_000L
+        const val MAX_ATTEMPTS = 3
         const val MIME_ZIP = "application/zip"
         const val MIME_BINARY = "application/octet-stream"
         const val BUFFER = 64 * 1024

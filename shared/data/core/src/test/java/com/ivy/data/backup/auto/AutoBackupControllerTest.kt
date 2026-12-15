@@ -18,7 +18,7 @@ class AutoBackupControllerTest {
 
     @Test
     fun `a short password is refused and changes nothing`() {
-        controller.enableEncryption("short".toCharArray()) shouldBe false
+        controller.enableEncryption("short".toCharArray()) shouldBe AutoBackupError.PASSWORD_TOO_SHORT
 
         store.config().encrypted shouldBe false
         vault.hasCredential() shouldBe false
@@ -26,7 +26,7 @@ class AutoBackupControllerTest {
 
     @Test
     fun `encryption is turned on with a good password, which is saved only wrapped`() {
-        controller.enableEncryption(GoodPassword.copyOf()) shouldBe true
+        controller.enableEncryption(GoodPassword.copyOf()) shouldBe null
 
         store.config().encrypted shouldBe true
         vault.stored!!.startsWith("v1:") shouldBe true

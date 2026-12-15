@@ -44,7 +44,10 @@ interface BackupFolder {
 
     fun openRead(file: BackupFolderFile): InputStream
 
-    /** Renames [file]; null if the provider can't rename it (the caller copies and deletes instead). */
+    /** True if the provider says it can rename [file]. If not, a run publishes with a marker instead. */
+    fun canRename(file: BackupFolderFile): Boolean
+
+    /** Renames [file]; null if the provider didn't. It is one step in the provider: never half renamed. */
     fun rename(file: BackupFolderFile, newName: String): BackupFolderFile?
 
     fun delete(file: BackupFolderFile): Boolean
@@ -53,8 +56,12 @@ interface BackupFolder {
 interface BackupFolders {
     fun open(folderUri: String): BackupFolder
 
-    /** Keeps the app's access to [folderUri] across restarts (a persisted permission). */
-    fun keepAccess(folderUri: String)
+    /**
+     * Keeps the app's access to [folderUri] across restarts (a persisted permission). False if the system or
+     * the provider
+     * refused: the folder can't be used for scheduled backups, and nothing should be saved as if it could.
+     */
+    fun keepAccess(folderUri: String): Boolean
 
     /** Gives the permission for [folderUri] back; a no-op if it is already gone. */
     fun releaseAccess(folderUri: String)
@@ -68,8 +75,13 @@ class SafBackupFolders @Inject constructor(
 ) : BackupFolders {
     override fun open(folderUri: String): BackupFolder = SafBackupFolder(context.contentResolver, Uri.parse(folderUri))
 
-    override fun keepAccess(folderUri: String) {
+    override fun keepAccess(folderUri: String): Boolean = try {
         context.contentResolver.takePersistableUriPermission(Uri.parse(folderUri), READ_WRITE)
+        true
+    } catch (e: SecurityException) {
+        false
+    } catch (e: IllegalArgumentException) {
+        false
     }
 
     override fun releaseAccess(folderUri: String) {
@@ -170,6 +182,17 @@ internal class SafBackupFolder(
 
     override fun openRead(file: BackupFolderFile): InputStream = guarded {
         resolver.openInputStream(Uri.parse(file.id)) ?: throw IOException("The provider has no stream")
+    }
+
+    override fun canRename(file: BackupFolderFile): Boolean = try {
+        val flags = arrayOf(DocumentsContract.Document.COLUMN_FLAGS)
+        resolver.query(Uri.parse(file.id), flags, null, null, null)?.use {
+            it.moveToFirst() && it.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME != 0
+        } == true
+    } catch (e: SecurityException) {
+        throw BackupFolderUnavailableException(e)
+    } catch (e: IllegalArgumentException) {
+        false
     }
 
     override fun rename(file: BackupFolderFile, newName: String): BackupFolderFile? = try {

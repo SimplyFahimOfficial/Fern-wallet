@@ -48,11 +48,25 @@ enum class AutoBackupFailure {
     /** The wallet is too large to back up with the memory this device gives the app. */
     OUT_OF_MEMORY,
 
+    /** The backup would be larger than a restore accepts, so none was written (an unrestorable file is no backup). */
+    TOO_LARGE,
+
     /** A restore held the wallet; the run is tried again later. */
     WALLET_BUSY,
 
     /** Anything else; the details are in the log, which never holds data. */
     UNKNOWN,
+}
+
+/** Why a change to the schedule or the saved password was not made. Shown on the screen. */
+enum class AutoBackupError {
+    /** The system wouldn't keep access to the chosen folder (the provider doesn't allow it, or the choice is stale). */
+    FOLDER_ACCESS,
+    PASSWORD_TOO_SHORT,
+    PASSWORD_TOO_LONG,
+
+    /** The password couldn't be wrapped and saved (the Keystore failed). Nothing was changed. */
+    PASSWORD_NOT_SAVED,
 }
 
 /** The last runs, for Settings. All times are epoch milliseconds. */
@@ -62,6 +76,8 @@ data class AutoBackupStatus(
     val lastFileName: String? = null,
     val lastFileBytes: Long? = null,
     val lastAttemptAt: Long? = null,
+    /** Images the last backup had to leave out (they vanished, or were more than a restore reads). */
+    val lastOmittedImages: Int = 0,
     /** Null when the last attempt succeeded. */
     val lastFailure: AutoBackupFailure? = null,
 )
@@ -81,4 +97,7 @@ sealed interface AutoBackupOutcome {
 
     /** The run was stopped (or the wallet was erased) and left nothing behind. */
     data object Cancelled : AutoBackupOutcome
+
+    /** The settings changed while the backup was being made, so it was thrown away unpublished (and made again). */
+    data object Superseded : AutoBackupOutcome
 }

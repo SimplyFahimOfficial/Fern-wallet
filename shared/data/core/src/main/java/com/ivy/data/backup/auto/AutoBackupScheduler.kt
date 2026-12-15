@@ -61,7 +61,10 @@ class AutoBackupScheduler @Inject constructor(
     fun sync(replace: Boolean) {
         val config = store.config()
         if (!config.enabled || config.folderUri == null) {
+            // Also a "Back up now" that is waiting or running: turning backups off stops it, and a run that has
+            // gone too far to stop finds the settings changed and doesn't publish (AutoBackupRunner).
             work.cancelUniqueWork(PERIODIC)
+            work.cancelUniqueWork(NOW)
             return
         }
         val interval = config.interval.hours

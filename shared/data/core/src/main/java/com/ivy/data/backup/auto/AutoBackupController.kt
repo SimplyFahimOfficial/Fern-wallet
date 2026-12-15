@@ -4,6 +4,9 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.data.backup.BackupCrypto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.security.GeneralSecurityException
+import java.security.ProviderException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,10 +23,15 @@ data class AutoBackupState(
 
 /**
  * Everything Settings can do about scheduled backups, in one place. The rules live here, not in the screen:
- * - Turning encryption on needs a password of at least [BackupCrypto.MIN_PASSWORD_LENGTH] characters and is the
- *   user's explicit consent to keeping it, wrapped by the Keystore, on this device.
+ * - Every change to the settings or the saved password is one atomic step ([AutoBackupStore.transaction]) that also
+ *   advances the revision, so changes can't overwrite each other and a backup that was being made under the old
+ *   settings is never published (see [AutoBackupRunner]).
+ * - Turning encryption on needs a password of [BackupCrypto.MIN_PASSWORD_LENGTH] to [BackupCrypto.MAX_PASSWORD_LENGTH]
+ *   characters and is the user's explicit consent to keeping it, wrapped by the Keystore, on this device.
  * - Turning it off is a separate, explicit call: a run never drops to a plain file by itself.
- * - Turning scheduled backups off, or choosing another folder, gives back the permission for the old folder.
+ * - Choosing another folder gives back the permission for the old one. Turning scheduled backups off keeps it, so
+ *   turning them on again works without choosing the folder again; "Delete all data" gives it back.
+ * - A failed change is reported ([AutoBackupError]) and leaves the settings as they were.
  */
 @Singleton
 class AutoBackupController @Inject constructor(
@@ -47,48 +55,77 @@ class AutoBackupController @Inject constructor(
     }
 
     /**
-     * Uses [folder] (a tree the user picked) for backups: keeps access to it across restarts, lets go of the previous
-     * folder, and turns scheduled backups on. The first backup is made right away.
+     * Uses the tree [folderUri] (picked by the user) for backups: keeps access to it across restarts, lets go of the
+     * previous folder, and turns scheduled backups on. The first backup is made right away. If the system won't keep
+     * access, nothing is saved and [AutoBackupError.FOLDER_ACCESS] says so: a folder that would fail every run is not
+     * shown as connected.
      */
-    fun chooseFolder(folderUri: String) {
-        folders.keepAccess(folderUri)
-        val before = store.config()
-        before.folderUri?.takeIf { it != folderUri }?.let(folders::releaseAccess)
-        store.saveConfig(
-            before.copy(enabled = true, folderUri = folderUri, folderName = folders.displayName(folderUri))
-        )
+    fun chooseFolder(folderUri: String): AutoBackupError? {
+        if (!folders.keepAccess(folderUri)) return AutoBackupError.FOLDER_ACCESS
+        val previous = store.transaction {
+            val before = store.config()
+            store.saveConfig(
+                before.copy(enabled = true, folderUri = folderUri, folderName = folders.displayName(folderUri))
+            )
+            before.folderUri
+        }
+        previous?.takeIf { it != folderUri }?.let(folders::releaseAccess)
         scheduler.sync(replace = true)
         scheduler.runNow()
+        return null
     }
 
     fun setEnabled(enabled: Boolean) {
-        val config = store.config()
-        if (enabled && config.folderUri == null) return
-        store.saveConfig(config.copy(enabled = enabled))
-        scheduler.sync(replace = true)
+        val changed = store.transaction {
+            val config = store.config()
+            (!enabled || config.folderUri != null).also { if (it) store.saveConfig(config.copy(enabled = enabled)) }
+        }
+        if (!changed) return
+        scheduler.sync(
+            replace = true
+        ) // off: also stops a "Back up now" that is waiting, and any run that is going notices
         if (enabled) scheduler.runNow()
     }
 
     fun setInterval(interval: AutoBackupInterval) {
-        store.saveConfig(store.config().copy(interval = interval))
+        store.update { it.copy(interval = interval) }
         scheduler.sync(replace = true)
     }
 
     fun setKeep(keep: Int) {
-        store.saveConfig(
-            store.config().copy(keep = keep.coerceIn(AutoBackupConfig.MIN_KEEP, AutoBackupConfig.MAX_KEEP))
-        )
+        store.update { it.copy(keep = keep.coerceIn(AutoBackupConfig.MIN_KEEP, AutoBackupConfig.MAX_KEEP)) }
     }
 
     /**
-     * Encrypts every scheduled backup with [password], which is kept on this device wrapped by the Keystore. Returns
-     * false, changing nothing, if the password is too short. The caller wipes [password].
+     * Encrypts every scheduled backup with [password], which is kept on this device wrapped by the Keystore. The
+     * password and the setting change together or not at all; null if it worked. The caller owns [password] and wipes
+     * it; nothing here keeps it.
      */
-    fun enableEncryption(password: CharArray): Boolean {
-        if (password.size < BackupCrypto.MIN_PASSWORD_LENGTH) return false
-        vault.save(password)
-        store.saveConfig(store.config().copy(encrypted = true))
-        return true
+    fun enableEncryption(password: CharArray): AutoBackupError? {
+        return when {
+            password.size < BackupCrypto.MIN_PASSWORD_LENGTH -> AutoBackupError.PASSWORD_TOO_SHORT
+            password.size > BackupCrypto.MAX_PASSWORD_LENGTH -> AutoBackupError.PASSWORD_TOO_LONG
+            else -> savePassword(password)
+        }
+    }
+
+    private fun savePassword(password: CharArray): AutoBackupError? {
+        return try {
+            store.transaction {
+                vault.save(password)
+                store.saveConfig(store.config().copy(encrypted = true))
+            }
+            null
+        } catch (e: GeneralSecurityException) {
+            Timber.e("Couldn't save the backup password: ${e.javaClass.simpleName}")
+            AutoBackupError.PASSWORD_NOT_SAVED
+        } catch (e: ProviderException) {
+            Timber.e("Couldn't save the backup password: ${e.javaClass.simpleName}")
+            AutoBackupError.PASSWORD_NOT_SAVED
+        } catch (e: IllegalStateException) {
+            Timber.e("Couldn't save the backup password: ${e.javaClass.simpleName}")
+            AutoBackupError.PASSWORD_NOT_SAVED
+        }
     }
 
     /**
@@ -96,17 +133,21 @@ class AutoBackupController @Inject constructor(
      * the user's say-so.
      */
     fun disableEncryption() {
-        store.saveConfig(store.config().copy(encrypted = false))
-        vault.clear()
+        store.transaction {
+            store.saveConfig(store.config().copy(encrypted = false))
+            vault.clear()
+        }
     }
 
     fun runNow(): Unit = scheduler.runNow()
 
     /** Called by "Delete all data": no schedule, no permission, no password, no key, no status. */
     fun forgetEverything() {
-        scheduler.cancelAll()
-        store.config().folderUri?.let(folders::releaseAccess)
-        vault.clear()
-        store.clear()
+        store.transaction {
+            scheduler.cancelAll()
+            store.config().folderUri?.let(folders::releaseAccess)
+            vault.clear()
+            store.clear()
+        }
     }
 }
