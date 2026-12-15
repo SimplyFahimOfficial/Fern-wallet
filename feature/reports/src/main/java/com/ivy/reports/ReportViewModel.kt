@@ -129,7 +129,8 @@ class ReportViewModel @Inject constructor(
     private var accounts by mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private var upcomingExpanded by mutableStateOf(false)
     private var overdueExpanded by mutableStateOf(false)
-    private var loading by mutableStateOf(false)
+    private val reportGate = LoadGate()
+    private val exportGate = LoadGate() // independent: an export never shows or hides the report's overlay
     private var accountIdFilters by mutableStateOf<ImmutableList<UUID>>(persistentListOf())
     private var transactions by mutableStateOf<ImmutableList<LegacyTransaction>>(persistentListOf())
     private var filterOverlayVisible by mutableStateOf(false)
@@ -149,11 +150,9 @@ class ReportViewModel @Inject constructor(
     private var reportJob: Job? = null
 
     // The filter last chosen, which a refresh reads again (the one on screen may still be loading). Every load takes a
-    // token when it starts, and only the load holding the latest one publishes its result, so an older, slower load
-    // (also one that began before a write) never replaces a newer one. Both are guarded by [loadLock].
-    private val loadLock = Any()
+    // token from [reportGate] when it starts, and only the load holding the latest one publishes its result or
+    // owns the loading overlay, so an older, slower load never replaces a newer one.
     private var requestedFilter: ReportFilter? = null
-    private var loadCount = 0
     private var insightsJob: Job? = null
 
     init {
@@ -188,7 +187,7 @@ class ReportViewModel @Inject constructor(
             filterOverlayVisible = filterOverlayVisible,
             history = history,
             income = income,
-            loading = loading,
+            loading = reportGate.loading || exportGate.loading,
             overdueExpanded = overdueExpanded,
             overdueExpenses = overdueExpenses,
             overdueIncome = overdueIncome,
@@ -342,21 +341,21 @@ class ReportViewModel @Inject constructor(
     private suspend fun setFilter(reportFilter: ReportFilter?) {
         // An invalid draft (no account, no type) is refused before it can become the filter to refresh.
         if (reportFilter != null && !reportFilter.validate()) return
-        val token = synchronized(loadLock) {
-            if (reportFilter != null) requestedFilter = reportFilter
-            ++loadCount
-        }
+        val token = reportGate.begin { if (reportFilter != null) requestedFilter = reportFilter }
         load(reportFilter, token)
     }
 
     /** Reads the filter last chosen again, e.g. after a committed write, without choosing it again. */
     private suspend fun refreshReport() {
-        val (filter, token) = synchronized(loadLock) { requestedFilter?.let { it to ++loadCount } } ?: return
+        var filter: ReportFilter? = null
+        val token = reportGate.begin { filter = requestedFilter }
+        if (filter == null) return reportGate.end(token)
         load(filter, token)
     }
 
-    private suspend fun load(reportFilter: ReportFilter?, mine: Int) {
+    private suspend fun load(reportFilter: ReportFilter?, mine: Int) = reportGate.track(mine) {
         scopedIOThread { scope ->
+            if (!reportGate.isCurrent(mine)) return@scopedIOThread // superseded before any work
             if (reportFilter == null) {
                 setReportValues(
                     income = 0.00,
@@ -377,18 +376,19 @@ class ReportViewModel @Inject constructor(
 
             val tempAccounts = reportFilter.accounts
             val baseCurrency = baseCurrency
-            loading = true
             val filteredCurrencies = tempAccounts
                 .map { (it.currency?.takeIf { c -> c.isNotBlank() } ?: baseCurrency).trim().uppercase() }.toSet()
             val missing = missingExchangeRatesAct(baseCurrency, withExcluded = true)
                 .filter { it in filteredCurrencies }.toImmutableList()
-            synchronized(loadLock) { if (mine == loadCount) missingRates = missing }
+            reportGate.ifCurrent(mine) { missingRates = missing }
 
             val transactionsList = filterTransactions(
                 baseCurrency = baseCurrency,
                 accounts = tempAccounts,
                 filter = reportFilter
             )
+            // Superseded while querying: skip the conversion and aggregation.
+            if (!reportGate.isCurrent(mine)) return@scopedIOThread
 
             // Settled transactions make the headline figures, the history and the pie chart (what Home and
             // Accounts count for the same accounts); planned ones have their own sections (see ReportFigures).
@@ -429,8 +429,7 @@ class ReportViewModel @Inject constructor(
             val settledTransactions = figures.settledTransactions
                 .map { it.toLegacy(transactionMapper) }.toImmutableList()
             // Checked and published together: a newer load cannot start between the two.
-            synchronized(loadLock) {
-                if (mine != loadCount) return@scopedIOThread // a newer load started meanwhile
+            reportGate.ifCurrent(mine) {
                 historyIncomeExpense = settled
                 setReportValues(
                     income = tempIncome,
@@ -448,8 +447,6 @@ class ReportViewModel @Inject constructor(
                     hasPlannedValue = figures.hasPlanned,
                 )
             }
-
-            loading = false
         }
     }
 
@@ -514,23 +511,22 @@ class ReportViewModel @Inject constructor(
             }.csv"
         ) { fileUri ->
             viewModelScope.launch {
-                loading = true
-
-                exportCsvUseCase.exportToFile(
-                    outputFile = fileUri,
-                    exportScope = {
-                        filterTransactions(
-                            baseCurrency = baseCurrency,
-                            accounts = accounts,
-                            filter = filter
-                        )
-                    }
-                ).fold(
-                    ifLeft = { toaster.show(R.string.export_failed) },
-                    ifRight = { (context as RootScreen).shareCSVFile(fileUri = fileUri) },
-                )
-
-                loading = false
+                val token = exportGate.begin()
+                exportGate.track(token) {
+                    exportCsvUseCase.exportToFile(
+                        outputFile = fileUri,
+                        exportScope = {
+                            filterTransactions(
+                                baseCurrency = baseCurrency,
+                                accounts = accounts,
+                                filter = filter
+                            )
+                        }
+                    ).fold(
+                        ifLeft = { toaster.show(R.string.export_failed) },
+                        ifRight = { (context as RootScreen).shareCSVFile(fileUri = fileUri) },
+                    )
+                }
             }
         }
     }
