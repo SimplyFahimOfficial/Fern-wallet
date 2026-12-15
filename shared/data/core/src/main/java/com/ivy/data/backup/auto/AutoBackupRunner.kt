@@ -95,6 +95,12 @@ class AutoBackupRunner @Inject constructor(
         val password: CharArray? = if (config.encrypted) {
             vault.load() ?: return failed(AutoBackupFailure.CREDENTIALS_UNAVAILABLE, retry = false)
         } else {
+            // A saved password with encryption off means the setting was lost or half written (changes of both are
+            // one write, so a normal "off" leaves no password). Never write plain files on that doubt: the user turns
+            // encryption off, which is explicit, or on again.
+            if (store.wrappedCredential() != null) {
+                return failed(AutoBackupFailure.CREDENTIALS_UNAVAILABLE, retry = false)
+            }
             null
         }
         var built: Built? = null
@@ -317,21 +323,14 @@ class AutoBackupRunner @Inject constructor(
     }
 
     /**
-     * Removes what an earlier run left unfinished. The journal says it by document id, which holds when the listing
-     * is a stale cache or the provider changed a name; a marker goes only after its file is confirmed gone, never
-     * because a listing doesn't show the file. What the journal never heard of (a kill before it was written) is
-     * found by name.
+     * Removes what an earlier run left unfinished, **only what the journal says this app made**, by document id (which
+     * holds when the listing is a stale cache or the provider changed a name). A marker goes only after its file is
+     * confirmed gone. A file or marker that the journal doesn't establish as ours is never deleted because of its name:
+     * a name can be shared with a valid backup (a name clash, a cached listing) or belong to another device's run in a
+     * synced folder. Such files stay, and are kept out of retention ([BackupFileNames.obsolete]).
      */
     private fun recover(folder: BackupFolder) {
         store.unfinished().forEach { if (resolve(folder, it)) store.forgetUnfinished(it.name) }
-        val files = folder.list()
-        val known = store.unfinished().flatMap { listOfNotNull(it.fileId, it.markerId) }.toSet()
-        BackupFileNames.leftovers(files).filter { BackupFileNames.isPartial(it.name) && it.id !in known }
-            .forEach { runCatching { folder.delete(it) } }
-        BackupFileNames.marked(files).filter { (marker, file) -> marker.id !in known && file.id !in known }
-            .forEach { (marker, file) ->
-                if (removeQuietly(folder, file.id)) removeQuietly(folder, marker.id)
-            }
     }
 
     /** True once [entry] is dealt with and can be forgotten; false if something couldn't be confirmed yet. */
@@ -352,18 +351,15 @@ class AutoBackupRunner @Inject constructor(
     private fun resolveMarked(folder: BackupFolder, entry: UnfinishedBackup, markerId: String): Boolean {
         // The marker is deleted last, to publish or after the file is gone: without it there is nothing to recover.
         if (folder.find(markerId) == null) return true
-        val fileId = entry.fileId ?: if (entry.fileMayExist) listedFile(folder, entry.name)?.id else null
         return when {
-            fileId != null -> folder.deleteDocument(fileId) && folder.deleteDocument(markerId)
+            entry.fileId != null -> folder.deleteDocument(entry.fileId) && folder.deleteDocument(markerId)
             // Not made (the process died before it was created), so only the marker is left.
             !entry.fileMayExist -> folder.deleteDocument(markerId)
-            // Maybe made, and not shown by the listing: the marker stays until it is, however stale the listing is.
+            // Maybe made, and its id is unknown (the process died inside the provider's create call). Whatever a
+            // listing shows under that name may be a valid backup, so nothing is deleted: the marker stays too.
             else -> false
         }
     }
-
-    private fun listedFile(folder: BackupFolder, name: String): BackupFolderFile? =
-        folder.list().firstOrNull { it.name == name }
 
     private fun removeQuietly(folder: BackupFolder, id: String): Boolean = try {
         folder.deleteDocument(id)

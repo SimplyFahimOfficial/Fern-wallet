@@ -75,6 +75,10 @@ internal class FakeBackupFolder : BackupFolder {
         return entries[id]?.file()
     }
 
+    /** A create with this name never returns: the provider made the document and the process was killed. */
+    var diesInCreate: (String) -> Boolean = { false }
+    val diedInCreate = java.util.concurrent.CountDownLatch(1)
+
     /** Every name a file was created with, in order: what was ever put in the folder, even if it was deleted again. */
     val created = mutableListOf<String>()
 
@@ -87,6 +91,11 @@ internal class FakeBackupFolder : BackupFolder {
             unique = name.replace(Regex("(\\.[a-z]+)(\\.part)?$"), " (${n++})$0")
         }
         val made = put(unique, ByteArray(0))
+        if (diesInCreate(name)) {
+            // The process dies after the provider made the document and before it told anyone: nothing runs again.
+            diedInCreate.countDown()
+            Thread.sleep(Long.MAX_VALUE)
+        }
         onCreated(made.id)
         createThenFail(name)?.let { throw it }
         return made.file()
@@ -190,10 +199,27 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
     override fun <T> transaction(block: () -> T): T = lock.withLock(block)
 
     override fun config(): AutoBackupConfig = config
+
+    /** The write to disk fails: nothing is changed, as with the real store, which puts the old values back. */
+    var failWrites = false
+
+    private fun checkWritable() {
+        check(!failWrites) { "Couldn't save preferences" }
+    }
+
     override fun saveConfig(config: AutoBackupConfig): Unit = transaction {
         beforeChange()
+        checkWritable()
         revision++
         this.config = config
+    }
+
+    override fun saveConfigWithCredential(config: AutoBackupConfig, wrapped: String?): Unit = transaction {
+        beforeChange()
+        checkWritable()
+        revision++
+        this.config = config
+        this.wrapped = wrapped
     }
 
     override fun status(): AutoBackupStatus = status
@@ -213,6 +239,7 @@ internal class FakeAutoBackupStore(config: AutoBackupConfig = AutoBackupConfig()
 
     override fun wrappedCredential(): String? = wrapped
     override fun saveWrappedCredential(value: String?): Unit = transaction {
+        checkWritable()
         revision++
         wrapped = value
     }
@@ -236,13 +263,24 @@ internal class FakeVault(
     private val wrapper = CredentialWrapper { key }
     var stored: String? = null
 
-    override fun save(password: CharArray) {
+    /** Where the wrapped password is kept, as in the app: what the controller saved is what [load] reads. */
+    var store: AutoBackupStore? = null
+
+    override fun wrap(password: CharArray): String = wrapper.wrap(password)
+
+    /** A password saved before the test starts (the controller doesn't take this way). */
+    fun save(password: CharArray) {
         stored = wrapper.wrap(password)
         this.password = password.copyOf()
     }
 
-    override fun load(): CharArray? = if (unreadable) null else stored?.let(wrapper::unwrap) ?: password?.copyOf()
-    override fun hasCredential(): Boolean = stored != null || password != null
+    override fun load(): CharArray? = if (unreadable) {
+        null
+    } else {
+        store?.wrappedCredential()?.let(wrapper::unwrap) ?: stored?.let(wrapper::unwrap) ?: password?.copyOf()
+    }
+
+    override fun hasCredential(): Boolean = stored != null || password != null || store?.wrappedCredential() != null
     override fun clear() {
         stored = null
         password = null

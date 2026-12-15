@@ -9,6 +9,14 @@ import kotlin.concurrent.withLock
 interface AutoBackupStore {
     fun config(): AutoBackupConfig
     fun saveConfig(config: AutoBackupConfig)
+
+    /**
+     * Saves [config] and the wrapped password ([wrapped]; null removes it) together, in one write to disk that is done
+     * when this returns: after a kill, or a failure, both are saved or neither. Throws if it couldn't be written, and
+     * then nothing has changed. This is how encryption is turned on or off: the setting and the password can never be
+     * saved apart, and an acknowledged setting is on disk, so it can't be lost and fall back to plain files.
+     */
+    fun saveConfigWithCredential(config: AutoBackupConfig, wrapped: String?)
     fun status(): AutoBackupStatus
     fun recordSuccess(at: Long, fileName: String, bytes: Long, omittedImages: Int)
     fun recordFailure(at: Long, failure: AutoBackupFailure)
@@ -70,15 +78,24 @@ class SharedPrefsAutoBackupStore @Inject constructor(
         encrypted = prefs.getBoolean(ENCRYPTED, false),
     )
 
+    // Every change of the settings or the password is one write to disk that is finished when it returns: a kill or a
+    // failure leaves the old state or the new one, never half of it.
     override fun saveConfig(config: AutoBackupConfig): Unit = transaction {
-        bump()
-        prefs.putBoolean(ENABLED, config.enabled)
-        prefs.putString(FOLDER, config.folderUri)
-        prefs.putString(FOLDER_NAME, config.folderName)
-        prefs.putString(INTERVAL, config.interval.name)
-        prefs.putInt(KEEP, config.keep.coerceIn(AutoBackupConfig.MIN_KEEP, AutoBackupConfig.MAX_KEEP))
-        prefs.putBoolean(ENCRYPTED, config.encrypted)
+        prefs.putAllNow(configValues(config) + nextRevision())
     }
+
+    override fun saveConfigWithCredential(config: AutoBackupConfig, wrapped: String?): Unit = transaction {
+        prefs.putAllNow(configValues(config) + (CREDENTIAL to wrapped) + nextRevision())
+    }
+
+    private fun configValues(config: AutoBackupConfig): Map<String, Any?> = mapOf(
+        ENABLED to config.enabled,
+        FOLDER to config.folderUri,
+        FOLDER_NAME to config.folderName,
+        INTERVAL to config.interval.name,
+        KEEP to config.keep.coerceIn(AutoBackupConfig.MIN_KEEP, AutoBackupConfig.MAX_KEEP),
+        ENCRYPTED to config.encrypted,
+    )
 
     override fun status(): AutoBackupStatus = AutoBackupStatus(
         lastSuccessAt = prefs.getLong(LAST_SUCCESS, NONE).takeIf { it != NONE },
@@ -106,8 +123,7 @@ class SharedPrefsAutoBackupStore @Inject constructor(
     override fun wrappedCredential(): String? = prefs.getString(CREDENTIAL, null)
 
     override fun saveWrappedCredential(value: String?): Unit = transaction {
-        bump()
-        if (value == null) prefs.remove(CREDENTIAL) else prefs.putString(CREDENTIAL, value)
+        prefs.putAllNow(mapOf(CREDENTIAL to value) + nextRevision())
     }
 
     override fun unfinished(): List<UnfinishedBackup> = synchronized(journal) {
@@ -129,12 +145,11 @@ class SharedPrefsAutoBackupStore @Inject constructor(
     }
 
     override fun clear(): Unit = transaction {
-        listOf(
+        val everything = listOf(
             ENABLED, FOLDER, FOLDER_NAME, INTERVAL, KEEP, ENCRYPTED, LAST_SUCCESS, LAST_FILE, LAST_BYTES,
-            LAST_ATTEMPT, LAST_FAILURE, CREDENTIAL, LAST_OMITTED,
-        ).forEach(prefs::remove)
-        clearUnfinished()
-        bump()
+            LAST_ATTEMPT, LAST_FAILURE, CREDENTIAL, LAST_OMITTED, UNFINISHED,
+        ).associateWith { null }
+        prefs.putAllNow(everything + nextRevision())
     }
 
     override fun revision(): Long = prefs.getLong(REVISION, 0L)
@@ -142,9 +157,7 @@ class SharedPrefsAutoBackupStore @Inject constructor(
     // Reentrant: a change made inside a transaction (update, or the controller's password and setting together) nests.
     override fun <T> transaction(block: () -> T): T = lock.withLock(block)
 
-    private fun bump() {
-        prefs.putLong(REVISION, revision() + 1)
-    }
+    private fun nextRevision(): Pair<String, Long> = REVISION to revision() + 1
 
     companion object {
         private const val NONE = -1L

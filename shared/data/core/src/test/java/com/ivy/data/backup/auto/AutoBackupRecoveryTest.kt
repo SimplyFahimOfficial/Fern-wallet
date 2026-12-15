@@ -42,6 +42,10 @@ class AutoBackupRecoveryTest {
         credentials: BackupCredentialVault = vault,
         val gate: PlainWriteGate = PlainWriteGate(),
     ) {
+        init {
+            vault.store = store
+        }
+
         val wallet = Wallet(tempFolder.newFolder()).also { runBlocking { it.seed() } }
         val folders = FakeFolders(folder)
         val controller = AutoBackupController(store, credentials, folders, mockk(relaxed = true), time, gate)
@@ -136,7 +140,7 @@ class AutoBackupRecoveryTest {
     }
 
     @Test
-    fun `a marker without a listed file stays when the file may exist, and goes with it once it is listed`() {
+    fun `a marker whose file may exist stays, and so does a file the listing then shows under its name`() {
         val store = FakeAutoBackupStore(config())
         val marker = folder.put(BackupFileNames.marker(now), ByteArray(0))
         store.saveUnfinished(UnfinishedBackup(now, markerId = marker.id, fileMayExist = true))
@@ -144,13 +148,15 @@ class AutoBackupRecoveryTest {
         Env(store).run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
         folder.entries.containsKey(marker.id) shouldBe true // nothing in the listing proves there is no file
 
-        val file = folder.put(now) // the provider's listing has caught up
+        // The listing has caught up and shows a file with that name. It may be a valid backup (a name clash), and its
+        // id is not the journal's: it is not deleted.
+        val file = folder.put(now)
         laterRun()
         Env(store).run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
 
-        folder.entries.containsKey(marker.id) shouldBe false
-        folder.entries.containsKey(file.id) shouldBe false
-        store.unfinished() shouldBe emptyList()
+        folder.entries.containsKey(marker.id) shouldBe true
+        folder.entries.containsKey(file.id) shouldBe true
+        store.unfinished().single().name shouldBe now
     }
 
     @Test
@@ -163,6 +169,51 @@ class AutoBackupRecoveryTest {
 
         folder.entries.containsKey(marker.id) shouldBe false
         store.unfinished() shouldBe emptyList()
+    }
+
+    @Test
+    fun `a file is never deleted because it has the name of an unfinished one`() {
+        folder.supportsRename = false
+        val store = FakeAutoBackupStore(config(keep = 2))
+        val older = folder.put(name("20261201-000000"))
+        // A valid backup with the name this run will pick, that a cached listing doesn't show yet.
+        val clash = folder.put(now, ByteArray(500))
+        folder.hiddenFromListing = { it.id == clash.id }
+        folder.diesInCreate = { it.contains(" (1)").not() && it == now }
+        val dying = Env(store)
+        thread(isDaemon = true) { runBlocking { dying.runner.run() } }
+        folder.diedInCreate.await(20, TimeUnit.SECONDS) shouldBe true
+        val renamed = folder.entries.values.single { it.name.contains("(1)") && !it.name.endsWith(".incomplete") }
+        folder.diesInCreate = { false }
+        folder.hiddenFromListing = { false } // the listing has caught up: both files are shown
+        laterRun()
+
+        Env(store).run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+        // Neither is deleted (a name is not ownership, and the id of ours is unknown), the marker stays, and neither
+        // is counted: counted, they would push the older good backup out.
+        folder.entries.containsKey(clash.id) shouldBe true
+        folder.entries.containsKey(renamed.id) shouldBe true
+        folder.names().contains(BackupFileNames.marker(now)) shouldBe true
+        folder.entries.containsKey(older.id) shouldBe true
+        store.unfinished().single().fileMayExist shouldBe true
+    }
+
+    @Test
+    fun `a file next to a marker is kept out of retention under its own name and under the provider's (1)`() {
+        fun file(id: String, name: String) = BackupFolderFile(id, name, 0L, 10L)
+        val newest = file("new", name("20261214-103000"))
+        val files = listOf(
+            file("a", name("20261201-000000")),
+            file("b", name("20261202-000000")),
+            file("x", name("20261203-000000", "zip")),
+            file("x1", "FernWalletAuto_20261203-000000 (1).zip"),
+            file("m", BackupFileNames.marker(name("20261203-000000"))),
+            newest,
+        )
+
+        BackupFileNames.obsolete(files, newest, keep = 2).map { it.id } shouldBe listOf("a")
+        BackupFileNames.obsolete(files, newest, keep = 1).map { it.id } shouldBe listOf("a", "b")
     }
 
     // endregion
@@ -361,10 +412,10 @@ class AutoBackupRecoveryTest {
         val inside = CountDownLatch(1)
         val letGo = CountDownLatch(1)
         val slowVault = object : BackupCredentialVault by vault {
-            override fun save(password: CharArray) {
+            override fun wrap(password: CharArray): String {
                 inside.countDown()
                 letGo.await(20, TimeUnit.SECONDS)
-                vault.save(password)
+                return vault.wrap(password)
             }
         }
         val env = Env(credentials = slowVault)

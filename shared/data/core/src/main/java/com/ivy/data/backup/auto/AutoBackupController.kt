@@ -122,8 +122,10 @@ class AutoBackupController @Inject constructor(
             // publish.
             val saved = gate.whileNoPlainWrite(plainWriteWaitMillis) {
                 store.transaction {
-                    vault.save(password)
-                    store.saveConfig(store.config().copy(encrypted = true))
+                    // Wrapped first (nothing is stored yet), then the password and the setting in one write: both are
+                    // on disk when this succeeds, and if it fails or the process dies, neither is.
+                    val wrapped = vault.wrap(password)
+                    store.saveConfigWithCredential(store.config().copy(encrypted = true), wrapped)
                 }
             }
             if (saved) null else AutoBackupError.BACKUP_RUNNING
@@ -145,7 +147,8 @@ class AutoBackupController @Inject constructor(
      */
     fun disableEncryption() {
         store.transaction {
-            store.saveConfig(store.config().copy(encrypted = false))
+            // The setting and the password go together; the key is deleted after, and a key left behind is harmless.
+            store.saveConfigWithCredential(store.config().copy(encrypted = false), null)
             vault.clear()
         }
     }
@@ -157,8 +160,8 @@ class AutoBackupController @Inject constructor(
         store.transaction {
             scheduler.cancelAll()
             store.config().folderUri?.let(folders::releaseAccess)
-            vault.clear()
             store.clear()
+            vault.clear() // after: a key left behind by a kill in between is harmless, a lost setting is not
         }
     }
 

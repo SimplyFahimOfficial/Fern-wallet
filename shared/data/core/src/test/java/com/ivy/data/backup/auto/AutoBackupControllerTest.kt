@@ -14,6 +14,10 @@ class AutoBackupControllerTest {
     private val vault = FakeVault()
     private val scheduler = mockk<AutoBackupScheduler>(relaxed = true)
     private val folders = FakeFolders(FakeBackupFolder())
+    init {
+        vault.store = store
+    }
+
     private val controller = AutoBackupController(store, vault, folders, scheduler, FakeTime(), PlainWriteGate())
 
     @Test
@@ -29,7 +33,7 @@ class AutoBackupControllerTest {
         controller.enableEncryption(GoodPassword.copyOf()) shouldBe null
 
         store.config().encrypted shouldBe true
-        vault.stored!!.startsWith("v1:") shouldBe true
+        store.wrappedCredential()!!.startsWith("v1:") shouldBe true
     }
 
     @Test

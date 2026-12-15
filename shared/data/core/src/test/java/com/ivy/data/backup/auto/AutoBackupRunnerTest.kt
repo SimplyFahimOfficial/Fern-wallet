@@ -58,6 +58,7 @@ class AutoBackupRunnerTest {
         val wallet = Wallet(tempFolder.newFolder())
         runBlocking { wallet.seed() }
         val store = FakeAutoBackupStore(config)
+        vault.store = store
         val runner = AutoBackupRunner(
             wallet.useCase,
             store,
@@ -252,9 +253,12 @@ class AutoBackupRunnerTest {
 
     @Test
     fun `a file left by a killed process is removed by the next run and was never a backup`() = runBlocking<Unit> {
-        val killed = folder.put(backupName("20261213-000000") + ".part", ByteArray(50))
+        val partName = backupName("20261213-000000") + ".part"
+        val killed = folder.put(partName, ByteArray(50))
         val good = folder.put(backupName("20261212-000000"))
         val s = setup()
+        // What the killed run wrote to its journal before it made the file: the id says the file is ours.
+        s.store.saveUnfinished(UnfinishedBackup(partName, fileId = killed.id))
 
         s.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
 

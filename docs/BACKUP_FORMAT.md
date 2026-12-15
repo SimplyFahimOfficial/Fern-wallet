@@ -247,18 +247,20 @@ the document, before the name is read back. At the start of every run (`recover`
   the entry is forgotten. A file that is not confirmed gone, or a lookup that fails, leaves everything as it was for the next run.
 * A `.part` entry whose document was renamed (published) is forgotten, not deleted; one still named `.part` is deleted.
 * A marker whose file was never made (`fileMayExist` false: the process died before the call) is deleted.
-* A marker whose file **may** exist but whose id is unknown (the process died inside the provider's `create` call) stays until
-  the listing shows a file with that name; then both are removed. **Nothing is ever removed because a file is absent from a
-  listing.**
-* Only what the journal never heard of (a kill before the entry was written) is found by name: `.part` files, and a listed
-  marker with its listed file.
+* A marker whose file **may** exist but whose id is unknown (the process died inside the provider's `create` call) stays,
+  and so does whatever a listing shows under that name: it may be a valid backup (a name clash, a cached listing) or another
+  device's file. **Nothing is ever deleted because of its name, or because it is absent from a listing.**
+* What the journal doesn't establish as ours is never deleted: a `.part` file or a marker nobody journaled (a kill before the
+  entry was written, or another device's run in a synced folder) stays. It is only kept out of retention.
 
-Retention (`BackupFileNames.obsolete`) never counts a file whose id is in the journal, or whose name belongs to a journaled
-marker entry, even if the listing lacks its marker or the provider renamed it (`... (1).zip`). A name the journal, a marker or a
+Retention (`BackupFileNames.obsolete`) never counts an uncertain file: one whose id is in the journal, one named like a
+journaled marker entry or like a listed marker, with or without the `(1)` a provider adds to a name clash, even if the listing
+lacks its marker. Uncertain files are neither counted nor deleted, so a valid backup is never pushed out by them and never
+removed because of them. A name the journal, a marker or a
 `.part` file already uses is never chosen for a new backup.
 
 Residual limits: a process killed in the instant between the provider returning from `create` and the journal write leaves a
-document the journal doesn't know; a zero byte marker whose file may exist and is never listed stays (harmless, never counted,
+document the journal doesn't know, and it stays (never counted, never deleted by name; the user can delete it); a zero byte marker whose file may exist and is never listed stays (harmless, never counted,
 the user can delete it); entries are dropped when another folder is chosen ("Delete all data" too), because the old folder
 can't be reached any more, so unfinished files left there stay.
 
@@ -278,7 +280,7 @@ exists, so deleting it afterwards doesn't undo that. `PlainWriteGate` therefore 
 
 What this does not cover: plain backups that were completed before encryption was turned on stay in the folder (they were made
 when the user chose plain files), and a plain `.part` left by a process that was killed stays until the next run removes it
-(the journal and `recover` do that, before anything is published).
+(`recover` removes it by id when the journal knows it, before anything is published).
 
 ### The saved password (`BackupCredentialVault`)
 
@@ -287,6 +289,17 @@ when the user chose plain files), and a plain `.part` left by a process that was
 * It is stored only as `v1:` + Base64(IV + AES-256-GCM(password)) under a non-exportable **Android Keystore** key
   (`fern_auto_backup_password_v1`, no user-authentication requirement, because no user is there). The key is replaced when the
   password is set again and deleted with "Delete all data".
+* **The setting and the password are one write.** Turning encryption on saves `encrypted = true`, the wrapped password and
+  the settings revision in a single `SharedPreferences.commit()` (`AutoBackupStore.saveConfigWithCredential`); turning it off
+  removes the password and clears the setting in one. The file on disk is replaced as a whole, so a kill leaves the old
+  state or the new one, never one half, and the write is on disk when the call returns, so an acknowledged setting can't be
+  lost with the process (`apply()` could). Every other change of the settings, the password, the journal and the wipe is a
+  `commit` as well. If the write fails the call throws, the old values are put back in memory (Android keeps the new ones
+  there after a failed commit), and the user sees "password not saved" with nothing changed. The Keystore key is created
+  first and reused while it works, so a failed write keeps the old password readable; a key left behind by a kill is harmless.
+* Plain files are never written on the doubt of a lost setting: if a password is saved but encryption is off (which one
+  write rules out, so it means damage), the run fails with the "can't read the saved password" message and writes nothing
+  until the user turns encryption off or on again.
 * Turning encryption off is a separate, confirmed action that also deletes the saved password.
 * Switching scheduled backups off keeps the folder grant on purpose, so switching them on again works without choosing the folder
   again. Choosing another folder and "Delete all data" release it. If Android refuses to keep a chosen folder (`keepAccess`
@@ -318,6 +331,7 @@ folder (and exports saved elsewhere) are the user's and stay, as the confirmatio
 | A run races a change of encryption, password or folder | Settings revision checked at the moment of publishing, under the same locks as the change | None known |
 | A crash or a full disk while writing | `.part` / marker protocol and a journal of document ids; leftovers removed next run and never counted | A provider whose delete fails leaves the leftover until it can be deleted; a kill within the instant between a provider's `create` and the journal write |
 | A stale or cached folder listing | Recovery and retention work from document ids; a marker is never removed because a file isn't listed | A zero byte marker may stay (documented above) |
+| A kill or a full disk between saving the encryption setting and the password | One durable write for both; a failure changes nothing; a lost setting never falls back to plain files | A device that reports a successful write and loses it (failing storage) is out of scope |
 | A plain backup being written while encryption is turned on | `PlainWriteGate`: encryption is acknowledged only after the plain write ended, and no plain write starts meanwhile | A plain file that was already complete stays in the folder; a leftover of a killed process stays until the next run |
 | Silent fallback to plain text | Run fails with `CREDENTIALS_UNAVAILABLE`; turning encryption off is a confirmed action | None |
 | The pre-restore copy (for Undo) | Stays in app-private storage and is deleted by "Delete all data" | It is a plain copy of the wallet as it was before the restore, as it has been since the Undo feature; the app's own storage protection applies |
@@ -346,7 +360,7 @@ tamper, bounds), `BackupV4UseCaseTest` (round trip, images, preferences, rollbac
 `BackupPreferencesTest`, `BackupFeatureKeysTest`, `AutoBackupRunnerTest` (fake folder with injected failures: revoked grant, full
 folder, interrupted write, corrupt read-back, killed process, cancellation, wipe and restore races, retention, no-rename
 providers), `AutoBackupRecoveryTest` (stale listings, ids, renamed files, failed lookups and deletes, killed runs, the encryption
-gate), `UnfinishedBackupCodecTest`, `AutoBackupSafetyTest` (changes of encryption, password, folder and schedule while a run is in flight, marker
+gate), `SharedPrefsAutoBackupStoreTest` (one write, kills, failed writes, durability), `UnfinishedBackupCodecTest`, `AutoBackupSafetyTest` (changes of encryption, password, folder and schedule while a run is in flight, marker
 protocol, retention, oversize and omitted images, password limits, folder access), `BackupLimitsTest` (reader and writer limits,
 the 256 MiB legacy case, the byte-order mark, the shared 128 MiB of everything but images), `BackupResilienceTest` (cleanup after failure, cancellation and out of memory, failed Undo keeps its
 copy, honest counts), `AutoBackupControllerTest`, `CredentialWrapperTest`, `AutoBackupStatusUiTest`.

@@ -23,15 +23,18 @@ import javax.inject.Inject
  * UI says so before the user agrees.
  */
 interface BackupCredentialVault {
-    /** Wraps and stores [password]. The caller wipes its array. */
-    fun save(password: CharArray)
+    /**
+     * [password] wrapped by the Keystore key (made if there is none), as text for [AutoBackupStore]. Stores nothing:
+     * the caller saves it together with the setting, in one step. The caller wipes its array.
+     */
+    fun wrap(password: CharArray): String
 
     /** The password, or null if none is saved or it can't be unwrapped (the key is gone). The caller wipes it. */
     fun load(): CharArray?
 
     fun hasCredential(): Boolean
 
-    /** Forgets the password and deletes the key. */
+    /** Deletes the key. The wrapped password is removed by the store, in the same step as the setting. */
     fun clear()
 }
 
@@ -100,11 +103,17 @@ class KeystoreCredentialVault @Inject constructor(
 ) : BackupCredentialVault {
     private val wrapper = CredentialWrapper(::existingKey)
 
-    override fun save(password: CharArray) {
-        // A new key each time: an old one that can't be used is replaced, never reused.
-        deleteKey()
-        createKey()
-        store.saveWrappedCredential(wrapper.wrap(password))
+    override fun wrap(password: CharArray): String {
+        // The key stays while it works: if the wrapped value can't be saved, the one that is saved still opens.
+        // One that can't be used is replaced.
+        if (existingKey() == null) createKey()
+        return try {
+            wrapper.wrap(password)
+        } catch (e: GeneralSecurityException) {
+            deleteKey()
+            createKey()
+            wrapper.wrap(password)
+        }
     }
 
     override fun load(): CharArray? = store.wrappedCredential()?.let(wrapper::unwrap)
@@ -112,7 +121,6 @@ class KeystoreCredentialVault @Inject constructor(
     override fun hasCredential(): Boolean = store.wrappedCredential() != null
 
     override fun clear() {
-        store.saveWrappedCredential(null)
         deleteKey()
     }
 

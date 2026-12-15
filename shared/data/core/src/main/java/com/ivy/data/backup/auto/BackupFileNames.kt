@@ -18,6 +18,7 @@ internal object BackupFileNames {
     private const val PREFIX = "FernWalletAuto_"
     private const val MARKER_SUFFIX = ".incomplete"
     private const val PART_SUFFIX = ".part"
+    private val COLLISION = Regex(" \\(\\d+\\)(?=\\.(zip|fernbak)$)")
     private val TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC)
 
     // A provider may add " (1)" to keep a name unique.
@@ -60,18 +61,17 @@ internal object BackupFileNames {
     fun leftovers(files: List<BackupFolderFile>): List<BackupFolderFile> =
         files.filter { isPartial(it.name) || isMarker(it.name) }
 
-    /** Complete-looking files that have a marker next to them: written but never confirmed, so not backups. */
+    /** The name without the " (1)" a provider adds to keep a name unique. */
+    fun withoutCollisionSuffix(name: String): String = COLLISION.replace(name, "")
+
+    /**
+     * Complete-looking files that may be unfinished: those with a marker next to them, by name or under the name a
+     * provider gave a clash (" (1)"). Written but never confirmed, so not counted as backups. Whether one really is
+     * unfinished isn't known from a name, so these are only kept out of retention, never deleted.
+     */
     fun unfinished(files: List<BackupFolderFile>): List<BackupFolderFile> {
         val marked = files.filter { isMarker(it.name) }.map { it.name.removeSuffix(MARKER_SUFFIX) }.toSet()
-        return files.filter { isComplete(it.name) && it.name in marked }
-    }
-
-    /** Markers and the complete-looking files they are for, as the listing shows them: (marker, file). */
-    fun marked(files: List<BackupFolderFile>): List<Pair<BackupFolderFile, BackupFolderFile>> {
-        val complete = files.filter { isComplete(it.name) }.associateBy { it.name }
-        return files.filter { isMarker(it.name) }.mapNotNull { marker ->
-            complete[marker.name.removeSuffix(MARKER_SUFFIX)]?.let { marker to it }
-        }
+        return files.filter { isComplete(it.name) && withoutCollisionSuffix(it.name) in marked }
     }
 
     /** The time in a complete name, or null. */
@@ -95,7 +95,8 @@ internal object BackupFileNames {
         val unfinished = unfinished(files).map { it.id }.toSet() + journal.mapNotNull { it.fileId }
         val unfinishedNames = journal.filter { it.markerId != null }.map { it.name }.toSet()
         val others = files.filter {
-            it.id != newest.id && isComplete(it.name) && it.id !in unfinished && it.name !in unfinishedNames
+            it.id != newest.id && isComplete(it.name) && it.id !in unfinished &&
+                withoutCollisionSuffix(it.name) !in unfinishedNames
         }
             .sortedWith(
                 compareByDescending<BackupFolderFile> { timeOf(it.name) ?: Instant.EPOCH }

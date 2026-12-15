@@ -37,11 +37,15 @@ class AutoBackupSafetyTest {
     private val folder = FakeBackupFolder()
     private val time = FakeTime()
     private val vault = FakeVault()
+    private fun laterRun() {
+        time.now = time.now.plusSeconds(120)
+    }
+
     private val newPassword = "a different password entirely".toCharArray()
 
     private inner class Env(config: AutoBackupConfig = baseConfig()) {
         val wallet = Wallet(tempFolder.newFolder()).also { runBlocking { it.seed() } }
-        val store = FakeAutoBackupStore(config)
+        val store = FakeAutoBackupStore(config).also { vault.store = it }
         val folders = FakeFolders(folder)
         val gate = PlainWriteGate()
         val controller = AutoBackupController(store, vault, folders, mockk(relaxed = true), time, gate)
@@ -201,14 +205,16 @@ class AutoBackupSafetyTest {
 
         env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
 
-        // The new backup and the newest good one: the cut file was deleted, not counted.
-        finals.map { it.name }.sorted() shouldBe listOf(good.name, name("20261214-103000")).sorted()
+        // The new backup and the newest good one. Nothing proves the cut file is ours, so it stays with its marker (a
+        // name is not ownership), but it is not counted: the older good backup is the one retention deletes.
+        finals.map { it.name }.sorted() shouldBe
+            listOf(good.name, name("20261203-000000"), name("20261214-103000")).sorted()
         (older.id in folder.entries) shouldBe false
-        folder.names().none { it.endsWith(".incomplete") } shouldBe true
+        folder.names().contains(BackupFileNames.marker(name("20261203-000000"))) shouldBe true
     }
 
     @Test
-    fun `a part file is cleaned up, but a marker is never removed because its file isn't in a listing`() =
+    fun `a part file nobody journaled and a marker without a listed file are left alone`() =
         runBlocking<Unit> {
             val env = Env()
             val marker = BackupFileNames.marker(name("20261203-000000"))
@@ -217,8 +223,10 @@ class AutoBackupSafetyTest {
 
             env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
 
-            // The file the marker is for may exist and only be missing from a cached listing.
-            folder.names() shouldBe listOf(marker, name("20261214-103000")).sorted()
+            // The marker's file may exist and only be missing from a cached listing, and a `.part` nobody journaled
+            // may be another device's run: neither is ours to delete.
+            val part = BackupFileNames.partial(name("20261204-000000"))
+            folder.names() shouldBe listOf(marker, part, name("20261214-103000")).sorted()
         }
 
     @Test
@@ -420,7 +428,7 @@ class AutoBackupSafetyTest {
     fun `a failed password write changes nothing`() {
         val env = Env()
         val failing = object : BackupCredentialVault by vault {
-            override fun save(password: CharArray) = throw java.security.GeneralSecurityException("keystore")
+            override fun wrap(password: CharArray): String = throw java.security.GeneralSecurityException("keystore")
         }
         val controller =
             AutoBackupController(env.store, failing, env.folders, mockk(relaxed = true), time, PlainWriteGate())
@@ -429,6 +437,62 @@ class AutoBackupSafetyTest {
 
         env.store.config().encrypted shouldBe false
     }
+
+    // region the encryption setting and the password are saved together, or not at all
+
+    @Test
+    fun `a failed write turns nothing on, neither the setting nor the password`() {
+        val env = Env()
+        env.store.failWrites = true
+
+        env.controller.enableEncryption(GoodPassword.copyOf()) shouldBe AutoBackupError.PASSWORD_NOT_SAVED
+
+        env.store.config().encrypted shouldBe false
+        env.store.wrappedCredential() shouldBe null
+        vault.hasCredential() shouldBe false
+    }
+
+    @Test
+    fun `a failed write while changing the password keeps the old password working`() {
+        val env = Env()
+        env.controller.enableEncryption(GoodPassword.copyOf()) shouldBe null
+        val saved = env.store.wrappedCredential()
+        env.store.failWrites = true
+
+        env.controller.enableEncryption(newPassword.copyOf()) shouldBe AutoBackupError.PASSWORD_NOT_SAVED
+
+        env.store.config().encrypted shouldBe true
+        env.store.wrappedCredential() shouldBe saved
+        vault.load()!!.concatToString() shouldBe GoodPassword.concatToString()
+    }
+
+    @Test
+    fun `a failed write while turning encryption off keeps it on, with its password`() {
+        val env = Env()
+        env.controller.enableEncryption(GoodPassword.copyOf()) shouldBe null
+        env.store.failWrites = true
+
+        runCatching { env.controller.disableEncryption() }.isFailure shouldBe true
+
+        env.store.config().encrypted shouldBe true
+        vault.load()!!.concatToString() shouldBe GoodPassword.concatToString()
+    }
+
+    @Test
+    fun `a saved password with encryption off is a lost setting, and no plain backup is written for it`() =
+        runBlocking<Unit> {
+            val env = Env()
+            env.store.saveWrappedCredential(vault.wrap(GoodPassword))
+
+            env.runner.run() shouldBe AutoBackupOutcome.Failed(AutoBackupFailure.CREDENTIALS_UNAVAILABLE, retry = false)
+
+            folder.created shouldBe emptyList()
+            env.controller.disableEncryption() // the user's explicit choice; then plain files are what they asked for
+            laterRun()
+            env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+        }
+
+    // endregion
 
     @Test
     fun `a password outside the limits is refused by the controller before anything is saved`() {
