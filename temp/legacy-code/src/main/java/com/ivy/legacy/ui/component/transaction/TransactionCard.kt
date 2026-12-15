@@ -122,6 +122,13 @@ fun TransactionCard(
     val toAccount = remember(baseData.accounts, transaction.toAccountId) {
         baseData.accounts.find { it.id == transaction.toAccountId }
     }
+    val selectionLabels = SelectionLabels(
+        stringResource(R.string.selection_select),
+        stringResource(R.string.selection_selected),
+        stringResource(R.string.selection_not_selected),
+    )
+    val accent = FernTheme.palette[ColorToken.Accent]
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -129,13 +136,13 @@ fun TransactionCard(
             .padding(top = 10.dp)
             .sharedContainer(SharedKeys.transaction(transaction.id), UI.shapes.r4)
             .clip(UI.shapes.r4)
-            .selectableRow(selection) {
+            .selectableRow(selection, selectionLabels) {
                 if (account != null) {
                     onClick(transaction)
                 }
             }
             .background(UI.colors.medium, UI.shapes.r4)
-            .background(selectedTint(selection), UI.shapes.r4)
+            .background(selectedTint(selection, accent), UI.shapes.r4)
             .returnPulse(transaction.id)
             .testTag("transaction_card")
     ) {

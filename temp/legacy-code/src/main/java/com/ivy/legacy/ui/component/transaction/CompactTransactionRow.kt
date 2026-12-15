@@ -104,6 +104,13 @@ fun CompactTransactionRow(
             .joinToString(" · ")
     }
 
+    val selectionLabels = SelectionLabels(
+        stringResource(R.string.selection_select),
+        stringResource(R.string.selection_selected),
+        stringResource(R.string.selection_not_selected),
+    )
+    val accent = FernTheme.palette[ColorToken.Accent]
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -111,13 +118,13 @@ fun CompactTransactionRow(
             .padding(top = CompactRowTopPadding)
             .sharedContainer(SharedKeys.transaction(transaction.id), UI.shapes.r4)
             .clip(UI.shapes.r4)
-            .selectableRow(selection) {
+            .selectableRow(selection, selectionLabels) {
                 if (account != null) {
                     onClick(transaction)
                 }
             }
             .background(UI.colors.medium, UI.shapes.r4)
-            .background(selectedTint(selection), UI.shapes.r4)
+            .background(selectedTint(selection, accent), UI.shapes.r4)
             .returnPulse(transaction.id)
             .testTag("transaction_card")
     ) {

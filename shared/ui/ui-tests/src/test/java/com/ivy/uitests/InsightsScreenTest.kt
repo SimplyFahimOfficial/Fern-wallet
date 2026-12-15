@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,7 +34,8 @@ import com.ivy.domain.insights.InsightsSpan
 import com.ivy.domain.insights.TrendPoint
 import com.ivy.domain.insights.TrendSeries
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.ui.component.chart.rememberAnimatedValues
+import com.ivy.ui.component.chart.ChartMotion
+import com.ivy.ui.component.chart.ChartMotionEffect
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentMapOf
@@ -194,7 +196,9 @@ class InsightsScreenTest {
         var values by mutableStateOf(listOf(listOf(10.0, 20.0)))
         val frames = mutableListOf<List<List<Double>>>()
         rule.setContent {
-            frames += rememberAnimatedValues(values)
+            val motion = remember { ChartMotion(values) }
+            ChartMotionEffect(motion, values)
+            frames += motion.current()
             Column { Text("x") }
         }
         rule.waitForIdle()
@@ -216,20 +220,6 @@ class InsightsScreenTest {
     /** The screen is a lazy list: bring [matcher] into the composition before looking for it. */
     private fun scrollTo(matcher: SemanticsMatcher) {
         rule.onNode(hasScrollAction()).performScrollToNode(matcher)
-    }
-
-    @Test
-    fun `debug chart values settle`() {
-        var values by mutableStateOf(listOf(listOf(10.0, 20.0)))
-        var seen = listOf<List<Double>>()
-        rule.setContent {
-            seen = rememberAnimatedValues(values)
-            Column { Text("x") }
-        }
-        rule.waitForIdle()
-        rule.runOnUiThread { values = listOf(listOf(30.0, 40.0)) }
-        rule.waitForIdle()
-        seen shouldBe listOf(listOf(30.0, 40.0))
     }
 
     // Small adapters so the assertions read the same everywhere.

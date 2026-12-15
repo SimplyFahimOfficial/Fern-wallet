@@ -1,7 +1,9 @@
 package com.ivy.reports
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,6 +33,7 @@ import com.ivy.design.api.LocalTimeProvider
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.ui.R
 import com.ivy.ui.component.filter.FilterChipItem
+import com.ivy.ui.component.filter.FilterChipsRow
 import java.math.BigDecimal
 
 /**
@@ -37,8 +41,30 @@ import java.math.BigDecimal
  * the report can be cleared on the spot. The date can't be cleared: a report always has one.
  */
 @Composable
-internal fun reportChips(
+internal fun ReportChips(
     state: ReportScreenState,
+    onEvent: (ReportScreenEvent) -> Unit,
+    openFilter: () -> Unit,
+    openSaved: () -> Unit,
+) {
+    val resources = LocalResources.current
+    val dateLabel = state.filter?.period?.toDisplayShort(
+        startDateOfMonth = ivyWalletCtx().startDayOfMonth,
+        timeConverter = LocalTimeConverter.current,
+        timeProvider = LocalTimeProvider.current,
+        timeFormatter = LocalTimeFormatter.current,
+    )
+    FilterChipsRow(
+        chips = reportChipItems(state, resources, dateLabel, onEvent, openFilter, openSaved),
+        contentPadding = PaddingValues(horizontal = 32.dp),
+    )
+}
+
+// Plain functions of the strings they are given, so the composable above is the only one that reads the theme.
+private fun reportChipItems(
+    state: ReportScreenState,
+    resources: Resources,
+    dateLabel: String?,
     onEvent: (ReportScreenEvent) -> Unit,
     openFilter: () -> Unit,
     openSaved: () -> Unit,
@@ -46,25 +72,20 @@ internal fun reportChips(
     val filter = state.filter ?: return emptyList()
     fun set(update: ReportFilter) = onEvent(ReportScreenEvent.OnFilter(update))
     val chips = mutableListOf(
-        FilterChipItem("saved", stringResource(R.string.saved_filters), active = false, onClick = openSaved),
+        FilterChipItem("saved", resources.getString(R.string.saved_filters), active = false, onClick = openSaved),
     )
     chips += FilterChipItem(
         key = "date",
-        label = filter.period?.toDisplayShort(
-            startDateOfMonth = ivyWalletCtx().startDayOfMonth,
-            timeConverter = LocalTimeConverter.current,
-            timeProvider = LocalTimeProvider.current,
-            timeFormatter = LocalTimeFormatter.current,
-        ) ?: stringResource(R.string.filter_chip_date),
+        label = dateLabel ?: resources.getString(R.string.filter_chip_date),
         active = filter.period != null,
         onClick = openFilter,
     )
     val allTypes = filter.trnTypes.toSet() == TransactionType.entries.toSet()
-    val typeNames = filter.trnTypes.map { stringResource(typeRes(it)) }
+    val typeNames = filter.trnTypes.map { resources.getString(typeRes(it)) }
     val typesNarrowed = !allTypes && typeNames.isNotEmpty()
     chips += FilterChipItem(
         key = "type",
-        label = if (typesNarrowed) typeNames.joinToString(", ") else stringResource(R.string.filter_chip_type),
+        label = if (typesNarrowed) typeNames.joinToString(", ") else resources.getString(R.string.filter_chip_type),
         active = typesNarrowed,
         onClick = openFilter,
         onClear = { set(filter.copy(trnTypes = TransactionType.entries)) }.takeIf { typesNarrowed },
@@ -73,9 +94,9 @@ internal fun reportChips(
     chips += FilterChipItem(
         key = "account",
         label = if (someAccounts) {
-            stringResource(R.string.reports_filter_summary_n_accounts, filter.accounts.size)
+            resources.getString(R.string.reports_filter_summary_n_accounts, filter.accounts.size)
         } else {
-            stringResource(R.string.reports_filter_summary_all_accounts)
+            resources.getString(R.string.reports_filter_summary_all_accounts)
         },
         active = someAccounts,
         onClick = openFilter,
@@ -85,15 +106,15 @@ internal fun reportChips(
     chips += FilterChipItem(
         key = "category",
         label = if (someCategories) {
-            stringResource(R.string.reports_filter_summary_n_categories, filter.categories.size)
+            resources.getString(R.string.reports_filter_summary_n_categories, filter.categories.size)
         } else {
-            stringResource(R.string.reports_filter_summary_all_categories)
+            resources.getString(R.string.reports_filter_summary_all_categories)
         },
         active = someCategories,
         onClick = openFilter,
         onClear = { set(filter.copy(categories = state.categories)) }.takeIf { someCategories },
     )
-    amountSummary(filter.minAmount, filter.maxAmount, filter.currency)?.let { label ->
+    amountSummary(resources, filter.minAmount, filter.maxAmount, filter.currency)?.let { label ->
         chips += FilterChipItem(
             key = "amount",
             label = label,
@@ -106,7 +127,7 @@ internal fun reportChips(
     if (tagCount > 0) {
         chips += FilterChipItem(
             key = "tags",
-            label = stringResource(R.string.reports_filter_summary_n_tags, tagCount),
+            label = resources.getString(R.string.reports_filter_summary_n_tags, tagCount),
             active = true,
             onClick = openFilter,
             onClear = { set(filter.copy(includedTags = emptyList(), excludedTags = emptyList())) },
@@ -115,7 +136,7 @@ internal fun reportChips(
     if (filter.includeKeywords.isNotEmpty() || filter.excludeKeywords.isNotEmpty()) {
         chips += FilterChipItem(
             key = "keywords",
-            label = stringResource(R.string.reports_filter_summary_keywords),
+            label = resources.getString(R.string.reports_filter_summary_keywords),
             active = true,
             onClick = openFilter,
             onClear = { set(filter.copy(includeKeywords = emptyList(), excludeKeywords = emptyList())) },
@@ -130,17 +151,16 @@ private fun typeRes(type: TransactionType): Int = when (type) {
     TransactionType.TRANSFER -> R.string.account_transfers
 }
 
-@Composable
-private fun amountSummary(min: Double?, max: Double?, currency: String): String? {
+private fun amountSummary(resources: Resources, min: Double?, max: Double?, currency: String): String? {
     fun text(value: Double) = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
     return when {
         min == null && max == null -> null
         min != null && max != null && min == max ->
-            stringResource(R.string.filter_amount_exactly, "${text(min)} $currency")
+            resources.getString(R.string.filter_amount_exactly, "${text(min)} $currency")
         min != null && max != null ->
-            stringResource(R.string.filter_amount_between, text(min), "${text(max)} $currency")
-        min != null -> stringResource(R.string.filter_amount_at_least, "${text(min)} $currency")
-        else -> stringResource(R.string.filter_amount_at_most, "${text(requireNotNull(max))} $currency")
+            resources.getString(R.string.filter_amount_between, text(min), "${text(max)} $currency")
+        min != null -> resources.getString(R.string.filter_amount_at_least, "${text(min)} $currency")
+        else -> resources.getString(R.string.filter_amount_at_most, "${text(requireNotNull(max))} $currency")
     }
 }
 

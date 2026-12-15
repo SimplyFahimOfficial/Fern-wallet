@@ -8,12 +8,10 @@ import com.ivy.legacy.ui.component.MissingRatesNotice
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.ivy.ui.component.filter.FilterChipsRow
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -188,16 +186,13 @@ private fun BoxWithConstraintsScope.UI(
 
             Spacer(Modifier.height(8.dp))
 
-            FilterChipsRow(
-                chips = reportChips(
-                    state = state,
-                    onEvent = onEventHandler,
-                    openFilter = {
-                        onEventHandler.invoke(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = true))
-                    },
-                    openSaved = { savedFiltersVisible = true },
-                ),
-                contentPadding = PaddingValues(horizontal = 32.dp),
+            ReportChips(
+                state = state,
+                onEvent = onEventHandler,
+                openFilter = {
+                    onEventHandler.invoke(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = true))
+                },
+                openSaved = { savedFiltersVisible = true },
             )
 
             Spacer(Modifier.height(8.dp))

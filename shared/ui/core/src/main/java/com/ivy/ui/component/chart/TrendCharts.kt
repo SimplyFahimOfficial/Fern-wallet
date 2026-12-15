@@ -17,6 +17,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -56,14 +57,21 @@ class ChartLine(val values: List<Double>, val color: Color, val strokeWidth: Dp 
  * easing (MOT-06): lines morph, bars grow from the baseline for a month that wasn't there. The two lists are
  * lined up by their latest value, so changing 6 months to 12 keeps the recent months in place. With "Remove
  * animations" (or the user's reduced motion) the new data is on screen at once, with no blank frame either way.
+ *
+ * A chart holds one with `remember { ChartMotion(values) }`, runs [ChartMotionEffect] and reads [current] while
+ * drawing, so a frame of the motion redraws the chart without recomposing it.
  */
-@Composable
-fun rememberAnimatedValues(values: List<List<Double>>): List<List<Double>> {
-    var from by remember { mutableStateOf(values) }
-    val progress = remember { Animatable(1f) }
-    var target by remember { mutableStateOf(values) }
-    LaunchedEffect(values) {
-        if (values == target) return@LaunchedEffect
+@Stable
+class ChartMotion(initial: List<List<Double>>) {
+    private var from by mutableStateOf(initial)
+    private var target by mutableStateOf(initial)
+    private val progress = Animatable(1f)
+
+    /** The values to draw now. */
+    fun current(): List<List<Double>> = lerpAll(from, target, progress.value)
+
+    suspend fun moveTo(values: List<List<Double>>) {
+        if (values == target) return
         // Start where the picture is now, so a change in the middle of a change doesn't jump.
         from = lerpAll(from, target, progress.value)
         target = values
@@ -74,7 +82,12 @@ fun rememberAnimatedValues(values: List<List<Double>>): List<List<Double>> {
             progress.animateTo(1f, IvyMotion.standard(IvyMotion.Duration.Medium))
         }
     }
-    return lerpAll(from, target, progress.value)
+}
+
+/** Moves [motion] to [values] whenever they change. */
+@Composable
+fun ChartMotionEffect(motion: ChartMotion, values: List<List<Double>>) {
+    LaunchedEffect(values) { motion.moveTo(values) }
 }
 
 internal fun lerpAll(from: List<List<Double>>, to: List<List<Double>>, t: Float): List<List<Double>> =
@@ -106,7 +119,9 @@ fun TrendLineChart(
     modifier: Modifier = Modifier,
     height: Dp = 200.dp,
 ) {
-    val animated = rememberAnimatedValues(lines.map { it.values })
+    val values = lines.map { it.values }
+    val motion = remember { ChartMotion(values) }
+    ChartMotionEffect(motion, values)
     val palette = FernTheme.palette
     val axis = palette[ColorToken.Outline]
     val text = palette[ColorToken.TextSecondary]
@@ -120,6 +135,7 @@ fun TrendLineChart(
             .chartSemantics(summary, selectedDescription, selected, count, previousLabel, nextLabel, onSelect)
             .pickMonth(count, startPadding = PlotStart, endPadding = PlotEnd, onSelect = onSelect),
     ) {
+        val animated = motion.current()
         val all = animated.flatten()
         val high = maxOf(all.maxOrNull() ?: 0.0, 0.0)
         val low = minOf(all.minOrNull() ?: 0.0, 0.0)
@@ -137,7 +153,7 @@ fun TrendLineChart(
         xTicks(measurer, xLabels, text, ::x, bottom + 4.dp.toPx())
 
         animated.forEachIndexed { index, values ->
-            val line = lines[index]
+            val line = lines.getOrNull(index) ?: return@forEachIndexed
             if (values.size == 1) {
                 drawCircle(line.color, line.strokeWidth.toPx() * 1.5f, Offset(x(0), y(values[0])))
             } else {
@@ -149,9 +165,8 @@ fun TrendLineChart(
         if (selected in 0 until count) {
             drawLine(marker.copy(alpha = 0.4f), Offset(x(selected), top), Offset(x(selected), bottom), 1.dp.toPx())
             animated.forEachIndexed { index, values ->
-                values.getOrNull(
-                    selected
-                )?.let { drawCircle(lines[index].color, 5.dp.toPx(), Offset(x(selected), y(it))) }
+                val color = lines.getOrNull(index)?.color ?: return@forEachIndexed
+                values.getOrNull(selected)?.let { drawCircle(color, 5.dp.toPx(), Offset(x(selected), y(it))) }
             }
         }
     }
@@ -176,7 +191,9 @@ fun TrendBarChart(
     modifier: Modifier = Modifier,
     height: Dp = 180.dp,
 ) {
-    val animated = rememberAnimatedValues(listOf(income, expenses))
+    val values = listOf(income, expenses)
+    val motion = remember { ChartMotion(values) }
+    ChartMotionEffect(motion, values)
     val palette = FernTheme.palette
     val incomeColor = palette[ColorToken.Income]
     val expenseColor = palette[ColorToken.Expense]
@@ -198,6 +215,7 @@ fun TrendBarChart(
                 .chartSemantics(summary, selectedDescription, selected, count, previousLabel, nextLabel, onSelect)
                 .pickMonth(count, 0.dp, 0.dp, onSelect, drag = !scrolls, bars = true),
         ) {
+            val animated = motion.current()
             val high = maxOf(animated.flatten().maxOrNull() ?: 0.0, 0.0).takeIf { it > 0 } ?: 1.0
             val top = 16.dp.toPx()
             val bottom = size.height - 24.dp.toPx()
@@ -211,10 +229,10 @@ fun TrendBarChart(
             val bar = minOf(slot * 0.32f, 14.dp.toPx())
             repeat(count) { i ->
                 val centre = slot * i + slot / 2
-                animated[0].getOrNull(i)?.let {
+                animated.getOrNull(0)?.getOrNull(i)?.let {
                     drawRect(incomeColor, Offset(centre - bar - 1.dp.toPx(), bottom - h(it)), Size(bar, h(it)))
                 }
-                animated[1].getOrNull(i)?.let {
+                animated.getOrNull(1)?.getOrNull(i)?.let {
                     drawRect(expenseColor, Offset(centre + 1.dp.toPx(), bottom - h(it)), Size(bar, h(it)))
                 }
             }

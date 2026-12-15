@@ -2,6 +2,7 @@
 
 package com.ivy.search
 
+import android.content.res.Resources
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -128,7 +130,7 @@ private fun SearchUi(
         )
 
         Spacer(Modifier.height(8.dp))
-        FilterChipsRow(chips = searchChips(uiState, onEvent) { dialog = it })
+        SearchChips(uiState, onEvent) { dialog = it }
 
         val canSave = uiState.searchQuery.isNotBlank() || !uiState.filter.isEmpty
         if (canSave || uiState.saveMessage != null) {
@@ -254,32 +256,43 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recentSearches(
 }
 
 @Composable
-private fun searchChips(
+private fun SearchChips(
     state: SearchState,
     onEvent: (SearchEvent) -> Unit,
     open: (SearchDialog) -> Unit,
-): List<FilterChipItem> {
-    val filter = state.filter
-    val typeNames = filter.types.map { typeLabel(it) }
-    val accountNames = state.accounts.filter { it.id in filter.accountIds }.map { it.name }
-    val unspecified = stringResource(R.string.unspecified)
-    val categoryNames = filter.categoryIds.map { id ->
-        id?.let { wanted -> state.categories.firstOrNull { it.id.value == wanted }?.name?.value } ?: unspecified
-    }
-    val tagNames = state.tags.filter { it.id.value in filter.tagIds }.map { it.name.value }
-    val amountLabel = amountLabel(filter.minAmount, filter.maxAmount, state.baseCurrency)
-    val periodLabel = filter.period?.toDisplayShort(
+) {
+    val resources = LocalResources.current
+    val periodLabel = state.filter.period?.toDisplayShort(
         startDateOfMonth = ivyWalletCtx().startDayOfMonth,
         timeConverter = LocalTimeConverter.current,
         timeProvider = LocalTimeProvider.current,
         timeFormatter = LocalTimeFormatter.current,
     )
+    FilterChipsRow(chips = searchChipItems(state, resources, periodLabel, onEvent, open))
+}
 
-    @Composable
+// Plain functions of the strings they are given, so the composable above is the only one that reads the theme.
+private fun searchChipItems(
+    state: SearchState,
+    resources: Resources,
+    periodLabel: String?,
+    onEvent: (SearchEvent) -> Unit,
+    open: (SearchDialog) -> Unit,
+): List<FilterChipItem> {
+    val filter = state.filter
+    val typeNames = filter.types.map { resources.getString(typeLabelRes(it)) }
+    val accountNames = state.accounts.filter { it.id in filter.accountIds }.map { it.name }
+    val unspecified = resources.getString(R.string.unspecified)
+    val categoryNames = filter.categoryIds.map { id ->
+        id?.let { wanted -> state.categories.firstOrNull { it.id.value == wanted }?.name?.value } ?: unspecified
+    }
+    val tagNames = state.tags.filter { it.id.value in filter.tagIds }.map { it.name.value }
+    val amountLabel = amountLabel(resources, filter.minAmount, filter.maxAmount, state.baseCurrency)
+
     fun chip(key: String, dimension: Int, names: List<String>, dialog: SearchDialog, clear: SearchEvent) =
         FilterChipItem(
             key = key,
-            label = summary(names, stringResource(dimension)),
+            label = summary(resources, names, resources.getString(dimension)),
             active = names.isNotEmpty(),
             onClick = { open(dialog) },
             onClear = clear.takeIf { names.isNotEmpty() }?.let { event -> { onEvent(event) } },
@@ -319,31 +332,31 @@ private fun searchChips(
 }
 
 /** The chip's label: the dimension while nothing is chosen, else the first choice and how many more. */
-@Composable
-private fun summary(names: List<String>, dimension: String): String = when {
+private fun summary(resources: Resources, names: List<String>, dimension: String): String = when {
     names.isEmpty() -> dimension
     names.size == 1 -> names.first()
-    else -> stringResource(R.string.filter_chip_more, names.first(), names.size - 1)
+    else -> resources.getString(R.string.filter_chip_more, names.first(), names.size - 1)
 }
 
-@Composable
-private fun typeLabel(type: TransactionType): String = stringResource(
-    when (type) {
-        TransactionType.INCOME -> R.string.incomes
-        TransactionType.EXPENSE -> R.string.expenses
-        TransactionType.TRANSFER -> R.string.account_transfers
-    }
-)
+private fun typeLabelRes(type: TransactionType): Int = when (type) {
+    TransactionType.INCOME -> R.string.incomes
+    TransactionType.EXPENSE -> R.string.expenses
+    TransactionType.TRANSFER -> R.string.account_transfers
+}
 
-@Composable
-private fun amountLabel(min: java.math.BigDecimal?, max: java.math.BigDecimal?, currency: String): String? = when {
+private fun amountLabel(
+    resources: Resources,
+    min: java.math.BigDecimal?,
+    max: java.math.BigDecimal?,
+    currency: String,
+): String? = when {
     min == null && max == null -> null
     min != null && max != null && min.compareTo(max) == 0 ->
-        stringResource(R.string.filter_amount_exactly, "${min.toPlainString()} $currency")
+        resources.getString(R.string.filter_amount_exactly, "${min.toPlainString()} $currency")
     min != null && max != null ->
-        stringResource(R.string.filter_amount_between, min.toPlainString(), "${max.toPlainString()} $currency")
-    min != null -> stringResource(R.string.filter_amount_at_least, "${min.toPlainString()} $currency")
-    else -> stringResource(R.string.filter_amount_at_most, "${max?.toPlainString()} $currency")
+        resources.getString(R.string.filter_amount_between, min.toPlainString(), "${max.toPlainString()} $currency")
+    min != null -> resources.getString(R.string.filter_amount_at_least, "${min.toPlainString()} $currency")
+    else -> resources.getString(R.string.filter_amount_at_most, "${max?.toPlainString()} $currency")
 }
 
 @Suppress("LongMethod", "CyclomaticComplexMethod")
@@ -359,7 +372,7 @@ private fun SearchDialogs(
         null -> Unit
         SearchDialog.Type -> MultiChoiceDialog(
             title = stringResource(R.string.filter_type_title),
-            options = TransactionType.entries.map { ChoiceOption(it.name, typeLabel(it)) },
+            options = TransactionType.entries.map { ChoiceOption(it.name, stringResource(typeLabelRes(it))) },
             selected = filter.types.map { it.name }.toSet(),
             onDismiss = dismiss,
             onConfirm = { keys ->

@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -56,11 +55,8 @@ class RowSelection(val active: Boolean, val selected: Boolean, val onToggle: () 
  * "selected" to a screen reader and offers selecting as the long-click action.
  */
 @OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun Modifier.selectableRow(selection: RowSelection?, onOpen: () -> Unit): Modifier {
-    val selectLabel = stringResource(R.string.selection_select)
-    val selectedLabel = stringResource(R.string.selection_selected)
-    val notSelectedLabel = stringResource(R.string.selection_not_selected)
+internal fun Modifier.selectableRow(selection: RowSelection?, labels: SelectionLabels, onOpen: () -> Unit): Modifier {
+    val (selectLabel, selectedLabel, notSelectedLabel) = labels
     return this
         .combinedClickable(
             onClick = if (selection?.active == true) selection.onToggle else onOpen,
@@ -79,6 +75,10 @@ internal fun Modifier.selectableRow(selection: RowSelection?, onOpen: () -> Unit
             }
         )
 }
+
+/** What a screen reader says about a row in a selection; a row reads them with `stringResource` as it is drawn. */
+@Immutable
+data class SelectionLabels(val select: String, val selected: String, val notSelected: String)
 
 /** The tick on a selected row, and an empty ring on the others while a selection is going on. */
 @Composable
@@ -103,7 +103,6 @@ internal fun SelectionBadge(selection: RowSelection, modifier: Modifier = Modifi
     }
 }
 
-/** A selected row's tint. */
-@Composable
-internal fun selectedTint(selection: RowSelection?): Color =
-    if (selection?.selected == true) FernTheme.palette[ColorToken.Accent].copy(alpha = 0.16f) else Color.Transparent
+/** A selected row's tint; [accent] is the theme's accent colour. */
+internal fun selectedTint(selection: RowSelection?, accent: Color): Color =
+    if (selection?.selected == true) accent.copy(alpha = 0.16f) else Color.Transparent
