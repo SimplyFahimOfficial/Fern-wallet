@@ -424,6 +424,7 @@ class ReportViewModel @Inject constructor(
 
             val accountIds = reportFilter.accounts.map { it.id }.toImmutableList()
             val shown = historyWithDateDividers.await().toImmutableList()
+            if (!reportGate.isCurrent(mine)) return@scopedIOThread // skip the per-row conversion below
             val upcoming = figures.upcomingTransactions.map { it.toLegacy(transactionMapper) }.toImmutableList()
             val overdue = figures.overdueTransactions.map { it.toLegacy(transactionMapper) }.toImmutableList()
             val settledTransactions = figures.settledTransactions
