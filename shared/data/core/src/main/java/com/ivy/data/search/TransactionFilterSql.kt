@@ -131,9 +131,9 @@ object TransactionFilterSql {
             "(t.type = 'TRANSFER' AND ${inList("t.toAccountId", selected, args)} AND NOT " +
                 "(${inList("t.accountId", selected, args)}))"
         }
-        val received = "CASE WHEN t.toAmount > 0 THEN t.toAmount ELSE t.amount END / " +
-            rateCase("ta", context, args)
-        val own = "t.amount / " + rateCase("fa", context, args)
+        val rates = Rates(context, args)
+        val received = "CASE WHEN t.toAmount > 0 THEN t.toAmount ELSE t.amount END / " + rates.lookup("ta")
+        val own = "t.amount / " + rates.lookup("fa")
         val value = "CASE WHEN $arrived THEN $received ELSE $own END"
         return when {
             range.min != null && range.max != null -> {
@@ -154,22 +154,39 @@ object TransactionFilterSql {
         }
     }
 
-    // The accounts' currency (the base currency when they have none) mapped to its rate; unknown is NULL.
-    private fun rateCase(alias: String, context: AmountContext, args: MutableList<Any>): String {
-        val base = context.baseCurrency.trim().uppercase()
-        val rates = mapOf(base to 1.0) + context.ratePerBase
-            .filterValues { it > 0 && it.isFinite() }
-            .mapKeys { it.key.trim().uppercase() }
-            .filterKeys { it != base }
-        args += base
-        return buildString {
-            append("(CASE UPPER(TRIM(COALESCE($alias.currency, ?)))")
-            rates.forEach { (code, rate) ->
-                args += code
-                args += rate
-                append(" WHEN ? THEN ?")
-            }
-            append(" ELSE NULL END)")
+    /**
+     * The rates as ONE bound string, `|EUR=0.9|JPY=150.0|`, looked up by code with `instr`. A statement that
+     * listed each currency would bind several values per currency and reach SQLite's variable limit
+     * (999 before Android 11) with a long rate table; this binds two values, however many currencies there are.
+     * Both are numbered (`?n`) because the lookup uses each several times; a plain `?` after them continues
+     * from the last number, so [args] stays in the order of the statement.
+     */
+    private class Rates(context: AmountContext, args: MutableList<Any>) {
+        private val ratesParam: Int
+        private val baseParam: Int
+
+        init {
+            val base = context.baseCurrency.trim().uppercase()
+            val rates = mapOf(base to 1.0).filterKeys { CodePattern.matches(it) } + context.ratePerBase
+                .filterValues { it > 0 && it.isFinite() }
+                .mapKeys { it.key.trim().uppercase() }
+                .filterKeys { it != base && CodePattern.matches(it) }
+            args += rates.entries.joinToString("|", "|", "|") { (code, rate) -> "$code=$rate" }
+            ratesParam = args.size
+            args += base
+            baseParam = args.size
         }
+
+        /**
+         * The rate of the account's currency (the wallet's base currency when it has none, or a blank one);
+         * NULL when unknown, so no range contains the amount. `CAST` reads the number up to the next `|`.
+         */
+        fun lookup(alias: String): String =
+            "(SELECT CASE WHEN c = '' OR instr(c, '|') > 0 OR instr(c, '=') > 0 OR p = 0 THEN NULL " +
+                "ELSE CAST(substr(?$ratesParam, p + length(c) + 2) AS REAL) END FROM " +
+                "(SELECT c, instr(?$ratesParam, '|' || c || '=') AS p FROM " +
+                "(SELECT UPPER(TRIM(COALESCE(NULLIF(TRIM($alias.currency), ''), ?$baseParam))) AS c)))"
     }
+
+    private val CodePattern = Regex("[A-Z0-9]+")
 }

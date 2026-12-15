@@ -20,6 +20,10 @@ interface InsightsDao {
     /** When the oldest settled transaction happened, in epoch milliseconds (an index lookup). */
     @Query("SELECT MIN(dateTime) FROM transactions WHERE isDeleted = 0 AND dateTime IS NOT NULL")
     suspend fun firstTransactionAt(): Long?
+
+    /** When the next settled transaction dated after [after] (epoch ms) happens: when "so far" would change. */
+    @Query("SELECT MIN(dateTime) FROM transactions WHERE isDeleted = 0 AND dateTime > :after")
+    suspend fun nextTransactionAfter(after: Long): Long?
 }
 
 /** A row of a flows query. [kind] is `INCOME`, `EXPENSE`, `TRANSFER` (out of the account) or `TRANSFER_IN`. */

@@ -19,7 +19,12 @@ Release notes for published builds are generated on the
   touch or with TalkBack, move between data sets calmly, and follow "Remove animations" and "Hide balance".
 - **Select many transactions.** Long-press a transaction in Search, Reports or an account or category screen to select; the
   bar shows the count and the total and can change the category, account or tags, or delete, in one step with one Undo.
-  Transfers, loan transactions, planned payments, credit cards and other currencies are left as they are, and counted.
+  Every skipped transaction is counted and named. Planned payments that are not paid yet are left alone by every action.
+  Changing the category leaves transfers alone. Moving to another account leaves transfers, loan transactions, credit
+  card accounts and accounts in another currency alone (an account without a currency is in your base currency). Delete
+  leaves only loan transactions alone (transfers and credit card transactions can be deleted), and removes their tags
+  with them. Tags can be added or removed on everything that has happened. Undo is offered at once, also when you leave
+  the screen, and it is not offered after all data was replaced or erased.
 - **Budget periods and history.** A budget can be monthly (following your start day), weekly or yearly, and shows how its
   earlier periods ended. Existing budgets stay monthly. A currency without an exchange rate is now named instead of
   counting as zero spent. Database version 134 (additive); backups carry the two new fields only when they are used.

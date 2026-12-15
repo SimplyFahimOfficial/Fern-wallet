@@ -158,6 +158,19 @@ class LargeWalletRoomTest {
             )
         }
 
+        // the same filter with a rate table of 2,000 currencies: one bound string, so no variable limit and little extra time
+        val manyRates = AmountContext(
+            "USD",
+            mapOf("EUR" to 0.92, "INR" to 83.0) + (0 until 2_000).associate { "ZA%04d".format(it) to 1.0 + it },
+        )
+        val pricedManyRates = timed("search amount 20..50 USD, 2000 rates") {
+            db.transactionDao.findAllByFilter(
+                TransactionFilterSql.build(TransactionFilter(amount = AmountRange(BigDecimal(20), BigDecimal(50))), manyRates)
+                    .toSupportQuery()
+            )
+        }
+
+        pricedManyRates.map { it.id }.toSet() shouldBe priced.map { it.id }.toSet()
         (coffee.isNotEmpty() && inMonth.isNotEmpty() && priced.isNotEmpty()) shouldBe true
         (inMonth.size < 1_000) shouldBe true // a month is about 1/120 of the history
     }

@@ -12,6 +12,8 @@ import com.ivy.domain.bulk.BulkTransactionEditor
 import com.ivy.domain.insights.RateTable
 import com.ivy.ui.R
 import com.ivy.ui.undo.UndoController
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
@@ -38,19 +40,35 @@ class BulkActions @Inject constructor(
         )
     }
 
-    /** @param reload shows the new state on the screen; it is also what Undo calls after it restores. */
-    suspend fun run(ids: Set<UUID>, change: BulkChange, reload: suspend () -> Unit) {
-        val outcome = editor.apply(ids, change)
-        dataObserver.post(DataWriteEvent.TransactionsChanged)
-        reload()
-        toaster.show(message(outcome.changed, outcome.unchanged, outcome.skipped))
-        val undo = outcome.undo ?: return
-        undoController.show(text = undoText(change)) {
-            val result = undo.undo()
+    /**
+     * The change and its Undo are registered together and cannot be cancelled half-way: leaving the screen or
+     * a cancelled reload must not lose the Undo of a change that is already committed. Lists reload from the
+     * [DataWriteEvent.TransactionsChanged] posted afterwards. Undo is not offered (or run) once all data was
+     * replaced or erased since the change, because it would put rows back into another wallet.
+     */
+    suspend fun run(ids: Set<UUID>, change: BulkChange) {
+        val generation = dataObserver.allDataChangeGeneration
+        val epoch = undoController.epoch
+        val outcome = withContext(NonCancellable) {
+            val outcome = editor.apply(ids, change)
+            val undo = outcome.undo
+            if (undo != null && dataObserver.allDataChangeGeneration == generation) {
+                undoController.showSince(epoch, undoText(change)) {
+                    if (dataObserver.allDataChangeGeneration != generation) {
+                        toaster.show(resources.getString(R.string.bulk_undo_conflicts, outcome.changed))
+                        return@showSince
+                    }
+                    val result = undo.undo()
+                    dataObserver.post(DataWriteEvent.TransactionsChanged)
+                    if (result.conflicts > 0) {
+                        toaster.show(resources.getString(R.string.bulk_undo_conflicts, result.conflicts))
+                    }
+                }
+            }
             dataObserver.post(DataWriteEvent.TransactionsChanged)
-            reload()
-            if (result.conflicts > 0) toaster.show(resources.getString(R.string.bulk_undo_conflicts, result.conflicts))
+            outcome
         }
+        toaster.show(message(outcome.changed, outcome.unchanged, outcome.skipped))
     }
 
     private fun message(changed: Int, unchanged: Int, skipped: Map<BulkSkip, Int>): String {

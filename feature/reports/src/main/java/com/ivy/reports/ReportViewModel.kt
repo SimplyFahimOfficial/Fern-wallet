@@ -19,6 +19,8 @@ import com.ivy.base.legacy.stringRes
 import com.ivy.base.model.TransactionType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
+import com.ivy.data.DataObserver
+import com.ivy.data.DataWriteEvent
 import com.ivy.data.model.Category
 import com.ivy.data.model.CategoryId
 import com.ivy.data.model.Tag
@@ -92,6 +94,7 @@ class ReportViewModel @Inject constructor(
     private val insightsUseCase: InsightsUseCase,
     private val shouldHideBalanceAct: ShouldHideBalanceAct,
     bulkActions: BulkActions,
+    private val dataObserver: DataObserver,
     private val exportCsvUseCase: ExportCsvUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
@@ -142,6 +145,23 @@ class ReportViewModel @Inject constructor(
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
 
+    // The report and the insights card each have one refresh at a time; a newer one replaces an older.
+    private var reportJob: Job? = null
+    private var insightsJob: Job? = null
+
+    init {
+        // A committed bulk change, an Undo, an edit or a restore elsewhere: the report and the card both show it.
+        viewModelScope.launch {
+            dataObserver.writeEvents.collect {
+                if (it == DataWriteEvent.TransactionsChanged || it == DataWriteEvent.AllDataChange) {
+                    reportJob?.cancel()
+                    reportJob = launch(Dispatchers.IO) { filter?.let { current -> setFilter(current) } }
+                    refreshInsights()
+                }
+            }
+        }
+    }
+
     @Composable
     override fun uiState(): ReportScreenState {
         LaunchedEffect(Unit) {
@@ -179,7 +199,7 @@ class ReportViewModel @Inject constructor(
             insights = insights,
             hideBalance = hideBalance,
             selectedIds = selection.ids,
-            selectionTotal = selection.total(selectedAmounts()),
+            selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
         )
     }
@@ -190,7 +210,7 @@ class ReportViewModel @Inject constructor(
             SelectedAmount(
                 trn.type,
                 trn.amount,
-                accounts.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency
+                accounts.firstOrNull { it.id == trn.accountId }?.currency?.takeIf { it.isNotBlank() } ?: baseCurrency
             )
         }
 
@@ -200,7 +220,7 @@ class ReportViewModel @Inject constructor(
                 is ReportScreenEvent.OnFilter -> setFilter(event.filter ?: defaultFilter())
                 is ReportScreenEvent.OnToggleSelect -> selection.toggle(event.id)
                 ReportScreenEvent.OnClearSelection -> selection.clear()
-                is ReportScreenEvent.OnBulk -> selection.run(event.change) { setFilter(filter) }
+                is ReportScreenEvent.OnBulk -> selection.run(event.change)
                 is ReportScreenEvent.OnApplySavedFilter -> applySavedFilter(event.id)
                 is ReportScreenEvent.OnSaveFilter -> saveCurrentFilter(event.name)
                 is ReportScreenEvent.OnDeleteSavedFilter -> deleteSavedFilter(event.id)
@@ -253,8 +273,13 @@ class ReportViewModel @Inject constructor(
             hideBalance = shouldHideBalanceAct(Unit)
             // Reports opens on this month, with every account and category (a filter you refine, not an empty page).
             if (filter == null) setFilter(defaultFilter())
-            insights = loadInsights() // after the report itself: the card must not delay it
+            refreshInsights() // after the report itself: the card must not delay it
         }
+    }
+
+    private fun refreshInsights() {
+        insightsJob?.cancel()
+        insightsJob = viewModelScope.launch(Dispatchers.IO) { insights = loadInsights() }
     }
 
     /** The card at the top: net worth and its trend. A failure only hides the card; the report itself still loads. */
@@ -330,7 +355,8 @@ class ReportViewModel @Inject constructor(
             val tempAccounts = reportFilter.accounts
             val baseCurrency = baseCurrency
             loading = true
-            val filteredCurrencies = tempAccounts.map { (it.currency ?: baseCurrency).trim().uppercase() }.toSet()
+            val filteredCurrencies = tempAccounts
+                .map { (it.currency?.takeIf { c -> c.isNotBlank() } ?: baseCurrency).trim().uppercase() }.toSet()
             missingRates = missingExchangeRatesAct(baseCurrency, withExcluded = true)
                 .filter { it in filteredCurrencies }.toImmutableList()
 

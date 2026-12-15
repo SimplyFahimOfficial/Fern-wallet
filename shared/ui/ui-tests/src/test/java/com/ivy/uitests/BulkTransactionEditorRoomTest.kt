@@ -6,13 +6,16 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.ivy.base.legacy.Theme
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.RoomDbTransactionRunner
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.AccountTypeCreditCard
+import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.data.db.entity.TagAssociationEntity
+import com.ivy.data.db.entity.TagEntity
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.domain.bulk.BulkChange
 import com.ivy.domain.bulk.BulkSkip
@@ -58,6 +61,8 @@ class BulkTransactionEditorRoomTest {
         tagAssociationDao = db.tagAssociationDao,
         writeTagAssociationDao = db.writeTagAssociationDao,
         accountDao = db.accountDao,
+        tagDao = db.tagDao,
+        settingsDao = db.settingsDao,
         runner = RoomDbTransactionRunner(db),
     )
 
@@ -77,6 +82,13 @@ class BulkTransactionEditorRoomTest {
         loanId = if (loan) UUID.randomUUID() else null,
         recurringRuleId = rule,
     )
+
+    private suspend fun tag(name: String): UUID = UUID.randomUUID().also {
+        db.writeTagDao.save(TagEntity(it, name, null, 0, null, 0.0, Instant.EPOCH, false, Instant.EPOCH))
+    }
+
+    private suspend fun tagsOf(id: UUID) =
+        db.tagAssociationDao.findAllByAssociatedIds(listOf(id)).map { it.tagId }.toSet()
 
     private suspend fun save(vararg rows: TransactionEntity) = db.writeTransactionDao.saveMany(rows.toList())
     private suspend fun load(vararg rows: TransactionEntity) = db.transactionDao.findByIds(rows.map {
@@ -150,9 +162,7 @@ class BulkTransactionEditorRoomTest {
         val x = row()
         val y = row()
         save(x, y)
-        val a = UUID.randomUUID()
-        val b = UUID.randomUUID()
-        val c = UUID.randomUUID()
+        val (a, b, c) = listOf("a", "b", "c").map { tag(it) }
         db.writeTagAssociationDao.save(listOf(a, b).map { TagAssociationEntity(it, x.id, Instant.EPOCH, false) })
         db.writeTagAssociationDao.save(TagAssociationEntity(b, y.id, Instant.EPOCH, false))
         suspend fun tags(id: UUID) = db.tagAssociationDao.findAllByAssociatedIds(listOf(id)).map { it.tagId }.toSet()
@@ -168,6 +178,88 @@ class BulkTransactionEditorRoomTest {
         outcome.undo!!.undo().restored shouldBe 2
         tags(x.id) shouldBe setOf(a, b)
         tags(y.id) shouldBe setOf(b)
+    }
+
+    @Test
+    fun `deleting takes the tags along, and Undo puts back exactly those of the rows it restores`(): Unit = runBlocking {
+        val kept = tag("kept")
+        val gone = tag("gone")
+        val a = row()
+        val b = row()
+        val c = row()
+        save(a, b, c)
+        db.writeTagAssociationDao.save(listOf(a to kept, a to gone, b to kept, c to kept).map { (t, tag) ->
+            TagAssociationEntity(tag, t.id, Instant.EPOCH, false)
+        })
+
+        val outcome = editor().apply(listOf(a.id, b.id), BulkChange.Delete)
+
+        outcome.changed shouldBe 2
+        // no association points at a transaction that is gone; the one that stayed keeps its tag
+        db.tagAssociationDao.findAll().map { it.associatedId }.toSet() shouldBe setOf(c.id)
+
+        // a tag deleted meanwhile is not attached again; a row edited meanwhile is not restored
+        db.writeTagDao.deleteById(gone)
+        db.writeTransactionDao.save(b.copy(amount = 99.0)) // there again, but not as the delete left it
+        val result = outcome.undo!!.undo()
+
+        result.restored shouldBe 1
+        result.conflicts shouldBe 1
+        tagsOf(a.id) shouldBe setOf(kept)
+        tagsOf(b.id) shouldBe setOf() // not this Undo's to give tags to
+        tagsOf(c.id) shouldBe setOf(kept)
+    }
+
+    @Test
+    fun `Undo of a tag change leaves a transaction that was deleted since alone`(): Unit = runBlocking {
+        val t = tag("t")
+        val kept = row()
+        val removed = row()
+        save(kept, removed)
+        val outcome = editor().apply(listOf(kept.id, removed.id), BulkChange.ChangeTags(setOf(t), emptySet()))
+        outcome.changed shouldBe 2
+
+        db.writeTransactionDao.deleteById(removed.id) // its tag row is left behind on purpose: Undo must not touch it
+        val result = outcome.undo!!.undo()
+
+        result.restored shouldBe 1
+        result.conflicts shouldBe 1
+        tagsOf(kept.id) shouldBe setOf()
+        tagsOf(removed.id) shouldBe setOf(t)
+    }
+
+    @Test
+    fun `a tag that no longer exists is not added`(): Unit = runBlocking {
+        val live = tag("live")
+        val x = row()
+        save(x)
+
+        val outcome = editor().apply(listOf(x.id), BulkChange.ChangeTags(setOf(live, UUID.randomUUID()), emptySet()))
+
+        outcome.changed shouldBe 1
+        tagsOf(x.id) shouldBe setOf(live)
+        outcome.undo!!.undo().restored shouldBe 1 // not a conflict because of the tag that was never attached
+        tagsOf(x.id) shouldBe setOf()
+    }
+
+    @Test
+    fun `an account with no or a blank currency is in the base currency when moving`(): Unit = runBlocking {
+        db.writeSettingsDao.save(SettingsEntity(Theme.AUTO, "EUR", 0.0, ""))
+        val bare = AccountEntity(name = "Bare", currency = null, color = 0)
+        val blank = AccountEntity(name = "Blank", currency = "  ", color = 0)
+        db.writeAccountDao.saveMany(listOf(bare, blank))
+        val fromBare = row(account = bare)
+        val fromBlank = row(account = blank)
+        val fromEuro = row(account = euro)
+        val fromUsd = row(account = cash)
+        save(fromBare, fromBlank, fromEuro, fromUsd)
+
+        // base currency EUR: the two without a currency and the euro account are interchangeable, USD is not
+        val toBlank = editor().apply(listOf(fromBare.id, fromEuro.id, fromUsd.id), BulkChange.MoveToAccount(blank.id))
+        toBlank.changed shouldBe 2
+        toBlank.skipped shouldBe mapOf(BulkSkip.OtherCurrency to 1)
+        val toEuro = editor().apply(listOf(fromBlank.id), BulkChange.MoveToAccount(euro.id))
+        toEuro.changed shouldBe 1
     }
 
     @Test

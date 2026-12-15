@@ -49,7 +49,7 @@ fun BulkDialogs(
         BulkDialog.Category -> PickOne(
             title = stringResource(R.string.selection_pick_category),
             options = listOf(ChoiceOption(NoCategory, stringResource(R.string.selection_no_category))) + categories,
-            hint = null,
+            hint = stringResource(R.string.selection_category_hint),
             onDismiss = onDismiss,
         ) { key -> onChange(BulkChange.SetCategory(key.takeIf { it != NoCategory }?.let(UUID::fromString))) }
 

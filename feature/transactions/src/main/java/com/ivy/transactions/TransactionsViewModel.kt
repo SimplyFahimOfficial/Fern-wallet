@@ -222,7 +222,7 @@ class TransactionsViewModel @Inject constructor(
             choosePeriodModal = getChoosePeriodModal(),
             missingRates = missingRates.value,
             selectedIds = selection.ids,
-            selectionTotal = selection.total(selectedAmounts()),
+            selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
             tags = tags.value,
             accountDeletion = deletion.current?.let { session ->
@@ -383,7 +383,8 @@ class TransactionsViewModel @Inject constructor(
             com.ivy.domain.bulk.SelectedAmount(
                 trn.type,
                 trn.amount,
-                accounts.value.firstOrNull { it.id == trn.accountId }?.currency ?: baseCurrency.value,
+                accounts.value.firstOrNull { it.id == trn.accountId }?.currency?.takeIf { it.isNotBlank() }
+                    ?: baseCurrency.value,
             )
         }
 
@@ -393,7 +394,7 @@ class TransactionsViewModel @Inject constructor(
             TransactionsEvent.ClearSelection -> selection.clear()
             is TransactionsEvent.Bulk -> {
                 selection.retain(visibleTransactions().map { it.id })
-                selection.run(event.change) { startedFor?.let { start(it, period.value, reset = false) } }
+                selection.run(event.change)
             }
 
             is TransactionsEvent.Delete -> delete(event.screen, event.keepTransfers, event.session)

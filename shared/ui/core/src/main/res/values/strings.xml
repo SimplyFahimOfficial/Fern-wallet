@@ -1280,6 +1280,7 @@
     <string name="selection_tags_add">Add tags</string>
     <string name="selection_tags_remove">Remove tags</string>
     <string name="selection_no_category">No category</string>
+    <string name="selection_category_hint">Transfers have no category and are left as they are.</string>
     <string name="selection_account_hint">Only accounts in the same currency. Transfers, loan transactions and credit cards are left as they are.</string>
     <string name="bulk_changed">%1$d changed.</string>
     <string name="bulk_nothing_changed">Nothing changed.</string>

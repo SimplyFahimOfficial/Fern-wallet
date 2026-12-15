@@ -82,7 +82,7 @@ class TransactionFilterTest {
         )
         val query = TransactionFilterSql.build(filter, AmountContext("USD", mapOf("EUR" to 0.9)))
 
-        query.sql.count { it == '?' } shouldBe query.args.size
+        parameterCount(query.sql) shouldBe query.args.size
         // nothing typed by the user is part of the statement text
         listOf("%a%", account.toString(), category.toString(), tag.toString()).forEach {
             query.sql.contains(it) shouldBe false
@@ -91,12 +91,30 @@ class TransactionFilterTest {
         query.args.contains(account.toString()) shouldBe true
     }
 
+    /** The parameters SQLite counts: a plain `?` is one more than the highest so far, `?n` is number n. */
+    private fun parameterCount(sql: String): Int =
+        Regex("\\?(\\d+)?").findAll(sql).fold(0) { highest, match ->
+            match.groupValues[1].toIntOrNull()?.let { maxOf(highest, it) } ?: (highest + 1)
+        }
+
+    @Test
+    fun `the rates are two bound values however many currencies there are`() {
+        val rates = (0 until 5_000).associate { "ZA%04d".format(it) to 1.0 + it }
+        val filter = TransactionFilter(amount = AmountRange(BigDecimal("5"), BigDecimal("9")))
+        val few = TransactionFilterSql.build(filter, AmountContext("USD", mapOf("EUR" to 0.9)))
+        val many = TransactionFilterSql.build(filter, AmountContext("USD", rates))
+
+        many.args.size shouldBe few.args.size // rates string, base, and the two bounds
+        parameterCount(many.sql) shouldBe many.args.size
+        many.sql shouldBe few.sql
+    }
+
     @Test
     fun `a hostile text can't change the statement`() {
         val evil = "'; DROP TABLE transactions; --"
         val query = TransactionFilterSql.build(TransactionFilter(includeText = listOf(evil, "x\u0000y")))
         query.sql.contains("DROP") shouldBe false
-        query.sql.count { it == '?' } shouldBe query.args.size
+        parameterCount(query.sql) shouldBe query.args.size
     }
 
     @Test

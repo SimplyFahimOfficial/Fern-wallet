@@ -5,13 +5,16 @@ package com.ivy.domain.bulk
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.AccountDao
+import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.read.TagAssociationDao
+import com.ivy.data.db.dao.read.TagDao
 import com.ivy.data.db.dao.read.TransactionDao
 import com.ivy.data.db.dao.write.WriteTagAssociationDao
 import com.ivy.data.db.dao.write.WriteTransactionDao
 import com.ivy.data.db.entity.AccountTypeCreditCard
 import com.ivy.data.db.entity.TagAssociationEntity
 import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.repository.CurrencyRepository
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
@@ -127,12 +130,28 @@ class BulkTransactionEditor @Inject constructor(
     private val tagAssociationDao: TagAssociationDao,
     private val writeTagAssociationDao: WriteTagAssociationDao,
     private val accountDao: AccountDao,
+    private val tagDao: TagDao,
+    private val settingsDao: SettingsDao,
     private val runner: DbTransactionRunner,
 ) {
-    suspend fun apply(ids: Collection<UUID>, change: BulkChange): BulkOutcome = runner.run {
+    suspend fun apply(ids: Collection<UUID>, requested: BulkChange): BulkOutcome = runner.run {
+        // A tag deleted since the dialog was opened is not added: that would leave an association to nothing.
+        val change = if (requested is BulkChange.ChangeTags) {
+            val live = existingTags(requested.add)
+            requested.copy(add = requested.add.filterTo(HashSet()) { it in live })
+        } else {
+            requested
+        }
         val rows = findRows(ids.distinct())
+        // An account without a currency of its own is in the wallet's base currency, as everywhere else.
+        val base = settingsDao.findFirstOrNull()?.currency?.trim()?.takeIf { it.isNotEmpty() }
+            ?: CurrencyRepository.FALLBACK_DEFAULT_CURRENCY
         val accounts = accountDao.findAll().associate {
-            it.id to BulkAccount(it.id, it.currency, it.type == AccountTypeCreditCard)
+            it.id to BulkAccount(
+                it.id,
+                it.currency?.trim()?.takeIf { code -> code.isNotEmpty() } ?: base,
+                it.type == AccountTypeCreditCard,
+            )
         }
         val skipped = HashMap<BulkSkip, Int>()
         val missing = ids.distinct().size - rows.size
@@ -171,14 +190,17 @@ class BulkTransactionEditor @Inject constructor(
                 is BulkChange.ChangeTags -> error("tags are changed elsewhere")
             }
         }
+        // A removed row takes its tags with it, so none points at a transaction that no longer exists; Undo
+        // puts back exactly these. (A row kept as a skipped occurrence is still there, with its tags.)
+        val removed = after.filterValues { it == null }.keys.toList()
+        val removedTags = tagsOf(removed).values.flatten()
         after.forEach { (id, entity) ->
             if (entity == null) {
-            writeTransactionDao.deleteById(
-                id
-            )
-        } else {
-            writeTransactionDao.save(entity)
-        }
+                writeTagAssociationDao.deleteAssociationsByAssociateId(id)
+                writeTransactionDao.deleteById(id)
+            } else {
+                writeTransactionDao.save(entity)
+            }
         }
         val before = rows.associateBy { it.id }
         return BulkUndo {
@@ -186,15 +208,20 @@ class BulkTransactionEditor @Inject constructor(
                 val now = findRows(before.keys.toList(), includeDeleted = true).associateBy { it.id }
                 var restored = 0
                 var conflicts = 0
+                val restoredIds = HashSet<UUID>()
                 for ((id, original) in before) {
                     // Still exactly as the change left it (a hard-deleted row is gone)?
                     if (now[id] == after.getValue(id)) {
                         writeTransactionDao.save(original)
+                        restoredIds += id
                         restored++
                     } else {
                         conflicts++
                     }
                 }
+                val back = removedTags.filter { it.associatedId in restoredIds }
+                val tagsLeft = existingTags(back.map { it.tagId })
+                writeTagAssociationDao.save(back.filter { it.tagId in tagsLeft })
                 UndoResult(restored, conflicts)
             }
         }
@@ -211,13 +238,15 @@ class BulkTransactionEditor @Inject constructor(
         return BulkUndo {
             runner.run {
                 val now = tagsOf(before.keys.toList()).mapValues { (_, list) -> list.map { it.tagId }.toSet() }
+                // A transaction deleted since has no tags to put back: that would leave them pointing at nothing.
+                val alive = findRows(before.keys.toList()).mapTo(HashSet()) { it.id }
                 var restored = 0
                 var conflicts = 0
                 val back = mutableMapOf<UUID, Set<UUID>>()
                 val current = mutableMapOf<UUID, Set<UUID>>()
                 for ((id, original) in before) {
                     val tags = now[id].orEmpty()
-                    if (tags == after.getValue(id)) {
+                    if (id in alive && tags == after.getValue(id)) {
                         back[id] = original
                         current[id] = tags
                         restored++
@@ -234,15 +263,20 @@ class BulkTransactionEditor @Inject constructor(
     /** Makes each transaction's tags [to], given what they are now ([from]). */
     private suspend fun write(from: Map<UUID, Set<UUID>>, to: Map<UUID, Set<UUID>>) {
         val add = mutableListOf<TagAssociationEntity>()
+        // A tag deleted since it was chosen (or since the change) is not attached again.
+        val tagsLeft = existingTags(to.values.flatten())
         for ((id, wanted) in to) {
             val have = from.getValue(id)
-            (wanted - have).forEach {
+            (wanted - have).filter { it in tagsLeft }.forEach {
                 add += TagAssociationEntity(it, id, lastSyncedTime = Instant.EPOCH, isDeleted = false)
             }
             (have - wanted).forEach { writeTagAssociationDao.deleteId(tagId = it, associatedId = id) }
         }
         if (add.isNotEmpty()) writeTagAssociationDao.save(add)
     }
+
+    private suspend fun existingTags(ids: Collection<UUID>): Set<UUID> =
+        ids.distinct().chunked(SqlChunk).flatMap { tagDao.findByIds(it) }.mapTo(HashSet()) { it.id }
 
     private suspend fun findRows(ids: List<UUID>, includeDeleted: Boolean = false): List<TransactionEntity> =
         ids.chunked(SqlChunk).flatMap { transactionDao.findByIds(it) }.filter { includeDeleted || !it.isDeleted }

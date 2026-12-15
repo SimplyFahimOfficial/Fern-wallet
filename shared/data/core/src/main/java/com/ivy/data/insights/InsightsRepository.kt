@@ -8,7 +8,6 @@ import com.ivy.data.db.dao.read.FlowRecord
 import com.ivy.data.db.dao.read.InsightsDao
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,6 +19,12 @@ import javax.inject.Singleton
  * with the generation it was read under, so a write that lands while a query runs makes that result stale at
  * once instead of caching it. Loading again after a write is the same few grouped statements.
  *
+ * The newest bucket ("so far") ends at the clock, which would make every read a new key. It is keyed by its
+ * start instead, and an entry also remembers the instant it was read for and when the next settled transaction
+ * is dated: until then the clock moving on cannot change the figures, after it (a transaction dated in the
+ * future that has come due) it is read again. At most [MaxEntries] entries are kept, the least recently used
+ * going first.
+ *
  * Exchange rates are deliberately not here: the rows are in each account's own currency and converted when the
  * figures are built, so a changed rate is picked up without a query.
  */
@@ -30,29 +35,43 @@ class InsightsRepository @Inject constructor(
     private val dispatchers: DispatchersProvider,
 ) {
     private val generation = AtomicLong()
-    private val cache = ConcurrentHashMap<Key, Entry>()
+
+    // Access-ordered: the eldest entry is the one used least recently. Guarded by itself.
+    private val cache = object : LinkedHashMap<Key, Entry>(MaxEntries, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Entry>): Boolean = size > MaxEntries
+    }
 
     init {
         database.invalidationTracker.addObserver(
             object : InvalidationTracker.Observer("transactions", "accounts", "credit_cards") {
                 override fun onInvalidated(tables: Set<String>) {
                     generation.incrementAndGet()
-                    cache.clear()
+                    synchronized(cache) { cache.clear() }
                 }
             }
         )
     }
 
-    /** Income, expenses and transfers per bucket and account, the [OpeningBucket] rows first. */
-    suspend fun flows(buckets: List<MonthBucket>): List<FlowRow> = cached(Key.Flows(buckets)) {
-        dao.flows(InsightsSql.flows(buckets).toSupportQuery()).map { it.toRow() }
-    }
+    /**
+     * Income, expenses and transfers per bucket and account, the [OpeningBucket] rows first.
+     * @param asOf the clock when the last bucket ends at "now" (see `InsightPeriods.buckets`); null when the
+     * buckets are whole periods.
+     */
+    suspend fun flows(buckets: List<MonthBucket>, asOf: Instant? = null): List<FlowRow> =
+        cached(Key.Flows(starts(buckets), buckets.lastEndOrNull(asOf), asOf != null), asOf) {
+            dao.flows(InsightsSql.flows(buckets).toSupportQuery()).map { it.toRow() }
+        }
 
-    suspend fun categoryFlows(buckets: List<MonthBucket>): List<CategoryFlowRow> =
-        cached(Key.Categories(buckets)) {
+    suspend fun categoryFlows(buckets: List<MonthBucket>, asOf: Instant? = null): List<CategoryFlowRow> =
+        cached(Key.Categories(starts(buckets), buckets.lastEndOrNull(asOf), asOf != null), asOf) {
             dao.categoryFlows(InsightsSql.categoryFlows(buckets).toSupportQuery())
                 .map { CategoryFlowRow(it.bucket, it.accountId, it.categoryId, it.total) }
         }
+
+    private fun starts(buckets: List<MonthBucket>): List<Instant> = buckets.map { it.start }
+
+    /** The last bucket's end is part of the key only when it is a fixed date, not the moving clock. */
+    private fun List<MonthBucket>.lastEndOrNull(asOf: Instant?): Instant? = if (asOf == null) last().end else null
 
     /** Unpaid planned transactions due by [horizon], overdue ones included, as one bucket (index 0). */
     suspend fun planned(horizon: Instant): List<FlowRow> = withContext(dispatchers.io) {
@@ -60,24 +79,34 @@ class InsightsRepository @Inject constructor(
         dao.flows(InsightsSql.planned(horizon.toEpochMilli()).toSupportQuery()).map { it.toRow() }
     }
 
-    suspend fun firstTransactionAt(): Instant? = cached(Key.First) {
+    suspend fun firstTransactionAt(): Instant? = cached(Key.First, null) {
         listOfNotNull(dao.firstTransactionAt()?.let(Instant::ofEpochMilli))
     }.firstOrNull()
 
     /** How many writes have invalidated the cache so far; tests and benchmarks use it. */
     fun invalidations(): Long = generation.get()
 
+    /** How many entries are held (at most [MaxEntries]); tests use it. */
+    fun cachedEntries(): Int = synchronized(cache) { cache.size }
+
     @Suppress("UNCHECKED_CAST")
-    private suspend fun <T : Any> cached(key: Key, load: suspend () -> List<T>): List<T> {
+    private suspend fun <T : Any> cached(key: Key, asOf: Instant?, load: suspend () -> List<T>): List<T> {
         // Room tells observers about a commit asynchronously; asking now means a read right after a write (an Undo,
         // an edit that closed its screen) can't be served the figures from before it.
         refreshNow()
         val startedAt = generation.get()
-        val hit = cache[key]
-        if (hit != null && hit.generation == startedAt) return hit.rows as List<T>
+        val nowMs = asOf?.toEpochMilli()
+        val hit = synchronized(cache) { cache[key] }
+        if (hit != null && hit.generation == startedAt && hit.validAt(nowMs)) return hit.rows as List<T>
         val rows = withContext(dispatchers.io) { load() }
+        val dueAt = when (nowMs) {
+            null -> Long.MAX_VALUE
+            else -> withContext(dispatchers.io) { dao.nextTransactionAfter(nowMs) ?: Long.MAX_VALUE }
+        }
         // Stored only if no write happened while it ran; otherwise the next caller reads again.
-        if (generation.get() == startedAt) cache[key] = Entry(startedAt, rows)
+        synchronized(cache) {
+            if (generation.get() == startedAt) cache[key] = Entry(startedAt, nowMs ?: Long.MIN_VALUE, dueAt, rows)
+        }
         return rows
     }
 
@@ -104,15 +133,19 @@ class InsightsRepository @Inject constructor(
         amount = total,
     )
 
-    private companion object {
-        val WatchedTables = arrayOf("transactions", "accounts", "credit_cards")
+    /** [readAt] and [dueAt]: the figures hold for a clock in `[readAt, dueAt)`. */
+    private class Entry(val generation: Long, val readAt: Long, val dueAt: Long, val rows: List<Any>) {
+        fun validAt(nowMs: Long?): Boolean = nowMs == null || nowMs in readAt until dueAt
     }
 
-    private class Entry(val generation: Long, val rows: List<Any>)
-
     private sealed interface Key {
-        data class Flows(val buckets: List<MonthBucket>) : Key
-        data class Categories(val buckets: List<MonthBucket>) : Key
+        data class Flows(val starts: List<Instant>, val end: Instant?, val openEnd: Boolean) : Key
+        data class Categories(val starts: List<Instant>, val end: Instant?, val openEnd: Boolean) : Key
         data object First : Key
+    }
+
+    companion object {
+        const val MaxEntries = 16
+        private val WatchedTables = arrayOf("transactions", "accounts", "credit_cards")
     }
 }

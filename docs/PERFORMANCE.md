@@ -443,7 +443,7 @@ after a warm-up run, one machine, so compare only with itself:
 
 The trend statements return a row per period, account and kind (at most 120 x 12 x 4 here), never the transactions. The plan of
 the trend statement is asserted (the date index, no automatic index, no table scan), so a change that brings the 1.9 s plan back
-fails a test. The cache keeps the result until a commit to `transactions`, `accounts` or `credit_cards`.
+fails a test. The cache keeps the result until a commit to `transactions`, `accounts` or `credit_cards`, or until a transaction dated in the future falls due (16 entries at most; the clock moving on does not make a new entry).
 `InsightsAndSearchBenchmarks` (`benchmark/micro`) measures the same statements on the 20,000-transaction reference wallet; it
 compiles but was not run (no device).
 

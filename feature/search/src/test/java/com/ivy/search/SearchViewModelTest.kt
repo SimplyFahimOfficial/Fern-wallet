@@ -41,6 +41,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -61,6 +62,7 @@ class SearchViewModelTest {
     private val saved = mockk<SavedFilterStore>(relaxed = true)
     private val bulk = mockk<com.ivy.ui.selection.BulkActions>(relaxed = true)
     private val missing = mockk<MissingExchangeRatesAct> { coEvery { this@mockk(any(), any()) } returns emptyList() }
+    private val observer = com.ivy.data.DataObserver()
     private lateinit var viewModel: SearchViewModel
 
     @Before
@@ -87,7 +89,8 @@ class SearchViewModelTest {
         every { recent.all() } returns emptyList()
         viewModel = SearchViewModel(
             dateDividers, accounts, categories, tags, currency, missing, repository, rates, recent, saved,
-            ivyContext, mockk<TimeConverter>(relaxed = true), mockk<TimeProvider>(relaxed = true), bulk, dispatchers,
+            ivyContext, mockk<TimeConverter>(relaxed = true), mockk<TimeProvider>(relaxed = true), bulk, observer,
+            dispatchers,
         )
     }
 
@@ -158,6 +161,101 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         cancelled shouldBe true
+    }
+
+    @Test
+    fun `a refresh after a committed change cannot be overtaken by an older, slower query`() = runTest(dispatcher) {
+        val old = expense("old")
+        val new = expense("new")
+        var calls = 0
+        answer {
+            if (calls++ == 0) {
+                delay(SLOW_MILLIS)
+                listOf(old)
+            } else {
+                listOf(new)
+            }
+        }
+        runCurrent() // the ViewModel is listening for changes
+
+        viewModel.onEvent(SearchEvent.Search("x"))
+        advanceTimeBy(PAST_DEBOUNCE_MILLIS) // the first query is waiting on the database
+        observer.post(com.ivy.data.DataWriteEvent.TransactionsChanged) // an Undo or a bulk change somewhere
+        advanceUntilIdle()
+
+        searched shouldBe listOf(listOf(new))
+    }
+
+    @Test
+    fun `a change elsewhere and typing share one refresh`() = runTest(dispatcher) {
+        answer { emptyList() }
+        runCurrent()
+
+        viewModel.onEvent(SearchEvent.Search("rent"))
+        observer.post(com.ivy.data.DataWriteEvent.TransactionsChanged)
+        advanceUntilIdle()
+
+        // the change cancelled the waiting keystroke search and ran for the same text: one query, not two
+        filters.map { it.includeText } shouldBe listOf(listOf("rent"))
+    }
+
+    @Test
+    fun `leaving keeps the last search that finished with a result`() = runTest(dispatcher) {
+        answer { listOf(expense("coffee")) }
+
+        type("coffee")
+        advanceUntilIdle()
+        leave()
+
+        io.mockk.verify(exactly = 1) { recent.add("coffee") }
+    }
+
+    @Test
+    fun `a search still running, or cancelled, or without a result is not kept`() = runTest(dispatcher) {
+        answer {
+            if (it.includeText == listOf("slow")) delay(SLOW_MILLIS)
+            if (it.includeText == listOf("none")) emptyList() else listOf(expense("hit"))
+        }
+
+        type("none")
+        advanceUntilIdle()
+        type("slow")
+        advanceTimeBy(PAST_DEBOUNCE_MILLIS) // running, not finished
+        leave()
+
+        io.mockk.verify(exactly = 0) { recent.add(any()) }
+    }
+
+    @Test
+    fun `the text typed after the last finished search is not what is kept`() = runTest(dispatcher) {
+        answer {
+            if (it.includeText == listOf("coffe")) delay(SLOW_MILLIS)
+            listOf(expense("hit"))
+        }
+
+        type("coffee")
+        advanceUntilIdle()
+        type("coffe")
+        advanceTimeBy(PAST_DEBOUNCE_MILLIS)
+        leave()
+
+        io.mockk.verify(exactly = 1) { recent.add("coffee") }
+        io.mockk.verify(exactly = 0) { recent.add("coffe") }
+    }
+
+    @Test
+    fun `a search with only chips is never kept as a recent text`() = runTest(dispatcher) {
+        answer { listOf(expense("hit")) }
+
+        viewModel.onEvent(SearchEvent.SetTypes(setOf(TransactionType.EXPENSE)))
+        advanceUntilIdle()
+        leave()
+
+        io.mockk.verify(exactly = 0) { recent.add(any()) }
+    }
+
+    private fun leave() {
+        SearchViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }.invoke(viewModel)
     }
 
     @Test
@@ -240,7 +338,7 @@ class SearchViewModelTest {
         runTest(dispatcher) {
             answer { emptyList() }
             coEvery { bulk.rates() } returns com.ivy.domain.insights.RateTable("USD", emptyMap())
-            coEvery { bulk.run(any(), any(), any()) } coAnswers { delay(SLOW_MILLIS) }
+            coEvery { bulk.run(any(), any()) } coAnswers { delay(SLOW_MILLIS) }
             val id = UUID.randomUUID()
 
             viewModel.onEvent(SearchEvent.ToggleSelect(id))
@@ -248,7 +346,7 @@ class SearchViewModelTest {
             viewModel.onEvent(SearchEvent.Bulk(com.ivy.domain.bulk.BulkChange.Delete))
             advanceUntilIdle()
 
-            io.mockk.coVerify(exactly = 1) { bulk.run(setOf(id), com.ivy.domain.bulk.BulkChange.Delete, any()) }
+            io.mockk.coVerify(exactly = 1) { bulk.run(setOf(id), com.ivy.domain.bulk.BulkChange.Delete) }
         }
 
     @Test
@@ -258,7 +356,7 @@ class SearchViewModelTest {
         viewModel.onEvent(SearchEvent.Bulk(com.ivy.domain.bulk.BulkChange.Delete))
         advanceUntilIdle()
 
-        io.mockk.coVerify(exactly = 0) { bulk.run(any(), any(), any()) }
+        io.mockk.coVerify(exactly = 0) { bulk.run(any(), any()) }
     }
 
     private fun expense(title: String?, description: String? = null): Transaction = Expense(

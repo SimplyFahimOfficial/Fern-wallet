@@ -80,7 +80,7 @@ class InsightsUseCase @Inject constructor(
                     .associate { it.currency to it.rate },
             )
             val loans = loans(base, zone, accounts)
-            val flows = insights.flows(buckets)
+            val flows = insights.flows(buckets, asOf = now)
             val series = InsightsCalculator.series(buckets, accounts, flows, loans, rates)
             val comparisonBuckets = buckets.takeLast(InsightsCalculator.Previous + 1).let { recent ->
                 // The comparison needs the previous three periods even when the chart shows fewer.
@@ -99,7 +99,7 @@ class InsightsUseCase @Inject constructor(
             val categories = InsightsCalculator.categoryComparison(
                 buckets = comparisonBuckets,
                 accounts = accounts,
-                rows = insights.categoryFlows(comparisonBuckets),
+                rows = insights.categoryFlows(comparisonBuckets, asOf = now),
                 rates = rates,
                 firstTransactionAt = insights.firstTransactionAt(),
             )

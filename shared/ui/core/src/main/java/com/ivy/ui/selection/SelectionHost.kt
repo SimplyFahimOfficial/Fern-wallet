@@ -45,16 +45,22 @@ class SelectionHost(private val actions: BulkActions, private val scope: Corouti
         if (keep.size != ids.size) ids = keep
     }
 
-    /** The bar's total for [items] (the selected transactions), or null until the rates are read. */
-    fun total(items: List<SelectedAmount>): SelectionTotal? = rates?.let { SelectionTotals.compute(items, it) }
+    /**
+     * The bar's total for [items] (the selected transactions), or null until the rates are read. [items] is only
+     * called when something is selected, so an empty selection costs no scan of the list.
+     */
+    fun total(items: () -> List<SelectedAmount>): SelectionTotal? {
+        if (ids.isEmpty()) return null
+        return rates?.let { SelectionTotals.compute(items(), it) }
+    }
 
-    fun run(change: BulkChange, reload: suspend () -> Unit) {
+    fun run(change: BulkChange) {
         if (busy || ids.isEmpty()) return
         busy = true
         val chosen = ids
         scope.launch {
             try {
-                actions.run(chosen, change, reload)
+                actions.run(chosen, change)
                 clear()
             } catch (e: CancellationException) {
                 throw e

@@ -196,6 +196,39 @@ class FilterRoomTest {
     }
 
     @Test
+    fun `a blank or null account currency is the base currency in an amount filter`(): Unit = runBlocking {
+        val blank = account("Blank", "")
+        val spaces = account("Spaces", "  ")
+        db.writeAccountDao.saveMany(listOf(blank, spaces))
+        save(expense(blank, 18.0, title = "blank"))
+        save(expense(spaces, 18.0, title = "spaces"))
+        save(expense(bare, 18.0, title = "null"))
+        save(expense(wallet, 18.0, title = "usd"))
+
+        find(TransactionFilter(amount = AmountRange.exact(BigDecimal("18")))).toSet() shouldBe
+            setOf("blank", "spaces", "null", "usd")
+    }
+
+    @Test
+    fun `a rate table of thousands of currencies binds a few arguments and gives the same rows`(): Unit =
+        runBlocking {
+            repeat(5_000) { db.writeExchangeRatesDao.save(ExchangeRateEntity("USD", "ZA%04d".format(it), 1.0 + it)) }
+            save(expense(wallet, 18.0, title = "usd"))
+            save(expense(euro, 16.2, title = "eur"))
+            save(expense(yen, 1800.0, title = "jpy")) // no rate
+            save(expense(bare, 18.0, title = "bare"))
+            val filter = TransactionFilter(
+                accountIds = (1..60).map { UUID.randomUUID() }.toSet() + wallet.id + euro.id + yen.id + bare.id,
+                amount = AmountRange.exact(BigDecimal("18")),
+            )
+            val context = AmountContextLoader(db.exchangeRatesDao).load("USD")
+
+            // Far below SQLite's 999 limit; the account list is bound once, not once per currency.
+            (TransactionFilterSql.build(filter, context).args.size < 20) shouldBe true
+            find(filter).toSet() shouldBe setOf("usd", "eur", "bare")
+        }
+
+    @Test
     fun `an amount filter on a transfer counts what Reports counts, for every selection`(): Unit = runBlocking {
         // wallet (USD) sends 100 USD, euro (EUR) receives 90 EUR (= 100 USD at 0.9).
         save(transfer(wallet, euro, 100.0, 90.0, title = "fx"))
