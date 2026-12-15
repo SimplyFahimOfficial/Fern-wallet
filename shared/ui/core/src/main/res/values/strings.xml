@@ -1161,6 +1161,7 @@
     <string name="auto_backup_error_password_short">The password needs at least %1$d characters.</string>
     <string name="auto_backup_error_password_long">The password can have at most %1$d characters.</string>
     <string name="auto_backup_error_password_not_saved">The password couldn\'t be saved on this device, so backups are not encrypted yet and nothing changed. Try again.</string>
+    <string name="auto_backup_error_not_changed">That change couldn\'t be made. Check the settings shown and try again.</string>
     <string name="auto_backup_error_dismiss">OK</string>
     <string name="auto_backup_failure_wallet_busy">A restore was running. Fern will try again.</string>
     <string name="auto_backup_failure_unknown">Something went wrong. Earlier backups were kept. Try Back up now.</string>

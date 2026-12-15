@@ -65,7 +65,9 @@ media/<id>.jpg       account card background (at most 1080 px on the long side)
 | Encrypted container | `MAX_LEGACY_JSON_BYTES` + all images + 1 MiB (`BackupCrypto.MAX_FILE_BYTES`) | `TOO_LARGE` |
 
 The JSON limit is picked after looking at the first 64 bytes of the entry, so an old 256 MiB UTF-16 backup keeps restoring
-while a format 4 file must fit 128 MiB.
+while a format 4 file must fit 128 MiB. For format 4 the 128 MiB counts **everything that isn't an image together**: entries
+before the JSON are counted against it when the JSON is read, and entries after it are cut off at what is left. The UTF-16
+byte-order mark counts as 2 of the 256 MiB, in the reader and in the previous-format writer.
 
 **The writer enforces what the reader accepts**, so Fern never reports a backup as saved that it would then refuse:
 the JSON is at most 128 MiB (otherwise `BackupTooLargeException`, shown as "too large", nothing written), and images beyond 512
@@ -90,8 +92,8 @@ An encrypted export builds the ZIP in a `BackupBuffer` (no copy on growth beyond
 `BackupCrypto.encryptTo` writes the header and then the ciphertext to the output without joining them; the plain buffer is
 wiped afterwards. A scheduled run checks the stored file by streaming its SHA-256 and inspecting the bytes it already holds in
 memory, so there is no second copy. Running out of memory is caught at the boundaries (manual export, import, scheduled run).
-A manual export that fails or is too large deletes the document the system picker had just created, so no empty or half file
-is left under a backup's name.
+A manual export that fails, is too large or is cancelled before it was fully written deletes the document the system picker
+had just created, so no empty or half file is left under a backup's name (a file that was written completely is kept).
 
 ## 3. What a format 4 backup contains
 
@@ -220,7 +222,8 @@ the folder, that app does the syncing.
      the flag fails the run (`WRITE_FAILED`).
    * **Without rename:** create the marker `<name>.incomplete` first, then `<name>`, write and verify, then **delete the
      marker** to publish. A `<name>` that has a marker is unfinished: never listed, counted or kept. Nothing is copied under the
-     wallet lock.
+     wallet lock. The marker's name is checked as the provider made it: recovery pairs a marker with its file by name, so a
+     marker the provider renamed fails the run before the file is created.
    Before publishing, with the wallet held and the store locked, the run checks that the revision is unchanged and that
    scheduled backups are still on; otherwise the result is `Superseded`: the file is discarded and the run starts again from
    the current settings (at most 3 attempts, then it is skipped). So a run that began as plain can never publish a plain file
@@ -229,7 +232,9 @@ the folder, that app does the syncing.
 7. Only after that, older files **with Fern's own names** beyond the newest *N* (3, 5, 10 or 30; default 5) are deleted, oldest
    first. The new file is never a candidate and at least one is always kept. Files with other names are never listed for deletion.
 8. Failure at any step, or cancellation, deletes the `.part` file (or the file and its marker, marker last, so an interrupted
-   cleanup leaves the marker that says the file is unfinished) and leaves every earlier backup alone. `.part` files, markers and the
+   cleanup leaves the marker that says the file is unfinished) and leaves every earlier backup alone. **A marker is deleted only
+   after its file was deleted (or was already gone)**: if the provider can't delete the file, the marker stays, at the end of
+   the run and at the start of the next ones, so the file is never mistaken for a backup. `.part` files, markers and the
    files they mark left by a killed process are deleted at the start of the next run and were never counted as backups, so a
    retention pass can't delete a good backup in favour of an incomplete one.
 
@@ -248,7 +253,10 @@ exception's class name.
 * Switching scheduled backups off keeps the folder grant on purpose, so switching them on again works without choosing the folder
   again. Choosing another folder and "Delete all data" release it. If Android refuses to keep a chosen folder (`keepAccess`
   returns false), nothing is saved and the screen says the folder can't be kept.
-* Errors of a change (folder access, password not saved, password too short or too long) are shown in a dialog, not dropped.
+* Errors of a change (folder access, password not saved, password too short or too long, any other failure as `NOT_CHANGED`
+  without saying what) are shown in a dialog, not dropped.
+* Changes are queued in the order of the taps: the view model takes its (fair) mutex on the calling thread and only then
+  runs the change on IO, so two taps on the retention or interval controls can't be applied in reverse.
 * Not recoverable: if the password is forgotten, or the Keystore key is lost, encrypted backups cannot be opened. Fern says so
   where the password is set.
 
@@ -299,7 +307,7 @@ tamper, bounds), `BackupV4UseCaseTest` (round trip, images, preferences, rollbac
 folder, interrupted write, corrupt read-back, killed process, cancellation, wipe and restore races, retention, no-rename
 providers), `AutoBackupSafetyTest` (changes of encryption, password, folder and schedule while a run is in flight, marker
 protocol, retention, oversize and omitted images, password limits, folder access), `BackupLimitsTest` (reader and writer limits,
-the 256 MiB legacy case), `BackupResilienceTest` (cleanup after failure, cancellation and out of memory, failed Undo keeps its
+the 256 MiB legacy case, the byte-order mark, the shared 128 MiB of everything but images), `BackupResilienceTest` (cleanup after failure, cancellation and out of memory, failed Undo keeps its
 copy, honest counts), `AutoBackupControllerTest`, `CredentialWrapperTest`, `AutoBackupStatusUiTest`.
 Robolectric: `AutoBackupWorkTest` (the real WorkManager: constraints, periodic interval, replace and keep policies),
 `BackupDialogsTest` (password dialogs and the automatic backup screen), `BackupPasswordOwnershipTest` (a request keeps its

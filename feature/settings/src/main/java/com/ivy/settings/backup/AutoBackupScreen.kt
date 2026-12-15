@@ -493,6 +493,7 @@ private fun ErrorDialog(error: AutoBackupError, onDismiss: () -> Unit) {
                     AutoBackupError.PASSWORD_TOO_LONG ->
                         stringResource(R.string.auto_backup_error_password_long, BackupCrypto.MAX_PASSWORD_LENGTH)
                     AutoBackupError.PASSWORD_NOT_SAVED -> stringResource(R.string.auto_backup_error_password_not_saved)
+                    AutoBackupError.NOT_CHANGED -> stringResource(R.string.auto_backup_error_not_changed)
                 },
                 style = UI.typo.b2.style(color = UI.colors.pureInverse),
             )

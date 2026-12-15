@@ -363,13 +363,21 @@ class SettingsViewModel @Inject constructor(
             val chosen = pendingBackup.also { pendingBackup = null } ?: return@createNewFile
             // ATOMIC: the body starts even if the screen is already gone, so the password it owns is always wiped.
             viewModelScope.launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
+                var written = false
                 val failure = try {
                     progressState.value = true
                     val options = BackupExportOptions(
                         format = if (chosen.previousFormat) BackupFormat.PREVIOUS else BackupFormat.CURRENT,
                         password = chosen.password,
                     )
-                    runCatchingExport { backupDataUseCase.exportToFile(zipFileUri = fileUri, options = options) }
+                    runCatchingExport {
+                        backupDataUseCase.exportToFile(zipFileUri = fileUri, options = options).also { written = true }
+                    }
+                } catch (e: CancellationException) {
+                    // Cancelled while writing: the file made for this backup is empty or half written. One that was
+                    // written completely stays.
+                    if (!written) deleteUnusableFile(fileUri)
+                    throw e
                 } finally {
                     chosen.wipe()
                     progressState.value = false

@@ -58,8 +58,7 @@ interface BackupFolders {
 
     /**
      * Keeps the app's access to [folderUri] across restarts (a persisted permission). False if the system or
-     * the provider
-     * refused: the folder can't be used for scheduled backups, and nothing should be saved as if it could.
+     * the provider refused: the folder can't be used for scheduled backups, and nothing should be saved as if it could.
      */
     fun keepAccess(folderUri: String): Boolean
 

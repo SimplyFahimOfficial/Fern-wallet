@@ -161,7 +161,7 @@ class AutoBackupRunner @Inject constructor(
         } else {
             // No rename: the marker is created first and deleted last, so a crash never leaves a file that looks done.
             discard(folder, part)
-            val marker = folder.create(BackupFileNames.marker(finalName), MIME_BINARY)
+            val marker = createMarker(folder, finalName)
             val file = try {
                 folder.create(finalName, mime)
             } catch (e: Throwable) {
@@ -184,6 +184,16 @@ class AutoBackupRunner @Inject constructor(
             discard(folder, staged)
             throw e
         }
+    }
+
+    private suspend fun createMarker(folder: BackupFolder, finalName: String): BackupFolderFile {
+        val marker = folder.create(BackupFileNames.marker(finalName), MIME_BINARY)
+        // Recovery pairs a marker with its file by name: a marker the provider renamed would pair with nothing.
+        if (marker.name != BackupFileNames.marker(finalName)) {
+            discard(folder, marker)
+            throw IOException("The provider changed the marker name")
+        }
+        return marker
     }
 
     private suspend fun verify(folder: BackupFolder, file: BackupFolderFile, built: Built, password: CharArray?) {
@@ -247,25 +257,29 @@ class AutoBackupRunner @Inject constructor(
     private fun removeLeftovers(folder: BackupFolder) {
         val files = folder.list()
         // Unfinished files first: if this is interrupted, the markers that still say so are left.
-        (BackupFileNames.unfinished(files) + BackupFileNames.leftovers(files)).forEach {
-            runCatching { folder.delete(it) }
-        }
+        val stuck = BackupFileNames.unfinished(files)
+            .filterNot { runCatching { folder.delete(it) }.getOrDefault(false) }
+            .mapTo(mutableSetOf()) { BackupFileNames.marker(it.name) }
+        // A marker stays while its file does: it is what says the file is not a backup.
+        BackupFileNames.leftovers(files).filter { it.name !in stuck }.forEach { runCatching { folder.delete(it) } }
     }
 
     /** Deletes [staged]'s file, then its marker (so an interrupted cleanup leaves the marker), even when cancelled. */
     private suspend fun discard(folder: BackupFolder, staged: Staged): Unit = withContext(NonCancellable) {
-        discard(folder, staged.file)
-        staged.marker?.let { discard(folder, it) }
+        // The marker goes only once its file is gone: while the file exists, the marker says it isn't a backup.
+        if (discard(folder, staged.file)) staged.marker?.let { discard(folder, it) }
     }
 
     /** Deletes [file], which this run created, even when the run is being cancelled. */
-    private suspend fun discard(folder: BackupFolder, file: BackupFolderFile): Unit = withContext(NonCancellable) {
+    private suspend fun discard(folder: BackupFolder, file: BackupFolderFile): Boolean = withContext(NonCancellable) {
         try {
             folder.delete(file)
         } catch (e: IOException) {
             Timber.w("Couldn't remove an unfinished backup file")
+            false
         } catch (e: SecurityException) {
             Timber.w("Couldn't remove an unfinished backup file")
+            false
         }
     }
 

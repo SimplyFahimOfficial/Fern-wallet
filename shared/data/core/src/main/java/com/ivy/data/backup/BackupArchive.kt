@@ -138,7 +138,10 @@ object BackupArchive {
      * [BackupTooLargeException] if the JSON is more than an older version, or this one, reads.
      */
     fun writeZip(output: OutputStream, json: String) {
-        if (json.length.toLong() * 2 > MAX_LEGACY_JSON_BYTES) throw BackupTooLargeException("The JSON is too large")
+        // 2 bytes more: the UTF-16 byte-order mark, which the reader counts too
+        if (2L + json.length.toLong() * 2 > MAX_LEGACY_JSON_BYTES) {
+            throw BackupTooLargeException("The JSON is too large")
+        }
         ZipOutputStream(KeepOpen(output)).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY_NAME))
             zip.write(json.toByteArray(Charsets.UTF_16))
@@ -235,7 +238,7 @@ object BackupArchive {
         val zip = ZipInputStream(input)
         var json: BackupBytes? = null
         val media = linkedMapOf<String, ByteArray>()
-        var remaining = maxBytes
+        var used = 0L // bytes of everything but images, so far
         var mediaRemaining = MAX_MEDIA_TOTAL_BYTES
         var entryCount = 0
         var entry = zip.nextEntry
@@ -255,10 +258,14 @@ object BackupArchive {
                 !entry.isDirectory && name.endsWith(".json", ignoreCase = true) -> {
                     // A second JSON file is refused before it is decompressed.
                     if (json != null) notABackup()
-                    json = zip.readJsonBytes(remaining)
-                    remaining -= json.length
+                    json = zip.readJsonBytes(maxBytes - used, MAX_JSON_BYTES - used)
+                    used += json.length
                 }
-                else -> remaining -= zip.discardLimited(remaining)
+                else -> {
+                    // After a format 4 JSON, the smaller budget of format 4 holds for everything that isn't an image.
+                    val limit = if (json.isUtf8()) MAX_JSON_BYTES else maxBytes
+                    used += zip.discardLimited(maxOf(0L, limit - used))
+                }
             }
             entry = zip.nextEntry
         }
@@ -286,10 +293,10 @@ object BackupArchive {
 
     // A JSON entry's limit depends on what it is: UTF-8 (format 4) is held to MAX_JSON_BYTES, UTF-16 (every earlier
     // format) keeps the budget it always had. The first bytes tell which, before more than that is read.
-    private fun InputStream.readJsonBytes(budget: Long): BackupBytes {
+    private fun InputStream.readJsonBytes(budget: Long, utf8Budget: Long = MAX_JSON_BYTES): BackupBytes {
         val sniff = ByteArray(SNIFF_BYTES)
         val sniffed = readNBytesCompat(sniff)
-        val limit = if (looksLikeUtf8Json(sniff, sniffed)) minOf(budget, MAX_JSON_BYTES) else budget
+        val limit = if (looksLikeUtf8Json(sniff, sniffed)) minOf(budget, utf8Budget) else budget
         if (sniffed > limit) throw BackupImportException(ImportFailure.TOO_LARGE)
         val out = BackupBuffer()
         out.write(sniff, 0, sniffed)
@@ -327,6 +334,8 @@ object BackupArchive {
         }
         return BackupContents(json, jsonLength, isUtf8, media)
     }
+
+    private fun BackupBytes?.isUtf8(): Boolean = this != null && looksLikeUtf8Json(array, length)
 
     private fun notABackup(): Nothing = throw BackupImportException(ImportFailure.NOT_A_BACKUP)
 

@@ -1841,7 +1841,7 @@ Verification: detekt, unit tests, Paparazzi (changed: the System colours golden;
 - **Capability**: A, high effort.
 
 ### PR-11.1 Review fixes for PR-11
-Greptile, HeyDeer and Vorflux left 21 comments on PR #85; they came down to 17 distinct findings, plus an independent audit and two CI failures. Every one is fixed or has a reason below. Tests are in `AutoBackupSafetyTest`, `BackupLimitsTest`, `BackupResilienceTest`, `BackupPasswordOwnershipTest`, `BackupV4UseCaseTest` and `BackupArchiveV4Test`.
+Greptile, HeyDeer and Vorflux left 21 comments on PR #85; they came down to 17 distinct findings (a second review of the fixes added 7 more, below), plus an independent audit and two CI failures. Every one is fixed or has a reason below. Tests are in `AutoBackupSafetyTest`, `BackupLimitsTest`, `BackupResilienceTest`, `BackupPasswordOwnershipTest`, `BackupV4UseCaseTest` and `BackupArchiveV4Test`.
 
 | # | Finding | Result | Resolution |
 |--:|---------|--------|------------|
@@ -1862,6 +1862,18 @@ Greptile, HeyDeer and Vorflux left 21 comments on PR #85; they came down to 17 d
 | 15 | Configuration errors not shown | Confirmed | Error dialog in the ViewModel |
 | 16 | Restore leaves new image files after out of memory or cancellation | Confirmed | `finally` removes them unless committed |
 | 17 | Password length differs between UI and crypto | Confirmed | One bound (8 to 1,024) in all three layers |
+
+Second review round on the fixes (HeyDeer, 7 findings), all confirmed and fixed:
+
+| # | Finding | Resolution |
+|--:|---------|------------|
+| 18 | A marker is deleted although its file couldn't be (cleanup and next run), so the truncated file takes a retention slot | The marker is deleted only after its file; kept otherwise (`AutoBackupSafetyTest`) |
+| 19 | The provider may rename the marker, so recovery can't pair it with its file | The marker's actual name is checked before the file is created; a mismatch fails the run (`AutoBackupSafetyTest`) |
+| 20 | Previous-format size check left out the 2 bytes of the UTF-16 byte-order mark | Counted (`BackupLimitsTest`) |
+| 21 | Format 4's 128 MiB applied to the JSON only, not to all non-image entries | One cumulative budget, whatever the order of entries (`BackupLimitsTest`) |
+| 22 | A manual export cancelled mid-write leaves an empty or partial document | Deleted on cancellation unless the export had finished; no test (system file picker) |
+| 23 | Two quick settings changes could be applied in reverse order | Mutex taken on the calling thread before dispatching to IO; no test (needs a view model harness) |
+| 24 | Any other failure of a change said "password not saved" | New `NOT_CHANGED` error and message |
 
 Audit items with no separate row above: low-memory handling and fewer full-buffer copies (`BackupBuffer`, `encryptTo`, in-memory verification), and an encrypted container limit equal to the reader's.
 

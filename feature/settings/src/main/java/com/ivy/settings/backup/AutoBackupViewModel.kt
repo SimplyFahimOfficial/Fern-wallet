@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -79,27 +80,31 @@ class AutoBackupViewModel @Inject constructor(
     private val changes = Mutex()
 
     private fun change(onEnd: () -> Unit = {}, block: () -> AutoBackupError?) {
-        // ATOMIC: the body starts even if the screen is already gone, so the password it owns is always wiped.
-        viewModelScope.launch(Dispatchers.IO, start = CoroutineStart.ATOMIC) {
+        // Started on the calling thread, in the order of the calls (the mutex is fair), and only then run on IO: a
+        // dispatcher could reorder two changes. ATOMIC: the body starts even if the screen is already gone, so the
+        // password it owns is always wiped.
+        viewModelScope.launch(start = CoroutineStart.ATOMIC) {
             try {
-                changes.withLock {
-                    try {
-                        error = block()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: SecurityException) {
-                        // Reported by type only: a message can carry the folder's name.
-                        Timber.e("Changing automatic backups failed: ${e.javaClass.simpleName}")
-                        error = AutoBackupError.FOLDER_ACCESS
-                    } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                        Timber.e("Changing automatic backups failed: ${e.javaClass.simpleName}")
-                        error = AutoBackupError.PASSWORD_NOT_SAVED
-                    }
-                    state = controller.state()
-                }
+                changes.withLock { withContext(Dispatchers.IO) { apply(block) } }
             } finally {
                 onEnd()
             }
         }
+    }
+
+    private suspend fun apply(block: () -> AutoBackupError?) {
+        error = try {
+            block()
+        } catch (e: SecurityException) {
+            // Reported by type only: a message can carry the folder's name.
+            Timber.e("Changing automatic backups failed: ${e.javaClass.simpleName}")
+            AutoBackupError.FOLDER_ACCESS
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            Timber.e("Changing automatic backups failed: ${e.javaClass.simpleName}")
+            AutoBackupError.NOT_CHANGED
+        }
+        state = controller.state()
     }
 }

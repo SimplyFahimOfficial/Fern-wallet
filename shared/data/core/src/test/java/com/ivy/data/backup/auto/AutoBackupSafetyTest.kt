@@ -280,6 +280,53 @@ class AutoBackupSafetyTest {
     }
 
     @Test
+    fun `without rename a file that can't be deleted keeps its marker, and is never counted as a backup`() =
+        runBlocking<Unit> {
+            folder.supportsRename = false
+            val env = Env(baseConfig(keep = 2))
+            val old = folder.put(name("20261201-000000"))
+            val stuck = name("20261214-103000")
+            folder.cutWriteAfter = 100
+            folder.failDeleteIf = { it == stuck }
+
+            env.runner.run() shouldBe AutoBackupOutcome.Failed(AutoBackupFailure.WRITE_FAILED, retry = true)
+
+            // The file stays, and so does the marker that says it is not a backup.
+            val expected = listOf(name("20261201-000000"), stuck, BackupFileNames.marker(stuck))
+            folder.names() shouldBe expected.sorted()
+
+            // A later run can't delete it either: the marker stays, and retention doesn't count the file.
+            folder.cutWriteAfter = null
+            time.now = time.now.plusSeconds(120)
+            env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+
+            folder.names().contains(BackupFileNames.marker(stuck)) shouldBe true
+            folder.entries.containsKey(old.id) shouldBe true // keep = 2: the new one and this one
+
+            // Once the provider lets it go, the file and then its marker are removed.
+            folder.failDeleteIf = { false }
+            time.now = time.now.plusSeconds(120)
+            env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+            folder.names().none { it == stuck || it.endsWith(".incomplete") } shouldBe true
+        }
+
+    @Test
+    fun `without rename a renamed marker fails the run before the file is made`() = runBlocking<Unit> {
+        folder.supportsRename = false
+        val env = Env(baseConfig(keep = 1))
+        val old = folder.put(name("20261201-000000"))
+        // A marker that can't be deleted and has the name the new one would get: the provider adds " (1)".
+        val stale = BackupFileNames.marker(name("20261214-103000"))
+        folder.put(stale, ByteArray(0))
+        folder.failDeleteIf = { it.endsWith(".incomplete") }
+
+        env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Failed>()
+
+        folder.names().none { it == name("20261214-103000") } shouldBe true
+        folder.entries.containsKey(old.id) shouldBe true
+    }
+
+    @Test
     fun `a provider that says it renames and doesn't fails the run and leaves nothing`() = runBlocking<Unit> {
         folder.renameReturnsNull = true
         val env = Env(baseConfig(keep = 1))

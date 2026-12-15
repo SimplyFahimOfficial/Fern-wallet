@@ -67,6 +67,9 @@ enum class AutoBackupError {
 
     /** The password couldn't be wrapped and saved (the Keystore failed). Nothing was changed. */
     PASSWORD_NOT_SAVED,
+
+    /** Something else failed; what it was is not said (a message can name the folder). */
+    NOT_CHANGED,
 }
 
 /** The last runs, for Settings. All times are epoch milliseconds. */

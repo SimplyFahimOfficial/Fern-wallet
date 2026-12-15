@@ -41,6 +41,30 @@ class BackupLimitsTest {
         return out.toByteArray()
     }
 
+    /** A ZIP with [jsonBytes] of UTF-8 JSON and [otherBytes] of something else, in the order of [otherFirst]. */
+    private fun zipWithOther(jsonBytes: Int, otherBytes: Int, otherFirst: Boolean): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            fun other() {
+                zip.putNextEntry(ZipEntry("notes.bin"))
+                val zeros = ByteArray(mib)
+                var left = otherBytes
+                while (left > 0) zip.write(zeros, 0, minOf(left, mib).also { left -= it })
+                zip.closeEntry()
+            }
+            if (otherFirst) other()
+            zip.putNextEntry(ZipEntry("data.json"))
+            zip.write('{'.code)
+            val spaces = ByteArray(mib) { ' '.code.toByte() }
+            var left = jsonBytes - 2
+            while (left > 0) zip.write(spaces, 0, minOf(left, mib).also { left -= it })
+            zip.write('}'.code)
+            zip.closeEntry()
+            if (!otherFirst) other()
+        }
+        return out.toByteArray()
+    }
+
     // region older formats keep their budget
 
     @Test
@@ -166,6 +190,22 @@ class BackupLimitsTest {
         }
 
         contentsOf(out.toByteArray()).jsonLength.toLong() shouldBe BackupArchive.MAX_JSON_BYTES
+    }
+
+    @Test
+    fun `everything but images together is held to the format 4 limit, whatever the order`() {
+        // 100 MiB of JSON and 100 MiB of something else: each fits 128 MiB, and the sum fits the old 256 MiB.
+        failureOf(zipWithOther(100 * mib, 100 * mib, otherFirst = false)) shouldBe ImportFailure.TOO_LARGE
+        failureOf(zipWithOther(100 * mib, 100 * mib, otherFirst = true)) shouldBe ImportFailure.TOO_LARGE
+        contentsOf(zipWithOther(1 * mib, 100 * mib, otherFirst = true)).jsonLength shouldBe 1 * mib
+    }
+
+    @Test
+    fun `the previous format counts its byte order mark`() {
+        // 2 bytes per character and 2 for the mark: this is 2 bytes over what the reader accepts.
+        val exactly = " ".repeat((BackupArchive.MAX_LEGACY_JSON_BYTES / 2).toInt())
+
+        shouldThrow<BackupTooLargeException> { BackupArchive.writeZip(ByteArrayOutputStream(), exactly) }
     }
 
     @Test
