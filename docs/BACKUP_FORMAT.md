@@ -223,7 +223,7 @@ the folder, that app does the syncing.
    * **Without rename:** create the marker `<name>.incomplete` first, then `<name>`, write and verify, then **delete the
      marker** to publish. A `<name>` that has a marker is unfinished: never listed, counted or kept. Nothing is copied under the
      wallet lock. The marker's name is checked as the provider made it: recovery pairs a marker with its file by name, so a
-     marker the provider renamed fails the run before the file is created. `SafBackupFolder.create` asks the new document itself for its display name (not a folder listing, which a provider may answer from a cache); if it can't say, the document is deleted and the run fails.
+     marker the provider renamed fails the run before the file is created. `SafBackupFolder.create` asks the new document itself for its display name (not a folder listing, which a provider may answer from a cache); if it can't say, the document is deleted and the run fails. If that deletion can't be confirmed either (`BackupFolderCleanupException`), the marker stays, so the file that may exist is never taken for a backup; the next run removes both.
    Before publishing, with the wallet held and the store locked, the run checks that the revision is unchanged and that
    scheduled backups are still on; otherwise the result is `Superseded`: the file is discarded and the run starts again from
    the current settings (at most 3 attempts, then it is skipped). So a run that began as plain can never publish a plain file

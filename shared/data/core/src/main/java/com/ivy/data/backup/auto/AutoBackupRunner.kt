@@ -162,12 +162,7 @@ class AutoBackupRunner @Inject constructor(
             // No rename: the marker is created first and deleted last, so a crash never leaves a file that looks done.
             discard(folder, part)
             val marker = createMarker(folder, finalName)
-            val file = try {
-                folder.create(finalName, mime)
-            } catch (e: Throwable) {
-                discard(folder, marker)
-                throw e
-            }
+            val file = createMarked(folder, finalName, mime, marker)
             Staged(file, marker, finalName)
         }
         try {
@@ -184,6 +179,22 @@ class AutoBackupRunner @Inject constructor(
             discard(folder, staged)
             throw e
         }
+    }
+
+    /** Creates the file [marker] marks. If that fails, the marker goes too, unless a file may have been left. */
+    private suspend fun createMarked(
+        folder: BackupFolder,
+        name: String,
+        mime: String,
+        marker: BackupFolderFile,
+    ): BackupFolderFile = try {
+        folder.create(name, mime)
+    } catch (e: BackupFolderCleanupException) {
+        // A file that may be left without its handle keeps its marker: the next run removes both.
+        throw e
+    } catch (e: Throwable) {
+        discard(folder, marker)
+        throw e
     }
 
     private suspend fun createMarker(folder: BackupFolder, finalName: String): BackupFolderFile {

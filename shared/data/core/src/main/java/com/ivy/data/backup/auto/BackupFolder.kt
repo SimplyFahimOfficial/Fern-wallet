@@ -24,6 +24,9 @@ data class BackupFolderFile(
 /** The folder can't be used any more: its permission was revoked, or it was deleted. */
 class BackupFolderUnavailableException(cause: Throwable? = null) : IOException("Backup folder unavailable", cause)
 
+/** The provider made a file and then couldn't say its name or remove it, so one may be left that wasn't returned. */
+class BackupFolderCleanupException(cause: Throwable? = null) : IOException("A created file couldn't be removed", cause)
+
 /** The folder is full. */
 class BackupFolderFullException(cause: Throwable? = null) : IOException("No space left in the backup folder", cause)
 
@@ -37,7 +40,10 @@ interface BackupFolder {
 
     fun list(): List<BackupFolderFile>
 
-    /** A new empty file with [name]; the provider may change the name a little to keep it unique. */
+    /**
+     * A new empty file with [name]; the provider may change the name a little to keep it unique. Throws
+     * [BackupFolderCleanupException] if a file was made that this can't return and couldn't remove.
+     */
     fun create(name: String, mimeType: String): BackupFolderFile
 
     fun openWrite(file: BackupFolderFile): OutputStream
@@ -173,10 +179,11 @@ internal class SafBackupFolder(
         // The provider may have changed the name to keep it unique. The document is asked for its name, not looked
         // up in a listing, which a provider may answer from a cache that doesn't have it yet. If it can't say, the
         // file is removed again: the name is what tells a finished backup from an unfinished one.
-        describe(uri) ?: run {
-            runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-            throw IOException("The provider didn't say the name of the file it created")
-        }
+        val described = runCatching { describe(uri) }.getOrNull()
+        if (described != null) return@guarded described
+        val removed = runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
+        if (removed) throw IOException("The provider didn't say the name of the file it created")
+        throw BackupFolderCleanupException()
     }
 
     private fun describe(document: Uri): BackupFolderFile? {

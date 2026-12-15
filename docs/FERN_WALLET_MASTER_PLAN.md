@@ -1874,6 +1874,7 @@ Second review round on the fixes (HeyDeer, 7 findings), all confirmed and fixed:
 | 22 | A manual export cancelled mid-write leaves an empty or partial document | Deleted on cancellation unless the export had finished; no test (system file picker) |
 | 23 | Two quick settings changes could be applied in reverse order | Mutex taken on the calling thread before dispatching to IO; no test (needs a view model harness) |
 | 24 | Any other failure of a change said "password not saved" | New `NOT_CHANGED` error and message |
+| 25 | When the provider made a file and the cleanup can't be confirmed, the marker was still deleted | `BackupFolderCleanupException`: the marker stays until the file can be removed (`AutoBackupSafetyTest`) |
 
 Audit items with no separate row above: low-memory handling and fewer full-buffer copies (`BackupBuffer`, `encryptTo`, in-memory verification), and an encrypted container limit equal to the reader's.
 

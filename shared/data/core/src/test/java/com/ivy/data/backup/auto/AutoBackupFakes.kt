@@ -36,6 +36,9 @@ internal class FakeBackupFolder : BackupFolder {
     var failList: IOException? = null
     var failDelete = false
 
+    /** Makes the file with this name and then fails, as a provider does that made it but can't say so or undo it. */
+    var createThenFail: (String) -> IOException? = { null }
+
     /** Files with these names can't be deleted. */
     var failDeleteIf: (String) -> Boolean = { false }
 
@@ -67,7 +70,9 @@ internal class FakeBackupFolder : BackupFolder {
         while (entries.values.any { it.name == unique }) {
             unique = name.replace(Regex("(\\.[a-z]+)(\\.part)?$"), " (${n++})$0")
         }
-        return put(unique, ByteArray(0)).file()
+        val made = put(unique, ByteArray(0))
+        createThenFail(name)?.let { throw it }
+        return made.file()
     }
 
     override fun openWrite(file: BackupFolderFile): OutputStream {

@@ -327,6 +327,27 @@ class AutoBackupSafetyTest {
     }
 
     @Test
+    fun `without rename a file the provider made and couldn't undo keeps its marker until it can be removed`() =
+        runBlocking<Unit> {
+            folder.supportsRename = false
+            val env = Env(baseConfig(keep = 2))
+            val old = folder.put(name("20261201-000000"))
+            val made = name("20261214-103000")
+            folder.createThenFail = { if (it == made) BackupFolderCleanupException() else null }
+
+            env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Failed>()
+
+            // The file exists and so does its marker: it is not a backup, and retention can't count it.
+            folder.names() shouldBe listOf(name("20261201-000000"), made, BackupFileNames.marker(made)).sorted()
+
+            folder.createThenFail = { null }
+            time.now = time.now.plusSeconds(120)
+            env.runner.run().shouldBeInstanceOf<AutoBackupOutcome.Succeeded>()
+            folder.names().none { it == made || it.endsWith(".incomplete") } shouldBe true
+            folder.entries.containsKey(old.id) shouldBe true
+        }
+
+    @Test
     fun `a provider that says it renames and doesn't fails the run and leaves nothing`() = runBlocking<Unit> {
         folder.renameReturnsNull = true
         val env = Env(baseConfig(keep = 1))
