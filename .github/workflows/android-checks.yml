@@ -38,6 +38,11 @@ jobs:
       - name: Assemble debug (both flavors)
         run: ./gradlew :app:assembleDebug
 
+      # The seed provider is compiled only into these two variants, through the build-type configurations of
+      # benchmark:seed. A flavor must not break that wiring, and the policy check below fails a release that has it.
+      - name: Compile the benchmark variants (seed wiring)
+        run: ./gradlew :app:compileFossBenchmarkReleaseKotlin :app:compileFossNonMinifiedReleaseKotlin :benchmark:macro:compileBenchmarkReleaseKotlin
+
       - name: Verify package identity of both flavors
         run: |
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)"

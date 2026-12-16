@@ -134,7 +134,9 @@ android {
     // src/benchmark. release.yml builds `release` only, and check_apk_policy.py fails a release APK
     // that contains the provider.
     val benchmarkTypes = setOf("benchmarkRelease", "nonMinifiedRelease")
-    // Same lazy hook for the seed data: the configurations appear when the plugin adds the types.
+    // Same lazy hook for the seed data: the configurations appear when the plugin adds the types. They belong to
+    // the build type, so they apply to the variants of every flavor (fossBenchmarkRelease, fossNonMinifiedRelease);
+    // CI compiles both, and the seed is on no release, play or debug classpath (docs/PERFORMANCE.md).
     configurations.matching { it.name in benchmarkTypes.map { type -> "${type}Implementation" } }.configureEach {
         dependencies.add(project.dependencies.create(project(":benchmark:seed")))
     }
