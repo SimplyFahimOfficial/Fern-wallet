@@ -123,6 +123,9 @@ check_step "restart after kill"
 restore_display() {
   adb shell wm size reset > /dev/null 2>&1 || true
   adb shell wm density reset > /dev/null 2>&1 || true
+  adb shell settings put system user_rotation 0 > /dev/null 2>&1 || true
+  adb shell settings put system font_scale 1.0 > /dev/null 2>&1 || true
+  adb shell settings put global animator_duration_scale 1.0 > /dev/null 2>&1 || true
 }
 trap restore_display EXIT
 adb logcat -c || fail "could not clear the log"
@@ -144,11 +147,38 @@ sleep 3
 start_activity "tablet-sized window" -n "$activity"
 sleep 6
 check_step "tablet-sized window"
+# Landscape: on a tablet-sized window the orientation lock no longer applies, so the activity is recreated
+# in landscape and must restore its state. user_rotation 1 is landscape; auto-rotate off pins it.
+adb logcat -c || fail "could not clear the log"
+adb_sh "auto-rotate off" settings put system accelerometer_rotation 0
+adb_sh "landscape" settings put system user_rotation 1
+sleep 6
+check_step "landscape on a tablet-sized window"
+adb_sh "portrait" settings put system user_rotation 0
+sleep 4
+check_step "back to portrait"
 adb_sh "display size reset" wm size reset
 adb_sh "display density reset" wm density reset
 sleep 2
 
-# 3. The entry point the app exports: the Add transaction action, as a widget or a shortcut sends it
+# 3. The largest system font and "remove animations" (animator scale 0): the app has to start, lay out and
+#    survive a restart with both. Reset by the trap above.
+adb logcat -c || fail "could not clear the log"
+adb_sh "largest font" settings put system font_scale 2.0
+adb_sh "animations off" settings put global animator_duration_scale 0
+start_activity "large font, animations off" -n "$activity"
+sleep 6
+adb_sh "go home" input keyevent KEYCODE_HOME
+sleep 2
+adb_sh "kill the background process" am kill "$pkg"
+sleep 2
+start_activity "restart with large font" -n "$activity" -f 0x00100000
+sleep 6
+check_step "large font and animations off"
+adb_sh "font reset" settings put system font_scale 1.0
+adb_sh "animations reset" settings put global animator_duration_scale 1.0
+
+# 4. The entry point the app exports: the Add transaction action, as a widget or a shortcut sends it
 #    (a new launch, not a restore).
 adb logcat -c || fail "could not clear the log"
 start_activity "add transaction intent" -a com.fernwallet.app.intent.action.ADD_TRANSACTION \
@@ -156,4 +186,4 @@ start_activity "add transaction intent" -a com.fernwallet.app.intent.action.ADD_
 sleep 5
 check_step "add transaction intent"
 
-echo "Smoke test passed: $pkg launched, survived a kill and a restart, a tablet-sized window and an exported intent."
+echo "Smoke test passed: $pkg launched, survived a kill and a restart, a tablet-sized window in portrait and landscape, the largest font with animations off, and an exported intent."
