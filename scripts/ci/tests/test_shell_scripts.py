@@ -159,10 +159,15 @@ case "$1" in
       "pm list") echo "{listed}" ;;
       "cmd package") echo "{self.PKG}/com.ivy.wallet.RootActivity" ;;
       "am start") echo "Status: ok" ;;
+      "getprop ro.build.version.sdk") echo "${{API:-36}}" ;;
+      "settings get") echo "null" ;;
+      "dumpsys input") echo "SurfaceOrientation: $(cat "$ADB_LOG.rotation" 2>/dev/null || echo 0)" ;;
       "pidof "*) if [ -e "$killed" ] && [ -n "$STEP_DEAD" ]; then exit 1; fi; echo 1234 ;;
       *"__rc="*)
         echo "$2" >> "$ADB_LOG.cmds"
         case "$2" in "am kill"*) touch "$killed" ;; esac
+        # the display follows the rotation that was asked for, as it does on API 36 and up at tablet width
+        case "$2" in "settings put system user_rotation "*) echo "$2" | sed -n 's/^settings put system user_rotation \\([0-3]\\).*/\\1/p' > "$ADB_LOG.rotation" ;; esac
         if [ -n "$FAIL_ON" ] && [[ "$2" == *"$FAIL_ON"* ]]; then echo "__rc=1"; exit 0; fi
         if [[ "$2" == "am start"* ]] && [ -z "$NO_START" ]; then echo "Status: ok"; fi
         if [[ "$2" == "wm size; wm density ;"* ]]; then
@@ -177,6 +182,8 @@ esac
 ''')
         self.fake("sleep", "exit 0\n")
         os.environ["ADB_LOG"] = os.path.join(self.tmp, "adb.log")
+        if os.path.exists(os.environ["ADB_LOG"] + ".rotation"):
+            os.remove(os.environ["ADB_LOG"] + ".rotation")
         for name in ("STEP_CRASH", "STEP_LOG", "STEP_DEAD", "FAIL_ON", "NO_START", "NO_OVERRIDE", "OVERRIDE_SIZE", "OVERRIDE_DENSITY"):
             os.environ[name] = ""
 
