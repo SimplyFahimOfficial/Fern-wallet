@@ -1,9 +1,10 @@
 package com.ivy.wallet.domain.deprecated.logic.csv
 
-import com.ivy.base.legacy.Transaction
 import com.ivy.base.model.TransactionType
 import com.ivy.legacy.domain.deprecated.logic.csv.model.ImportType
 import com.ivy.legacy.utils.toLowerCaseLocal
+import com.ivy.wallet.domain.deprecated.logic.csv.model.CsvDraft
+import com.ivy.wallet.domain.deprecated.logic.csv.model.CsvSlot
 import com.ivy.wallet.domain.deprecated.logic.csv.model.JoinResult
 import com.ivy.wallet.domain.deprecated.logic.csv.model.RowMapping
 import javax.inject.Inject
@@ -237,37 +238,42 @@ class CSVMapper @Inject constructor() {
             )
         },
 
-        joinTransactions = { transactions ->
-            var mergedCount = 0
-            JoinResult(
-                transactions = buildList {
-                    val it = transactions.listIterator()
-                    while (it.hasNext()) {
-                        val t = it.next()
-                        if (t.type == TransactionType.TRANSFER && it.hasNext()) {
-                            val t2 = it.next()
-                            val new = Transaction(
-                                id = t.id,
-                                type = TransactionType.TRANSFER,
-                                amount = t.amount,
-                                accountId = t.accountId,
-                                toAccountId = t2.accountId,
-                                toAmount = t2.amount,
-                                dateTime = t.dateTime,
-                                dueDate = t.dueDate,
-                                categoryId = t.categoryId,
-                                title = t.title,
-                                description = t.description
-                            )
-                            mergedCount++
-                            add(new)
-                        } else {
-                            add(t)
-                        }
-                    }
-                },
-                mergedCount = mergedCount
-            )
-        }
+        joinRows = ::joinTransferLegs
     )
 }
+
+/**
+ * Financisto writes a transfer as two consecutive rows: the first says "transfer", the second is the other account's
+ * side and says nothing useful. The second row belongs to the first whatever it is, so the pair stands or falls
+ * together: if either half was rejected, or both name the same account, both are refused and nothing else is touched.
+ * Pairing the next *surviving* row instead would turn an unrelated transaction into the destination of the transfer.
+ */
+internal fun joinTransferLegs(slots: List<CsvSlot>): JoinResult {
+    val drafts = mutableListOf<CsvDraft>()
+    val rejected = mutableListOf<Int>()
+    var merged = 0
+    var i = 0
+    while (i < slots.size) {
+        val slot = slots[i]
+        if (!slot.isTransfer) {
+            slot.draft?.let(drafts::add)
+            i++
+            continue
+        }
+        val partner = slots.getOrNull(i + 1)
+        val out = slot.draft
+        val into = partner?.draft
+        if (out != null && into != null && !out.account.name.sameName(into.account.name)) {
+            drafts += out.copy(toAccount = into.account, toAmount = into.amount, rows = out.rows + into.rows)
+            merged++
+        } else {
+            // Rows without a draft were rejected already and are counted by the importer.
+            listOfNotNull(out, into).forEach { rejected += it.rows }
+        }
+        i += if (partner != null) 2 else 1
+    }
+    return JoinResult(drafts = drafts, mergedCount = merged, rejected = rejected)
+}
+
+/** The importer's rule for "the same account": the names match ignoring case. */
+internal fun String.sameName(other: String): Boolean = toLowerCaseLocal() == other.toLowerCaseLocal()

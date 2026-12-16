@@ -463,7 +463,8 @@ class CSVViewModel @Inject constructor(
         csv = processFile(uri, normalizeCSV = normalizeCSV)?.toImmutableList()
         columns = csv?.firstOrNull()
     } catch (e: Exception) {
-        Timber.e(e)
+        // The class only: an exception message can quote the file's content.
+        Timber.e("CSV could not be read: ${e.javaClass.simpleName}")
     }
 
     private fun processFile(
@@ -588,7 +589,7 @@ class CSVViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Timber.e(e, "CSV import failed while saving; nothing was changed")
+            Timber.e("CSV import failed while saving; nothing was changed: ${e.javaClass.simpleName}")
             review.copy(error = "Couldn't save the import. Your wallet is unchanged, you can try again.")
         }
     }

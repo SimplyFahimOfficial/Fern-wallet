@@ -1,7 +1,9 @@
 package com.ivy.wallet.domain.deprecated.logic.csv.model
 
 import com.ivy.base.legacy.Transaction
+import com.ivy.base.model.TransactionType
 import com.ivy.data.model.Category
+import java.time.LocalDateTime
 
 data class RowMapping(
     val type: Int? = null,
@@ -51,12 +53,55 @@ data class RowMapping(
             transaction
         },
 
-    val joinTransactions: (List<Transaction>) -> JoinResult = { transactions ->
-        JoinResult(transactions = transactions, mergedCount = 0)
+    /**
+     * Pairs rows that belong together (Financisto writes a transfer as two rows). It sees every data row in the file's
+     * order, rejected ones included, so it can never mistake an unrelated row for a partner.
+     */
+    @Suppress("DataClassDefaultValues")
+    val joinRows: (List<CsvSlot>) -> JoinResult = { slots ->
+        JoinResult(drafts = slots.mapNotNull { it.draft }, mergedCount = 0, rejected = emptyList())
     }
 )
 
+/** An account as a CSV row names it. Nothing is created from it until the whole import is known to be valid. */
+data class AccountSpec(
+    val name: String,
+    val currency: String?,
+    val color: Int?,
+    val icon: String?,
+    val orderNum: Double?,
+)
+
+/** A CSV row that passed every check that needs no account or category. [rows] are its source row indices (0-based). */
+data class CsvDraft(
+    val rows: List<Int>,
+    /** The cells of the first source row: category, title, description and id are read from it. */
+    val cells: List<String>,
+    val type: TransactionType,
+    /** The amount as the file has it (Financisto's sign says income or expense). */
+    val csvAmount: Double,
+    /** Finite and above zero. */
+    val amount: Double,
+    val toAmount: Double?,
+    val dateTime: LocalDateTime?,
+    val dueDate: LocalDateTime?,
+    val account: AccountSpec,
+    val toAccount: AccountSpec?,
+)
+
+/**
+ * One data row in the file's order. [draft] is null when the row was rejected; [isTransfer] still says whether it
+ * was a transfer, because a rejected half must take its partner with it.
+ */
+data class CsvSlot(
+    val row: Int,
+    val draft: CsvDraft?,
+    val isTransfer: Boolean,
+)
+
+/** [rejected] are source rows that had a draft and that the join refused (half a transfer, a transfer to itself). */
 data class JoinResult(
-    val transactions: List<Transaction>,
-    val mergedCount: Int
+    val drafts: List<CsvDraft>,
+    val mergedCount: Int,
+    val rejected: List<Int>,
 )
