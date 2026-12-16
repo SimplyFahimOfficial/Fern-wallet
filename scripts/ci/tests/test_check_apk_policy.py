@@ -256,6 +256,36 @@ class RuntimeIconTest(ScriptTestCase):
         self.assertEqual(check_apk_policy.missing_icons(self.DUMP, {"ic_vue_main_share", "ic_vue_gone", "ic_custom_gone_s"}),
                          ["ic_custom_gone_s", "ic_vue_gone"])
 
+    def test_the_families_come_from_keep_xml_not_from_a_second_list(self):
+        keep = self.write("keep.xml", '<resources xmlns:tools="x" tools:keep="@drawable/ic_a_*,@drawable/ic_b_*" />')
+        self.assertEqual(check_apk_policy.kept_icon_prefixes(keep), ("ic_a_", "ic_b_"))
+        for name in ("ic_a_x.xml", "ic_b_y.xml", "ic_c_z.xml"):
+            self.write(f"drawable/{name}", "<vector/>")
+        self.assertEqual(
+            check_apk_policy.icon_names_in_dir(os.path.join(self.tmp, "drawable"), ("ic_a_", "ic_b_")),
+            {"ic_a_x", "ic_b_y"},
+        )
+
+    def test_a_keep_xml_that_keeps_no_family_is_an_error_not_an_empty_check(self):
+        ns = 'xmlns:tools="http://schemas.android.com/tools"'
+        for body in (f'<resources {ns} tools:keep="@layout/main" />', "<resources />", f'<resources {ns} tools:keep="" />'):
+            with self.subTest(body=body):
+                with self.assertRaises(check_apk_policy.ToolError):
+                    check_apk_policy.kept_icon_prefixes(self.write("empty.xml", body))
+
+    def test_a_keep_xml_that_is_not_well_formed_is_an_error_not_a_pass(self):
+        # A double hyphen inside a comment is not XML. The shrinker ignores such a file silently.
+        ns = 'xmlns:tools="http://schemas.android.com/tools"'
+        good = self.write("good.xml", f'<resources {ns} tools:keep="@drawable/ic_a_*"><!-- see drawables-dir --></resources>')
+        self.assertEqual(check_apk_policy.kept_icon_prefixes(good), ("ic_a_",))  # same file, only the comment differs
+        bad = self.write("bad.xml", f'<resources {ns} tools:keep="@drawable/ic_a_*"><!-- see --drawables-dir --></resources>')
+        with self.assertRaises(check_apk_policy.ToolError) as raised:
+            check_apk_policy.kept_icon_prefixes(bad)
+        self.assertIn("not well-formed", str(raised.exception))
+
+    def test_the_real_keep_xml_keeps_both_families(self):
+        self.assertEqual(check_apk_policy.kept_icon_prefixes(), ("ic_vue_", "ic_custom_"))
+
     def test_a_prefix_match_is_not_a_hit(self):
         # ic_vue_main_share_2 is not ic_vue_main_share.
         self.assertEqual(check_apk_policy.missing_icons("  resource 0x1 drawable/ic_vue_main_share_2\n",

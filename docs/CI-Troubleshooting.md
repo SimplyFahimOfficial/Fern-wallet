@@ -107,6 +107,9 @@ manifest that actually ships, after all library manifests are merged, against
 - **"N saved-icon drawables were removed by the resource shrinker"**: a category or account stores its icon by name
   and the app looks it up with `Resources.getIdentifier`, which the shrinker can't see. `app/src/main/res/raw/keep.xml`
   keeps every `ic_vue_*` and `ic_custom_*` drawable; the keep rule was removed or a new icon family needs adding to it.
+- **"keep.xml is not well-formed XML"**: the resource shrinker ignores a malformed `keep.xml` *without any error*, the build
+  still succeeds and every saved icon is gone (this happened once, from a comment that contained two hyphens in a row, which XML
+  forbids). Fix the file; the release check parses it instead of searching it for that reason.
 - **"The foss flavor must not contain proprietary Google libraries"**: a dependency added `com.google.android.gms`,
   `com.google.android.play` or `com.google.firebase` to the `foss` classpath (the message names the artifacts). Add it
   as `playImplementation` only, or drop it; F-Droid and the GitHub APK build from `foss`.

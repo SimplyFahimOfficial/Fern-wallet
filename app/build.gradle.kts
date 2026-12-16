@@ -86,9 +86,17 @@ android {
             isDebuggable = false
             isDefault = false
 
-            // Only with the CI signing secrets. A source build without them (F-Droid, a contributor) produces an
-            // unsigned APK instead of failing; release.yml rejects any artifact not signed with the release key.
+            // Signed only when the signing secrets are set. A source build without them (F-Droid, a contributor)
+            // produces an unsigned APK instead of failing; release.yml rejects any artifact not signed with the release
+            // key. Secrets set but no keystore is a mistake, not a request for an unsigned build: it stops here.
             if (System.getenv("SIGNING_STORE_PASSWORD") != null) {
+                val keystore = signingConfigs.getByName("release").storeFile
+                if (keystore == null || !keystore.isFile) {
+                    throw GradleException(
+                        "SIGNING_STORE_PASSWORD is set but the release keystore '$keystore' does not exist. " +
+                            "Point SIGNING_STORE_FILE at it, or unset SIGNING_STORE_PASSWORD for an unsigned build."
+                    )
+                }
                 signingConfig = signingConfigs.getByName("release")
             }
 
@@ -224,6 +232,17 @@ baselineProfile {
 composeCompiler {
     // Types that are immutable but that the compiler can't know about (see the file for why each is safe).
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_compiler_config.conf"))
+}
+
+// A release built without the signing secrets is unsigned, and its file name says so (app-foss-release-unsigned.apk).
+// Say it once, when such a build runs, so that nobody takes it for a signed one. Not on every Gradle invocation.
+val releaseIsSigned = System.getenv("SIGNING_STORE_PASSWORD") != null
+tasks.matching { it.name.matches(Regex("(assemble|bundle)(Foss|Play)Release")) }.configureEach {
+    doFirst {
+        if (!releaseIsSigned) {
+            logger.warn("Release signing is not configured (SIGNING_STORE_PASSWORD is not set): the build is UNSIGNED.")
+        }
+    }
 }
 
 // With product flavors AGP stops creating the <task><BuildType> aggregates for :app, so `./gradlew testDebugUnitTest`
