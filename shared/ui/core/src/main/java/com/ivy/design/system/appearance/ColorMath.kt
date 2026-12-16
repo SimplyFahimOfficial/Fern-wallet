@@ -31,6 +31,15 @@ fun Color.readableOn(background: Color, minContrast: Float = 3f): Color {
     return result
 }
 
+/**
+ * A palette colour used as small text (under 18 sp): the colour itself where it already reads, else moved just
+ * enough towards black or white to reach WCAG AA (4.5:1) on every surface the text can sit on. Income, expense and
+ * error colours are fills and bars first, and fall to 2:1 to 3.4:1 as light-theme text.
+ */
+fun FernPalette.smallText(token: ColorToken): Color =
+    listOf(ColorToken.Background, ColorToken.Card, ColorToken.Elevated)
+        .fold(this[token]) { colour, surface -> colour.readableOn(this[surface], AaTextContrast) }
+
 /** Accepts RRGGBB or AARRGGBB, with or without '#'. */
 fun parseHexColor(text: String): Color? {
     val hex = text.trim().removePrefix("#")
@@ -48,6 +57,7 @@ fun Color.toHex(withAlpha: Boolean = false): String {
 private val OnLight = Color(0xFF111114)
 private val OnDark = Color(0xFFFAFAFA)
 private const val ReadableSteps = 10
+private const val AaTextContrast = 4.5f
 
 // WCAG's allowance for screen flare in the contrast formula.
 private const val LuminanceFlare = 0.05f

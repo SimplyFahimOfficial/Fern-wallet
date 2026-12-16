@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.ivy.design.system.FernTypography
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
-import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.smallText
 import com.ivy.domain.forms.FormError
 import com.ivy.ui.R
 
@@ -37,7 +37,7 @@ fun FernFieldError(
             .padding(horizontal = horizontalPadding, vertical = 4.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         text = message,
-        style = FernTypography.c.copy(color = FernTheme.palette[ColorToken.Overdue]),
+        style = FernTypography.c.copy(color = FernTheme.palette.smallText(ColorToken.Overdue)),
     )
 }
 
