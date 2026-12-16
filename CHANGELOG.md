@@ -14,10 +14,14 @@ Release notes for published builds are generated on the
   Backup & data row of the main screen. Help & Support is always under Help & about, whatever the Home menu shows.
 - **Transaction cards are shorter.** The time of day is at the top right of the card, on the same line as the account chip
   and ending where the amount ends; the icon, title and amount share one line. Compact rows are unchanged.
-- **Expenses are red.** Expense amounts, the expense icon, negative daily totals and the Expenses badge on Home use a red
+- **Expenses are red.** Expense amounts, the expense icon, negative daily totals and the Home Expenses badge use a red
   (before, they used the text colour, so they looked white or black). Income stays green; transfers keep their colour.
-  The expense colour is a theme colour, so the other places that use it (Net worth chart, add-expense button, swipe to
-  delete) are red too. A colour you chose for Expenses in Appearance still wins.
+  The arrow on the badges is white where it reads, and dark on the default income green. Buttons and charts that mention
+  expenses (add expense, Pay, swipe to delete, Net worth and trend charts) keep their colour. A colour you choose for
+  Expenses in Appearance still applies everywhere, as before.
+- **Nothing on a card is cut off.** A very large amount moves under the title and, if it is still too wide, continues on
+  a second line; a transfer's two account names share the width and the route takes two lines when it must; the time
+  drops under the chips on a narrow screen or a large font.
 
 ### Release readiness (PR-13)
 - **Your saved icons now appear in release builds.** The icon you pick for a category or account is saved by name, and the

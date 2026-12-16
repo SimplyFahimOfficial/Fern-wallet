@@ -14,7 +14,6 @@ import com.ivy.data.backup.auto.AutoBackupController
 import com.ivy.data.db.dao.read.UserDao
 import com.ivy.data.db.dao.write.WriteExchangeRatesDao
 import com.ivy.data.media.AccountMediaFiles
-import com.ivy.navigation.MainScreen
 import com.ivy.navigation.Navigation
 import com.ivy.navigation.OnboardingScreen
 import com.ivy.ui.undo.UndoController
@@ -132,10 +131,6 @@ class LogoutLogic @Inject constructor(
     }
 
     suspend fun <T> unlessWiping(since: Int, block: suspend () -> T): T? = unlessWiping(context, since, block)
-
-    suspend fun cloudLogout() {
-        navigation.navigateTo(MainScreen)
-    }
 
     companion object {
         // Written by older versions' legacy store, which nothing opens any more.

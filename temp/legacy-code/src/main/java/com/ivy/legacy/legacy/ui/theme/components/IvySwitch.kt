@@ -27,7 +27,8 @@ import com.ivy.wallet.ui.theme.Green
 fun IvySwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean,
-    onEnabledChange: (checked: Boolean) -> Unit
+    // null: the switch only shows its state and takes no touches (a parent row is the control).
+    onEnabledChange: ((checked: Boolean) -> Unit)?
 ) {
     val view = LocalView.current
     val color by animateColorAsState(
@@ -41,10 +42,16 @@ fun IvySwitch(
             .clip(UI.shapes.rFull)
             .border(2.dp, color, UI.shapes.rFull)
             // Announced as a switch with its on/off state (it was an unlabeled button).
-            .toggleable(value = enabled, role = Role.Switch) { checked ->
-                IvyHaptics.toggle(view, on = checked)
-                onEnabledChange(checked)
-            }
+            .then(
+                if (onEnabledChange != null) {
+                    Modifier.toggleable(value = enabled, role = Role.Switch) { checked ->
+                        IvyHaptics.toggle(view, on = checked)
+                        onEnabledChange(checked)
+                    }
+                } else {
+                    Modifier
+                }
+            )
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

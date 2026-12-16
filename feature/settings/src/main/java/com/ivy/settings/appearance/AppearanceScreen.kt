@@ -212,7 +212,8 @@ private fun AppearanceUi(
             onChange = actions.onSupportCard,
         )
 
-        SectionTitle(if (languageSummary != null) R.string.appearance_icon_language else R.string.app_icon)
+        // The picker has its own "App icon" heading.
+        Spacer(Modifier.height(28.dp))
         AppIconPicker(selected = appIcon, onSelect = actions.onAppIcon)
         if (languageSummary != null) {
             Spacer(Modifier.height(12.dp))
@@ -520,12 +521,17 @@ private fun AccountsAndCategoriesCard(onOpenCategories: () -> Unit) {
 
 /** For screenshot testing */
 @Composable
-fun AppearanceScreenUiTest(isDark: Boolean, appearance: AppearanceSettings = AppearanceSettings.Default) {
+fun AppearanceScreenUiTest(
+    isDark: Boolean,
+    appearance: AppearanceSettings = AppearanceSettings.Default,
+    languageSummary: String? = null,
+) {
     IvyWalletPreview(theme = if (isDark) Theme.DARK else Theme.LIGHT, appearance = appearance) {
         AppearanceUi(
             appearance = appearance,
             theme = if (isDark) Theme.DARK else Theme.LIGHT,
             palette = FernTheme.palette,
+            languageSummary = languageSummary,
             actions = AppearanceActions(onBack = {}, onTheme = {}, onUpdate = {}, onOpenCategories = {}),
         )
     }

@@ -51,14 +51,27 @@ enum class ColorToken(val group: ColorGroup) {
     SavingsProgress(ColorGroup.Progress),
 }
 
-/** The resolved colours the UI draws with. */
+/**
+ * The resolved colours the UI draws with. [overridden] are the tokens whose colour is the user's own, not the
+ * preset's (see [expenseInk]).
+ */
 @Immutable
 data class FernPalette(
     val colors: Map<ColorToken, Color>,
     val isLight: Boolean,
+    val overridden: Set<ColorToken>,
 )
 
 operator fun FernPalette.get(token: ColorToken): Color = colors.getValue(token)
+
+/**
+ * The token that colours expense *actions and charts* (add-expense, pay, swipe to delete, the Net worth and trend
+ * charts): the user's own Expense colour when they picked one, else the calm text colour these always had. The
+ * default red of [ColorToken.Expense] is for the money itself (amounts, badges and totals on the transaction lists
+ * and Home), so adding a red there does not recolour every button and chart that mentions expenses.
+ */
+fun FernPalette.expenseInk(): ColorToken =
+    if (ColorToken.Expense in overridden) ColorToken.Expense else ColorToken.TextPrimary
 
 /** Built-in starting points. The name is persisted. */
 enum class AppearancePreset { Fern, Ivy, Midnight, Ember, System }
@@ -89,7 +102,7 @@ fun AppearanceSettings.resolve(dark: Boolean, trueBlack: Boolean, systemScheme: 
         base[ColorToken.Background] = Color.Black
         base[ColorToken.NavBar] = Color.Black
     }
-    val palette = FernPalette(base, isLight = !dark)
+    val palette = FernPalette(base, isLight = !dark, overridden = emptySet())
     val themed = if (preset == AppearancePreset.System && systemScheme != null) {
         palette.withSystemColors(systemScheme, keepBlack)
     } else {

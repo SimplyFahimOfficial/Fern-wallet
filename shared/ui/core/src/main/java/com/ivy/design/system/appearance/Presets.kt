@@ -80,8 +80,9 @@ private fun PaletteColors.toColorMap(): Map<ColorToken, Color> = mapOf(
 // sheets (Elevated) sit one step above the background instead of matching it.
 // Expense is a red of its own, the counterpart of the income green: before, it was the text colour, so expenses on
 // Home looked like plain text and their badges like blank discs. Dark presets use a light red that reads as text on
-// every dark surface (4.5:1 on the cards) and still carries a white arrow (3:1); light presets use a deep red that
-// does both on light surfaces. A colour the user picked for Expense still wins.
+// the dark cards (4:1, for bold amounts) and still carries a white arrow (3:1); light presets use a deep red that
+// does both on light surfaces. A colour the user picked for Expense still wins. Buttons and charts do not use this
+// red (see FernPalette.expenseInk).
 private val FernDark = PaletteColors(
     background = 0xFF111114,
     card = 0xFF2B2C2D,
@@ -96,7 +97,7 @@ private val FernDark = PaletteColors(
     navUnselected = 0xFFFAFAFA,
     fab = 0xFF13876A,
     income = 0xFF14CC9E,
-    expense = 0xFFFF5757,
+    expense = 0xFFF85149,
     transfer = 0xFF3D6FE0,
     upcoming = 0xFFF29F30,
     overdue = 0xFFFF4060,
@@ -141,7 +142,7 @@ private val IvyDark = PaletteColors(
     navUnselected = 0xFFFAFAFA,
     fab = 0xFF5C3DF5,
     income = 0xFF14CC9E,
-    expense = 0xFFFF5757,
+    expense = 0xFFF85149,
     transfer = 0xFF4CC3FF,
     upcoming = 0xFFF29F30,
     overdue = 0xFFFF4060,
@@ -186,7 +187,7 @@ private val MidnightDark = PaletteColors(
     navUnselected = 0xFFF2F5FA,
     fab = 0xFF4C8DFF,
     income = 0xFF2ED6A0,
-    expense = 0xFFFF5757,
+    expense = 0xFFF85149,
     transfer = 0xFF9B8CFF,
     upcoming = 0xFFFFB547,
     overdue = 0xFFFF5C7A,
@@ -231,7 +232,7 @@ private val EmberDark = PaletteColors(
     navUnselected = 0xFFFAF4EF,
     fab = 0xFFF2673A,
     income = 0xFF3CCB8B,
-    expense = 0xFFFF5757,
+    expense = 0xFFF85149,
     transfer = 0xFF6EA8FF,
     upcoming = 0xFFFFB347,
     overdue = 0xFFFF4F5E,

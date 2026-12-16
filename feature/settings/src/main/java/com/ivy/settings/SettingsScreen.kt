@@ -1,5 +1,6 @@
 package com.ivy.settings
 
+import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -97,6 +98,7 @@ private fun BoxWithConstraintsScope.UI(
     showNotifications: Boolean = true,
     plannedReminderDays: Int = 0,
     backupNeedsAttention: Boolean = false,
+    languageSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
     onSetShowNotifications: (Boolean) -> Unit = {},
     onSetPlannedReminderDays: (Int) -> Unit = {},
     attentionNotice: @Composable () -> Unit = {},
@@ -145,7 +147,14 @@ private fun BoxWithConstraintsScope.UI(
                     icon = R.drawable.ic_chrome_design_color_swatch,
                     iconPadding = 6.dp,
                     title = stringResource(R.string.settings_appearance_title),
-                    description = stringResource(R.string.settings_appearance_description),
+                    description = stringResource(
+                        // The phone only has a language setting per app from Android 13 (see Appearance).
+                        if (languageSupported) {
+                            R.string.settings_appearance_description_language
+                        } else {
+                            R.string.settings_appearance_description
+                        }
+                    ),
                     onClick = { nav.navigateTo(AppearanceScreen) },
                 )
                 SettingsNavRow(
@@ -331,19 +340,19 @@ internal fun SettingsSectionDivider(
 @ExperimentalFoundationApi
 @Preview
 @Composable
-private fun Preview(theme: Theme = Theme.LIGHT) {
+private fun Preview(theme: Theme = Theme.LIGHT, languageSupported: Boolean = true) {
     IvyWalletPreview(theme) {
-        UI(nameLocalAccount = null)
+        UI(nameLocalAccount = null, languageSupported = languageSupported)
     }
 }
 
 /** For screenshot testing */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SettingsUiTest(isDark: Boolean) {
+fun SettingsUiTest(isDark: Boolean, languageSupported: Boolean = true) {
     val theme = when (isDark) {
         true -> Theme.DARK
         false -> Theme.LIGHT
     }
-    Preview(theme)
+    Preview(theme, languageSupported)
 }

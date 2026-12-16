@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -47,7 +48,6 @@ import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.components.IvySwitch
 import com.ivy.wallet.ui.theme.components.IvyToolbar
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 
 /**
@@ -158,8 +158,9 @@ internal fun SettingsRow(
             tint = contentColor,
             iconScale = IconScale.M,
             padding = iconPadding,
-            // The title names the row; the icon only decorates it.
-            modifier = Modifier.clearAndSetSemantics { },
+            // The title names the row; the icon only decorates it, so it says nothing (clearAndSetSemantics would
+            // also drop the row's merged title and description).
+            contentDescription = "",
         )
         Spacer(Modifier.width(8.dp))
         Column(
@@ -231,7 +232,10 @@ internal fun SettingsNavRow(
     }
 }
 
-/** A row that is one switch: tapping anywhere on it turns the setting on or off. */
+/**
+ * A row that is one switch: the whole row is a single control (one TalkBack stop that reads the title, the
+ * description and "on" or "off"), and tapping anywhere on it turns the setting on or off.
+ */
 @Composable
 internal fun SettingsSwitchRow(
     @DrawableRes icon: Int,
@@ -243,17 +247,16 @@ internal fun SettingsSwitchRow(
 ) {
     val view = LocalView.current
     SettingsRow(
-        modifier = modifier,
+        modifier = modifier.toggleable(value = checked, role = Role.Switch) {
+            IvyHaptics.toggle(view, it)
+            onChange(it)
+        },
         icon = icon,
         title = title,
         description = description,
-        // The switch itself is announced as a switch with its state; tapping the row beside it does the same.
-        onClick = {
-            IvyHaptics.toggle(view, !checked)
-            onChange(!checked)
-        },
     ) {
         Spacer(Modifier.width(8.dp))
-        IvySwitch(enabled = checked, onEnabledChange = onChange)
+        // Only draws the state; the row above is the control.
+        IvySwitch(enabled = checked, onEnabledChange = null)
     }
 }

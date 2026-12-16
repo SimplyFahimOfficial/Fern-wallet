@@ -236,7 +236,6 @@
     <string name="import_export"><![CDATA[Import & Export]]></string>
     <string name="backup_data">Backup Data</string>
     <string name="import_data">Импортиране</string>
-    <string name="app_settings">Найстроки</string>
     <string name="lock_app">Заключване</string>
     <string name="show_notifications">Известия</string>
     <string name="hide_balance">Скрий баланс</string>
@@ -425,8 +424,6 @@
     <string name="confirm_skip_all">Потвърдете пропускането на всички</string>
     <string name="confirm_skip_all_description">Сигурни ли сте, че искате да пропуснете всички просрочени планирани операции?</string>
     <string name="switch_to_offline_mode">Switch to offline mode</string>
-    <string name="delete_all_user_cloud_data_warning">WARNING! This action will delete all your cloud-stored data for %1$s PERMANENTLY, the offline data stored in your local app will remain.</string>
-    <string name="delete_all_cloud_data_question">Delete all cloud-stored data?</string>
     <string name="experimental">Experimental</string>
     <string name="experimental_settings">Experimental Settings</string>
     <string name="wallet_balance">Wallet balance</string>

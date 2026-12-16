@@ -48,6 +48,7 @@ import com.ivy.data.insights.MonthBucket
 import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
+import com.ivy.design.system.appearance.expenseInk
 import com.ivy.design.system.appearance.get
 import com.ivy.design.system.appearance.smallText
 import com.ivy.domain.insights.CategoryComparison
@@ -184,7 +185,7 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
                 modifier = Modifier.padding(horizontal = 16.dp),
                 lines = listOf(
                     ChartLine(points.map { it.assets.toDouble() }, palette[ColorToken.Income]),
-                    ChartLine(points.map { -it.liabilities.toDouble() }, palette[ColorToken.Expense]),
+                    ChartLine(points.map { -it.liabilities.toDouble() }, palette[palette.expenseInk()]),
                     ChartLine(points.map { it.netWorth.toDouble() }, palette[ColorToken.Accent], strokeWidth = 3.dp),
                 ),
                 xLabels = labels,
@@ -265,7 +266,7 @@ private fun Summary(insights: InsightsResult, now: TrendPoint, money: (BigDecima
             Figure(
                 R.string.insights_liabilities,
                 money(now.liabilities),
-                FernTheme.palette.smallText(ColorToken.Expense),
+                FernTheme.palette.smallText(FernTheme.palette.expenseInk()),
             )
         }
         Text(

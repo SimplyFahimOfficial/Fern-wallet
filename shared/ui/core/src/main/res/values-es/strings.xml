@@ -236,8 +236,6 @@
     <string name="import_export"><![CDATA[Importación y exportación]]></string>
     <string name="backup_data">Respaldo de datos</string>
     <string name="import_data">Importar datos</string>
-    <string name="app_settings">Ajustes de Aplicación</string>
-    <string name="tap_to_switch_theme">Toca para cambiar el tema</string>
     <string name="lock_app">Bloquear la aplicación</string>
     <string name="show_notifications">Mostrar notificaciones</string>
     <string name="exchange_rates">Tasas de cambio</string>
@@ -433,8 +431,6 @@
     <string name="confirm_skip_all">Confirmar saltar todo</string>
     <string name="confirm_skip_all_description">¿Está seguro de saltar todas las transacciones planeadas caducadas?</string>
     <string name="switch_to_offline_mode">Cambiar a modo sin conexión</string>
-    <string name="delete_all_user_cloud_data_warning">¡ADVERTENCIA! Esta acción eliminará todos sus datos almacenados en la nube para %1$s PERMANENTEMENTE, los datos sin conexión almacenados en su aplicación local permanecerán.</string>
-    <string name="delete_all_cloud_data_question">¿Eliminar todos los datos almacenados en la nube?</string>
     <string name="experimental">Experimental</string>
     <string name="experimental_settings">Ajustes experimentales</string>
     <string name="wallet_balance">Wallet balance</string>
