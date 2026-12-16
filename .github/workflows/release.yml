@@ -122,7 +122,8 @@ jobs:
       # --no-configuration-cache: signing values are read at configuration time and must not
       # be written to .gradle/configuration-cache. --no-daemon: nothing outlives this step.
       # The APK is the foss flavor (GitHub, F-Droid), the AAB the play flavor (Google Play). Same code,
-      # same application ID, same key: either installs over the other as an update.
+      # same application ID, signed here with one key. (Whether a user's copy updates in place depends on the
+      # certificate that signed it: docs/STORE_DISTRIBUTION.md, "Updating between channels".)
       - name: Build signed release APK (foss) and AAB (play), and the SBOM
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
@@ -313,7 +314,7 @@ jobs:
           {
             echo "**Fern Wallet $VERSION_NAME** (version code $VERSION_CODE)"
             echo
-            echo "Install \`$BASE.apk\` (the FOSS build, also the one for F-Droid). \`$BASE.aab\` is the Google Play bundle; both are signed with the same key. \`$BASE-sbom.cdx.json\` lists every bundled dependency (CycloneDX)."
+            echo "Install \`$BASE.apk\` (the FOSS build, also the one for F-Droid). \`$BASE.aab\` is the Google Play bundle; both are signed here with the same key (Google Play re-signs what it delivers; F-Droid signs its own builds). \`$BASE-sbom.cdx.json\` lists every bundled dependency (CycloneDX)."
             echo
             echo "Verify your download:"
             echo '```sh'

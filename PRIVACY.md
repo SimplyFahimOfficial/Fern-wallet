@@ -36,8 +36,11 @@ Fern Wallet has no "rate us" card and no Google Play library, so it never opens 
 ## Two builds, one app
 
 The APK from GitHub or F-Droid (the `foss` build) and the bundle on Google Play (the `play` build) are the same
-app: same package, same signing key, same data, no network permission. Neither contains a Google Play Services,
-Play Core or Firebase library; the build fails if one is added to the `foss` build.
+app: same package name, same data format, no network permission. Neither contains a Google Play Services,
+Play Core or Firebase library; the build fails if one is added to the `foss` build. They can be signed by different
+keys depending on where you get them, and Android only updates an app in place when the key is the same. To move
+between stores, use **Settings → Backup data**, install the other build, then **Import data**; see
+[docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md#updating-between-channels).
 
 ## No analytics, ads or tracking
 

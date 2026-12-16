@@ -8,7 +8,7 @@ One code base, two distribution flavors (`app/build.gradle.kts`, dimension `dist
 |---|---|---|
 | Artifact | APK (`app-foss-release.apk`): GitHub releases, F-Droid | Android App Bundle (`app-play-release.aab`): Google Play |
 | Application ID | `com.fernwallet.app` | `com.fernwallet.app` |
-| Signing | the release key; unsigned when the `SIGNING_*` variables are not set | the same release key |
+| Signed by `release.yml` with | the release key; unsigned when the `SIGNING_*` variables are not set | the same release key (the Play *upload* key) |
 | `INTERNET` permission | no | no |
 | Proprietary Google libraries | none, enforced: the build fails when one reaches the flavor's classpath | none today; may be added as `playImplementation` |
 | Other variants | debug, demo, benchmark and baseline-profile builds | debug and release only |
@@ -19,9 +19,26 @@ guaranteed to be bit-stable), so the split is a guard and a route, not a feature
 instead (there is no "rate us" card, and nothing to show a Play dialog). Play-only code, when there is some, goes in
 `app/src/play`.
 
-Because the application ID and the key are shared, either build installs over the other as an update. Never publish
-the same `versionCode` twice. Both flavors are built, signature-checked and policy-checked on every pull request
+Never publish the same `versionCode` twice. Both flavors are built, signature-checked and policy-checked on every pull request
 (`android-checks.yml`); `release.yml` ships the `foss` APK and the `play` bundle with both R8 mapping files.
+
+### Updating between channels
+
+The application ID is the same everywhere, so two copies never run side by side. Whether one copy updates the other
+in place depends only on the **certificate that signed the installed copy**. Android refuses an update signed by a
+different key (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), whatever the flavor:
+
+| From to | In-place update? |
+|---|---|
+| GitHub APK to GitHub APK | yes: one Fern release key |
+| GitHub APK to Google Play | **only if** the Play *app-signing* key is Fern's release certificate (see "App signing compatibility" below; Play re-signs what it delivers, `release.yml` signs the *upload*). Check it before the first upload |
+| Google Play to GitHub APK | same condition |
+| Official F-Droid to or from GitHub or Play | **no.** F-Droid builds the `foss` flavor from source and signs it with its own key (this repository's draft recipe does not use F-Droid's reproducible-build route, which could publish the Fern-signed APK) |
+
+To move a wallet between channels where the table says no: **Settings → Backup data**, uninstall, install the other
+build, **Settings → Import data**. A backup restores everything the app stores (backup format 4), including settings
+and account images.
+
 
 ## Google Play
 

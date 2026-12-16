@@ -27,7 +27,7 @@ The tag must match `version-name`, otherwise the workflow stops before building 
 | File | What it is |
 |---|---|
 | `FernWallet-<tag-without-v>-<code>.apk` | universal APK of the `foss` flavor (arm64-v8a, armeabi-v7a, x86, x86_64), signed with APK Signature Scheme v2 |
-| `FernWallet-<…>.aab` | Android App Bundle of the `play` flavor, signed with the same key (for Google Play) |
+| `FernWallet-<…>.aab` | Android App Bundle of the `play` flavor, signed with the same key (the upload key for Google Play, which delivers APKs signed with its own app-signing key) |
 | `FernWallet-<…>-sbom.cdx.json` | Software Bill of Materials (SBOM, CycloneDX) of every dependency inside the app (release runtime classpath) |
 | `SHA256SUMS.txt` | SHA-256 of the APK, AAB and SBOM |
 | provenance attestation | Sigstore-signed SLSA provenance for the APK, AAB and SBOM, stored by GitHub |
@@ -38,7 +38,8 @@ them from the release run if you need them later.
 
 A single universal APK is produced: the only native code is two tiny AndroidX libraries per ABI, so ABI splits
 would not meaningfully reduce download size and would complicate installs. The two product flavors (`foss`, `play`) have
-the same application ID, key and code: [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors).
+the same application ID and code and are signed here with one key; what that means for updates is in
+[STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#updating-between-channels).
 
 ## One-time setup (repository owner)
 
@@ -99,7 +100,9 @@ These are GitHub settings; nothing in the repository can configure them.
         them without `app/src/main/res/raw/keep.xml`);
       - no High/Critical known vulnerability in the bundled dependencies (OSV scan of the SBOM).
    3. *smoke-test*: installs the signed APK on a fresh Android 14 emulator, launches it, restarts it after a kill, in a
-      tablet-sized window (portrait and landscape), with the largest font and animations off, and fails on a crash or ANR.
+      tablet-sized window, with the largest font and animations off, and fails on a crash or ANR. It runs on API 34, where
+      the portrait lock holds and landscape is **not** exercised (it says so); landscape is asserted on API 36 by
+      `android-checks.yml`.
    4. *publish*: verifies checksums, creates the provenance attestation, and creates a **draft** release with
       the files above and generated notes.
 5. Review the draft notes on the Releases page and click **Publish**.

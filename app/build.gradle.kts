@@ -32,10 +32,11 @@ android {
         generateLocaleConfig = true
     }
 
-    // The two distribution channels (docs/STORE_DISTRIBUTION.md). Same code, same applicationId, same release
-    // signing key, no INTERNET permission: a build of either installs over the other as an update. `play` is the
-    // bundle uploaded to Google Play; `foss` is the APK of GitHub and F-Droid and may never contain a proprietary
-    // Google library (guarded below). Play-only code, if it is ever needed, goes into src/play.
+    // The two distribution channels (docs/STORE_DISTRIBUTION.md). Same code, same applicationId, same release signing
+    // config and no INTERNET permission. `play` is the bundle uploaded to Google Play; `foss` is the APK of GitHub
+    // and F-Droid and may never contain a proprietary Google library (guarded below). Play-only code, if it is ever
+    // needed, goes into src/play. What a user can update in place is decided by the signing certificate of the
+    // installed copy, not by the flavor: STORE_DISTRIBUTION.md, "Updating between channels".
     flavorDimensions += "distribution"
     productFlavors {
         create("play") { dimension = "distribution" }

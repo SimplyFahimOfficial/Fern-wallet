@@ -25,7 +25,8 @@ Repo: https://github.com/SimplyFahimOfficial/Fern-wallet.git
 #     versionCode: <version-code of the tag>
 #     commit: v<version-name>
 #     # The foss flavor: no proprietary library (the build fails if one reaches its classpath), no INTERNET
-#     # permission, no signing secrets needed (the release APK is left unsigned without them; F-Droid signs).
+#     # permission, no signing secrets needed (the release APK is left unsigned without them; F-Droid signs it with
+#     # its own key, so a GitHub or Play copy cannot be updated in place: docs/STORE_DISTRIBUTION.md).
 #     gradle:
 #       - foss
 #     # Gradle 9.9 and AGP 9.5 need JDK 21 (gradle/libs.versions.toml, .github/actions/setup-build).

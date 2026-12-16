@@ -4,11 +4,16 @@ Application ID: `com.fernwallet.app`
 
 ## Distribution boundary
 
-The `foss` product flavor (`app/build.gradle.kts`) is the F-Droid build. It has the same application ID, code and
-signing key as the `play` flavor, so a user can move between stores as an update. It must never contain a proprietary
-Google library: the build fails if one reaches its runtime classpath, and `.github/workflows/fdroid-readiness.yml`
-audits the sources for the same names. Add a Play-only integration as `playImplementation` and put its code in
-`app/src/play`.
+The `foss` product flavor (`app/build.gradle.kts`) is the F-Droid build. It has the same application ID and code as
+the `play` flavor and must never contain a proprietary Google library: the build fails if one reaches its runtime
+classpath, and `.github/workflows/fdroid-readiness.yml` audits the sources for the same names. Add a Play-only
+integration as `playImplementation` and put its code in `app/src/play`.
+
+**Signing and updates.** F-Droid builds this flavor from source and signs the APK with **its own key**, not the Fern
+release key that signs the GitHub APK and the Play upload. Android therefore does not update a GitHub or Play copy to
+the F-Droid one, or the other way round, in place. A user moves with **Settings → Backup data**, uninstall, install,
+**Settings → Import data**. Publishing the Fern-signed APK through F-Droid instead needs reproducible builds and a
+`Binaries:` entry, which are not set up. Details: [docs/STORE_DISTRIBUTION.md](../docs/STORE_DISTRIBUTION.md#updating-between-channels).
 
 ## State
 
@@ -37,5 +42,5 @@ Build locally the way F-Droid does: `./gradlew :app:assembleFossRelease` with no
 4. Submit a merge request to `https://gitlab.com/fdroid/fdroiddata`. GitHub Actions here cannot add the app to the
    catalogue.
 
-The F-Droid signing key is separate from the Play upload key and the GitHub release key. Do not expose the release
-signing secrets to F-Droid jobs; F-Droid signs official-repository APKs itself.
+The F-Droid signing key is separate from the Play upload key, Play's app-signing key and the GitHub release key. Do not
+expose the release signing secrets to F-Droid jobs; F-Droid signs official-repository APKs itself.
