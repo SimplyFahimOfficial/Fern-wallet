@@ -5,6 +5,20 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Settings and Home polish
+- **Settings is organised into topics.** The long list is now a profile header, a Notifications section and rows that open
+  Appearance & personalisation, Financial preferences, Security & privacy, Backup & data, Features and Help & about. Every
+  setting that was there is still there, in the topic it belongs to; nothing was added. The app icon and language moved
+  into Appearance; the second theme switch was removed (Appearance has the same four choices). "Delete all user data" is
+  at the bottom of Backup & data with both confirmations unchanged, and a failing automatic backup is flagged on the
+  Backup & data row of the main screen. Help & Support is always under Help & about, whatever the Home menu shows.
+- **Transaction cards are shorter.** The time of day is at the top right of the card, on the same line as the account chip
+  and ending where the amount ends; the icon, title and amount share one line. Compact rows are unchanged.
+- **Expenses are red.** Expense amounts, the expense icon, negative daily totals and the Expenses badge on Home use a red
+  (before, they used the text colour, so they looked white or black). Income stays green; transfers keep their colour.
+  The expense colour is a theme colour, so the other places that use it (Net worth chart, add-expense button, swipe to
+  delete) are red too. A colour you chose for Expenses in Appearance still wins.
+
 ### Release readiness (PR-13)
 - **Your saved icons now appear in release builds.** The icon you pick for a category or account is saved by name, and the
   release build had been removing 523 of the 543 icon files, so a saved icon showed as the default one. All are kept

@@ -79,11 +79,12 @@ class AppearanceTest {
         dark[ColorToken.Card] shouldBe Color(0xFF2B2C2D)
         dark[ColorToken.Income] shouldBe Color(0xFF14CC9E)
         dark[ColorToken.Accent] shouldBe Color(0xFF13876A)
-        dark[ColorToken.Expense] shouldBe dark[ColorToken.TextPrimary]
+        dark[ColorToken.Expense] shouldBe Color(0xFFFF5757)
 
         val light = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
         light[ColorToken.Background] shouldBe Color(0xFFFAFAFA)
         light[ColorToken.Card] shouldBe Color(0xFFEFEEF0)
+        light[ColorToken.Expense] shouldBe Color(0xFFC62828)
     }
 
     @Test

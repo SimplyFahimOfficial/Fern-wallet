@@ -1,6 +1,19 @@
 package com.ivy.settings.appearance
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import com.ivy.domain.appicon.AppIcon
+import com.ivy.legacy.rootScreen
+import com.ivy.settings.AppIconPicker
+import timber.log.Timber
 import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -85,6 +98,8 @@ internal class AppearanceActions(
     val onAccountColors: (Boolean) -> Unit = {},
     val onCompactRows: (Boolean) -> Unit = {},
     val onSupportCard: (Boolean) -> Unit = {},
+    val onAppIcon: (AppIcon) -> Unit = {},
+    val onLanguage: () -> Unit = {},
 )
 
 /** Settings > Appearance: theme mode, presets and every customisable colour, grouped. */
@@ -92,13 +107,23 @@ internal class AppearanceActions(
 fun AppearanceScreenImpl() {
     val viewModel: AppearanceViewModel = screenScopedViewModel()
     val nav = navigation()
+    val rootScreen = rootScreen()
+    val context = LocalContext.current
+    var appIcon by remember { mutableStateOf(rootScreen.currentAppIcon) }
     AppearanceUi(
         appearance = viewModel.appearance,
         theme = viewModel.theme,
         palette = FernTheme.palette,
         saving = viewModel.saving,
         supportCard = viewModel.showSupportCard,
-        actions = remember(viewModel, nav) {
+        appIcon = appIcon,
+        // Picking the language is the phone's own screen, and only Android 13 has one per app.
+        languageSummary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            LocalConfiguration.current.locales[0].displayName
+        } else {
+            null
+        },
+        actions = remember(viewModel, nav, rootScreen, context) {
             AppearanceActions(
                 onBack = { nav.onBackPressed() },
                 onTheme = viewModel::setTheme,
@@ -107,6 +132,11 @@ fun AppearanceScreenImpl() {
                 onAccountColors = viewModel::setAccountColorsInTransactions,
                 onCompactRows = viewModel::setCompactTransactionRows,
                 onSupportCard = viewModel::setSupportCardEnabled,
+                onAppIcon = { icon ->
+                    rootScreen.setAppIcon(icon)
+                    appIcon = icon
+                },
+                onLanguage = { openAppLanguageSettings(context) },
             )
         },
     )
@@ -120,6 +150,8 @@ private fun AppearanceUi(
     actions: AppearanceActions,
     saving: Boolean? = null,
     supportCard: Boolean = true,
+    appIcon: AppIcon = AppIcon.Default,
+    languageSummary: String? = null,
 ) {
     // The colours being edited are those of the theme on screen now.
     val dark = !palette.isLight
@@ -180,6 +212,18 @@ private fun AppearanceUi(
             onChange = actions.onSupportCard,
         )
 
+        SectionTitle(if (languageSummary != null) R.string.appearance_icon_language else R.string.app_icon)
+        AppIconPicker(selected = appIcon, onSelect = actions.onAppIcon)
+        if (languageSummary != null) {
+            Spacer(Modifier.height(12.dp))
+            AppearanceLink(
+                title = R.string.language,
+                description = languageSummary,
+                testTag = "appearance_language",
+                onClick = actions.onLanguage,
+            )
+        }
+
         ColorGroup.entries.forEach { group ->
             GroupSection(
                 group = group,
@@ -229,7 +273,7 @@ private fun AppearanceHeader() {
             modifier = Modifier
                 .padding(horizontal = 32.dp)
                 .semantics { heading() },
-            text = stringResource(R.string.appearance),
+            text = stringResource(R.string.settings_appearance_title),
             style = UI.typo.h2.style(fontWeight = FontWeight.Black),
         )
         Spacer(Modifier.height(8.dp))
@@ -377,6 +421,57 @@ private fun AppearanceSwitch(
         Spacer(Modifier.width(12.dp))
         // The row is the toggle; the switch only shows its state.
         Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+/** A row that opens something else (the phone's language settings): the look of [AppearanceSwitch], plus an arrow. */
+@Composable
+private fun AppearanceLink(
+    @StringRes title: Int,
+    description: String,
+    testTag: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(UI.colors.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(title),
+                style = UI.typo.b2.style(fontWeight = FontWeight.Bold),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = description,
+                style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Medium),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_arrow_right),
+            contentDescription = null,
+            tint = UI.colors.gray,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+private fun openAppLanguageSettings(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    try {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_LOCALE_SETTINGS).setData(Uri.fromParts("package", context.packageName, null))
+        )
+    } catch (e: ActivityNotFoundException) {
+        Timber.w(e, "No per-app language settings screen")
     }
 }
 

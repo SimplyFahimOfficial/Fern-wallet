@@ -2,11 +2,8 @@ package com.ivy.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
-import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -15,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.Toaster
 import com.ivy.base.legacy.SharedPrefs
-import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.refreshWidget
 import com.ivy.base.security.LockPolicy
 import com.ivy.data.backup.BackupCrypto
@@ -33,7 +29,6 @@ import com.ivy.domain.usecase.csv.ExportCsvUseCase
 import com.ivy.frp.monad.Res
 import com.ivy.legacy.IvyWalletCtx
 import com.ivy.legacy.LogoutLogic
-import com.ivy.legacy.domain.action.settings.UpdateSettingsAct
 import com.ivy.legacy.utils.getISOFormattedDateTime
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.timeNowUTC
@@ -43,7 +38,6 @@ import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.action.global.StartDayOfMonthAct
 import com.ivy.wallet.domain.action.global.UpdateStartDayOfMonthAct
-import com.ivy.wallet.domain.action.settings.SettingsAct
 import com.ivy.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
 import com.ivy.widget.balance.WalletBalanceWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -68,8 +62,6 @@ class SettingsViewModel @Inject constructor(
     private val autoBackupController: AutoBackupController,
     private val startDayOfMonthAct: StartDayOfMonthAct,
     private val updateStartDayOfMonthAct: UpdateStartDayOfMonthAct,
-    private val settingsAct: SettingsAct,
-    private val updateSettingsAct: UpdateSettingsAct,
     private val settingsWriter: WriteSettingsDao,
     private val exportCsvUseCase: ExportCsvUseCase,
     private val plannedReminders: PlannedPaymentReminders,
@@ -79,7 +71,6 @@ class SettingsViewModel @Inject constructor(
 
     private val currencyCode = mutableStateOf("")
     private val name = mutableStateOf("")
-    private val currentTheme = mutableStateOf<Theme>(Theme.AUTO)
     private val lockApp = mutableStateOf(false)
     private val lockTimeoutSeconds = mutableIntStateOf(LockPolicy.DefaultTimeoutSeconds)
     private val hideInRecents = mutableStateOf(false)
@@ -107,7 +98,6 @@ class SettingsViewModel @Inject constructor(
         return SettingsState(
             currencyCode = getCurrencyCode(),
             name = getName(),
-            currentTheme = getCurrentTheme(),
             lockApp = getLockApp(),
             lockTimeoutSeconds = lockTimeoutSeconds.intValue,
             hideInRecents = hideInRecents.value,
@@ -119,7 +109,6 @@ class SettingsViewModel @Inject constructor(
             startDateOfMonth = getStartDateOfMonth(),
             progressState = getProgressState(),
             hideIncome = getHideIncome(),
-            languageOptionVisible = isLanguageOptionVisible(),
             autoBackup = autoBackup.value,
             backupSaved = backupSaved.value,
         )
@@ -128,7 +117,6 @@ class SettingsViewModel @Inject constructor(
     private suspend fun onStart() {
         initializeCurrency()
         initializeName()
-        initializeCurrentTheme()
         initializeLockApp()
         initializeShowNotifications()
         initializeHideCurrentBalance()
@@ -152,10 +140,6 @@ class SettingsViewModel @Inject constructor(
         }
 
         name.value = settings.name
-    }
-
-    private suspend fun initializeCurrentTheme() {
-        currentTheme.value = settingsAct(Unit).theme
     }
 
     private fun initializeLockApp() {
@@ -203,11 +187,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getCurrentTheme(): Theme {
-        return currentTheme.value
-    }
-
-    @Composable
     private fun getLockApp(): Boolean {
         return lockApp.value
     }
@@ -242,10 +221,6 @@ class SettingsViewModel @Inject constructor(
         return progressState.value
     }
 
-    private fun isLanguageOptionVisible(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    }
-
     @Suppress("CyclomaticComplexMethod") // one branch per setting
     override fun onEvent(event: SettingsEvent) {
         when (event) {
@@ -255,7 +230,6 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.BackupData -> exportToZip(event.request)
             is SettingsEvent.ShareBackup -> shareSavedBackup(event.rootScreen)
             SettingsEvent.DismissBackupSaved -> backupSaved.value = null
-            SettingsEvent.SwitchTheme -> switchTheme()
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetLockTimeout -> {
                 lockTimeoutSeconds.intValue = event.seconds
@@ -292,7 +266,6 @@ class SettingsViewModel @Inject constructor(
 
             SettingsEvent.DeleteCloudUserData -> deleteCloudUserData()
             SettingsEvent.DeleteAllUserData -> deleteAllUserData()
-            SettingsEvent.SwitchLanguage -> switchLanguage()
         }
     }
 
@@ -457,17 +430,7 @@ class SettingsViewModel @Inject constructor(
         super.onCleared()
     }
 
-    private fun switchTheme() {
-        viewModelScope.launch {
-            settingsAct.getSettingsWithNextTheme().run {
-                updateSettingsAct(this)
-                ivyContext.switchTheme(this.theme)
-                currentTheme.value = this.theme
-            }
-        }
-    }
-
-    /** Only called after the user authenticated (see SettingsScreen). */
+    /** Only called after the user authenticated (see SecurityPrivacyScreen). */
     private fun setLockApp(lock: Boolean) {
         lockApp.value = lock
         sharedPrefs.putBoolean(SharedPrefs.APP_LOCK_ENABLED, lock)
@@ -554,15 +517,6 @@ class SettingsViewModel @Inject constructor(
             } finally {
                 refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }
-        }
-    }
-
-    private fun switchLanguage() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS)
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            intent.data = Uri.fromParts("package", context.packageName, null)
-            context.applicationContext.startActivity(intent)
         }
     }
 }

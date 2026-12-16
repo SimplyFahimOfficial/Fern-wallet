@@ -175,7 +175,7 @@ fun pureBlur() = UI.colors.pure.copy(alpha = 0.95f)
 @Composable
 fun mediumBlur() = UI.colors.medium.copy(alpha = 0.95f)
 
-/** Expenses are shown in a calm, solid ink color rather than an alarming red or a muddy gradient. */
+/** Expenses are the palette's solid Expense colour (a red by default), not a gradient. */
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun gradientExpenses(): Gradient = Gradient.solid(FernTheme.palette[ColorToken.Expense])

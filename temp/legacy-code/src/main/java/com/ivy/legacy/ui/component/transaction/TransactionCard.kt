@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -151,47 +154,46 @@ fun TransactionCard(
         val toAccountCurrency = toAccount?.currency ?: baseData.baseCurrency
 
         // Compact vertical rhythm: transaction cards are scanned in long lists.
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
 
         TransactionHeaderRow(
             transaction = transaction,
             categories = baseData.categories,
             accounts = baseData.accounts,
+            time = transactionTime(transaction),
         )
 
-        TransactionCardDateAndText(
-            transaction = transaction,
-            untitledText = untitledText(transaction, baseData.categories),
-            highlight = highlight,
-        )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
-        TypeAmountCurrency(
+        val style = amountTypeStyle(
             transactionType = transaction.type,
-            dueDate = with(LocalTimeConverter.current) {
-                transaction.dueDate?.toLocalDateTime()
-            },
-            currency = transactionCurrency,
-            amount = transaction.amount.toDouble()
+            dueDate = with(LocalTimeConverter.current) { transaction.dueDate?.toLocalDateTime() },
+            background = UI.colors.medium,
+            palette = FernTheme.palette,
         )
-
-        if (transaction.type == TransactionType.TRANSFER && toAccountCurrency != transactionCurrency) {
-            Text(
-                modifier = Modifier.padding(start = 68.dp),
-                text = "${
-                    transaction.toAmount.toDouble()
-                        .format(IvyCurrency.getDecimalPlaces(toAccountCurrency))
-                } $toAccountCurrency",
-                style = UI.typo.nB2.style(
-                    color = Gray,
-                    fontWeight = FontWeight.Normal
+        TransactionBodyRow(
+            modifier = Modifier.padding(horizontal = BodyHorizontalPadding),
+            icon = { TransactionTypeIcon(style) },
+            text = {
+                TransactionCardTexts(
+                    transaction = transaction,
+                    untitledText = untitledText(transaction, baseData.categories, includeTime = false),
+                    highlight = highlight,
+                    convertedAmount = transaction.takeIf {
+                        it.type == TransactionType.TRANSFER && toAccountCurrency != transactionCurrency
+                    }?.let {
+                        "${
+                            it.toAmount.toDouble().format(IvyCurrency.getDecimalPlaces(toAccountCurrency))
+                        } $toAccountCurrency"
+                    },
                 )
-            )
-        }
+            },
+            amount = { TransactionAmountText(transaction.amount.toDouble(), transactionCurrency, style.textColor) },
+        )
 
         if (transaction.dueDate != null && transaction.dateTime == null) {
             // Pay/Get button
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             val isExpense = transaction.type == TransactionType.EXPENSE
             val payGetButtonColor = FernTheme.palette[if (isExpense) ColorToken.Expense else ColorToken.Income]
             Row {
@@ -233,44 +235,55 @@ fun TransactionCard(
             TransactionTags(transaction.tags)
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
     }
 }
 
-// What an untitled row leads with instead of only its account chip: the category, else the time.
+// What an untitled row leads with instead of only its account chip: the category, else (compact rows, which have no
+// time of their own) the time. The card shows its time in the top row.
 @Composable
-internal fun untitledText(transaction: Transaction, categories: List<Category>): String? {
-    val local = with(LocalTimeConverter.current) { transaction.dateTime?.toLocalDateTime() }
-    val time = with(LocalTimeFormatter.current) { local?.toLocalTime()?.format() }
-    return when {
+internal fun untitledText(transaction: Transaction, categories: List<Category>, includeTime: Boolean = true): String? =
+    when {
         transaction.title.isNotNullOrBlank() -> null
-        else -> category(transaction.categoryId, categories)?.name?.value ?: time
+        else -> category(transaction.categoryId, categories)?.name?.value
+            ?: if (includeTime) transactionTime(transaction) else null
     }
+
+/** The time of day of a transaction that happened, in the device's 12 or 24 hour format; null for a planned one. */
+@Composable
+internal fun transactionTime(transaction: Transaction): String? {
+    val local = with(LocalTimeConverter.current) { transaction.dateTime?.toLocalDateTime() }
+    return with(LocalTimeFormatter.current) { local?.toLocalTime()?.format() }
 }
 
 @Composable
-private fun TransactionCardDateAndText(
+private fun TransactionCardTexts(
     transaction: Transaction,
     untitledText: String?,
     highlight: String?,
+    convertedAmount: String?,
 ) {
     val mark = SpanStyle(
         background = FernTheme.palette[ColorToken.Accent].copy(alpha = HighlightAlpha),
         fontWeight = FontWeight.Black,
     )
-    TransactionDueDateText(transaction)
-    TransactionTitleText(transaction, untitledText, highlight, mark)
-    TransactionDescriptionText(transaction, highlight, mark)
+    // Emits only what exists, so a card with just a title has no gaps for the missing lines.
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TransactionDueDateText(transaction)
+        TransactionTitleText(transaction, untitledText, highlight, mark)
+        TransactionDescriptionText(transaction, highlight, mark)
+        if (convertedAmount != null) {
+            Text(text = convertedAmount, style = UI.typo.nB2.style(color = Gray, fontWeight = FontWeight.Normal))
+        }
+    }
 }
 
 @Composable
 private fun TransactionDueDateText(transaction: Transaction) {
     if (transaction.dueDate != null) {
-        Spacer(Modifier.height(12.dp))
         val timeFormatter = LocalTimeFormatter.current
         val timeProvider = LocalTimeProvider.current
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
             text = stringResource(
                 R.string.due_on,
                 with(timeFormatter) {
@@ -299,9 +312,7 @@ private fun TransactionTitleText(
     mark: SpanStyle,
 ) {
     if (transaction.title.isNotNullOrBlank()) {
-        Spacer(Modifier.height(if (transaction.dueDate != null) 8.dp else 12.dp))
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
             text = highlightMatches(transaction.title!!, highlight, mark),
             style = UI.typo.b1.style(
                 fontWeight = FontWeight.ExtraBold,
@@ -309,9 +320,7 @@ private fun TransactionTitleText(
             )
         )
     } else if (untitledText != null) {
-        Spacer(Modifier.height(12.dp))
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
             text = untitledText,
             style = UI.typo.b1.style(
                 fontWeight = FontWeight.ExtraBold,
@@ -331,10 +340,8 @@ private fun TransactionDescriptionText(
 ) {
     val description = getTransactionDescription(transaction)
     if (!description.isNullOrBlank()) {
-        Spacer(Modifier.height(if (transaction.title.isNotNullOrBlank()) 4.dp else 8.dp))
         Text(
             text = highlightMatches(description, highlight, mark),
-            modifier = Modifier.padding(horizontal = 24.dp),
             style = UI.typo.nC.style(
                 color = UI.colors.gray,
                 fontWeight = FontWeight.Bold
@@ -400,6 +407,7 @@ private fun TransactionHeaderRow(
     transaction: Transaction,
     categories: List<Category>,
     accounts: List<Account>,
+    time: String?,
 ) {
     val nav = navigation()
 
@@ -408,57 +416,74 @@ private fun TransactionHeaderRow(
         categories = categories
     )
 
-    if (transaction.type == TransactionType.TRANSFER) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp),
-        ) {
-            if (category != null) {
-                CategoryBadgeDisplay(category, nav)
-                Spacer(modifier = Modifier.height(8.dp))
+    // The chips lead and the time closes the row, on the same right edge as the amount below (BodyHorizontalPadding).
+    Row(
+        modifier = Modifier.padding(start = 20.dp, end = BodyHorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (transaction.type == TransactionType.TRANSFER) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (category != null) {
+                    CategoryBadgeDisplay(category, nav)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                TransferHeader(
+                    accounts = accounts,
+                    transaction = transaction,
+                )
             }
-            TransferHeader(
-                accounts = accounts,
-                transaction = transaction,
-            )
-        }
-    } else {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (category != null) {
-                CategoryBadgeDisplay(category, nav)
-            }
-
-            val account = account(
-                accountId = transaction.accountId,
-                accounts = accounts
-            )
-
-            val colored = LocalAccountColorsInTransactions.current && account != null
-            val accountBackgroundColor by animateColorAsState(
-                targetValue = account?.takeIf { colored }?.primaryColor() ?: UI.colors.pure,
-                animationSpec = IvyMotion.standard(ChipCrossfadeMillis),
-                label = "account_chip",
-            )
-
-            TransactionBadge(
-                text = account?.name ?: stringResource(R.string.deleted),
-                backgroundColor = accountBackgroundColor,
-                icon = account?.icon,
-                defaultIcon = R.drawable.ic_custom_account_s,
-                logo = account?.takeIf { colored },
+        } else {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                account?.let {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            accountId = account.id,
-                            categoryId = null
+                if (category != null) {
+                    CategoryBadgeDisplay(category, nav)
+                }
+
+                val account = account(
+                    accountId = transaction.accountId,
+                    accounts = accounts
+                )
+
+                val colored = LocalAccountColorsInTransactions.current && account != null
+                val accountBackgroundColor by animateColorAsState(
+                    targetValue = account?.takeIf { colored }?.primaryColor() ?: UI.colors.pure,
+                    animationSpec = IvyMotion.standard(ChipCrossfadeMillis),
+                    label = "account_chip",
+                )
+
+                TransactionBadge(
+                    text = account?.name ?: stringResource(R.string.deleted),
+                    backgroundColor = accountBackgroundColor,
+                    icon = account?.icon,
+                    defaultIcon = R.drawable.ic_custom_account_s,
+                    logo = account?.takeIf { colored },
+                    modifier = Modifier.testTag("transaction_account_chip"),
+                ) {
+                    account?.let {
+                        nav.navigateTo(
+                            TransactionsScreen(
+                                accountId = account.id,
+                                categoryId = null
+                            )
                         )
-                    )
+                    }
                 }
             }
+        }
+
+        if (time != null) {
+            Spacer(Modifier.width(8.dp))
+            // Neutral on purpose: the colour belongs to the amount, never to the time.
+            Text(
+                modifier = Modifier.testTag("transaction_time"),
+                text = time,
+                style = UI.typo.nC.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                softWrap = false,
+            )
         }
     }
 }
@@ -512,13 +537,13 @@ private fun TransactionBadge(
     icon: String?,
     @DrawableRes
     defaultIcon: Int,
+    modifier: Modifier = Modifier,
     // An account whose logo, if it has one, replaces the icon.
     logo: Account? = null,
-
     onClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .clip(UI.shapes.rFull)
             .background(backgroundColor, UI.shapes.rFull)
             .clickable {
@@ -697,32 +722,93 @@ fun TypeAmountCurrency(
 
         val style = amountTypeStyle(transactionType, dueDate, UI.colors.medium, FernTheme.palette)
 
-        IvyIcon(
-            modifier = Modifier
-                .background(style.gradient.asHorizontalBrush(), CircleShape),
-            icon = style.icon,
-            tint = style.iconTint
-        )
+        TransactionTypeIcon(style)
 
         Spacer(Modifier.width(12.dp))
         Spacer(Modifier.weight(1f))
 
-        // Right-aligned so amounts line up down the list; the currency is secondary, so smaller.
+        TransactionAmountText(amount, currency, style.textColor)
+
+        Spacer(Modifier.width(24.dp))
+    }
+}
+
+@Composable
+private fun TransactionTypeIcon(style: AmountTypeStyle) {
+    IvyIcon(
+        modifier = Modifier.background(style.gradient.asHorizontalBrush(), CircleShape),
+        icon = style.icon,
+        tint = style.iconTint
+    )
+}
+
+// Right-aligned so amounts line up down the list; the currency is secondary, so smaller.
+@Composable
+private fun TransactionAmountText(amount: Double, currency: String, color: Color) {
+    Row(Modifier.testTag("transaction_amount")) {
         Text(
             modifier = Modifier
                 .alignByBaseline()
                 .testTag("amount_currency_b1"),
             text = amount.format(currency),
-            style = UI.typo.nB1.style(fontWeight = FontWeight.Bold, color = style.textColor),
+            style = UI.typo.nB1.style(fontWeight = FontWeight.Bold, color = color),
+            maxLines = 1,
+            softWrap = false,
         )
         Spacer(Modifier.width(4.dp))
         Text(
             modifier = Modifier.alignByBaseline(),
             text = currency,
-            style = UI.typo.nC.style(fontWeight = FontWeight.Normal, color = style.textColor),
+            style = UI.typo.nC.style(fontWeight = FontWeight.Normal, color = color),
+            maxLines = 1,
+            softWrap = false,
         )
+    }
+}
 
-        Spacer(Modifier.width(24.dp))
+private val BodyHorizontalPadding = 24.dp
+private val BodyGap = 12.dp
+private val MinTextWidth = 96.dp
+
+/**
+ * Icon on the left, the texts in the middle and the amount on the right, all centred on one line. A long amount
+ * (or a large font) that would leave the texts less than [MinTextWidth] moves under them instead, so neither is
+ * squeezed to nothing or cut off.
+ */
+@Composable
+private fun TransactionBodyRow(
+    icon: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    amount: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = {
+            Box { icon() }
+            Box { text() }
+            Box { amount() }
+        },
+    ) { (iconM, textM, amountM), constraints ->
+        val gap = BodyGap.roundToPx()
+        val width = constraints.maxWidth
+        val loose = Constraints(maxWidth = width)
+        val iconP = iconM.measure(loose)
+        val amountP = amountM.measure(loose)
+        val sideBySide = width - iconP.width - amountP.width - 2 * gap >= MinTextWidth.roundToPx()
+        val textWidth = if (sideBySide) width - iconP.width - amountP.width - 2 * gap else width - iconP.width - gap
+        val textP = textM.measure(Constraints(maxWidth = textWidth.coerceAtLeast(0)))
+        val lineHeight = maxOf(iconP.height, textP.height, if (sideBySide) amountP.height else 0)
+        val height = if (sideBySide) lineHeight else lineHeight + gap / 2 + amountP.height
+        layout(width, height) {
+            iconP.placeRelative(0, (lineHeight - iconP.height) / 2)
+            textP.placeRelative(iconP.width + gap, (lineHeight - textP.height) / 2)
+            if (sideBySide) {
+                amountP.placeRelative(width - amountP.width, (lineHeight - amountP.height) / 2)
+            } else {
+                amountP.placeRelative(width - amountP.width, lineHeight + gap / 2)
+            }
+        }
     }
 }
 
@@ -734,16 +820,18 @@ internal fun amountTypeStyle(
     palette: FernPalette,
 ): AmountTypeStyle {
     // Colours come from Settings > Appearance; text is nudged until it reads on the card.
-    fun styleOf(@DrawableRes icon: Int, token: ColorToken) = palette[token].let { color ->
+    fun styleOf(@DrawableRes icon: Int, token: ColorToken, money: Boolean = false) = palette[token].let { color ->
         AmountTypeStyle(
             icon = icon,
             gradient = Gradient(color, color),
-            iconTint = color.contentColor(),
+            // Income and expense badges carry a white arrow (black only on a fill too light for it), as on Home's
+            // overview cards; the other kinds keep the black-or-white pick that reads best.
+            iconTint = if (money) findContrastTextColor(color) else color.contentColor(),
             textColor = color.readableOn(background),
         )
     }
     return when (transactionType) {
-        TransactionType.INCOME -> styleOf(R.drawable.ic_income, ColorToken.Income)
+        TransactionType.INCOME -> styleOf(R.drawable.ic_income, ColorToken.Income, money = true)
         TransactionType.EXPENSE -> when {
             dueDate != null && dueDate.isAfter(timeNowUTC()) ->
                 styleOf(R.drawable.ic_expense, ColorToken.Upcoming)
@@ -751,7 +839,7 @@ internal fun amountTypeStyle(
             dueDate != null && dueDate.isBefore(dateNowUTC().atStartOfDay()) ->
                 styleOf(R.drawable.ic_overdue, ColorToken.Overdue)
 
-            else -> styleOf(R.drawable.ic_expense, ColorToken.Expense)
+            else -> styleOf(R.drawable.ic_expense, ColorToken.Expense, money = true)
         }
 
         TransactionType.TRANSFER -> styleOf(R.drawable.ic_transfer, ColorToken.Transfer)

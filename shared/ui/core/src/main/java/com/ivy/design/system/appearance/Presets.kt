@@ -78,7 +78,10 @@ private fun PaletteColors.toColorMap(): Map<ColorToken, Color> = mapOf(
 // A few presets were nudged just far enough to get there; every other colour is as it shipped.
 // Fern: the colours the app shipped with before Appearance existed. The one change: dialogs and
 // sheets (Elevated) sit one step above the background instead of matching it.
-// Expenses use the text colour on purpose: calm ink instead of an alarming red.
+// Expense is a red of its own, the counterpart of the income green: before, it was the text colour, so expenses on
+// Home looked like plain text and their badges like blank discs. Dark presets use a light red that reads as text on
+// every dark surface (4.5:1 on the cards) and still carries a white arrow (3:1); light presets use a deep red that
+// does both on light surfaces. A colour the user picked for Expense still wins.
 private val FernDark = PaletteColors(
     background = 0xFF111114,
     card = 0xFF2B2C2D,
@@ -93,7 +96,7 @@ private val FernDark = PaletteColors(
     navUnselected = 0xFFFAFAFA,
     fab = 0xFF13876A,
     income = 0xFF14CC9E,
-    expense = 0xFFFAFAFA,
+    expense = 0xFFFF5757,
     transfer = 0xFF3D6FE0,
     upcoming = 0xFFF29F30,
     overdue = 0xFFFF4060,
@@ -115,7 +118,7 @@ private val FernLight = PaletteColors(
     navUnselected = 0xFF111114,
     fab = 0xFF13876A,
     income = 0xFF14CC9E,
-    expense = 0xFF111114,
+    expense = 0xFFC62828,
     transfer = 0xFF3D6FE0,
     upcoming = 0xFFF29F30,
     overdue = 0xFFFF4060,
@@ -138,7 +141,7 @@ private val IvyDark = PaletteColors(
     navUnselected = 0xFFFAFAFA,
     fab = 0xFF5C3DF5,
     income = 0xFF14CC9E,
-    expense = 0xFFFAFAFA,
+    expense = 0xFFFF5757,
     transfer = 0xFF4CC3FF,
     upcoming = 0xFFF29F30,
     overdue = 0xFFFF4060,
@@ -160,7 +163,7 @@ private val IvyLight = PaletteColors(
     navUnselected = 0xFF111114,
     fab = 0xFF5C3DF5,
     income = 0xFF14CC9E,
-    expense = 0xFF111114,
+    expense = 0xFFC62828,
     transfer = 0xFF457BE6,
     upcoming = 0xFFF29F30,
     overdue = 0xFFFF4060,
@@ -183,7 +186,7 @@ private val MidnightDark = PaletteColors(
     navUnselected = 0xFFF2F5FA,
     fab = 0xFF4C8DFF,
     income = 0xFF2ED6A0,
-    expense = 0xFFF2F5FA,
+    expense = 0xFFFF5757,
     transfer = 0xFF9B8CFF,
     upcoming = 0xFFFFB547,
     overdue = 0xFFFF5C7A,
@@ -205,7 +208,7 @@ private val MidnightLight = PaletteColors(
     navUnselected = 0xFF0D1321,
     fab = 0xFF2D6FE0,
     income = 0xFF16A37A,
-    expense = 0xFF0D1321,
+    expense = 0xFFC62828,
     transfer = 0xFF6C5CE0,
     upcoming = 0xFFD98A1F,
     overdue = 0xFFD93A55,
@@ -228,7 +231,7 @@ private val EmberDark = PaletteColors(
     navUnselected = 0xFFFAF4EF,
     fab = 0xFFF2673A,
     income = 0xFF3CCB8B,
-    expense = 0xFFFAF4EF,
+    expense = 0xFFFF5757,
     transfer = 0xFF6EA8FF,
     upcoming = 0xFFFFB347,
     overdue = 0xFFFF4F5E,
@@ -250,7 +253,7 @@ private val EmberLight = PaletteColors(
     navUnselected = 0xFF1E1814,
     fab = 0xFFD9541F,
     income = 0xFF1E9E66,
-    expense = 0xFF1E1814,
+    expense = 0xFFC62828,
     transfer = 0xFF3A73D9,
     upcoming = 0xFFD98A1F,
     overdue = 0xFFD93A48,

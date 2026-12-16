@@ -22,6 +22,7 @@ import com.ivy.loans.loandetails.LoanDetailsScreen
 import com.ivy.main.MainScreen
 import com.ivy.navigation.AppearanceScreen
 import com.ivy.navigation.AutoBackupScreen
+import com.ivy.navigation.BackupDataScreen
 import com.ivy.navigation.AttributionsScreen
 import com.ivy.navigation.BalanceScreen
 import com.ivy.navigation.BudgetScreen
@@ -35,6 +36,8 @@ import com.ivy.navigation.EditPlannedScreen
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.ExchangeRatesScreen
 import com.ivy.navigation.FeaturesScreen
+import com.ivy.navigation.FinancialPreferencesScreen
+import com.ivy.navigation.HelpAboutScreen
 import com.ivy.navigation.HelpSupportScreen
 import com.ivy.navigation.ImportScreen
 import com.ivy.navigation.LoanDetailsScreen
@@ -48,6 +51,7 @@ import com.ivy.navigation.ReleasesScreen
 import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.Screen
 import com.ivy.navigation.SearchScreen
+import com.ivy.navigation.SecurityPrivacyScreen
 import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.SupportScreen
 import com.ivy.navigation.TransactionsScreen
@@ -59,6 +63,10 @@ import com.ivy.releases.ReleasesScreenImpl
 import com.ivy.reports.ReportScreen
 import com.ivy.search.SearchScreen
 import com.ivy.settings.SettingsScreen
+import com.ivy.settings.BackupDataScreenImpl
+import com.ivy.settings.FinancialPreferencesScreenImpl
+import com.ivy.settings.HelpAboutScreenImpl
+import com.ivy.settings.SecurityPrivacyScreenImpl
 import com.ivy.settings.appearance.AppearanceScreenImpl
 import com.ivy.settings.backup.AutoBackupScreenImpl
 import com.ivy.settings.support.HelpSupportScreenImpl
@@ -99,6 +107,10 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
         HelpSupportScreen -> HelpSupportScreenImpl()
         SupportScreen -> SupportScreenImpl()
         AppearanceScreen -> AppearanceScreenImpl()
+        FinancialPreferencesScreen -> FinancialPreferencesScreenImpl()
+        SecurityPrivacyScreen -> SecurityPrivacyScreenImpl()
+        BackupDataScreen -> BackupDataScreenImpl()
+        HelpAboutScreen -> HelpAboutScreenImpl()
         AutoBackupScreen -> AutoBackupScreenImpl()
         ReleasesScreen -> ReleasesScreenImpl()
         DisclaimerScreen -> DisclaimerScreenImpl()
