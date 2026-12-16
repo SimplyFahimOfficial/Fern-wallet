@@ -91,12 +91,15 @@ data class CsvDraft(
 
 /**
  * One data row in the file's order. [draft] is null when the row was rejected; [isTransfer] still says whether it
- * was a transfer, because a rejected half must take its partner with it.
+ * was a transfer. [signedAmount] and [accountName] are what could be read of the row even when it was rejected (null:
+ * not readable): they let the join tell the other half of a broken transfer from an unrelated row.
  */
 data class CsvSlot(
     val row: Int,
     val draft: CsvDraft?,
     val isTransfer: Boolean,
+    val signedAmount: Double?,
+    val accountName: String?,
 )
 
 /** [rejected] are source rows that had a draft and that the join refused (half a transfer, a transfer to itself). */

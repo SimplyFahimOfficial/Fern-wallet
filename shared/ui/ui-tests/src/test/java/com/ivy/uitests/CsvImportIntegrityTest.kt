@@ -124,6 +124,15 @@ class CsvImportIntegrityTest {
     private fun categoryNames() = runBlocking { db.categoryDao.findAll().map { it.name }.sorted() }
     private fun ImportResult.failedLines() = failedRows.map { it.index }
 
+    /** Everything an import can write, as plain values: accounts, categories and transactions. */
+    private fun storedState(): List<String> = runBlocking {
+        // findAll(deleted) returns the live rows or the deleted ones, not both: read both, or this sees half of it.
+        listOf(false, true).flatMap { deleted ->
+            db.accountDao.findAll(deleted).map { "account ${it.id} ${it.name} ${it.currency} deleted=$deleted" } +
+                db.categoryDao.findAll(deleted).map { "category ${it.id} ${it.name} deleted=$deleted" }
+        } + db.transactionDao.findAll().map { "transaction ${it.id} ${it.type} ${it.amount} ${it.toAmount}" }
+    }.sorted()
+
     // ---- Financisto: a transfer is two consecutive rows ----
 
     private val financisto = CSVMapper().mapping(ImportType.FINANCISTO, "date,time,account")
@@ -392,6 +401,248 @@ class CsvImportIntegrityTest {
 
         result.failedLines() shouldBe listOf(2)
         transactions().map { it.title } shouldBe listOf("good")
+    }
+
+    // ---- The receiving amount of a transfer ----
+
+    private fun transferTo(toAmount: String, title: String = "move") = row(
+        type = "Transfer",
+        amount = "50",
+        toAccount = "Savings",
+        toAmount = toAmount,
+        title = title,
+    )
+
+    @Test
+    fun aReceivingAmountThatIsNotARealAmount_rejectsTheRowAndNothingBeforeItIsLost() {
+        val badAmounts = listOf("NaN", "Infinity", "-Infinity", "1e999", "0", "0.0", "-5", "abc", "12abc")
+        val bad = badAmounts.map { transferTo(it, title = "bad $it") }
+        val result = import(file(row(title = "first"), *bad.toTypedArray(), row(title = "last")), mapping)
+
+        // Nothing threw: the rows before and after are saved, every bad transfer is listed.
+        transactions().map { it.title }.sortedBy { it ?: "" } shouldBe listOf("first", "last")
+        result.failedLines() shouldBe badAmounts.indices.map { it + 3 }
+        result.transactionsImported shouldBe 2
+        result.rowsFound shouldBe 2 + badAmounts.size
+        // Only the supplied-and-wrong amounts are rejected: none of them created the destination either.
+        accountNames() shouldBe listOf("Wallet")
+    }
+
+    @Test
+    fun aMissingReceivingAmount_stillFallsBackToTheSendingAmount() {
+        val result = import(
+            file(
+                transferTo("", title = "blank"),
+                transferTo("   ", title = "spaces"),
+                // fewer cells than the mapping has columns: the receiving amount column is not there at all
+                listOf("Transfer", "50", "Wallet", "2026-01-05 10:00:00", "", "Savings").joinToString(","),
+                transferTo("\"1,000.50\"", title = "thousands"), // quoted: the comma is part of the cell
+                transferTo("42.5", title = "supplied"),
+            ),
+            mapping,
+        )
+
+        result.failedLines() shouldBe emptyList()
+        result.transactionsImported shouldBe 5
+        val all = transactions()
+        // blank, spaces, and the row that stops before the receiving amount column (it has no title either)
+        all.filter { it.title in setOf("blank", "spaces", null) }.map { it.toAmount } shouldBe listOf(50.0, 50.0, 50.0)
+        val byTitle = all.associateBy { it.title }
+        byTitle.getValue("thousands").toAmount shouldBe 1000.5
+        byTitle.getValue("supplied").toAmount shouldBe 42.5
+    }
+
+    @Test
+    fun aFormatWithoutAReceivingAmountColumn_keepsItsFallback() {
+        val result = import(
+            file(row(type = "Transfer", amount = "50", toAccount = "Savings", title = "t")),
+            mapping.copy(toAmount = null),
+        )
+
+        result.failedLines() shouldBe emptyList()
+        transactions().single().toAmount shouldBe 50.0
+    }
+
+    // ---- Financisto: the counterpart of a transfer is missing ----
+
+    @Test
+    fun aTransferWhoseCounterpartIsMissing_neverConsumesTheExpenseThatFollows() {
+        val result = import(
+            financistoFile(
+                fin("2026-01-05", "Cash", "-100", "Move", type = "transfer"),
+                fin("2026-01-06", "Card", "-15", "Coffee"),
+                fin("2026-01-07", "Card", "-3", "Tea"),
+            ),
+            financisto,
+        )
+
+        // Both stay expenses; nothing became the destination of a transfer of 100.
+        transactions().associate { it.title to it.type } shouldBe
+            mapOf("Coffee" to TransactionType.EXPENSE, "Tea" to TransactionType.EXPENSE)
+        transactions().map { it.amount }.sorted() shouldBe listOf(3.0, 15.0)
+        result.failedLines() shouldBe listOf(2)
+        result.transactionsImported shouldBe 2
+        accountNames() shouldBe listOf("Card", "Wallet") // "Cash" was refused with its row
+    }
+
+    @Test
+    fun aPositiveRowAtAnotherMoment_isNotTheCounterpartEither() {
+        val result = import(
+            financistoFile(
+                fin("2026-01-05", "Cash", "-100", "Move", type = "transfer"),
+                fin("2026-01-06", "Card", "15", "Refund"),
+            ),
+            financisto,
+        )
+
+        transactions().map { it.title to it.type } shouldBe listOf("Refund" to TransactionType.INCOME)
+        result.failedLines() shouldBe listOf(2)
+    }
+
+    @Test
+    fun aMissingCounterpart_doesNotHideTheTransferThatFollowsIt() {
+        val result = import(
+            financistoFile(
+                fin("2026-01-04", "Cash", "-100", "Orphan", type = "transfer"),
+                fin("2026-01-05", "Bank", "-50", "Move", type = "transfer"),
+                fin("2026-01-05", "Savings", "50", "Move in"),
+                fin("2026-01-06", "Card", "-15", "Coffee"),
+            ),
+            financisto,
+        )
+
+        result.failedLines() shouldBe listOf(2)
+        transactions().map { it.title }.sortedBy { it ?: "" } shouldBe listOf("Coffee", "Move")
+        accountNames() shouldBe listOf("Bank", "Card", "Savings", "Wallet")
+    }
+
+    @Test
+    fun aTransferListedWithItsPositiveRowFirst_stillGoesFromTheNegativeAccount() {
+        import(
+            financistoFile(
+                fin("2026-01-05", "Savings", "100", "Move", type = "transfer"),
+                fin("2026-01-05", "Cash", "-100", "Move out"),
+            ),
+            financisto,
+        )
+
+        val accounts = runBlocking { db.accountDao.findAll() }.associateBy { it.name }
+        transactions().single().let {
+            it.type shouldBe TransactionType.TRANSFER
+            it.accountId shouldBe accounts.getValue("Cash").id
+            it.toAccountId shouldBe accounts.getValue("Savings").id
+        }
+    }
+
+    @Test
+    fun aCounterpartWhoseAmountCannotBeRead_refusesBothRowsAndLeavesTheNextOne() {
+        val result = import(
+            financistoFile(
+                fin("2026-01-05", "Cash", "-100", "Move", type = "transfer"),
+                fin("2026-01-05", "Savings", "not a number", "Move in"),
+                fin("2026-01-06", "Card", "-15", "Coffee"),
+            ),
+            financisto,
+        )
+
+        result.failedLines() shouldBe listOf(2, 3)
+        transactions().map { it.title } shouldBe listOf("Coffee")
+    }
+
+    // ---- Names with spaces ----
+
+    @Test
+    fun aTransferToTheSameAccountWithSpacesAround_isRejectedWhicheverSideHasThem() {
+        val result = import(
+            file(
+                row(type = "Transfer", account = "Cash ", toAccount = "Cash", category = "Moves", title = "a"),
+                row(type = "Transfer", account = "Cash", toAccount = " Cash", category = "Moves", title = "b"),
+                row(type = "Transfer", account = "  Wallet  ", toAccount = "wallet", category = "Moves", title = "c"),
+            ),
+            mapping,
+        )
+
+        result.failedLines() shouldBe listOf(2, 3, 4)
+        transactions() shouldBe emptyList()
+        accountNames() shouldBe listOf("Wallet")
+        categoryNames() shouldBe emptyList()
+    }
+
+    @Test
+    fun spacesAroundANameNeverCreateASecondAccountOrCategory() {
+        import(
+            file(
+                row(account = " Wallet ", category = " Food ", title = "one"),
+                row(account = "wallet", category = "food", title = "two"),
+                row(account = "  New  ", category = "Rent", title = "three"),
+                row(account = "New", category = " rent ", title = "four"),
+            ),
+            mapping,
+        )
+
+        accountNames() shouldBe listOf("New", "Wallet") // stored without the spaces, and only once
+        categoryNames() shouldBe listOf("Food", "Rent")
+        transactions().size shouldBe 4
+    }
+
+    @Test
+    fun aFinancistoTransferBetweenOneAccountWrittenTwoWays_isRefused() {
+        val result = import(
+            financistoFile(
+                fin("2026-01-05", "Cash ", "-100", "Move", type = "transfer"),
+                fin("2026-01-05", "cash", "100", "Move in"),
+            ),
+            financisto,
+        )
+
+        result.failedLines() shouldBe listOf(2, 3)
+        accountNames() shouldBe listOf("Wallet")
+    }
+
+    // ---- Nothing is written that should not be ----
+
+    @Test
+    fun aFileOfOnlyRejectedRows_changesNothingInTheDatabase() {
+        val before = storedState()
+        val result = import(
+            file(
+                row(account = "New A", category = "New Cat", date = "2026-02-30 10:00:00"),
+                transferTo("NaN"),
+                transferTo("1e999"),
+                row(type = "Transfer", account = "New B ", toAccount = "new b", category = "C2"),
+                row(amount = "NaN", account = "New C", category = "C3"),
+                row(account = "New D", category = "C4", date = ""),
+                row(type = "Transfer", amount = "5", toAccount = "", account = "New E"),
+            ),
+            mapping,
+        )
+
+        result.transactionsImported shouldBe 0
+        result.accountsImported shouldBe 0
+        result.categoriesImported shouldBe 0
+        result.failedLines() shouldBe (2..8).toList()
+        storedState() shouldBe before
+    }
+
+    @Test
+    fun aFinancistoFileOfOnlyRefusedTransfers_changesNothingInTheDatabase() {
+        val before = storedState()
+        val result = import(
+            financistoFile(
+                fin("2026-01-05", "Cash", "-100", "a", type = "transfer", category = "X"),
+                fin("2026-01-06", "Savings", "100", "a in", category = "Y"),
+                fin("2026-01-07", "Bank", "-100", "b", type = "transfer"),
+            ),
+            financisto,
+        )
+
+        // Row 2 is not a pair with row 3 (another moment) and is refused alone; row 4 has no row after it. Row 3 is a
+        // plain income and the only thing written; "Cash", "Bank" and the category "X" were never created.
+        result.failedLines() shouldBe listOf(2, 4)
+        transactions().map { it.title to it.type } shouldBe listOf("a in" to TransactionType.INCOME)
+        accountNames() shouldBe listOf("Savings", "Wallet")
+        categoryNames() shouldBe listOf("Y")
+        (storedState() - before.toSet()).size shouldBe 3 // the income, "Savings" and "Y": nothing else
     }
 
     // ---- Logs ----

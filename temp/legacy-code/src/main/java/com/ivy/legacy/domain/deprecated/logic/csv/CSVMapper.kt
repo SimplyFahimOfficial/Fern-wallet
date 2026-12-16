@@ -243,10 +243,17 @@ class CSVMapper @Inject constructor() {
 }
 
 /**
- * Financisto writes a transfer as two consecutive rows: the first says "transfer", the second is the other account's
- * side and says nothing useful. The second row belongs to the first whatever it is, so the pair stands or falls
- * together: if either half was rejected, or both name the same account, both are refused and nothing else is touched.
- * Pairing the next *surviving* row instead would turn an unrelated transaction into the destination of the transfer.
+ * Financisto writes a transfer as two consecutive rows: the money leaves one account (a negative amount) and arrives in
+ * another (a positive one), at the same moment. The row after a transfer is taken as its other half only when the file
+ * says so:
+ *  - **a pair** (opposite signs, the same moment when both rows could be read, two different accounts): one transfer,
+ *    from the account with the negative amount to the other. If either row was rejected, both are refused, so half a
+ *    transfer is never booked as income or expense.
+ *  - **unrelated** (the same sign, or another moment): the transfer has no counterpart in the file. It is refused on
+ *    its own and the next row is not touched, so an unrelated expense is never consumed as its destination.
+ *  - **broken** (an amount or account could not be read, or both rows name one account): both rows are refused and
+ *    reported, because the second one is probably its other half.
+ * A transfer in the last row has no counterpart either. Rows that are not transfers pass through in order.
  */
 internal fun joinTransferLegs(slots: List<CsvSlot>): JoinResult {
     val drafts = mutableListOf<CsvDraft>()
@@ -255,25 +262,64 @@ internal fun joinTransferLegs(slots: List<CsvSlot>): JoinResult {
     var i = 0
     while (i < slots.size) {
         val slot = slots[i]
-        if (!slot.isTransfer) {
-            slot.draft?.let(drafts::add)
-            i++
-            continue
-        }
         val partner = slots.getOrNull(i + 1)
+        // Rows without a draft were rejected already and are counted by the importer.
         val out = slot.draft
         val into = partner?.draft
-        if (out != null && into != null && !out.account.name.sameName(into.account.name)) {
-            drafts += out.copy(toAccount = into.account, toAmount = into.amount, rows = out.rows + into.rows)
-            merged++
-        } else {
-            // Rows without a draft were rejected already and are counted by the importer.
-            listOfNotNull(out, into).forEach { rejected += it.rows }
+        val counterpart = when {
+            !slot.isTransfer -> null
+            partner == null -> Counterpart.Unrelated
+            else -> slot.counterpartOf(partner)
         }
-        i += if (partner != null) 2 else 1
+        when {
+            counterpart == null -> out?.let(drafts::add)
+            counterpart == Counterpart.Pair && out != null && into != null -> {
+                drafts += mergePair(out, into)
+                merged++
+            }
+            // A pair of which one row was rejected, or rows that cannot be told apart: neither half is booked alone.
+            counterpart != Counterpart.Unrelated -> listOfNotNull(out, into).forEach { rejected += it.rows }
+            else -> out?.let { rejected += it.rows }
+        }
+        i += if (counterpart == null || counterpart == Counterpart.Unrelated) 1 else 2
     }
     return JoinResult(drafts = drafts, mergedCount = merged, rejected = rejected)
 }
 
-/** The importer's rule for "the same account": the names match ignoring case. */
-internal fun String.sameName(other: String): Boolean = toLowerCaseLocal() == other.toLowerCaseLocal()
+/** One transfer from the row with the negative amount to the other, whichever comes first. */
+private fun mergePair(first: CsvDraft, second: CsvDraft): CsvDraft {
+    val (from, to) = if (first.csvAmount > 0) second to first else first to second
+    return first.copy(
+        account = from.account,
+        amount = from.amount,
+        csvAmount = from.csvAmount,
+        toAccount = to.account,
+        toAmount = to.amount,
+        rows = first.rows + second.rows,
+    )
+}
+
+private enum class Counterpart { Pair, Unrelated, Broken }
+
+private fun CsvSlot.counterpartOf(other: CsvSlot): Counterpart {
+    val mine = signedAmount
+    val theirs = other.signedAmount
+    val myAccount = accountName
+    val theirAccount = other.accountName
+    return when {
+        mine == null || theirs == null || myAccount == null || theirAccount == null -> Counterpart.Broken
+        !((mine < 0 && theirs > 0) || (mine > 0 && theirs < 0)) -> Counterpart.Unrelated
+        // The moment can be compared only when both rows were read in full.
+        draft != null && other.draft != null && !draft.sameMoment(other.draft) -> Counterpart.Unrelated
+        myAccount.sameName(theirAccount) -> Counterpart.Broken
+        else -> Counterpart.Pair
+    }
+}
+
+private fun CsvDraft.sameMoment(other: CsvDraft): Boolean = dateTime == other.dateTime && dueDate == other.dueDate
+
+/**
+ * The importer's rule for "the same account or category": the names match ignoring case and the spaces around them,
+ * which is what is stored (`NotBlankTrimmedString`).
+ */
+internal fun String.sameName(other: String): Boolean = trim().toLowerCaseLocal() == other.trim().toLowerCaseLocal()

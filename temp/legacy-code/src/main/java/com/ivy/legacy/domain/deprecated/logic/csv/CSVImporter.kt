@@ -165,16 +165,20 @@ class CSVImporter @Inject constructor(
      */
     @Suppress("ReturnCount")
     private fun parseRow(index: Int, row: List<String>, rowMapping: RowMapping): CsvSlot {
-        val type = mapType(row, rowMapping) ?: return CsvSlot(index, null, isTransfer = false)
+        val type = mapType(row, rowMapping) ?: return CsvSlot(index, null, false, null, null)
         val isTransfer = type == TransactionType.TRANSFER
-        val rejected = CsvSlot(index, null, isTransfer)
+        // What has been read so far goes into a rejected row too (see CsvSlot).
+        var readAmount: Double? = null
+        var readAccount: String? = null
+        fun rejected() = CsvSlot(index, null, isTransfer, readAmount, readAccount)
 
-        val csvAmount = mapAmount(
-            row.extract(if (isTransfer) rowMapping.transferAmount else rowMapping.amount)
-        ) ?: return rejected
+        val csvAmount = mapAmount(row.extract(if (isTransfer) rowMapping.transferAmount else rowMapping.amount))
+            ?.takeIf { it.isFinite() }
+            ?: return rejected()
+        readAmount = csvAmount
         val amount = csvAmount.absoluteValue
         // Not finite ("NaN", "1e999") or zero: such a transaction cannot be saved.
-        if (!amount.isFinite() || amount <= 0) return rejected
+        if (amount <= 0) return rejected()
 
         val account = accountSpec(
             row = row,
@@ -183,7 +187,8 @@ class CSVImporter @Inject constructor(
             color = rowMapping.accountColor,
             icon = rowMapping.accountIcon,
             orderNum = rowMapping.accountOrderNum,
-        ) ?: return rejected
+        ) ?: return rejected()
+        readAccount = account.name
         val toAccount = if (isTransfer) {
             accountSpec(
                 row = row,
@@ -197,33 +202,58 @@ class CSVImporter @Inject constructor(
             null
         }
 
-        // The time column goes with the date: a blank date is no date, whatever the time says.
-        val dateCell = row.extract(rowMapping.date)?.takeIf { it.isNotBlank() }
-        val timeCell = row.extract(rowMapping.timeOnly)?.takeIf { it.isNotBlank() }
-        val dateText = dateCell?.let { if (timeCell != null) "$it $timeCell" else it }
-        val dueText = row.extract(rowMapping.dueDate)?.takeIf { it.isNotBlank() }
+        // The receiving amount of a transfer. Not supplied (no such column, a short row, a blank cell) is fine: the
+        // sending amount is used, as for every format without the column. Supplied but not a real amount (text, NaN,
+        // infinite or too big to be a number, zero, negative) rejects the row. It used to be replaced by the sending
+        // amount without a word, or to throw while saving, after earlier rows had been saved.
+        val toAmountText = if (isTransfer) row.extract(rowMapping.toAmount)?.trim() else null
+        val toAmount = if (toAmountText.isNullOrEmpty()) {
+            null
+        } else {
+            mapAmount(toAmountText)?.takeIf { it.isFinite() && it > 0 } ?: return rejected()
+        }
 
-        val dateTime = dateText?.let { mapDate(rowMapping, it) ?: return rejected }
-        val dueDate = dueText?.let { mapDate(rowMapping, it) ?: return rejected }
-        // Cannot save transactions without any date
-        if (dateTime == null && dueDate == null) return rejected
+        val dates = readDates(row, rowMapping) ?: return rejected()
 
         return CsvSlot(
             row = index,
             isTransfer = isTransfer,
+            signedAmount = csvAmount,
+            accountName = account.name,
             draft = CsvDraft(
                 rows = listOf(index),
                 cells = row,
                 type = type,
                 csvAmount = csvAmount,
                 amount = amount,
-                toAmount = if (isTransfer) mapAmount(row.extract(rowMapping.toAmount)) else null,
-                dateTime = dateTime,
-                dueDate = dueDate,
+                toAmount = toAmount,
+                dateTime = dates.dateTime,
+                dueDate = dates.dueDate,
                 account = account,
                 toAccount = toAccount,
             ),
         )
+    }
+
+    private class RowDates(val dateTime: LocalDateTime?, val dueDate: LocalDateTime?)
+
+    /**
+     * The date and the due date of a row, or null when the row has no usable date: one that is there but cannot be read
+     * (never replaced by a made-up one), or none at all. The time column goes with the date: a blank date is no date,
+     * whatever the time says, so a row with only a due date still imports.
+     */
+    @Suppress("ReturnCount")
+    private fun readDates(row: List<String>, rowMapping: RowMapping): RowDates? {
+        val dateCell = row.extract(rowMapping.date)?.takeIf { it.isNotBlank() }
+        val timeCell = row.extract(rowMapping.timeOnly)?.takeIf { it.isNotBlank() }
+        val dateText = dateCell?.let { if (timeCell != null) "$it $timeCell" else it }
+        val dueText = row.extract(rowMapping.dueDate)?.takeIf { it.isNotBlank() }
+
+        val dateTime = dateText?.let { mapDate(rowMapping, it) ?: return null }
+        val dueDate = dueText?.let { mapDate(rowMapping, it) ?: return null }
+        // Cannot save transactions without any date
+        if (dateTime == null && dueDate == null) return null
+        return RowDates(dateTime, dueDate)
     }
 
     private fun accountSpec(
@@ -234,7 +264,9 @@ class CSVImporter @Inject constructor(
         icon: Int?,
         orderNum: Int?,
     ): AccountSpec? {
-        val accountName = row.extract(name)?.takeIf { it.isNotBlank() } ?: return null
+        // Trimmed here, once: the same rule as NotBlankTrimmedString, which stores the name. Validation, the lookup of
+        // an existing account and the stored name then agree ("Cash " and "Cash" are one account).
+        val accountName = row.extract(name)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return AccountSpec(
             name = accountName,
             currency = row.extract(currency),
@@ -466,9 +498,7 @@ class CSVImporter @Inject constructor(
         val orderNum = spec.orderNum
         val currencyRawString = spec.currency
 
-        val existingAccount = accounts.firstOrNull {
-            accountNameString.toLowerCaseLocal() == it.name.toLowerCaseLocal()
-        }
+        val existingAccount = accounts.firstOrNull { accountNameString.sameName(it.name) }
         if (existingAccount != null) {
             return existingAccount
         }
@@ -530,9 +560,7 @@ class CSVImporter @Inject constructor(
     ): Category? {
         if (categoryNameString == null || categoryNameString.isBlank()) return null
 
-        val existingCategory = categories.firstOrNull {
-            categoryNameString.toLowerCaseLocal() == it.name.value.toLowerCaseLocal()
-        }
+        val existingCategory = categories.firstOrNull { categoryNameString.sameName(it.name.value) }
         if (existingCategory != null) {
             return existingCategory
         }
