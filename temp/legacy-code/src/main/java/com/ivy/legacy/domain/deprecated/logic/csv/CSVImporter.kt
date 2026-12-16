@@ -25,7 +25,6 @@ import com.ivy.design.l0_system.IvyDark
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.datamodel.toEntity
 import com.ivy.legacy.utils.convertLocalToUTC
-import com.ivy.legacy.utils.timeNowUTC
 import com.ivy.legacy.utils.toLowerCaseLocal
 import com.ivy.wallet.domain.data.IvyCurrency
 import com.ivy.wallet.domain.deprecated.logic.csv.model.RowMapping
@@ -35,7 +34,7 @@ import com.opencsv.CSVReaderBuilder
 import com.opencsv.RFC4180Parser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import timber.log.Timber
 import java.io.StringReader
 import java.time.LocalDate
@@ -109,7 +108,8 @@ class CSVImporter @Inject constructor(
 
         val baseCurrency = settingsDao.findFirst().currency
 
-        val failedRows = persistentListOf<CSVRow>()
+        // A persistent list is immutable: `add` returns a new list, so adding to it here lost every failed row.
+        val failedRows = mutableListOf<CSVRow>()
 
         // Some importers require postprocessing transactions
         // Example: Financisto separates in and out transfers
@@ -161,7 +161,7 @@ class CSVImporter @Inject constructor(
             transactionsImported = transactions.size,
             accountsImported = accounts.size - initialAccountsCount,
             categoriesImported = categories.size - initialCategoriesCount,
-            failedRows = failedRows
+            failedRows = failedRows.toImmutableList()
         )
     }
 
@@ -206,19 +206,20 @@ class CSVImporter @Inject constructor(
             null
         }
 
-        val dateTime = mapDate(
-            rowMapping = rowMapping,
-            dateString = if (rowMapping.timeOnly != null) {
-                // date and time are separated in csv, join them with space
-                row.extract(rowMapping.date) + " " + row.extract(rowMapping.timeOnly)
-            } else {
-                row.extract(rowMapping.date)
-            }
-        )
-        val dueDate = mapDate(
-            rowMapping = rowMapping,
-            dateString = row.extract(rowMapping.dueDate)
-        )
+        val dateText = if (rowMapping.timeOnly != null) {
+            // date and time are separated in csv, join them with space
+            row.extract(rowMapping.date) + " " + row.extract(rowMapping.timeOnly)
+        } else {
+            row.extract(rowMapping.date)
+        }
+        val dateTime = mapDate(rowMapping = rowMapping, dateString = dateText)
+        val dueText = row.extract(rowMapping.dueDate)
+        val dueDate = mapDate(rowMapping = rowMapping, dateString = dueText)
+        // A date that is there but cannot be read must not be replaced by a made-up one: the row fails and is
+        // counted as such in the result.
+        if ((dateTime == null && !dateText.isNullOrBlank()) || (dueDate == null && !dueText.isNullOrBlank())) {
+            return null
+        }
         if (dateTime == null && dueDate == null) {
             // Cannot save transactions without any date
             return null
@@ -415,9 +416,7 @@ class CSVImporter @Inject constructor(
         }
 
         Timber.e("Import: Cannot parse $dateString")
-        // As a fallback set all transactions 1 year before now
-        return timeNowUTC()
-            .minusYears(1)
+        return null
     }
 
     private fun String.parseDateOnly(
