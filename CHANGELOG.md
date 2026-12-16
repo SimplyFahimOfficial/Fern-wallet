@@ -13,7 +13,8 @@ Release notes for published builds are generated on the
   to be imported with a date one year before the import or moved to a nearby day. It is now left out and counted as
   failed, and the failed rows are kept (they were lost before). A row is checked completely before any account or
   category is created for it, only transactions that were saved are counted, and a Financisto transfer's two rows are
-  accepted or refused together, never paired with an unrelated transaction. Nothing from the file is written to the log.
+  accepted or refused together, never paired with an unrelated transaction, and a transfer that cannot be read no longer takes
+  the first row of a valid transfer that follows it. Nothing from the file is written to the log.
 - **Two builds, one app.** The APK (GitHub, F-Droid) and the Google Play bundle have the same app ID and contain no
   Google Play library; neither asks for the internet. An app only updates in place when the same key signed it, and
   F-Droid signs with its own key, so moving between stores means a backup, a reinstall and an import. A backup leaves out

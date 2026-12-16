@@ -99,9 +99,29 @@ resolving Kotlin's own plugin BOM, before compiling anything (infrastructure, re
 and `CI scripts tests` failed on the ShellCheck step above, the only failure in that job (its 107 tests passed). The emulator jobs
 (smoke test on API 34 and 36, foss and play; integration tests) passed.
 
-Known limit of the pairing: Financisto's second row is recognised by the evidence above, and the evidence cannot separate a real
+### 3c. A malformed transfer must not take the first row of the pair after it
+
+A transfer whose amount or account cannot be read advanced the join by two rows unconditionally, on the guess that the next row
+was its other half. When that next row was really the first row of a valid pair, it was refused with the orphan and its second
+row was left alone, to be booked as a **false income** (reproduced on a real database: refused rows `[2, 3]` instead of `[2]`).
+
+The rule now looks one row further. The row after a transfer that cannot be booked is kept out of the refusal only when it is
+itself a transfer that forms a **clean, fully verified pair** (opposite signs, two accounts, the same moment) with the row after
+it: it has its counterpart already, so it cannot also be the orphan's. This also covers a rejected row whose fit with the next one
+is only a guess (its moment is unknown), since the verified pair is the stronger evidence. In every other case the old, safe
+behaviour stays: the orphan and the row after it are both refused and listed, so nothing is booked as an income or expense on a
+guess. Valid cross-currency pairs (two different amounts) and pairs listed with the positive row first keep their direction.
+
+Tests: 8 more in `JoinTransferLegsTest` (23 in all, 5 of the new ones fail on the previous logic, the others pin what must not
+change) and 5 more in `CsvImportIntegrityTest` (32 in all, 4 fail on the previous logic). They check the stored result against a
+before/after snapshot of accounts, categories and transactions. Documented signed-build commands now use
+`--no-configuration-cache`, like CI, and the README no longer says the flavors share a signing key.
+
+Known limits of the pairing: Financisto's second row is recognised by the evidence above, and the evidence cannot separate a real
 counterpart from an unrelated row that *happens* to be of the opposite sign, on another account, at exactly the same moment (for
-instance an income of 15 at the second a transfer of 100 was made). Such a row is paired. No real Financisto export exists in the
+instance an income of 15 at the second a transfer of 100 was made). Such a row is paired. And an orphan that is followed by a
+row which is not typed as a transfer is refused together with it, even if that row was an unrelated transaction: the file cannot
+say which, and booking it alone could be a false income. Both are listed as failed rows, so the user sees them. No real Financisto export exists in the
 repository to check any of this against; the amounts are not compared because a transfer between two currencies has two amounts.
 
 ## 4. Optimization and clean-up (measured)
