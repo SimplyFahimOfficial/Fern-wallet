@@ -25,6 +25,7 @@ import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.smallText
 import com.ivy.domain.budget.BudgetPeriod
 import com.ivy.domain.budget.BudgetResult
 import com.ivy.domain.budget.BudgetStatus
@@ -107,7 +108,7 @@ fun BudgetHistory(
                         text = stringResource(if (over) R.string.budget_status_over else R.string.budget_status_within),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = FernTheme.palette[if (over) ColorToken.Overdue else ColorToken.Income],
+                        color = FernTheme.palette.smallText(if (over) ColorToken.Overdue else ColorToken.Income),
                     )
                 }
             }
@@ -137,7 +138,7 @@ internal fun BudgetPeriodCaption(display: com.ivy.budgets.model.DisplayBudget, m
             Text(
                 text = stringResource(R.string.budget_left_out_rates, current.leftOut.joinToString()),
                 style = MaterialTheme.typography.bodySmall,
-                color = FernTheme.palette[ColorToken.Upcoming],
+                color = FernTheme.palette.smallText(ColorToken.Upcoming),
             )
         }
     }

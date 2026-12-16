@@ -3,6 +3,7 @@ package com.ivy.design.system.appearance
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 
@@ -38,6 +39,41 @@ class ContrastAaTest {
             }
         }
         failures shouldBe emptyList()
+    }
+
+    // Income, expense, overdue and accent are fills first; as small text they are moved just enough to read.
+    private val statusText = listOf(
+        ColorToken.Income,
+        ColorToken.Expense,
+        ColorToken.Overdue,
+        ColorToken.Accent,
+        ColorToken.Upcoming,
+    )
+
+    @Test
+    fun `status colours used as small text read on every surface in every preset and mode`() {
+        val failures = named.flatMap { preset ->
+            modes.flatMap { (mode, dark, amoled) ->
+                val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark, amoled)
+                statusText.flatMap { token ->
+                    surfaces.mapNotNull { surface ->
+                        val ratio = contrastRatio(palette.smallText(token), palette[surface])
+                        "$preset $mode $token on $surface: $ratio".takeIf { ratio < text }
+                    }
+                }
+            }
+        }
+        failures shouldBe emptyList()
+    }
+
+    @Test
+    fun `small status text keeps the shipped colour where it already reads`() {
+        val dark = AppearanceSettings.Default.resolve(dark = true, trueBlack = false)
+        dark.smallText(ColorToken.Income) shouldBe dark[ColorToken.Income]
+        val light = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
+        // On the light theme the fill colour fails as text (2.07:1 on white) and is darkened, not replaced.
+        (contrastRatio(light[ColorToken.Income], light[ColorToken.Background]) < text) shouldBe true
+        (light.smallText(ColorToken.Income).luminance() < light[ColorToken.Income].luminance()) shouldBe true
     }
 
     @Test

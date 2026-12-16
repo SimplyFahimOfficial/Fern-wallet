@@ -220,12 +220,14 @@ class ImportViewModel @Inject constructor(
                 } ?: return@ioThread nothingImported
 
                 if (result.failedRows.isNotEmpty()) {
-                    Timber.e("Import failed rows: ${result.failedRows}")
+                    // Only the count: the rows are the user's financial data and stay in the result screen.
+                    Timber.e("Import: ${result.failedRows.size} rows could not be imported")
                 }
 
                 result
             } catch (e: Exception) {
-                Timber.e(e)
+                // The class only: an exception message can quote the cell that caused it.
+                Timber.e("Import failed: ${e.javaClass.simpleName}")
                 ImportResult(
                     rowsFound = 0,
                     transactionsImported = 0,

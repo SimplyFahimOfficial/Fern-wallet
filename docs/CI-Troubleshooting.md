@@ -104,6 +104,15 @@ manifest that actually ships, after all library manifests are merged, against
 - **"permission android.permission.INTERNET is forbidden"** or **"the app bundle requests …"**: Fern Wallet is
   permanently offline. Remove the code or library that needs the network. If a library only declares the
   permission, remove it in `app/src/main/AndroidManifest.xml` with `tools:node="remove"`, as is done for WorkManager's.
+- **"N saved-icon drawables were removed by the resource shrinker"**: a category or account stores its icon by name
+  and the app looks it up with `Resources.getIdentifier`, which the shrinker can't see. `app/src/main/res/raw/keep.xml`
+  keeps every `ic_vue_*` and `ic_custom_*` drawable; the keep rule was removed or a new icon family needs adding to it.
+- **"keep.xml is not well-formed XML"**: the resource shrinker ignores a malformed `keep.xml` *without any error*, the build
+  still succeeds and every saved icon is gone (this happened once, from a comment that contained two hyphens in a row, which XML
+  forbids). Fix the file; the release check parses it instead of searching it for that reason.
+- **"The foss flavor must not contain proprietary Google libraries"**: a dependency added `com.google.android.gms`,
+  `com.google.android.play` or `com.google.firebase` to the `foss` classpath (the message names the artifacts). Add it
+  as `playImplementation` only, or drop it; F-Droid and the GitHub APK build from `foss`.
 - **"InitializationProvider is missing" / "startup initializer … is missing" or "must not run"**: the manifest must
   keep `androidx.startup.InitializationProvider` (it installs the baseline profile) and remove only
   `androidx.work.WorkManagerInitializer` through a `<meta-data … tools:node="remove">` inside it, as
@@ -114,13 +123,15 @@ manifest that actually ships, after all library manifests are merged, against
 - **"not signed with the key from SIGNING_STORE_FILE"**: `signingConfigs.release` in `app/build.gradle.kts` no longer
   reads the signing environment variables.
 
-Run it locally:
+Run it locally (`--no-configuration-cache`, as CI does: the signing values are read while Gradle configures the build and
+must not be written to the configuration cache):
 
 ```sh
 keytool -genkeypair -keystore /tmp/ci.jks -storetype PKCS12 -alias ci -keyalg RSA -dname "CN=local" -storepass password -keypass password
-SIGNING_STORE_FILE=/tmp/ci.jks SIGNING_STORE_PASSWORD=password SIGNING_KEY_ALIAS=ci SIGNING_KEY_PASSWORD=password ./gradlew :app:assembleRelease
-python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/release/app-release.apk \
-  --aapt2 "$ANDROID_HOME/build-tools/<version>/aapt2" --policy .github/apk-policy.json --package com.fernwallet.app
+SIGNING_STORE_FILE=/tmp/ci.jks SIGNING_STORE_PASSWORD=password SIGNING_KEY_ALIAS=ci SIGNING_KEY_PASSWORD=password ./gradlew --no-configuration-cache :app:assembleFossRelease
+python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/foss/release/app-foss-release.apk \
+  --aapt2 "$ANDROID_HOME/build-tools/<version>/aapt2" --policy .github/apk-policy.json --package com.fernwallet.app \
+  --drawables-dir shared/ui/core/src/main/res/drawable
 ```
 
 The same job runs the Compose stability analysis on the release compile.
@@ -131,6 +142,15 @@ Both boot an Android 14 emulator. Integration tests run the `androidTest` suites
 `:shared:domain` (Room migrations, backup, DB). The smoke test installs the minified release APK, launches it and
 fails if it crashes, ANRs or isn't running after 15 seconds. That usually means an R8 rule is missing or the Hilt
 graph is broken. Download `smoke-test-logs` (contains `crash.txt` and `logcat.txt`) from the failed run.
+
+- **"the display did not rotate to landscape on API 36"** / **"portrait lock should hold"**: the landscape step reads the
+  display's real rotation. From API 36 an app targeting 36 is rotated on a window of 600 dp or more; below that the
+  portrait lock holds, and the run's summary says "Landscape: NOT exercised". Either message means the platform or the
+  manifest changed, or `dumpsys input` stopped printing `SurfaceOrientation` (the script then reads
+  `dumpsys window displays`); check `commands.txt` in the artifact. The script puts the emulator's settings back on
+  every exit, so a reused snapshot is not left in landscape or at a large font.
+- Reproduce without an emulator: `python3 -m unittest tests.test_smoke_test` in `scripts/ci` runs the real script
+  against a fake device (`SMOKE_FAST=1` skips the waits).
 
 ## Security checks
 

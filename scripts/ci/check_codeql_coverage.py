@@ -22,7 +22,7 @@ modules) and fails below --min-ratio.
 Usage: check_codeql_coverage.py --db-locations '<analyze step db-locations output>' [--min-ratio 0.9]
 """
 
-# Not compiled by `:app:assembleDebug`: CI tools, build logic and test-only helper modules.
+# Not compiled by `:app:assembleFossDebug`: CI tools, build logic and test-only helper modules.
 EXCLUDED_PREFIXES = ("ci-actions/", "buildSrc/", "shared/data/model-testing/", "shared/ui/testing/",
                      "shared/data/core-testing/")
 
