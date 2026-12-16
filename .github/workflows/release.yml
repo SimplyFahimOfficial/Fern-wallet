@@ -174,7 +174,8 @@ jobs:
           python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/release/app-release.apk \
             --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet" \
             --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-            --aab app/build/outputs/bundle/release/app-release.aab
+            --aab app/build/outputs/bundle/release/app-release.aab \
+            --drawables-dir shared/ui/core/src/main/res/drawable
 
       - name: Install osv-scanner (checksum-verified)
         run: |

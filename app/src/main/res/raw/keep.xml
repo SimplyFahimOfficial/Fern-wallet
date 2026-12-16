@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Icons are stored by NAME (a category or account keeps "ic_vue_*" or "dna"), then resolved with
+  Resources.getIdentifier (ItemIcon.kt). The resource shrinker can't see those lookups and removed
+  304 of 305 ic_vue_* and most ic_custom_* drawables from release builds, so a saved icon fell back
+  to the default one. scripts/ci/check_apk_policy.py fails a release that lacks any ID of
+  docs/compat/icon-ids.txt.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_vue_*,@drawable/ic_custom_*" />

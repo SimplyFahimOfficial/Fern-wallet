@@ -236,5 +236,31 @@ class MainTest(ScriptTestCase):
         self.assertEqual(self.run_main(check_apk_policy.main, args)[0], 2)
 
 
+class RuntimeIconTest(ScriptTestCase):
+    """Saved icons are looked up by name; the resource shrinker removes them unless they are kept."""
+
+    DUMP = ("  resource 0x7f080001 drawable/ic_vue_main_share\n"
+            "  resource 0x7f080002 drawable/ic_custom_dna_l\n"
+            "  resource 0x7f080003 drawable/ic_other\n")
+
+    def test_icon_names_come_from_the_prefixes_only(self):
+        for name in ("ic_vue_main_share.xml", "ic_custom_dna_l.xml", "ic_other.xml", "logo.png"):
+            self.write(f"drawable/{name}", "<vector/>")
+        self.assertEqual(check_apk_policy.icon_names_in_dir(os.path.join(self.tmp, "drawable")),
+                         {"ic_vue_main_share", "ic_custom_dna_l"})
+
+    def test_nothing_missing_when_every_icon_is_present(self):
+        self.assertEqual(check_apk_policy.missing_icons(self.DUMP, {"ic_vue_main_share", "ic_custom_dna_l"}), [])
+
+    def test_shrunk_icons_are_reported(self):
+        self.assertEqual(check_apk_policy.missing_icons(self.DUMP, {"ic_vue_main_share", "ic_vue_gone", "ic_custom_gone_s"}),
+                         ["ic_custom_gone_s", "ic_vue_gone"])
+
+    def test_a_prefix_match_is_not_a_hit(self):
+        # ic_vue_main_share_2 is not ic_vue_main_share.
+        self.assertEqual(check_apk_policy.missing_icons("  resource 0x1 drawable/ic_vue_main_share_2\n",
+                                                        {"ic_vue_main_share"}), ["ic_vue_main_share"])
+
+
 if __name__ == "__main__":
     unittest.main()
