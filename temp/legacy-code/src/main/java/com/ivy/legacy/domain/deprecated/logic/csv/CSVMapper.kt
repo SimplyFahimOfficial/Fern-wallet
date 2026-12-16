@@ -251,8 +251,11 @@ class CSVMapper @Inject constructor() {
  *    transfer is never booked as income or expense.
  *  - **unrelated** (the same sign, or another moment): the transfer has no counterpart in the file. It is refused on
  *    its own and the next row is not touched, so an unrelated expense is never consumed as its destination.
- *  - **broken** (an amount or account could not be read, or both rows name one account): both rows are refused and
- *    reported, because the second one is probably its other half.
+ *  - **broken** (an amount or account could not be read, or both rows name one account), or a row that was rejected and
+ *    only seems to fit the next one (its moment is unknown): the next row is probably its other half, so both are
+ *    refused and reported, never booked alone as an income or an expense. **Except** when the next row is itself the
+ *    first row of a clean, fully verified pair with the row after it: it has its counterpart already, so it cannot be
+ *    this one's, and that pair is kept. Only the transfer that cannot be booked is refused then.
  * A transfer in the last row has no counterpart either. Rows that are not transfers pass through in order.
  */
 internal fun joinTransferLegs(slots: List<CsvSlot>): JoinResult {
@@ -261,29 +264,49 @@ internal fun joinTransferLegs(slots: List<CsvSlot>): JoinResult {
     var merged = 0
     var i = 0
     while (i < slots.size) {
-        val slot = slots[i]
-        val partner = slots.getOrNull(i + 1)
-        // Rows without a draft were rejected already and are counted by the importer.
-        val out = slot.draft
-        val into = partner?.draft
-        val counterpart = when {
-            !slot.isTransfer -> null
-            partner == null -> Counterpart.Unrelated
-            else -> slot.counterpartOf(partner)
-        }
-        when {
-            counterpart == null -> out?.let(drafts::add)
-            counterpart == Counterpart.Pair && out != null && into != null -> {
-                drafts += mergePair(out, into)
-                merged++
-            }
-            // A pair of which one row was rejected, or rows that cannot be told apart: neither half is booked alone.
-            counterpart != Counterpart.Unrelated -> listOfNotNull(out, into).forEach { rejected += it.rows }
-            else -> out?.let { rejected += it.rows }
-        }
-        i += if (counterpart == null || counterpart == Counterpart.Unrelated) 1 else 2
+        val step = slots[i].joinStep(slots, i)
+        step.book?.let(drafts::add)
+        rejected += step.refused
+        if (step.book?.rows?.size == 2) merged++
+        i += step.consumed
     }
     return JoinResult(drafts = drafts, mergedCount = merged, rejected = rejected)
+}
+
+/** What the join does with the row at some position: what it books, what it refuses, how many rows it used. */
+private class JoinStep(val book: CsvDraft?, val refused: List<Int>, val consumed: Int)
+
+/**
+ * Decides about the row at [index] (this slot). Rows without a draft were rejected already and are counted by the
+ * importer, so they appear in no list here.
+ */
+private fun CsvSlot.joinStep(slots: List<CsvSlot>, index: Int): JoinStep {
+    val partner = slots.getOrNull(index + 1)
+    val out = draft
+    val into = partner?.draft
+    val alone = JoinStep(out, emptyList(), 1)
+    val refusedAlone = JoinStep(null, out?.rows.orEmpty(), 1)
+    val refusedWithNext = JoinStep(null, listOfNotNull(out, into).flatMap { it.rows }, 2)
+    // The next row is probably the other half of a transfer that cannot be booked, unless it has its own counterpart.
+    val nextHasItsOwnPair = partner?.startsCleanPair(slots, index + 1) == true
+    val counterpart = if (isTransfer && partner != null) counterpartOf(partner) else null
+    return when {
+        !isTransfer -> alone
+        partner == null || counterpart == Counterpart.Unrelated -> refusedAlone
+        counterpart == Counterpart.Pair && out != null && into != null ->
+            JoinStep(mergePair(out, into), emptyList(), 2)
+        // A rejected first row only seems to fit the next row (its moment is unknown); a verified pair is stronger.
+        counterpart == Counterpart.Pair && out == null && nextHasItsOwnPair -> refusedAlone
+        counterpart == Counterpart.Broken && nextHasItsOwnPair -> refusedAlone
+        // Rows that cannot be told apart, or a pair of which one row was rejected: neither is booked alone.
+        else -> refusedWithNext
+    }
+}
+
+/** True when this row is a transfer that forms a clean, fully verified pair with the row after it. */
+private fun CsvSlot.startsCleanPair(slots: List<CsvSlot>, index: Int): Boolean {
+    val next = slots.getOrNull(index + 1) ?: return false
+    return isTransfer && draft != null && next.draft != null && counterpartOf(next) == Counterpart.Pair
 }
 
 /** One transfer from the row with the negative amount to the other, whichever comes first. */

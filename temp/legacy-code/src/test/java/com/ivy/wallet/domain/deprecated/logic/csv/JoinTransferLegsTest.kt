@@ -183,6 +183,176 @@ class JoinTransferLegsTest {
         result.rejected shouldBe listOf(0, 1)
     }
 
+    // ---- a malformed transfer must not take the first row of a valid pair that follows it ----
+
+    /** A cross-currency pair, as the files have it: 100 leaves, 90 arrives. */
+    private fun validPair(row: Int, from: String = "Cash2", to: String = "Savings") =
+        arrayOf(transfer(row, from, -100.0), normal(row + 1, to, 90.0))
+
+    @Test
+    fun `an orphan transfer whose amount cannot be read does not take the first row of the pair after it`() {
+        val result = join(
+            rejected(0, isTransfer = true, signed = null, account = "Cash"),
+            *validPair(1),
+            normal(3, "Card", -15.0),
+        )
+
+        // The pair is intact and booked once; the coffee is an expense; nothing became income.
+        result.rows() shouldBe listOf(listOf(1, 2), listOf(3))
+        result.mergedCount shouldBe 1
+        result.drafts[0].let {
+            it.account.name to it.amount shouldBe ("Cash2" to 100.0)
+            it.toAccount?.name to it.toAmount shouldBe ("Savings" to 90.0)
+        }
+        result.drafts.map { it.type } shouldBe listOf(TransactionType.TRANSFER, TransactionType.EXPENSE)
+        result.rejected shouldBe emptyList() // the orphan has no draft: the importer counts it as failed
+    }
+
+    @Test
+    fun `an orphan transfer whose account cannot be read does not take the pair after it either`() {
+        val result = join(
+            rejected(0, isTransfer = true, signed = -100.0, account = null),
+            *validPair(1),
+        )
+
+        result.rows() shouldBe listOf(listOf(1, 2))
+        result.drafts.single().type shouldBe TransactionType.TRANSFER
+    }
+
+    @Test
+    fun `a malformed pair on one account does not take the transfer pair that follows it`() {
+        // Cash and cash: a malformed pair. The row that follows them starts a real pair.
+        val result = join(transfer(0, "Cash", -100.0), transfer(1, "cash", 100.0), normal(2, "Bank", -100.0))
+
+        // Row 1 (typed transfer, positive) and row 2 form a pair of their own; row 0 has no counterpart.
+        result.rejected shouldBe listOf(0)
+        result.rows() shouldBe listOf(listOf(1, 2))
+        result.drafts.single().let { it.account.name to it.toAccount?.name shouldBe ("Bank" to "cash") }
+    }
+
+    @Test
+    fun `a rejected first row does not take a positive-first pair after it, and its direction is kept`() {
+        // Row 0's date was bad, its amount and account are readable and fit the next row on their own.
+        val result = join(
+            rejected(0, isTransfer = true, signed = -100.0, account = "Cash"),
+            transfer(1, "Savings", 90.0),
+            normal(2, "Cash2", -100.0),
+            normal(3, "Card", -15.0),
+        )
+
+        result.rows() shouldBe listOf(listOf(1, 2), listOf(3))
+        result.drafts[0].let {
+            it.account.name to it.amount shouldBe ("Cash2" to 100.0) // money leaves where the amount is negative
+            it.toAccount?.name to it.toAmount shouldBe ("Savings" to 90.0)
+        }
+        result.drafts.map { it.type } shouldBe listOf(TransactionType.TRANSFER, TransactionType.EXPENSE)
+    }
+
+    @Test
+    fun `a pair whose second row is typed as a transfer too is also kept after an orphan`() {
+        val result = join(
+            rejected(0, isTransfer = true, signed = null, account = null),
+            transfer(1, "Cash2", -100.0),
+            transfer(2, "Savings", 90.0),
+        )
+
+        result.rows() shouldBe listOf(listOf(1, 2))
+        result.mergedCount shouldBe 1
+    }
+
+    @Test
+    fun `an orphan followed by an ordinary row is ambiguous, so both are refused and nothing is booked alone`() {
+        // The ordinary row may be the orphan's other half (a false income if kept) or unrelated; the file cannot say.
+        val result = join(
+            rejected(0, isTransfer = true, signed = null, account = "Cash"),
+            normal(1, "Card", 15.0),
+            *validPair(2),
+        )
+
+        result.rejected shouldBe listOf(1)
+        result.rows() shouldBe listOf(listOf(2, 3))
+    }
+
+    @Test
+    fun `two orphans in a row refuse each other and leave the pair after them`() {
+        val result = join(
+            rejected(0, isTransfer = true, signed = null, account = "A"),
+            rejected(1, isTransfer = true, signed = null, account = "B"),
+            *validPair(2),
+        )
+
+        result.rows() shouldBe listOf(listOf(2, 3))
+        result.mergedCount shouldBe 1
+    }
+
+    @Test
+    fun `an orphan at the end of the file and a pair before it are both as they should be`() {
+        val result = join(*validPair(0), rejected(2, isTransfer = true, signed = null, account = "Cash"))
+
+        result.rows() shouldBe listOf(listOf(0, 1))
+        result.rejected shouldBe emptyList()
+    }
+
+    // ---- the exception must not weaken what was refused before ----
+
+    @Test
+    fun `a real pair with a rejected first row still loses both rows when no pair starts at the next row`() {
+        // Row 0 is the transfer whose date was bad; row 1 is its other half, row 2 is unrelated. Booking row 1 alone
+        // would be a false income of 90, so both stay refused.
+        val result = join(
+            rejected(0, isTransfer = true, signed = -100.0, account = "Cash"),
+            normal(1, "Savings", 90.0),
+            normal(2, "Card", -15.0),
+        )
+
+        result.rows() shouldBe listOf(listOf(2))
+        result.rejected shouldBe listOf(1)
+        result.drafts.single().type shouldBe TransactionType.EXPENSE
+    }
+
+    @Test
+    fun `an ordinary row after an orphan is not a pair start even if a transfer follows it`() {
+        // Row 1 is not typed as a transfer, so it cannot be the start of a pair: it stays with the orphan.
+        val result = join(
+            rejected(0, isTransfer = true, signed = null, account = "Cash"),
+            normal(1, "Savings", 90.0),
+            transfer(2, "Cash2", -100.0),
+            normal(3, "Savings2", 90.0),
+        )
+
+        result.rejected shouldBe listOf(1)
+        result.rows() shouldBe listOf(listOf(2, 3))
+    }
+
+    @Test
+    fun `a pair start at another moment than the row after it is not a clean pair and stays with the orphan`() {
+        // Row 1 is a transfer but row 2 is not its counterpart (another moment): row 1 is the orphan's other half.
+        val result = join(
+            rejected(0, isTransfer = true, signed = null, account = "Cash"),
+            transfer(1, "Cash2", -100.0),
+            normal(2, "Savings", 90.0, later),
+        )
+
+        // Row 1 went with the orphan; row 2 is not consumed and stays a plain row (the importer decides its type).
+        result.rejected shouldBe listOf(1)
+        result.rows() shouldBe listOf(listOf(2))
+        result.mergedCount shouldBe 0
+    }
+
+    @Test
+    fun `a valid transfer whose second row was rejected does not take the pair after it`() {
+        // Row 0 is fine, its other half (row 1) was rejected, and rows 2 and 3 are a pair of their own.
+        val result = join(
+            transfer(0, "Cash", -100.0),
+            rejected(1, signed = 90.0, account = "Savings"),
+            *validPair(2),
+        )
+
+        result.rejected shouldBe listOf(0)
+        result.rows() shouldBe listOf(listOf(2, 3))
+        result.mergedCount shouldBe 1
+    }
+
     // ---- everything else ----
 
     @Test
