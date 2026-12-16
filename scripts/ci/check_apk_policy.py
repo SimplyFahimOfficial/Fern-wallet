@@ -14,6 +14,7 @@ import zipfile
 from dataclasses import dataclass, field
 
 import ci_common
+import safe_xml
 
 _DETAILS = """\
 It reads the manifest that actually ships (after library manifests are merged) with
@@ -26,6 +27,10 @@ Checks:
   * every requested permission is allowlisted (new permissions fail; removed ones warn), and none of the
     forbidden ones (INTERNET: Fern Wallet is offline) is requested
   * with --aab: the bundle's manifest requests none of the forbidden permissions either
+  * with --drawables-dir: every drawable of that directory whose name starts with a family kept by
+    app/src/main/res/raw/keep.xml (ic_vue_*, ic_custom_*) is still in the APK. Icons are stored by name and looked up at
+    run time, so the resource shrinker removes them unless keep.xml keeps them; the families are read from that file, so
+    there is one list. All of them live in the one directory passed here (scripts/ci/tests/test_icon_ids.py checks it).
   * every exported component is allowlisted, with the expected guarding permission
   * the AndroidX startup provider is present with the required initializers (ProfileInstaller, which
     installs the baseline profile) and without the forbidden ones (WorkManager's, which would bypass
@@ -258,6 +263,45 @@ def aab_forbidden_permissions(aab: str, forbidden: dict) -> list[str]:
     return [perm for perm in forbidden if perm.encode() in manifest]
 
 
+# Icons are saved by name and resolved with Resources.getIdentifier, which the resource shrinker cannot see.
+# app/src/main/res/raw/keep.xml keeps them with tools:keep="@drawable/ic_vue_*,@drawable/ic_custom_*": the same globs
+# are the families checked here, so a family added to one place is covered in the other.
+KEEP_XML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "app", "src", "main", "res", "raw", "keep.xml")
+KEEP_DRAWABLE_RE = re.compile(r"@drawable/([A-Za-z0-9_]+)\*")
+
+
+def kept_icon_prefixes(keep_xml: str = KEEP_XML) -> tuple[str, ...]:
+    """
+    The drawable families keep.xml keeps by prefix ("ic_vue_" for @drawable/ic_vue_*). The file is parsed, not searched:
+    a keep.xml that is not well-formed XML (a double hyphen in its comment is enough) is ignored by the resource shrinker
+    without any error, and the build then loses every saved icon.
+    """
+    try:
+        root = safe_xml.parse(keep_xml)
+    except (OSError, safe_xml.UnsafeXmlError) as e:
+        raise ToolError(f"{keep_xml} is not well-formed XML, so the resource shrinker ignores it: {e}") from e
+    keep = next((v for k, v in root.attrib.items() if k.endswith("keep")), "")
+    prefixes = tuple(KEEP_DRAWABLE_RE.findall(keep))
+    if not prefixes:
+        raise ToolError(f"{keep_xml} keeps no drawable family (tools:keep=\"@drawable/<prefix>*\"); saved icons would be shrunk away")
+    return prefixes
+
+
+DRAWABLE_RE = re.compile(r"^\s*resource 0x[0-9a-f]+ drawable/(?P<name>[\w.]+)", re.MULTILINE)
+
+
+def icon_names_in_dir(drawables_dir: str, prefixes: tuple[str, ...] | None = None) -> set[str]:
+    prefixes = kept_icon_prefixes() if prefixes is None else prefixes
+    names = {os.path.splitext(f)[0] for f in os.listdir(drawables_dir)}
+    return {n for n in names if n.startswith(prefixes)}
+
+
+def missing_icons(resources_dump: str, expected: set[str]) -> list[str]:
+    """Runtime-resolved icons of the source tree that the built APK does not contain."""
+    present = {m.group("name") for m in DRAWABLE_RE.finditer(resources_dump)}
+    return sorted(expected - present)
+
+
 def render_summary(apk: str, report: Report) -> str:
     out = [f"### APK policy: {'❌ failed' if report.errors else '✅ passed'}\n\n",
            f"`{os.path.basename(apk)}`: {report.notes[0] if report.notes else ''}\n\n"]
@@ -279,6 +323,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--version-code")
     ap.add_argument("--version-name")
     ap.add_argument("--aab", help="also check this app bundle for forbidden permissions")
+    ap.add_argument("--drawables-dir", help="source drawable directory; its ic_vue_*/ic_custom_* icons must be in the APK")
     args = ap.parse_args(argv)
 
     expected = {"application ID": args.package, "application label": args.label,
@@ -294,6 +339,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.aab:
             for perm in aab_forbidden_permissions(args.aab, policy.get("forbidden_permissions", {})):
                 report.errors.append(f"the app bundle requests {perm}, which is forbidden")
+        if args.drawables_dir:
+            expected_icons = icon_names_in_dir(args.drawables_dir)
+            if not expected_icons:
+                raise ToolError(f"no ic_vue_*/ic_custom_* drawables in {args.drawables_dir}")
+            lost = missing_icons(run_aapt2(args.aapt2, "dump", "resources", args.apk), expected_icons)
+            report.notes.append(f"runtime-resolved icons: {len(expected_icons) - len(lost)} of {len(expected_icons)} in the APK")
+            if lost:
+                shown = ", ".join(lost[:5]) + (" ..." if len(lost) > 5 else "")
+                report.errors.append(f"{len(lost)} saved-icon drawables were removed by the resource shrinker ({shown}); "
+                                     "keep them in app/src/main/res/raw/keep.xml")
+            report.notes.append(f"icon families kept by keep.xml: {', '.join(kept_icon_prefixes())}")
     except (OSError, ValueError, ToolError, zipfile.BadZipFile, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         ci_common.annotate("error", "APK policy", str(e))

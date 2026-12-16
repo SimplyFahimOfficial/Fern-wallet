@@ -33,6 +33,7 @@ import com.ivy.design.system.FernTypography
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.smallText
 import com.ivy.ui.R
 
 @Composable
@@ -82,7 +83,11 @@ fun RestorePasswordDialog(wrong: Boolean, onSubmit: (CharArray) -> Unit, onCance
                         if (wrong) R.string.backup_import_password_wrong else R.string.backup_import_password_message
                     ),
                     style = FernTypography.b2.copy(
-                        color = FernTheme.palette[if (wrong) ColorToken.Overdue else ColorToken.TextSecondary],
+                        color = if (wrong) {
+                            FernTheme.palette.smallText(ColorToken.Overdue)
+                        } else {
+                            FernTheme.palette[ColorToken.TextSecondary]
+                        },
                     ),
                 )
                 Spacer(Modifier.height(12.dp))

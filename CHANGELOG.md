@@ -5,6 +5,30 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Release readiness (PR-13)
+- **Your saved icons now appear in release builds.** The icon you pick for a category or account is saved by name, and the
+  release build had been removing 523 of the 543 icon files, so a saved icon showed as the default one. All are kept
+  (the app is 420 KB larger for it). A release check now fails if any is missing.
+- **CSV import no longer makes up dates.** A row whose date could not be read, or does not exist (31 April, 24:00), used
+  to be imported with a date one year before the import or moved to a nearby day. It is now left out and counted as
+  failed, and the failed rows are kept (they were lost before). A row is checked completely before any account or
+  category is created for it, only transactions that were saved are counted, and a Financisto transfer's two rows are
+  accepted or refused together, never paired with an unrelated transaction, and a transfer that cannot be read no longer takes
+  the first row of a valid transfer that follows it. Nothing from the file is written to the log.
+- **Two builds, one app.** The APK (GitHub, F-Droid) and the Google Play bundle have the same app ID and contain no
+  Google Play library; neither asks for the internet. An app only updates in place when the same key signed it, and
+  F-Droid signs with its own key, so moving between stores means a backup, a reinstall and an import. A backup leaves out
+  some images (beyond 512 or 64 MiB), scheduled-backup settings, some security settings, the launcher icon and widgets:
+  check the confirmation and set those up again (docs/STORE_DISTRIBUTION.md). The rate-us code that could never be reached was removed.
+- **Readable status text on light themes.** Income, expense, overdue and upcoming text in field errors, the backup
+  password prompt, budget history and Net worth now reaches the contrast that WCAG AA asks for. Dark themes are unchanged.
+- **Smaller assets.** Five bitmaps are lossless WebP (354 KB less in the app, same pixels). Unused fonts, images and code
+  were deleted from the source.
+- The release checks, smoke test (landscape on a tablet-sized window where Android 36 allows it, largest font, animations
+  off; the device's own settings are put back) and documents are
+  updated; the final audit is in `docs/RELEASE_READINESS.md`.
+- Not done, on purpose: translations, right-to-left layout and translation coverage (deferred); nothing was run on a device.
+
 ### Insights and tools (PR-12)
 - **Search with filters.** Search has chips for type, date, account, category, tags and amount (exact or a range), keeps your
   last searches on the device, and can keep a search as a report filter. Reports opens on this month with every account,

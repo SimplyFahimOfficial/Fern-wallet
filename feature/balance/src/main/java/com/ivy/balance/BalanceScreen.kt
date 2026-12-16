@@ -49,6 +49,7 @@ import com.ivy.design.api.LocalTimeProvider
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.smallText
 import com.ivy.domain.insights.CategoryComparison
 import com.ivy.domain.insights.CategorySpend
 import com.ivy.domain.insights.InsightsResult
@@ -256,14 +257,22 @@ private fun Summary(insights: InsightsResult, now: TrendPoint, money: (BigDecima
             fontWeight = FontWeight.Bold,
         )
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Figure(R.string.insights_assets, money(now.assets), FernTheme.palette[ColorToken.Income])
-            Figure(R.string.insights_liabilities, money(now.liabilities), FernTheme.palette[ColorToken.Expense])
+            Figure(
+                R.string.insights_assets,
+                money(now.assets),
+                FernTheme.palette.smallText(ColorToken.Income),
+            )
+            Figure(
+                R.string.insights_liabilities,
+                money(now.liabilities),
+                FernTheme.palette.smallText(ColorToken.Expense),
+            )
         }
         Text(
             modifier = Modifier.padding(top = 8.dp),
             text = stringResource(R.string.insights_after_planned, money(insights.netWorthAfterPlanned)),
             style = MaterialTheme.typography.bodyMedium,
-            color = FernTheme.palette[ColorToken.Upcoming],
+            color = FernTheme.palette.smallText(ColorToken.Upcoming),
         )
     }
 }

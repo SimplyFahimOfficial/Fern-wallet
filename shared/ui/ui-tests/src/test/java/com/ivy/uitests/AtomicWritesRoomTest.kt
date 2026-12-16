@@ -63,6 +63,7 @@ import com.ivy.ui.R
 import com.ivy.ui.undo.UndoController
 import com.ivy.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.ivy.wallet.domain.deprecated.logic.notification.CreditCardNotifications
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -643,5 +644,61 @@ class AtomicWritesRoomTest {
             it.amount shouldBe original.amount
             it.accountId shouldBe wallet.id
         }
+    }
+
+    /** A date that cannot be read used to become "one year ago" and was imported; now the row fails and is counted. */
+    @Test
+    @OptIn(ExperimentalStdlibApi::class)
+    fun csvRowWithAnUnreadableDate_isRejectedNotImportedWithAMadeUpDate(): Unit = runBlocking {
+        val currencies = CurrencyRepository(db.settingsDao, db.writeSettingsDao, TestDispatchersProvider)
+        db.writeSettingsDao.save(SettingsEntity(theme = Theme.AUTO, currency = "USD", bufferAmount = 0.0, name = ""))
+        db.writeAccountDao.save(wallet)
+        db.writeTransactionDao.saveMany(
+            listOf(
+                TransactionEntity(
+                    wallet.id,
+                    TransactionType.EXPENSE,
+                    10.0,
+                    title = "GOODROW",
+                    dateTime = Instant.parse("2026-01-05T10:00:00Z"),
+                ),
+                TransactionEntity(
+                    wallet.id,
+                    TransactionType.EXPENSE,
+                    20.0,
+                    title = "BADROW",
+                    dateTime = Instant.parse("2026-01-06T10:00:00Z"),
+                ),
+            )
+        )
+        val exported = ExportCsvUseCase(
+            accountRepository = accountRepository,
+            categoryRepository = categoryRepository,
+            transactionRepository = transactionRepository,
+            dispatchers = TestDispatchersProvider,
+            fileSystem = mockk(),
+            timeConverter = TestTimeConverter(),
+            tagRepository = tagRepository,
+        ).exportCsv { findAll() }
+        val isoDateTime = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}""")
+        val csv = exported.lines().joinToString("\n") { line ->
+            if ("BADROW" in line) line.replace(isoDateTime, "next tuesday-ish") else line
+        }
+        db.writeTransactionDao.deleteAll()
+
+        val result = CSVImporter(
+            settingsDao = db.settingsDao,
+            accountDao = db.accountDao,
+            categoryRepository = categoryRepository,
+            transactionRepository = transactionRepository,
+            transactionMapper = transactionMapper,
+            accountRepository = accountRepository,
+            currencyRepository = currencies,
+            timeConverter = TestTimeConverter(),
+        ).import(csv, CSVMapper().mapping(ImportType.IVY, csv.lineSequence().first())) {}
+
+        db.transactionDao.findAll().map { it.title } shouldBe listOf("GOODROW")
+        result.failedRows.size shouldBe 1
+        result.failedRows.single().content.joinToString() shouldContain "BADROW"
     }
 }

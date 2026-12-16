@@ -8,10 +8,13 @@ import pathlib
 import re
 import unittest
 
+import check_apk_policy
+
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 PICKER = ROOT / "temp/legacy-code/src/main/java/com/ivy/legacy/legacy/ui/theme/modal/ChooseIconModal.kt"
 DRAWABLES = ROOT / "shared/ui/core/src/main/res/drawable"
 PINNED = ROOT / "docs/compat/icon-ids.txt"
+ITEM_ICON = ROOT / "temp/legacy-code/src/main/java/com/ivy/legacy/legacy/ui/theme/components/ItemIcon.kt"
 
 
 # sha256 of the 305 original IDs (sorted, one per line, trailing newline) as shipped before PR-10 (2acf83c). Editing,
@@ -53,6 +56,26 @@ class IconIdsTest(unittest.TestCase):
 
     def test_a_new_id_is_added_to_the_permanent_list(self):
         self.assertEqual(sorted((self.listed | self.files) - self.pinned), [], "add the new ID to docs/compat/icon-ids.txt")
+
+    def test_every_family_the_app_resolves_by_name_is_kept_by_the_shrinker(self):
+        """ItemIcon.kt looks drawables up by name (getIdentifier); the shrinker can't see that, keep.xml must say so."""
+        kept = check_apk_policy.kept_icon_prefixes()
+        resolved = set(re.findall(r'"(ic_[a-z0-9]+_)', ITEM_ICON.read_text(encoding="utf-8")))
+        resolved |= set(re.findall(r'"(ic_[a-z0-9]+_)', PICKER.read_text(encoding="utf-8")))
+        self.assertTrue(resolved, "ItemIcon.kt and the picker no longer name an icon family: update this test")
+        self.assertEqual(sorted(f for f in resolved if not f.startswith(kept)), [],
+                         "an icon family is looked up by name but not kept: add it to app/src/main/res/raw/keep.xml")
+
+    def test_all_kept_icons_are_in_the_one_directory_the_release_gate_scans(self):
+        kept = check_apk_policy.kept_icon_prefixes()
+        stray = []
+        for path in ROOT.rglob("*"):
+            parts = path.relative_to(ROOT).parts
+            if "build" in parts or ".git" in parts or path.is_dir() or not path.parent.name.startswith("drawable"):
+                continue
+            if path.name.startswith(kept) and path.parent != DRAWABLES:
+                stray.append(str(path.relative_to(ROOT)))
+        self.assertEqual(stray, [], "move it to shared/ui/core/src/main/res/drawable or make check_apk_policy.py scan it")
 
     def test_the_original_305_ids_are_intact(self):
         original, _ = sections()

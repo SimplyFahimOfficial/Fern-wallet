@@ -20,6 +20,8 @@ android {
         minSdk = libs.versions.min.sdk.get().toInt()
         targetSdk = libs.versions.target.sdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // :app has the distribution flavors play and foss with identical code; benchmarks run the foss one.
+        missingDimensionStrategy("distribution", "foss")
     }
 
     val javaVersion = libs.versions.jvm.target.get()

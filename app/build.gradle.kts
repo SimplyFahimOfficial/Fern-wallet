@@ -32,6 +32,24 @@ android {
         generateLocaleConfig = true
     }
 
+    // The two distribution channels (docs/STORE_DISTRIBUTION.md). Same code, same applicationId, same release signing
+    // config and no INTERNET permission. `play` is the bundle uploaded to Google Play; `foss` is the APK of GitHub
+    // and F-Droid and may never contain a proprietary Google library (guarded below). Play-only code, if it is ever
+    // needed, goes into src/play. What a user can update in place is decided by the signing certificate of the
+    // installed copy, not by the flavor: STORE_DISTRIBUTION.md, "Updating between channels".
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") { dimension = "distribution" }
+        create("foss") { dimension = "distribution" }
+    }
+
+    dependenciesInfo {
+        // Google Play reads the bundle's dependency block; an opaque encrypted blob inside every APK is not
+        // acceptable for F-Droid and tells nobody anything the SBOM does not.
+        includeInApk = false
+        includeInBundle = true
+    }
+
     signingConfigs {
         getByName("debug") {
             // Debug keystore only (local/debug builds, never published). Not a real secret, but
@@ -68,7 +86,19 @@ android {
             isDebuggable = false
             isDefault = false
 
-            signingConfig = signingConfigs.getByName("release")
+            // Signed only when the signing secrets are set. A source build without them (F-Droid, a contributor)
+            // produces an unsigned APK instead of failing; release.yml rejects any artifact not signed with the release
+            // key. Secrets set but no keystore is a mistake, not a request for an unsigned build: it stops here.
+            if (System.getenv("SIGNING_STORE_PASSWORD") != null) {
+                val keystore = signingConfigs.getByName("release").storeFile
+                if (keystore == null || !keystore.isFile) {
+                    throw GradleException(
+                        "SIGNING_STORE_PASSWORD is set but the release keystore '$keystore' does not exist. " +
+                            "Point SIGNING_STORE_FILE at it, or unset SIGNING_STORE_PASSWORD for an unsigned build."
+                    )
+                }
+                signingConfig = signingConfigs.getByName("release")
+            }
 
             resValue("string", "app_name", "Fern Wallet")
         }
@@ -113,7 +143,9 @@ android {
     // src/benchmark. release.yml builds `release` only, and check_apk_policy.py fails a release APK
     // that contains the provider.
     val benchmarkTypes = setOf("benchmarkRelease", "nonMinifiedRelease")
-    // Same lazy hook for the seed data: the configurations appear when the plugin adds the types.
+    // Same lazy hook for the seed data: the configurations appear when the plugin adds the types. They belong to
+    // the build type, so they apply to the variants of every flavor (fossBenchmarkRelease, fossNonMinifiedRelease);
+    // CI compiles both, and the seed is on no release, play or debug classpath (docs/PERFORMANCE.md).
     configurations.matching { it.name in benchmarkTypes.map { type -> "${type}Implementation" } }.configureEach {
         dependencies.add(project.dependencies.create(project(":benchmark:seed")))
     }
@@ -168,6 +200,10 @@ kotlin {
 // Runs after the baseline profile plugin has created the two types as copies of `release`, so these
 // settings win over the copy (which would otherwise use the release signing config).
 androidComponents {
+    // The play flavor exists to produce the Play bundle: no debug-key, demo, benchmark or profile variants of it.
+    beforeVariants(selector().withFlavor("distribution" to "play")) { variant ->
+        if (variant.buildType in setOf("demo", "benchmarkRelease", "nonMinifiedRelease")) variant.enable = false
+    }
     finalizeDsl { extension ->
         extension.buildTypes.matching { it.name in setOf("benchmarkRelease", "nonMinifiedRelease") }.configureEach {
             applicationIdSuffix = ".benchmark"
@@ -198,11 +234,52 @@ composeCompiler {
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_compiler_config.conf"))
 }
 
-// SBOM of exactly what ships in the release APK/AAB: `./gradlew :app:cyclonedxDirectBom`
+// A release built without the signing secrets is unsigned, and its file name says so (app-foss-release-unsigned.apk).
+// Say it once, when such a build runs, so that nobody takes it for a signed one. Not on every Gradle invocation.
+val releaseIsSigned = System.getenv("SIGNING_STORE_PASSWORD") != null
+tasks.matching { it.name.matches(Regex("(assemble|bundle)(Foss|Play)Release")) }.configureEach {
+    doFirst {
+        if (!releaseIsSigned) {
+            logger.warn("Release signing is not configured (SIGNING_STORE_PASSWORD is not set): the build is UNSIGNED.")
+        }
+    }
+}
+
+// With product flavors AGP stops creating the <task><BuildType> aggregates for :app, so `./gradlew testDebugUnitTest`
+// and `lintRelease` (CI, CONTRIBUTING.md) would silently skip the app. These bring the names back.
+tasks.register("testDebugUnitTest") {
+    group = "verification"
+    description = "Unit tests of the debug build of both flavors."
+    dependsOn("testFossDebugUnitTest", "testPlayDebugUnitTest")
+}
+// shortcut: lints foss only. The flavors share every source file and both lint runs would write the same
+// report (lint.xmlOutput); lint the play variant too (own report path) once src/play holds code.
+tasks.register("lintRelease") {
+    group = "verification"
+    description = "Android lint of the release build (foss; play has no code of its own)."
+    dependsOn("lintFossRelease")
+}
+
+// The foss flavor must stay free of proprietary Google libraries (F-Droid, SUP-02): fail the build the moment one
+// reaches its classpath, whoever adds it. The check runs whenever the classpath is resolved.
+val proprietaryGroups = listOf("com.google.android.gms", "com.google.android.play", "com.google.firebase")
+configurations.matching { it.name.startsWith("foss") && it.name.endsWith("RuntimeClasspath") }.configureEach {
+    incoming.afterResolve {
+        val found = resolutionResult.allComponents
+            .mapNotNull { it.moduleVersion }
+            .filter { module -> proprietaryGroups.any { module.group.startsWith(it) } }
+        check(found.isEmpty()) {
+            "The foss flavor must not contain proprietary Google libraries, but $name has: " +
+                found.joinToString { "${it.group}:${it.name}" }
+        }
+    }
+}
+
+// SBOM of exactly what ships in the release APK (foss) and AAB (play): `./gradlew :app:cyclonedxDirectBom`
 // writes app/build/reports/cyclonedx-direct/bom.json. Used by .github/workflows/security.yml
 // (vulnerability scan) and release.yml (attached to the GitHub release).
 tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
-    includeConfigs = listOf("releaseRuntimeClasspath")
+    includeConfigs = listOf("fossReleaseRuntimeClasspath", "playReleaseRuntimeClasspath")
     projectType = org.cyclonedx.model.Component.Type.APPLICATION
 }
 
@@ -258,7 +335,6 @@ dependencies {
     implementation(libs.bundles.compose)
     debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release
     implementation(libs.bundles.activity)
-    implementation(libs.bundles.google)
     implementation(libs.datastore)
     implementation(libs.androidx.biometrics)
 
@@ -271,10 +347,7 @@ dependencies {
     ksp(libs.room.compiler)
 
     implementation(libs.timber)
-    implementation(libs.keval)
-    implementation(libs.bundles.opencsv)
     implementation(libs.androidx.work)
-    implementation(libs.androidx.recyclerview)
     // Explicit so the startup provider keeps installing baseline profiles (PERF-01).
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.splashscreen)

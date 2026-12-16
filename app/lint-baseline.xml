@@ -8659,9 +8659,9 @@
 
     <issue
         id="IconLocation"
-        message="Found bitmap drawable `res/drawable/fortune_city_app_logo.png` in densityless folder">
+        message="Found bitmap drawable `res/drawable/fortune_city_app_logo.webp` in densityless folder">
         <location
-            file="src/main/res/drawable/fortune_city_app_logo.png"/>
+            file="src/main/res/drawable/fortune_city_app_logo.webp"/>
     </issue>
 
     <issue
@@ -8673,23 +8673,23 @@
 
     <issue
         id="IconLocation"
-        message="Found bitmap drawable `res/drawable/onboarding_illustration_accounts.png` in densityless folder">
+        message="Found bitmap drawable `res/drawable/onboarding_illustration_accounts.webp` in densityless folder">
         <location
-            file="src/main/res/drawable/onboarding_illustration_accounts.png"/>
+            file="src/main/res/drawable/onboarding_illustration_accounts.webp"/>
     </issue>
 
     <issue
         id="IconLocation"
-        message="Found bitmap drawable `res/drawable/onboarding_illustration_categories.png` in densityless folder">
+        message="Found bitmap drawable `res/drawable/onboarding_illustration_categories.webp` in densityless folder">
         <location
-            file="src/main/res/drawable/onboarding_illustration_categories.png"/>
+            file="src/main/res/drawable/onboarding_illustration_categories.webp"/>
     </issue>
 
     <issue
         id="IconLocation"
-        message="Found bitmap drawable `res/drawable/onboarding_illustration_import.png` in densityless folder">
+        message="Found bitmap drawable `res/drawable/onboarding_illustration_import.webp` in densityless folder">
         <location
-            file="src/main/res/drawable/onboarding_illustration_import.png"/>
+            file="src/main/res/drawable/onboarding_illustration_import.webp"/>
     </issue>
 
     <issue
@@ -8715,9 +8715,9 @@
 
     <issue
         id="IconLocation"
-        message="Found bitmap drawable `res/drawable/preview_widget_wallet_balance.png` in densityless folder">
+        message="Found bitmap drawable `res/drawable/preview_widget_wallet_balance.webp` in densityless folder">
         <location
-            file="src/main/res/drawable/preview_widget_wallet_balance.png"/>
+            file="src/main/res/drawable/preview_widget_wallet_balance.webp"/>
     </issue>
 
     <issue
