@@ -258,7 +258,6 @@ dependencies {
     implementation(libs.bundles.compose)
     debugImplementation(libs.compose.tooling) // previews only; keeps PreviewActivity out of release
     implementation(libs.bundles.activity)
-    implementation(libs.bundles.google)
     implementation(libs.datastore)
     implementation(libs.androidx.biometrics)
 
@@ -271,10 +270,7 @@ dependencies {
     ksp(libs.room.compiler)
 
     implementation(libs.timber)
-    implementation(libs.keval)
-    implementation(libs.bundles.opencsv)
     implementation(libs.androidx.work)
-    implementation(libs.androidx.recyclerview)
     // Explicit so the startup provider keeps installing baseline profiles (PERF-01).
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.splashscreen)
