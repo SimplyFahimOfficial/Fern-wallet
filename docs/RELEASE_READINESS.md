@@ -217,8 +217,9 @@ Nothing below was possible here. Run it before the first tag:
 
 1. The emulator jobs of `android-checks.yml` (androidTest migrations and backup, the extended smoke test on API 34 and 36,
    foss and play) and `release.yml` on a real tag. The smoke test's reading of the display rotation (`dumpsys input`
-   `SurfaceOrientation`, then `dumpsys window displays`) was only run against a fake device; **the first emulator run
-   confirms the format**. `release.yml`'s smoke test runs on API 34, where landscape is, by design, not exercised.
+   `SurfaceOrientation`, then `dumpsys window displays`) was first run against a fake device only. **The emulator jobs of CI
+   on `ba679e896` confirm it**: API 36 (foss and play) reached rotation 1 in an 800 dp window and the app survived; API 34 held
+   portrait and reported "NOT exercised". `release.yml`'s smoke test runs on API 34, where landscape is, by design, not exercised.
 2. **Upgrade test** on a device: install the last build the users have (there is no Fern release yet; use `main`'s APK),
    load a reference wallet, upgrade, check balances, planned payments, card statements and the icons of categories and
    accounts (fix 1). Then import a backup from the previous build, and check the previous build refuses a new backup
