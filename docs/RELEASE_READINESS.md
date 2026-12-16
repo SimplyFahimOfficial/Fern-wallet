@@ -63,7 +63,7 @@ See [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors). Checked on the
 ### 3a. Review round on PR #87 (HeyDeer, Sourcery)
 
 The first CSV fix introduced problems of its own. All were reproduced, fixed and covered by tests that fail against the
-previous code (`CsvImportIntegrityTest`, 12 of its 14 tests fail on the old importer; `JoinTransferLegsTest`).
+previous code (when first written, 12 of the 14 tests of `CsvImportIntegrityTest` failed on the old importer; the class was later split, see 3c; `JoinTransferLegsTest`).
 
 | # | Finding | Resolution |
 |--:|---|---|
@@ -112,10 +112,13 @@ is only a guess (its moment is unknown), since the verified pair is the stronger
 behaviour stays: the orphan and the row after it are both refused and listed, so nothing is booked as an income or expense on a
 guess. Valid cross-currency pairs (two different amounts) and pairs listed with the positive row first keep their direction.
 
-Tests: 8 more in `JoinTransferLegsTest` (23 in all, 5 of the new ones fail on the previous logic, the others pin what must not
-change) and 5 more in `CsvImportIntegrityTest` (32 in all, 4 fail on the previous logic). They check the stored result against a
-before/after snapshot of accounts, categories and transactions. Documented signed-build commands now use
-`--no-configuration-cache`, like CI, and the README no longer says the flavors share a signing key.
+Tests: `JoinTransferLegsTest` has 24 tests, 12 of them new in this round (5 of the new ones fail on the previous logic, the others
+pin what must not change). The database tests are in two classes on a shared `CsvImportFixture`, and **both must be run**:
+`CsvImportFinancistoTest` (17 tests) holds the Financisto ones, including the five new regressions, and `CsvImportIntegrityTest`
+(15 tests) holds the generic-format ones; the 27 that existed before this round plus the five make 32. Four of the five new
+regressions fail on the previous logic; the fifth (an orphan followed by an unrelated row) pins behaviour that must not change. Two
+of the five compare a before and after snapshot of accounts, categories and transactions, and three assert the stored rows. Signed
+local builds are documented with `--no-configuration-cache`, like CI, and the README no longer says the flavors share a signing key.
 
 Known limits of the pairing: Financisto's second row is recognised by the evidence above, and the evidence cannot separate a real
 counterpart from an unrelated row that *happens* to be of the opposite sign, on another account, at exactly the same moment (for
