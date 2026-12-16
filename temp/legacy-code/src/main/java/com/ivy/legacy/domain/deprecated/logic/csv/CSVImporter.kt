@@ -217,7 +217,9 @@ class CSVImporter @Inject constructor(
         val dueDate = mapDate(rowMapping = rowMapping, dateString = dueText)
         // A date that is there but cannot be read must not be replaced by a made-up one: the row fails and is
         // counted as such in the result.
-        if ((dateTime == null && !dateText.isNullOrBlank()) || (dueDate == null && !dueText.isNullOrBlank())) {
+        val dateUnreadable = dateTime == null && !dateText.isNullOrBlank()
+        val dueUnreadable = dueDate == null && !dueText.isNullOrBlank()
+        if (dateUnreadable || dueUnreadable) {
             return null
         }
         if (dateTime == null && dueDate == null) {

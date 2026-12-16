@@ -656,11 +656,17 @@ class AtomicWritesRoomTest {
         db.writeTransactionDao.saveMany(
             listOf(
                 TransactionEntity(
-                    wallet.id, TransactionType.EXPENSE, 10.0, title = "GOODROW",
+                    wallet.id,
+                    TransactionType.EXPENSE,
+                    10.0,
+                    title = "GOODROW",
                     dateTime = Instant.parse("2026-01-05T10:00:00Z"),
                 ),
                 TransactionEntity(
-                    wallet.id, TransactionType.EXPENSE, 20.0, title = "BADROW",
+                    wallet.id,
+                    TransactionType.EXPENSE,
+                    20.0,
+                    title = "BADROW",
                     dateTime = Instant.parse("2026-01-06T10:00:00Z"),
                 ),
             )

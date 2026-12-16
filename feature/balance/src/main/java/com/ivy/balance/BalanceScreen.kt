@@ -257,8 +257,16 @@ private fun Summary(insights: InsightsResult, now: TrendPoint, money: (BigDecima
             fontWeight = FontWeight.Bold,
         )
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Figure(R.string.insights_assets, money(now.assets), FernTheme.palette.smallText(ColorToken.Income))
-            Figure(R.string.insights_liabilities, money(now.liabilities), FernTheme.palette.smallText(ColorToken.Expense))
+            Figure(
+                R.string.insights_assets,
+                money(now.assets),
+                FernTheme.palette.smallText(ColorToken.Income),
+            )
+            Figure(
+                R.string.insights_liabilities,
+                money(now.liabilities),
+                FernTheme.palette.smallText(ColorToken.Expense),
+            )
         }
         Text(
             modifier = Modifier.padding(top = 8.dp),

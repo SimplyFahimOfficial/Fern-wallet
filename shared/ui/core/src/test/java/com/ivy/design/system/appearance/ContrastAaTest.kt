@@ -43,7 +43,11 @@ class ContrastAaTest {
 
     // Income, expense, overdue and accent are fills first; as small text they are moved just enough to read.
     private val statusText = listOf(
-        ColorToken.Income, ColorToken.Expense, ColorToken.Overdue, ColorToken.Accent, ColorToken.Upcoming,
+        ColorToken.Income,
+        ColorToken.Expense,
+        ColorToken.Overdue,
+        ColorToken.Accent,
+        ColorToken.Upcoming,
     )
 
     @Test
