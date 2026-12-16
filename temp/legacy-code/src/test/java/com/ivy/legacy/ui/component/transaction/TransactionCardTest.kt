@@ -61,8 +61,8 @@ class TransactionCardTest : CardRenderTest() {
         val card = renderCard(longTransaction, accounts = listOf(long))
         val outer = card["transaction_card"]
 
-        // The card found the account: a missing one would show the short "Deleted" chip, and this test would mean
-        // nothing about long account names.
+        // The card found the account: a missing one would show the short "Deleted" chip, so the chip of the long name
+        // must be wider than that one, or this test would say nothing about the account name.
         val deleted = renderCard(longTransaction, accounts = emptyList())
         card["transaction_account_chip"].width floatAbove deleted["transaction_account_chip"].width
         listOf("transaction_time", "transaction_account_chip", "transaction_amount").forEach { tag ->

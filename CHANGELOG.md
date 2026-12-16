@@ -19,9 +19,10 @@ Release notes for published builds are generated on the
   The arrow on the badges is white where it reads, and dark on the default income green. Buttons and charts that mention
   expenses (add expense, Pay, swipe to delete, Net worth and trend charts) keep their colour. A colour you choose for
   Expenses in Appearance still applies everywhere, as before.
-- **Nothing on a card is cut off.** A very large amount moves under the title and, if it is still too wide, continues on
-  a second line; a transfer's two account names share the width and the route takes two lines when it must; the time
-  drops under the chips on a narrow screen or a large font.
+- **Amounts are never cut on a card.** A very large amount moves under the title and, if it is still too wide,
+  continues on a second line. A transfer's two account names share the width and wrap to two lines, and the route takes
+  two lines (each on its own account's colour) when it must; only a name longer than two lines ends in an ellipsis. The
+  time drops under the chips on a narrow screen or a large font.
 
 ### Release readiness (PR-13)
 - **Your saved icons now appear in release builds.** The icon you pick for a category or account is saved by name, and the

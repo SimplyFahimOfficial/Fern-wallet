@@ -1,6 +1,8 @@
 package com.ivy.legacy.ui.component.transaction
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import app.cash.paparazzi.DeviceConfig
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
@@ -11,6 +13,7 @@ import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.floats.shouldBeLessThanOrEqual
 import io.kotest.matchers.floats.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual as intAtLeast
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual as intAtMost
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,8 +27,9 @@ enum class CardScreen(val widthPx: Int, val fontScale: Float) {
 }
 
 /**
- * Nothing on the card is cut off, whatever the width, the font size, the amount or the account names: an amount
- * and its currency are complete, and both accounts of a transfer can be told apart.
+ * Whatever the width, the font size, the amount or the account names: an amount and its currency are always complete,
+ * and both accounts of a transfer can be told apart. A very long account name wraps to two lines and then ends in an
+ * ellipsis on purpose (the card does not grow without limit), but enough of it stays to know which account it is.
  */
 @RunWith(TestParameterInjector::class)
 class TransactionCardLayoutTest(
@@ -63,14 +67,73 @@ class TransactionCardLayoutTest(
     }
 
     @Test
-    fun `an amount that does not fit beside the texts moves under them, and the texts keep their width`() {
-        val card = renderCard(
-            transaction(title = "Rent for the flat", amount = "9999999999999.99"),
-        )
+    fun `an amount that does not fit moves under the title, which keeps the full width and stays complete`() {
+        val title = "Rent for the flat"
+        val wide = renderCard(transaction(title = title, amount = "9999999999999.99"))
+        val short = renderCard(transaction(title = title, amount = "86.40"))
 
         withClue(screen.name) {
-            card.showsAllOf("amount_currency_b1") shouldBe true
-            card.inside("transaction_amount")
+            // The amount is complete and ends on the time's right edge, which is the card's inner right edge.
+            wide.showsAllOf("amount_currency_b1") shouldBe true
+            wide.inside("transaction_amount")
+            wide["transaction_amount"].right shouldBe (wide["transaction_time"].right plusOrMinus 1f)
+
+            // The title is complete in both cases (it may take several lines, never an ellipsis).
+            wide.showsAllOf("transaction_title") shouldBe true
+            short.showsAllOf("transaction_title") shouldBe true
+
+            // Placement: under the title and the icon, not beside them.
+            wide["transaction_amount"].top shouldBeGreaterThanOrEqual wide["transaction_title"].bottom
+            wide["transaction_amount"].top shouldBeGreaterThanOrEqual wide["transaction_type_icon"].bottom
+
+            // The title keeps the width beside the icon, up to the card's inner right edge, so it takes no more
+            // lines than when the short amount shares its row.
+            wide["transaction_title"].left shouldBe (short["transaction_title"].left plusOrMinus 1f)
+            wide["transaction_title"].right shouldBeLessThanOrEqual wide["transaction_time"].right
+            wide.text("transaction_title").lineCount intAtMost short.text("transaction_title").lineCount
+
+            // A short amount never draws over the title: beside it, centred on the icon's line, when that leaves the
+            // title its room (a large font on a narrow screen does not), else under it like the long one.
+            short["transaction_title"].overlaps(short["transaction_amount"]) shouldBe false
+            val beside = short["transaction_amount"].top < short["transaction_title"].bottom
+            if (beside) {
+                short["transaction_title"].right shouldBeLessThanOrEqual short["transaction_amount"].left
+                short["transaction_amount"].center.y shouldBe
+                    (short["transaction_type_icon"].center.y plusOrMinus 1.5f)
+            }
+            // On the wider screen there is room for 86.40 beside the title, at either font size.
+            if (screen == CardScreen.WideLargeFont || screen == CardScreen.Wide15) beside shouldBe true
+        }
+    }
+
+    @Test
+    fun `each account of a transfer sits on its own colour, in one row and when the route takes two lines`() {
+        val from = Account(name = "Revolut Business Euro Savings Account", color = Light.toArgb())
+        val to = Account(name = "Interactive Brokers Margin Account", color = Dark.toArgb())
+        val card = renderCard(
+            transaction(type = TransactionType.TRANSFER, from = from, to = to),
+            accounts = listOf(from, to),
+            accountColors = true,
+        )
+        val route = card["transfer_route"]
+        val fromName = card["transfer_from_name"]
+        val toName = card["transfer_to_name"]
+        val twoLines = toName.top >= fromName.bottom
+        // Inside the route, past the end of the names: only the background is there.
+        val x = route.right - EndInset
+
+        withClue("${screen.name}, two lines = $twoLines") {
+            if (screen == CardScreen.NarrowLargeFont) twoLines shouldBe true
+            if (twoLines) {
+                // First line all "from", second all "to": each name and icon is read on its own account's colour.
+                card.isColorAt(x, fromName.center.y, Light) shouldBe true
+                card.isColorAt(x, toName.center.y, Dark) shouldBe true
+                card.isColorAt(route.left + StartInset, fromName.center.y, Light) shouldBe true
+                card.isColorAt(route.left + StartInset, toName.center.y, Dark) shouldBe true
+            } else {
+                card.isColorAt(route.left + StartInset, route.center.y, Light) shouldBe true
+                card.isColorAt(x, route.center.y, Dark) shouldBe true
+            }
         }
     }
 
@@ -122,5 +185,11 @@ class TransactionCardLayoutTest(
 
     private companion object {
         const val MinIdentifiable = 10
+        val Light = Color(0xFFFFEB3B)
+        val Dark = Color(0xFF0D1B3E)
+
+        // Layout pixels in from the route's edges that are past its rounded corners and its icons.
+        const val StartInset = 20f
+        const val EndInset = 12f
     }
 }

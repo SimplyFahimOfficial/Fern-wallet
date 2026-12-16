@@ -2,7 +2,6 @@ package com.ivy.legacy.ui.component.transaction
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.drawBehind
 import com.ivy.design.system.appearance.FernPalette
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.legacy.ui.component.account.AccountMark
@@ -34,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -322,6 +320,7 @@ private fun TransactionTitleText(
 ) {
     if (transaction.title.isNotNullOrBlank()) {
         Text(
+            modifier = Modifier.testTag("transaction_title"),
             text = highlightMatches(transaction.title!!, highlight, mark),
             style = UI.typo.b1.style(
                 fontWeight = FontWeight.ExtraBold,
@@ -580,7 +579,6 @@ private fun TransactionBadge(
     }
 }
 
-private const val TransferHeaderGradientThreshold = 0.35f
 private const val ChipCrossfadeMillis = 200
 private val TransferPillCorner = 24.dp
 
@@ -622,17 +620,12 @@ private fun TransferHeader(
         modifier = Modifier
             .testTag("transfer_route")
             // Corners as round as the single line's capsule, but not an oval when the route takes two lines.
-            .clip(RoundedCornerShape(TransferPillCorner))
-            .drawBehind {
-                drawRect(
-                    Brush.horizontalGradient(
-                        0f to fromColor,
-                        TransferHeaderGradientThreshold to fromColor,
-                        (1f - TransferHeaderGradientThreshold) to toColor,
-                        1f to toColor,
-                    )
-                )
-            },
+            .clip(RoundedCornerShape(TransferPillCorner)),
+        // Read while drawing only, so the cross-fade doesn't recompose the row.
+        fromColor = { fromColor },
+        toColor = { toColor },
+        fromInk = fromContrast,
+        toInk = toContrast,
         fromIcon = {
             TransactionAccountLogoOrIcon(
                 account = account?.takeIf { colored },
@@ -649,7 +642,7 @@ private fun TransferHeader(
                 tag = "transfer_from_name",
             )
         },
-        arrow = { IvyIcon(icon = R.drawable.ic_arrow_right, tint = fromContrast) },
+        arrow = { tint -> IvyIcon(icon = R.drawable.ic_arrow_right, tint = tint) },
         toIcon = {
             TransactionAccountLogoOrIcon(
                 account = toAccount?.takeIf { colored },
@@ -668,7 +661,8 @@ private fun TransferHeader(
     )
 }
 
-// Two lines at most, then an ellipsis: a long name wraps before it is cut (see TransferRouteLayout).
+// Wraps to two lines and only then ends in an ellipsis, on purpose: more than that would make the card tall
+// (see TransferRouteLayout, which also moves the route to two lines before it shortens a name).
 @Composable
 private fun TransferAccountName(name: String, color: Color, tag: String) {
     Text(
@@ -741,7 +735,9 @@ fun TypeAmountCurrency(
 @Composable
 private fun TransactionTypeIcon(style: AmountTypeStyle) {
     IvyIcon(
-        modifier = Modifier.background(style.gradient.asHorizontalBrush(), CircleShape),
+        modifier = Modifier
+            .testTag("transaction_type_icon")
+            .background(style.gradient.asHorizontalBrush(), CircleShape),
         icon = style.icon,
         tint = style.iconTint
     )

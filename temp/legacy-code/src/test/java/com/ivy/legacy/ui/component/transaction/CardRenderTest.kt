@@ -2,6 +2,7 @@ package com.ivy.legacy.ui.component.transaction
 
 import android.view.View
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -22,6 +23,7 @@ import com.ivy.design.system.appearance.AppearanceSettings
 import com.ivy.legacy.IvyWalletPreview
 import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.datamodel.Account
+import com.ivy.legacy.ui.component.account.LocalAccountColorsInTransactions
 import com.ivy.ui.testing.PaparazziRenderTest
 import kotlinx.collections.immutable.persistentListOf
 import java.awt.image.BufferedImage
@@ -61,6 +63,19 @@ abstract class CardRenderTest(deviceConfig: DeviceConfig = DeviceConfig.PIXEL_6_
         /** How many characters of the text show, before any ellipsis. */
         fun visibleCharacters(tag: String): Int = text(tag).let { it.getLineEnd(it.lineCount - 1, visibleEnd = true) }
 
+        /** The colour drawn at ([x], [y]), in the layout's pixels. */
+        fun colorAt(x: Float, y: Float): Color = Color(
+            image.getRGB(
+                (x * scale).toInt().coerceIn(0, image.width - 1),
+                (y * scale).toInt().coerceIn(0, image.height - 1),
+            )
+        )
+
+        /** Whether the pixel at ([x], [y]) is [color], to within what scaling the frame blurs. */
+        fun isColorAt(x: Float, y: Float, color: Color): Boolean = colorAt(x, y).toArgb().let { drawn ->
+            channelsClose(drawn, color.toArgb())
+        }
+
         fun pixelsOf(tag: String, color: Color): Int {
             val area = this[tag]
             val target = color.toArgb()
@@ -84,6 +99,7 @@ abstract class CardRenderTest(deviceConfig: DeviceConfig = DeviceConfig.PIXEL_6_
         appearance: AppearanceSettings = AppearanceSettings.Default,
         accounts: List<Account> = listOf(account, savings),
         theme: Theme = Theme.DARK,
+        accountColors: Boolean = false,
     ): Rendered {
         val found = mutableMapOf<String, Rect>()
         val texts = mutableMapOf<String, TextLayoutResult>()
@@ -103,16 +119,18 @@ abstract class CardRenderTest(deviceConfig: DeviceConfig = DeviceConfig.PIXEL_6_
                         }
                     }
                 ) {
-                    TransactionCard(
-                        baseData = AppBaseData(
-                            baseCurrency = "USD",
-                            categories = persistentListOf(),
-                            accounts = persistentListOf(*accounts.toTypedArray()),
-                        ),
-                        transaction = transaction,
-                        onPayOrGet = {},
-                        onClick = {},
-                    )
+                    CompositionLocalProvider(LocalAccountColorsInTransactions provides accountColors) {
+                        TransactionCard(
+                            baseData = AppBaseData(
+                                baseCurrency = "USD",
+                                categories = persistentListOf(),
+                                accounts = persistentListOf(*accounts.toTypedArray()),
+                            ),
+                            transaction = transaction,
+                            onPayOrGet = {},
+                            onClick = {},
+                        )
+                    }
                 }
             }
         }
@@ -145,8 +163,15 @@ abstract class CardRenderTest(deviceConfig: DeviceConfig = DeviceConfig.PIXEL_6_
         val Tags = listOf(
             "transaction_card", "transaction_time", "transaction_account_chip", "transaction_amount",
             "amount_currency_b1", "transaction_currency", "transfer_route", "transfer_from_name", "transfer_to_name",
+            "transaction_title", "transaction_type_icon",
         )
-        val TextTags = listOf("amount_currency_b1", "transaction_currency", "transfer_from_name", "transfer_to_name")
+        val TextTags = listOf(
+            "amount_currency_b1",
+            "transaction_currency",
+            "transfer_from_name",
+            "transfer_to_name",
+            "transaction_title",
+        )
         const val ColourTolerance = 24
     }
 }

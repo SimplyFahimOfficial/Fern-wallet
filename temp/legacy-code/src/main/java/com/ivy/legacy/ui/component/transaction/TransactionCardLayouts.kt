@@ -4,15 +4,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
-// The card's three arrangements that must reflow instead of cutting something off: the body row (icon, texts,
-// amount), the amount with its currency, and a transfer's "from -> to" route. Each lays out on one line when it
-// fits and on two when it does not, so no account name and no digit of an amount is ever hidden.
+// The card's three arrangements that reflow instead of squeezing something: the body row (icon, texts, amount), the
+// amount with its currency, and a transfer's "from -> to" route. Each lays out on one line when it fits and on two
+// when it does not. No digit of an amount is ever hidden. A very long account name is the one deliberate exception:
+// it wraps to two lines and then ends in an ellipsis (the card does not grow without limit), with enough of it left
+// to tell the account.
 
 internal val BodyGap = 12.dp
 private val MinTextWidth = 96.dp
@@ -107,19 +112,37 @@ private val MinTransferName = 72.dp
 private const val RouteFromIcon = "fromIcon"
 private const val RouteFromName = "fromName"
 private const val RouteArrow = "arrow"
+private const val RouteArrowStacked = "arrowStacked"
 private const val RouteToIcon = "toIcon"
 private const val RouteToName = "toName"
+private const val RouteSideBackground = "sideBackground"
+private const val RouteTopBackground = "topBackground"
+private const val RouteBottomBackground = "bottomBackground"
+
+/** Where the single row's colour changes from the "from" account's to the "to" account's (a share of the width). */
+private const val RouteGradientThreshold = 0.35f
 
 /**
- * A transfer's route: [fromIcon] [fromName] [arrow] [toIcon] [toName]. The names share the width fairly (a short one
- * keeps all it needs, two long ones get half each) and wrap to two lines. If either would still be left with less
- * than [MinTransferName], the route takes two lines, "from" above "-> to", and each name gets nearly the whole width.
+ * A transfer's route: [fromIcon] [fromName] [arrow] [toIcon] [toName], on the "from" account's colour [fromColor]
+ * and the "to" account's [toColor] (read only while drawing, so a colour change doesn't recompose). The names share
+ * the width fairly (a short one keeps all it needs) and wrap to two lines, ending in an ellipsis after that. If
+ * either would still be left with less than [MinTransferName], the route takes two lines, "from" above "-> to",
+ * and each name gets nearly the whole width.
+ *
+ * The background follows the arrangement, so every icon and name sits on the colour its own ink ([fromInk], [toInk])
+ * was chosen for: in one row the colour runs from "from" on the left to "to" on the right; in two rows the first is
+ * all "from" and the second all "to". [arrow] is drawn with [fromInk] in one row (it sits over the first colour's
+ * side of the change) and with [toInk] in two (it starts the "to" row).
  */
 @Composable
 internal fun TransferRouteLayout(
+    fromColor: () -> Color,
+    toColor: () -> Color,
+    fromInk: Color,
+    toInk: Color,
     fromIcon: @Composable () -> Unit,
     fromName: @Composable () -> Unit,
-    arrow: @Composable () -> Unit,
+    arrow: @Composable (tint: Color) -> Unit,
     toIcon: @Composable () -> Unit,
     toName: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -127,27 +150,42 @@ internal fun TransferRouteLayout(
     Layout(
         modifier = modifier,
         content = {
+            Box(
+                Modifier
+                    .layoutId(RouteSideBackground)
+                    .drawBehind {
+                        drawRect(
+                            Brush.horizontalGradient(
+                                0f to fromColor(),
+                                RouteGradientThreshold to fromColor(),
+                                (1f - RouteGradientThreshold) to toColor(),
+                                1f to toColor(),
+                            )
+                        )
+                    }
+            )
+            Box(Modifier.layoutId(RouteTopBackground).drawBehind { drawRect(fromColor()) })
+            Box(Modifier.layoutId(RouteBottomBackground).drawBehind { drawRect(toColor()) })
             Box(Modifier.layoutId(RouteFromIcon)) { fromIcon() }
             Box(Modifier.layoutId(RouteFromName)) { fromName() }
-            Box(Modifier.layoutId(RouteArrow)) { arrow() }
+            Box(Modifier.layoutId(RouteArrow)) { arrow(fromInk) }
+            Box(Modifier.layoutId(RouteArrowStacked)) { arrow(toInk) }
             Box(Modifier.layoutId(RouteToIcon)) { toIcon() }
             Box(Modifier.layoutId(RouteToName)) { toName() }
         },
     ) { measurables, constraints ->
-        val fromIconM = measurables.first { it.layoutId == RouteFromIcon }
-        val fromNameM = measurables.first { it.layoutId == RouteFromName }
-        val arrowM = measurables.first { it.layoutId == RouteArrow }
-        val toIconM = measurables.first { it.layoutId == RouteToIcon }
-        val toNameM = measurables.first { it.layoutId == RouteToName }
+        fun part(id: String) = measurables.first { it.layoutId == id }
         val startPad = 8.dp.roundToPx()
         val endPad = 20.dp.roundToPx()
         val iconGap = 4.dp.roundToPx()
         val midGap = 12.dp.roundToPx()
         val width = constraints.maxWidth
         val loose = Constraints(maxWidth = width)
-        val fromIconP = fromIconM.measure(loose)
-        val toIconP = toIconM.measure(loose)
-        val arrowP = arrowM.measure(loose)
+        val fromIconP = part(RouteFromIcon).measure(loose)
+        val toIconP = part(RouteToIcon).measure(loose)
+        val arrowP = part(RouteArrow).measure(loose)
+        val fromNameM = part(RouteFromName)
+        val toNameM = part(RouteToName)
 
         val fromNatural = fromNameM.maxIntrinsicWidth(Constraints.Infinity)
         val toNatural = toNameM.maxIntrinsicWidth(Constraints.Infinity)
@@ -162,12 +200,22 @@ internal fun TransferRouteLayout(
         }
         val minName = MinTransferName.roundToPx()
         val oneLine = fromWidth >= minOf(fromNatural, minName) && toWidth >= minOf(toNatural, minName)
+        val none = Constraints.fixed(0, 0)
 
         if (oneLine) {
             val fromP = fromNameM.measure(Constraints(maxWidth = fromWidth))
             val toP = toNameM.measure(Constraints(maxWidth = toWidth))
             val height = maxOf(fromIconP.height, toIconP.height, arrowP.height, fromP.height, toP.height)
-            layout(fixed + fromP.width + toP.width, height) {
+            val rowWidth = fixed + fromP.width + toP.width
+            val sideBackground = part(RouteSideBackground).measure(Constraints.fixed(rowWidth, height))
+            val topBackground = part(RouteTopBackground).measure(none)
+            val bottomBackground = part(RouteBottomBackground).measure(none)
+            val stackedArrow = part(RouteArrowStacked).measure(none)
+            layout(rowWidth, height) {
+                sideBackground.placeRelative(0, 0)
+                topBackground.placeRelative(0, 0)
+                bottomBackground.placeRelative(0, 0)
+                stackedArrow.placeRelative(0, 0)
                 var x = startPad
                 fromIconP.placeRelative(x, (height - fromIconP.height) / 2)
                 x += fromIconP.width + iconGap
@@ -191,10 +239,17 @@ internal fun TransferRouteLayout(
                 startPad + fromIconP.width + iconGap + fromP.width + endPad,
                 toStart + toP.width + endPad,
             )
+            val sideBackground = part(RouteSideBackground).measure(none)
+            val topBackground = part(RouteTopBackground).measure(Constraints.fixed(rowWidth, firstHeight))
+            val bottomBackground = part(RouteBottomBackground).measure(Constraints.fixed(rowWidth, secondHeight))
+            val stackedArrow = part(RouteArrowStacked).measure(loose)
             layout(rowWidth, firstHeight + secondHeight) {
+                sideBackground.placeRelative(0, 0)
+                topBackground.placeRelative(0, 0)
+                bottomBackground.placeRelative(0, firstHeight)
                 fromIconP.placeRelative(startPad, (firstHeight - fromIconP.height) / 2)
                 fromP.placeRelative(startPad + fromIconP.width + iconGap, (firstHeight - fromP.height) / 2)
-                arrowP.placeRelative(startPad, firstHeight + (secondHeight - arrowP.height) / 2)
+                stackedArrow.placeRelative(startPad, firstHeight + (secondHeight - stackedArrow.height) / 2)
                 toIconP.placeRelative(
                     startPad + arrowP.width + midGap,
                     firstHeight + (secondHeight - toIconP.height) / 2,
