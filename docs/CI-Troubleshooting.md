@@ -104,6 +104,12 @@ manifest that actually ships, after all library manifests are merged, against
 - **"permission android.permission.INTERNET is forbidden"** or **"the app bundle requests …"**: Fern Wallet is
   permanently offline. Remove the code or library that needs the network. If a library only declares the
   permission, remove it in `app/src/main/AndroidManifest.xml` with `tools:node="remove"`, as is done for WorkManager's.
+- **"N saved-icon drawables were removed by the resource shrinker"**: a category or account stores its icon by name
+  and the app looks it up with `Resources.getIdentifier`, which the shrinker can't see. `app/src/main/res/raw/keep.xml`
+  keeps every `ic_vue_*` and `ic_custom_*` drawable; the keep rule was removed or a new icon family needs adding to it.
+- **"The foss flavor must not contain proprietary Google libraries"**: a dependency added `com.google.android.gms`,
+  `com.google.android.play` or `com.google.firebase` to the `foss` classpath (the message names the artifacts). Add it
+  as `playImplementation` only, or drop it; F-Droid and the GitHub APK build from `foss`.
 - **"InitializationProvider is missing" / "startup initializer … is missing" or "must not run"**: the manifest must
   keep `androidx.startup.InitializationProvider` (it installs the baseline profile) and remove only
   `androidx.work.WorkManagerInitializer` through a `<meta-data … tools:node="remove">` inside it, as
@@ -118,9 +124,10 @@ Run it locally:
 
 ```sh
 keytool -genkeypair -keystore /tmp/ci.jks -storetype PKCS12 -alias ci -keyalg RSA -dname "CN=local" -storepass password -keypass password
-SIGNING_STORE_FILE=/tmp/ci.jks SIGNING_STORE_PASSWORD=password SIGNING_KEY_ALIAS=ci SIGNING_KEY_PASSWORD=password ./gradlew :app:assembleRelease
-python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/release/app-release.apk \
-  --aapt2 "$ANDROID_HOME/build-tools/<version>/aapt2" --policy .github/apk-policy.json --package com.fernwallet.app
+SIGNING_STORE_FILE=/tmp/ci.jks SIGNING_STORE_PASSWORD=password SIGNING_KEY_ALIAS=ci SIGNING_KEY_PASSWORD=password ./gradlew :app:assembleFossRelease
+python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/foss/release/app-foss-release.apk \
+  --aapt2 "$ANDROID_HOME/build-tools/<version>/aapt2" --policy .github/apk-policy.json --package com.fernwallet.app \
+  --drawables-dir shared/ui/core/src/main/res/drawable
 ```
 
 The same job runs the Compose stability analysis on the release compile.

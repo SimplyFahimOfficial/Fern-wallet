@@ -15,7 +15,7 @@ the idea in an issue first.
 git clone https://github.com/<you>/Fern-wallet.git
 cd Fern-wallet
 git checkout -b fix-issue-<number>
-./gradlew :app:assembleDebug
+./gradlew :app:assembleFossDebug
 ```
 
 Requirements: JDK 21 and the Android SDK (see the [README](README.md#build-from-source)).

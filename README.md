@@ -65,13 +65,13 @@ gh attestation verify FernWallet-<version>.apk --repo SimplyFahimOfficial/Fern-w
 
 ## 🔨 Build from source
 
-**Requirements:** JDK 21 (the build targets Java 17 bytecode) and Android SDK platform 37. The Gradle wrapper downloads Gradle 9.8.2.
+**Requirements:** JDK 21 (the build targets Java 17 bytecode) and Android SDK platform 37. The Gradle wrapper downloads Gradle 9.9.3.
 
 ```bash
 git clone https://github.com/SimplyFahimOfficial/Fern-wallet.git
 cd Fern-wallet
 
-./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleFossDebug # app/build/outputs/apk/foss/debug/app-foss-debug.apk
 ./gradlew testDebugUnitTest      # unit tests and Paparazzi rendering
 ./gradlew detekt lintRelease     # static analysis and Android lint
 ```
@@ -80,8 +80,10 @@ cd Fern-wallet
 |---|---|---|---|
 | `debug` | `com.fernwallet.app.debug` | public debug key | development |
 | `demo` | `com.fernwallet.app.demo` | public debug key | minified test build, never distribute |
-| `release` | `com.fernwallet.app` | `SIGNING_*` environment variables | published builds |
+| `release` | `com.fernwallet.app` | `SIGNING_*` environment variables; unsigned when they are not set | published builds |
 | `benchmarkRelease`, `nonMinifiedRelease` | `com.fernwallet.app.benchmark` | public debug key | benchmarks and baseline profile generation ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); they contain a data-seeding entry point, never distribute |
+
+Every build type comes in two distribution flavors that share the application ID, the signing key and all code: `foss` (the APK of GitHub and F-Droid, `:app:assembleFossRelease`) and `play` (the bundle for Google Play, `:app:bundlePlayRelease`). Neither contains a proprietary Google library or the `INTERNET` permission; the build fails if one gets in. Details: [docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md).
 
 Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_CD.md](docs/CI_CD.md) and [docs/CI-Troubleshooting.md](docs/CI-Troubleshooting.md). Contributions are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/Guidelines.md](docs/Guidelines.md).
 
@@ -95,7 +97,7 @@ Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_C
 | Data | Room, DataStore, kotlinx.serialization |
 | Background | WorkManager |
 | Testing | JUnit, Kotest, MockK, Paparazzi |
-| Tooling | Gradle 9.8 with convention plugins, AGP 9.5, Detekt, ktlint, compose-lints |
+| Tooling | Gradle 9.9 with convention plugins, AGP 9.5, Detekt, ktlint, compose-lints |
 
 ## 🙏 Credits
 

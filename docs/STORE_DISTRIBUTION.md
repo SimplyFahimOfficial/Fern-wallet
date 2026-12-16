@@ -1,5 +1,28 @@
 # Store distribution
 
+## Build flavors
+
+One code base, two distribution flavors (`app/build.gradle.kts`, dimension `distribution`):
+
+| | `foss` | `play` |
+|---|---|---|
+| Artifact | APK (`app-foss-release.apk`): GitHub releases, F-Droid | Android App Bundle (`app-play-release.aab`): Google Play |
+| Application ID | `com.fernwallet.app` | `com.fernwallet.app` |
+| Signing | the release key; unsigned when the `SIGNING_*` variables are not set | the same release key |
+| `INTERNET` permission | no | no |
+| Proprietary Google libraries | none, enforced: the build fails when one reaches the flavor's classpath | none today; may be added as `playImplementation` |
+| Other variants | debug, demo, benchmark and baseline-profile builds | debug and release only |
+
+Today the two contain the same classes (their dex files differ in one obfuscated name, because R8 naming is not
+guaranteed to be bit-stable), so the split is a guard and a route, not a feature difference: the master plan's
+`SUP-02` wanted the Play review call behind the `play` flavor, but the only caller was unreachable and was deleted
+instead (there is no "rate us" card, and nothing to show a Play dialog). Play-only code, when there is some, goes in
+`app/src/play`.
+
+Because the application ID and the key are shared, either build installs over the other as an update. Never publish
+the same `versionCode` twice. Both flavors are built, signature-checked and policy-checked on every pull request
+(`android-checks.yml`); `release.yml` ships the `foss` APK and the `play` bundle with both R8 mapping files.
+
 ## Google Play
 
 The `.github/workflows/play-publish.yml` workflow uploads the signed AAB attached to an existing stable GitHub release. It is deliberately manual and never builds or signs from a pull request.
@@ -17,7 +40,7 @@ One-time setup:
 
 The Play upload uses the AAB already signed and verified by `release.yml`; it does not have access to the APK release-signing secrets.
 
-**Target SDK:** Fern's `target-sdk` is 36 since PR-09 (it was 34), which is what Google Play requires for new apps and app updates submitted from 31 August 2026. The workflow reads the target SDK from the selected release tag and fails before authentication if it is below 36. The platform changes were reviewed in code and covered by JVM tests (see the master plan, `PLAT-02`); they have **not** been exercised on API 35 and 36 devices or emulators, so run the release smoke test and the checklist in `PLAT-02` on those before the first Play upload. The other blocker below (the Google dependency bundle) is separate.
+**Target SDK:** Fern's `target-sdk` is 36 since PR-09 (it was 34), which is what Google Play requires for new apps and app updates submitted from 31 August 2026. The workflow reads the target SDK from the selected release tag and fails before authentication if it is below 36. The platform changes were reviewed in code and covered by JVM tests (see the master plan, `PLAT-02`); they have **not** been exercised on API 35 and 36 devices or emulators, so run the release smoke test and the checklist in `PLAT-02` on those before the first Play upload. The Google dependency bundle that used to be a second blocker is gone (see "Build flavors").
 
 ### Narrow Workload Identity Federation trust
 
@@ -52,6 +75,22 @@ Before the first upload, verify in Play Console **App integrity** that the **App
 
 ## F-Droid status
 
-This source tree is not currently ready for the official F-Droid repository. It includes Google Play-only dependencies (Play In-App Updates, Play review, Play Services Tasks, and the Play Services coroutine bridge). F-Droid's main repository requires free/open-source software and does not accept proprietary Google Play Services dependencies.
+The code is ready for a F-Droid build recipe, the submission is not made. What the repository guarantees:
 
-The correct next step is a separate FOSS build variant that removes or replaces those integrations, followed by a public-source build recipe and F-Droid metadata submission for review. The official F-Droid repository is not a direct GitHub Actions APK-upload target. Do not treat a successful GitHub APK build as F-Droid eligibility.
+- the `foss` flavor has no Google Play Services, Play Core or Firebase library (a Gradle check and the SBOM show it),
+  no prebuilt binary in `app/`, GPL-3.0 licensed source, and no `INTERNET` permission;
+- the release APK needs no signing secrets to build (it is left unsigned), and carries no encrypted dependency
+  block (`dependenciesInfo.includeInApk = false`);
+- `fdroid/com.fernwallet.app.yml` is the draft recipe (build with `gradle: foss`, JDK 21).
+
+Still open, none of it done from this repository:
+
+1. **Icon licence (owner decision).** The 305 `ic_vue_*` icons are Iconsax V1 files under a proprietary licence that
+   forbids redistribution outside the publisher's site ([ICON_LICENSES.md](../ICON_LICENSES.md)). F-Droid reviews
+   assets, and the question applies to every channel. Nothing was removed because the icons are saved user data.
+2. A real `fdroid lint` and `fdroid build` run, and the F-Droid scanner (it was not run; it needs fdroidserver and a
+   published tag), then the merge request to `fdroiddata`. The recipe has no `Builds:` entry until a release tag exists.
+3. A first published release: the version in `gradle/libs.versions.toml` is still `2025.07.17` / `206`, the last
+   upstream value; `prepare_release.yml` sets the real one.
+
+Do not treat a successful GitHub APK build as F-Droid eligibility; F-Droid signs its own APKs and is not an upload target.

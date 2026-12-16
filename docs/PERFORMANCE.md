@@ -450,6 +450,23 @@ compiles but was not run (no device).
 ### Not measured
 Anything on a device; chart frame times; the first Reports frame with the insights card (it loads after the report); memory.
 
+## PR-13: release build size
+
+Measured here (build only, same machine and toolchain, throwaway key), `main` at `2d28b679d` against this branch:
+
+| | `main` | PR-13 |
+|---|---|---|
+| Release APK (`foss`) | 12,850,419 B | 12,902,348 B (+51,929, +0.4 %) |
+| Release AAB (`play`) | 15,221,833 B | 15,354,313 B |
+| Saved-icon drawables in the APK (`ic_vue_*`, `ic_custom_*`) | 20 of 543 | 543 of 543 |
+| Bitmaps | 5 PNG, 1,212,381 B of source | 5 lossless WebP, 616,380 B (APK: 354 KB less, pixels identical) |
+
+The saved-icon fix costs 420 KB: the resource shrinker was removing icons that the app looks up by name at run time
+(`app/src/main/res/raw/keep.xml` keeps them, and `check_apk_policy.py --drawables-dir` fails a build that loses one). The
+lossless recompression of the five bitmaps pays for most of it. Largest APK entries after the change: `classes.dex`
+7.4 MiB, `resources.arsc` 2.1 MiB, three onboarding WebP files of about 160 to 180 KiB each, eleven font files of about 85 KiB.
+No runtime measurement was made (no device); the budgets of 11.1 stay unchecked until someone runs the benchmarks above.
+
 ## Limitations
 
 - Everything under [Not measured](#not-measured).

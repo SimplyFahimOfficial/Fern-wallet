@@ -31,8 +31,13 @@ blocks any connection it might try to open; the release checks fail a build that
 Links you tap (GitHub, Telegram, the developer's website, UPI) open in other apps you choose, such as your
 browser; Fern Wallet itself doesn't load them and does not see what happens there.
 The Support My Work screen's UPI QR code is generated on the device; nothing about it is sent anywhere.
-If you choose to rate the app from the home screen card, Google Play's in-app review dialog is shown by the
-Google Play app on your device (Google's privacy policy applies to it).
+Fern Wallet has no "rate us" card and no Google Play library, so it never opens Google's in-app review dialog.
+
+## Two builds, one app
+
+The APK from GitHub or F-Droid (the `foss` build) and the bundle on Google Play (the `play` build) are the same
+app: same package, same signing key, same data, no network permission. Neither contains a Google Play Services,
+Play Core or Firebase library; the build fails if one is added to the `foss` build.
 
 ## No analytics, ads or tracking
 
@@ -45,7 +50,7 @@ Firebase Crashlytics and Firestore integrations were removed.)
   On the lock screen they show only "A card payment is due" or "A planned payment is due", and while the app lock is
   on, everywhere. The "Mark paid" and "Skip" buttons open Fern Wallet, so the app lock applies before they act.
 - **Balance widget:** shows your balance, income and expense on the home screen unless the app lock is on.
-- Screenshots and screen recording of the app are allowed.
+- Screenshots and screen recording of the app are allowed unless you turn on **Block screenshots** in Settings.
 
 ## Permissions
 

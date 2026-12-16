@@ -26,17 +26,19 @@ The tag must match `version-name`, otherwise the workflow stops before building 
 
 | File | What it is |
 |---|---|
-| `FernWallet-<tag-without-v>-<code>.apk` | universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), signed with APK Signature Scheme v2 |
-| `FernWallet-<…>.aab` | Android App Bundle, signed with the same key (for Play or other stores) |
+| `FernWallet-<tag-without-v>-<code>.apk` | universal APK of the `foss` flavor (arm64-v8a, armeabi-v7a, x86, x86_64), signed with APK Signature Scheme v2 |
+| `FernWallet-<…>.aab` | Android App Bundle of the `play` flavor, signed with the same key (for Google Play) |
 | `FernWallet-<…>-sbom.cdx.json` | Software Bill of Materials (SBOM, CycloneDX) of every dependency inside the app (release runtime classpath) |
 | `SHA256SUMS.txt` | SHA-256 of the APK, AAB and SBOM |
 | provenance attestation | Sigstore-signed SLSA provenance for the APK, AAB and SBOM, stored by GitHub |
 
-The R8 `mapping.txt` (needed to deobfuscate crash stack traces) is kept as the `release-mapping` workflow
-artifact for 90 days and is not published. Download it from the release run if you need it later.
+The R8 mapping files (needed to deobfuscate crash stack traces; one per flavor, `…-foss-mapping.txt` and
+`…-play-mapping.txt`) are kept as the `release-mapping` workflow artifact for 90 days and are not published. Download
+them from the release run if you need them later.
 
 A single universal APK is produced: the only native code is two tiny AndroidX libraries per ABI, so ABI splits
-would not meaningfully reduce download size and would complicate installs. There are no product flavors.
+would not meaningfully reduce download size and would complicate installs. The two product flavors (`foss`, `play`) have
+the same application ID, key and code: [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors).
 
 ## One-time setup (repository owner)
 
@@ -88,13 +90,16 @@ These are GitHub settings; nothing in the repository can configure them.
    1. *validate*: checks the tag format and that it matches `version-name`, that the commit is on `main`, that
       `version-code` increased, and waits (up to 45 min) for **CI** and **Security** to have succeeded on that commit.
    2. *build* (environment `release`, waits for your approval if configured): validates the Gradle wrapper,
-      builds the minified release APK and AAB without any cache, deletes the keystore, then verifies:
+      builds the minified `foss` release APK and the `play` release AAB without any cache, deletes the keystore, then verifies:
       - APK signature scheme v2/v3, not the public debug key or a CI key, and `RELEASE_CERT_SHA256` if set;
       - the AAB is signed with the same certificate;
       - application ID `com.fernwallet.app`, label "Fern Wallet", version name/code, not debuggable, no cleartext,
         backup off, permissions and exported components match [`.github/apk-policy.json`](../.github/apk-policy.json);
+      - every saved-icon drawable (`ic_vue_*`, `ic_custom_*`) is still in the APK (the resource shrinker would drop
+        them without `app/src/main/res/raw/keep.xml`);
       - no High/Critical known vulnerability in the bundled dependencies (OSV scan of the SBOM).
-   3. *smoke-test*: installs the signed APK on a fresh Android 14 emulator, launches it and fails on a crash or ANR.
+   3. *smoke-test*: installs the signed APK on a fresh Android 14 emulator, launches it, restarts it after a kill, in a
+      tablet-sized window (portrait and landscape), with the largest font and animations off, and fails on a crash or ANR.
    4. *publish*: verifies checksums, creates the provenance attestation, and creates a **draft** release with
       the files above and generated notes.
 5. Review the draft notes on the Releases page and click **Publish**.

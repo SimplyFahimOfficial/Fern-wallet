@@ -5,6 +5,22 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Release readiness (PR-13)
+- **Your saved icons now appear in release builds.** The icon you pick for a category or account is saved by name, and the
+  release build had been removing 523 of the 543 icon files, so a saved icon showed as the default one. All are kept
+  (the app is 420 KB larger for it). A release check now fails if any is missing.
+- **CSV import no longer makes up dates.** A row whose date could not be read used to be imported with a date one year
+  before the import. It is now left out and counted as failed, and the failed rows are kept (they were lost before).
+- **Two builds, one app.** The APK (GitHub, F-Droid) and the Google Play bundle have the same app ID and signing key and
+  contain no Google Play library; neither asks for the internet. The rate-us code that could never be reached was removed.
+- **Readable status text on light themes.** Income, expense, overdue and upcoming text in field errors, the backup
+  password prompt, budget history and Net worth now reaches the contrast that WCAG AA asks for. Dark themes are unchanged.
+- **Smaller assets.** Five bitmaps are lossless WebP (354 KB less in the app, same pixels). Unused fonts, images and code
+  were deleted from the source.
+- The release checks, smoke test (landscape on a tablet-sized window, largest font, animations off) and documents are
+  updated; the final audit is in `docs/RELEASE_READINESS.md`.
+- Not done, on purpose: translations, right-to-left layout and translation coverage (deferred); nothing was run on a device.
+
 ### Insights and tools (PR-12)
 - **Search with filters.** Search has chips for type, date, account, category, tags and amount (exact or a range), keeps your
   last searches on the device, and can keep a search as a report filter. Reports opens on this month with every account,
