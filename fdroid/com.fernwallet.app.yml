@@ -1,0 +1,39 @@
+# DRAFT fdroiddata recipe for the `foss` flavor of Fern Wallet. It is not submitted and has not been run through
+# `fdroid lint` or `fdroid build`: see fdroid/README.md for what is verified and what is still open.
+#
+# The file belongs to https://gitlab.com/fdroid/fdroiddata (metadata/com.fernwallet.app.yml). It lives here so the
+# recipe is reviewed with the code it builds. There is deliberately no `Builds:` entry yet: a recipe needs the
+# exact versionName, versionCode and tag of a published release, and none exists. When the first stable tag
+# exists, add the entry below with that tag's values (versionCode from gradle/libs.versions.toml) and run
+# `fdroid lint com.fernwallet.app` and `fdroid build -v -l com.fernwallet.app`.
+
+Categories:
+  - Money
+License: GPL-3.0-only
+WebSite: https://github.com/SimplyFahimOfficial/Fern-wallet
+SourceCode: https://github.com/SimplyFahimOfficial/Fern-wallet
+IssueTracker: https://github.com/SimplyFahimOfficial/Fern-wallet/issues
+Changelog: https://github.com/SimplyFahimOfficial/Fern-wallet/blob/HEAD/CHANGELOG.md
+
+AutoName: Fern Wallet
+
+RepoType: git
+Repo: https://github.com/SimplyFahimOfficial/Fern-wallet.git
+
+# Builds:
+#   - versionName: <version-name of the tag>
+#     versionCode: <version-code of the tag>
+#     commit: v<version-name>
+#     # The foss flavor: no proprietary library (the build fails if one reaches its classpath), no INTERNET
+#     # permission, no signing secrets needed (the release APK is left unsigned without them; F-Droid signs).
+#     gradle:
+#       - foss
+#     # Gradle 9.9 and AGP 9.5 need JDK 21 (gradle/libs.versions.toml, .github/actions/setup-build).
+#     sudo:
+#       - apt-get update
+#       - apt-get install -y openjdk-21-jdk-headless
+#       - update-alternatives --auto java
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckIgnore: -rc

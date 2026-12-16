@@ -34,24 +34,27 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
 
-      - name: Assemble debug
+      # Both distribution flavors (play, foss) share one application ID and one signing key.
+      - name: Assemble debug (both flavors)
         run: ./gradlew :app:assembleDebug
 
-      - name: Verify package identity
+      - name: Verify package identity of both flavors
         run: |
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)"
-          BADGING="$("$AAPT2" dump badging app/build/outputs/apk/debug/app-debug.apk)"
-          echo "$BADGING" | grep -E "^package|application-label:"
-          echo "$BADGING" | grep -q "package: name='com.fernwallet.app.debug'" \
-            || { echo "::error::Unexpected applicationId (expected com.fernwallet.app.debug)"; exit 1; }
-          echo "$BADGING" | grep -q "application-label:'Fern Wallet Debug'" \
-            || { echo "::error::Unexpected app label (expected 'Fern Wallet Debug')"; exit 1; }
+          for flavor in foss play; do
+            BADGING="$("$AAPT2" dump badging "app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk")"
+            echo "$BADGING" | grep -E "^package|application-label:"
+            echo "$BADGING" | grep -q "package: name='com.fernwallet.app.debug'" \
+              || { echo "::error::Unexpected applicationId in $flavor (expected com.fernwallet.app.debug)"; exit 1; }
+            echo "$BADGING" | grep -q "application-label:'Fern Wallet Debug'" \
+              || { echo "::error::Unexpected app label in $flavor (expected 'Fern Wallet Debug')"; exit 1; }
+          done
 
       - name: Upload debug APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: FernWallet-debug-${{ github.sha }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/foss/debug/app-foss-debug.apk
           retention-days: 7
 
   unit-tests:
@@ -145,7 +148,7 @@ jobs:
       # Exercises the real release signing path (env-provided keystore) without any secret. The
       # key and its random password exist only inside this step: the password is never printed,
       # never written to GITHUB_ENV, and the key is deleted when the step ends.
-      - name: Assemble release (R8, resource shrinking) with a throwaway signing key
+      - name: Assemble release of both flavors (R8, resource shrinking) with a throwaway signing key
         run: |
           umask 077
           KEYSTORE="$RUNNER_TEMP/ci-throwaway.jks"
@@ -155,38 +158,50 @@ jobs:
             -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Fern Wallet CI throwaway" \
             -storepass "$PASSWORD" -keypass "$PASSWORD"
           SIGNING_STORE_FILE="$KEYSTORE" SIGNING_STORE_PASSWORD="$PASSWORD" SIGNING_KEY_ALIAS=ci \
-            SIGNING_KEY_PASSWORD="$PASSWORD" ./gradlew --no-configuration-cache :app:assembleRelease :app:bundleRelease
+            SIGNING_KEY_PASSWORD="$PASSWORD" ./gradlew --no-configuration-cache :app:assembleFossRelease :app:assemblePlayRelease :app:bundlePlayRelease
 
-      - name: Verify signature
+      - name: Verify signature (both flavors, same key)
         run: |
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-          APK=app/build/outputs/apk/release/app-release.apk
-          "$BT/apksigner" verify --verbose "$APK" | grep -E "Verified using v[23] scheme.*true" \
-            || { echo "::error::Release APK is not signed with APK signature scheme v2/v3"; exit 1; }
-          "$BT/apksigner" verify --print-certs "$APK" | grep -q "CN=Fern Wallet CI throwaway" \
-            || { echo "::error::Release APK is not signed with the key from SIGNING_STORE_FILE; check signingConfigs.release"; exit 1; }
+          for flavor in foss play; do
+            APK="app/build/outputs/apk/$flavor/release/app-$flavor-release.apk"
+            "$BT/apksigner" verify --verbose "$APK" | grep -E "Verified using v[23] scheme.*true" \
+              || { echo "::error::$flavor release APK is not signed with APK signature scheme v2/v3"; exit 1; }
+            "$BT/apksigner" verify --print-certs "$APK" | grep -q "CN=Fern Wallet CI throwaway" \
+              || { echo "::error::$flavor release APK is not signed with the key from SIGNING_STORE_FILE; check signingConfigs.release"; exit 1; }
+          done
 
-      - name: APK policy (permissions incl. no INTERNET in APK and AAB, exported components, debuggable, cleartext, backup)
+      - name: APK policy (both flavors; permissions incl. no INTERNET in APK and AAB, exported components, debuggable, cleartext, backup, saved icons)
         run: |
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)"
-          python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/release/app-release.apk \
+          for flavor in foss play; do
+            python3 scripts/ci/check_apk_policy.py --apk "app/build/outputs/apk/$flavor/release/app-$flavor-release.apk" \
+              --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet" \
+              --drawables-dir shared/ui/core/src/main/res/drawable
+          done
+          python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/foss/release/app-foss-release.apk \
             --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet" \
-            --aab app/build/outputs/bundle/release/app-release.aab \
-            --drawables-dir shared/ui/core/src/main/res/drawable
+            --aab app/build/outputs/bundle/playRelease/app-play-release.aab
 
       # A number to watch in the job summary, not a gate (PERF-08). Compare with main's: docs/PERFORMANCE.md.
       - name: APK size report
-        run: python3 scripts/ci/apk_size_report.py app/build/outputs/apk/release/app-release.apk
+        run: python3 scripts/ci/apk_size_report.py app/build/outputs/apk/foss/release/app-foss-release.apk
 
       # The release compile above produced the Compose compiler reports this analyses.
       - name: Compose stability
         run: ./gradlew :ci-actions:compose-stability:run
 
-      - name: Upload release APK (for the smoke test job)
+      # One flat directory, so the artifact layout does not depend on the upload action's path rules.
+      - name: Stage release APKs
+        run: |
+          mkdir -p build/smoke-apks
+          cp app/build/outputs/apk/foss/release/app-foss-release.apk app/build/outputs/apk/play/release/app-play-release.apk build/smoke-apks/
+
+      - name: Upload release APKs (for the smoke test job)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-apk-ci-signed
-          path: app/build/outputs/apk/release/app-release.apk
+          path: build/smoke-apks/
           retention-days: 3
 
       - name: Upload Compose stability report
@@ -291,7 +306,7 @@ jobs:
           retention-days: 7
 
   release-smoke-test:
-    name: Release APK smoke test (emulator, API ${{ matrix.api }})
+    name: Release APK smoke test (emulator, API ${{ matrix.api }}, ${{ matrix.flavor }})
     needs: release-build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -301,6 +316,11 @@ jobs:
         # 34: the oldest the app targeted before PR-09. 36: the target SDK (edge-to-edge, predictive back
         # and the orientation lock ignored from 600 dp up are all enforced there).
         api: [34, 36]
+        flavor: [foss]
+        include:
+          # The play flavor is the same code today; one run proves its APK installs and starts too.
+          - api: 36
+            flavor: play
     permissions:
       contents: read
     steps:
@@ -340,12 +360,12 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: scripts/ci/smoke_test_apk.sh build/release-apk/app-release.apk com.fernwallet.app build/smoke-test
+          script: scripts/ci/smoke_test_apk.sh "build/release-apk/app-${{ matrix.flavor }}-release.apk" com.fernwallet.app build/smoke-test
 
       - name: Upload smoke test logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-test-logs-api${{ matrix.api }}
+          name: smoke-test-logs-api${{ matrix.api }}-${{ matrix.flavor }}
           path: build/smoke-test/
           retention-days: 7
