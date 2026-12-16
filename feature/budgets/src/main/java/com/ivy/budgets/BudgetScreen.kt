@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber")
+
 package com.ivy.budgets
 
 import android.annotation.SuppressLint
@@ -22,6 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ivy.budgets.model.DisplayBudget
+import com.ivy.domain.budget.BudgetPeriod
+import com.ivy.domain.budget.BudgetProgress
+import com.ivy.legacy.datamodel.Budget
+import com.ivy.legacy.IvyWalletPreview
+import com.ivy.base.legacy.Theme
+import kotlinx.collections.immutable.persistentListOf
 import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
@@ -299,6 +307,8 @@ private fun BudgetItem(
                     color = Gray
                 )
             )
+
+            BudgetPeriodCaption(displayBudget)
         }
 
         AmountCurrencyB1(
@@ -321,6 +331,10 @@ private fun BudgetItem(
     ) {
         onClick()
     }
+
+    displayBudget.progress?.let {
+        BudgetHistory(period = displayBudget.period, history = it.history, currency = baseCurrency)
+    }
 }
 
 @Composable
@@ -335,4 +349,72 @@ private fun NoBudgetsEmptyState(
         title = emptyStateTitle,
         body = emptyStateText,
     )
+}
+
+/** For screenshot testing: a monthly and a weekly budget, the weekly one over its limit. */
+@Composable
+fun BudgetScreenUiTest(isDark: Boolean) {
+    fun bucket(index: Int, from: String, to: String) = com.ivy.data.insights.MonthBucket(
+        index,
+        java.time.Instant.parse("${from}T00:00:00Z"),
+        java.time.Instant.parse("${to}T00:00:00Z"),
+    )
+    fun result(limit: Int, spent: Int, index: Int, from: String, to: String) = com.ivy.domain.budget.BudgetResult(
+        bucket(index, from, to),
+        java.math.BigDecimal(limit),
+        java.math.BigDecimal(spent),
+        emptyList(),
+    )
+    val food = Budget(
+        "Food",
+        400.0,
+        categoryIdsSerialized = java.util.UUID.randomUUID().toString(),
+        accountIdsSerialized = null,
+        orderId = 0.0
+    )
+    val coffee = Budget(
+        "Coffee",
+        20.0,
+        categoryIdsSerialized = null,
+        accountIdsSerialized = null,
+        orderId = 1.0,
+        period = "WEEK"
+    )
+    val state = BudgetScreenState(
+        baseCurrency = "EUR",
+        budgets = persistentListOf(
+            DisplayBudget(
+                food,
+                310.0,
+                BudgetPeriod.MONTH,
+                BudgetProgress(
+                    result(400, 310, 6, "2026-12-01", "2027-01-01"),
+                    listOf(result(400, 380, 5, "2026-11-01", "2026-12-01"))
+                ),
+            ),
+            DisplayBudget(
+                coffee,
+                26.5,
+                BudgetPeriod.WEEK,
+                BudgetProgress(
+                    result(20, 26, 6, "2026-12-07", "2026-12-14"),
+                    listOf(result(20, 12, 5, "2026-11-30", "2026-12-07"))
+                ),
+            ),
+        ),
+        categories = persistentListOf(),
+        accounts = persistentListOf(),
+        categoryBudgetsTotal = 400.0,
+        appBudgetMax = 0.0,
+        totalRemainingBudgetText = null,
+        timeRange = com.ivy.legacy.data.model.FromToTimeRange(
+            java.time.Instant.parse("2026-12-01T00:00:00Z"),
+            java.time.Instant.parse("2026-12-31T23:59:59Z"),
+        ),
+        reorderModalVisible = false,
+        budgetModalData = null,
+    )
+    IvyWalletPreview(if (isDark) Theme.DARK else Theme.LIGHT) {
+        androidx.compose.foundation.layout.BoxWithConstraints { UI(state = state) }
+    }
 }

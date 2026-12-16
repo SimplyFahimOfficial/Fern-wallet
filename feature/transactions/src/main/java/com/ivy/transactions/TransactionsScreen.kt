@@ -32,6 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -66,6 +67,9 @@ import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ivyWalletCtx
 import com.ivy.legacy.ui.component.IncomeExpensesCards
 import com.ivy.legacy.ui.component.ItemStatisticToolbar
+import com.ivy.legacy.ui.component.transaction.TransactionSelection
+import com.ivy.legacy.ui.component.transaction.SelectionBarZIndex
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionUi
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.utils.balancePrefix
 import com.ivy.legacy.utils.clickableNoIndication
@@ -152,6 +156,13 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
 
         history = uiState.history,
+        selectedIds = uiState.selectedIds,
+        selectionTotal = uiState.selectionTotal,
+        selectionBusy = uiState.selectionBusy,
+        tags = uiState.tags,
+        onToggleSelect = { viewModel.onEvent(TransactionsEvent.ToggleSelect(it)) },
+        onClearSelection = { viewModel.onEvent(TransactionsEvent.ClearSelection) },
+        onBulk = { viewModel.onEvent(TransactionsEvent.Bulk(it)) },
 
         upcoming = uiState.upcoming,
         upcomingExpanded = uiState.upcomingExpanded,
@@ -259,6 +270,13 @@ private fun BoxWithConstraintsScope.UI(
     onDeleteModal1Visible: (Boolean) -> Unit,
     accountDeletion: AccountDeletionUi? = null,
     missingRates: ImmutableList<String> = persistentListOf(),
+    selectedIds: Set<java.util.UUID> = emptySet(),
+    selectionTotal: com.ivy.domain.bulk.SelectionTotal? = null,
+    selectionBusy: Boolean = false,
+    tags: ImmutableList<com.ivy.data.model.Tag> = persistentListOf(),
+    onToggleSelect: (java.util.UUID) -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onBulk: (com.ivy.domain.bulk.BulkChange) -> Unit = {},
 
     initWithTransactions: Boolean = false,
     treatTransfersAsIncomeExpense: Boolean = false,
@@ -288,6 +306,17 @@ private fun BoxWithConstraintsScope.UI(
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
     val nav = navigation()
 
+    TransactionSelectionUi(
+        modifier = Modifier.align(Alignment.TopCenter).zIndex(SelectionBarZIndex),
+        count = selectedIds.size,
+        total = selectionTotal,
+        busy = selectionBusy,
+        categories = categories,
+        accounts = accounts,
+        tags = tags,
+        onClear = onClearSelection,
+        onChange = onBulk,
+    )
     val swipeListenerState = rememberSwipeListenerState()
     Column(
         modifier = Modifier
@@ -315,6 +344,7 @@ private fun BoxWithConstraintsScope.UI(
         val timeConverter = LocalTimeConverter.current
         val timeFormatter = LocalTimeFormatter.current
         val listReady = screenEnterSettled()
+        val selectionState = remember(selectedIds) { TransactionSelection(selectedIds) { onToggleSelect(it.id) } }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -458,6 +488,7 @@ private fun BoxWithConstraintsScope.UI(
                 setOverdueExpanded = setOverdueExpanded,
 
                 history = history,
+                selection = selectionState,
                 lastItemSpacer = with(density) {
                     (ivyContext.screenHeight * 0.7f).toDp()
                 },

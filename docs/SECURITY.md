@@ -84,10 +84,17 @@ else, or any other secret in the same files, is still reported. Secret scanning 
 | `vectors.json:13` and `:19` | `PBKDF2-HMAC-SHA256("password", "salt", 1)` and `(..., 2)`, published test values | `BackupCryptoTest` compares both with the published values |
 | `vectors.json:25` | PBKDF2 output for the test password written in the same file, with a fixed salt (`00 01 02 ... 0f`) and 1,000 rounds | `generate_vectors.py` recomputes it from those public inputs |
 
+The squash merge of PR #85 (`3b19794edb21`) re-created the same files in one new commit, so a full-history scan reported the
+same five values a second time under that commit (`BackupCryptoTest.kt:61`, the AES key having moved from line 57, and
+`vectors.json:7`, `:13`, `:19`, `:25`). They were checked again on 2026-12-15: each value is byte for byte the one of
+`4488447194db`, the four PBKDF2 values were recomputed with Python's `hashlib` and equal the stored ones (the first also
+equals the RFC 7914 value), and the AES key is the specification's `feffe992...` constant. The squash commit's five
+fingerprints are exempted in the same way, and no other value in those commits is.
+
 No backup, device, service or account uses any of them, and they cannot be turned into one. To check again, run
 `PYTHONPATH=<dir with the cryptography package> python3 shared/data/core/src/test/resources/backup-crypto/generate_vectors.py`
 and compare its output with `vectors.json`, then run `gitleaks git --gitleaks-ignore-path .gitleaksignore .`: it must report
-no leaks, and with the five lines removed it reports exactly these five.
+no leaks, and with the ten lines (five per commit) removed it reports exactly those ten.
 
 ## Dependency updates
 

@@ -13,6 +13,8 @@ fun BudgetEntity.toLegacyDomain(): Budget = Budget(
     isSynced = isSynced,
     isDeleted = isDeleted,
     orderId = orderId,
+    period = period,
+    createdAt = createdAt,
     id = id
 )
 

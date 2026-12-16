@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod")
+
 package com.ivy.transactions
 
 import androidx.compose.runtime.snapshots.Snapshot
@@ -113,6 +115,7 @@ class TransactionsViewModel @Inject constructor(
     private val toaster: Toaster,
     private val resourceProvider: ResourceProvider,
     private val dataObserver: DataObserver,
+    bulkActions: com.ivy.ui.selection.BulkActions,
 ) : ComposeViewModel<TransactionsState, TransactionsEvent>() {
     init {
         // e.g. a transaction deleted from this list and restored by Undo.
@@ -184,6 +187,8 @@ class TransactionsViewModel @Inject constructor(
     private val deleteModal1Visible = mutableStateOf(false)
 
     private val deletion = AccountDeletionSessions()
+    private val selection = com.ivy.ui.selection.SelectionHost(bulkActions, viewModelScope)
+    private val tags = mutableStateOf<ImmutableList<com.ivy.data.model.Tag>>(persistentListOf())
     private val choosePeriodModal = mutableStateOf<ChoosePeriodModalData?>(null)
 
     @Composable
@@ -216,6 +221,10 @@ class TransactionsViewModel @Inject constructor(
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
             missingRates = missingRates.value,
+            selectedIds = selection.ids,
+            selectionTotal = selection.total { selectedAmounts() },
+            selectionBusy = selection.busy,
+            tags = tags.value,
             accountDeletion = deletion.current?.let { session ->
                 val load = session.load
                 if (load is AccountDeletionSessions.Load.Loading) {
@@ -366,8 +375,28 @@ class TransactionsViewModel @Inject constructor(
         return choosePeriodModal.value
     }
 
+    private fun visibleTransactions(): List<Transaction> = history.value.filterIsInstance<Transaction>()
+
+    private fun selectedAmounts(): List<com.ivy.domain.bulk.SelectedAmount> = visibleTransactions()
+        .filter { it.id in selection.ids }
+        .map { trn ->
+            com.ivy.domain.bulk.SelectedAmount(
+                trn.type,
+                trn.amount,
+                accounts.value.firstOrNull { it.id == trn.accountId }?.currency?.takeIf { it.isNotBlank() }
+                    ?: baseCurrency.value,
+            )
+        }
+
     override fun onEvent(event: TransactionsEvent) {
         when (event) {
+            is TransactionsEvent.ToggleSelect -> selection.toggle(event.id)
+            TransactionsEvent.ClearSelection -> selection.clear()
+            is TransactionsEvent.Bulk -> {
+                selection.retain(visibleTransactions().map { it.id })
+                selection.run(event.change)
+            }
+
             is TransactionsEvent.Delete -> delete(event.screen, event.keepTransfers, event.session)
             is TransactionsEvent.EditAccount -> editAccount(
                 event.screen,
@@ -984,6 +1013,7 @@ class TransactionsViewModel @Inject constructor(
             if (screen.accountId == null || currency.value.isBlank()) currency.value = baseCurrency.value
 
             categories.value = categoryRepository.findAll().toImmutableList()
+            tags.value = tagRepository.findAll().toImmutableList()
             accounts.value = accountsAct(Unit)
             missingRates.value = missingRates(screen.accountId, baseCurrencyValue)
             initWithTransactions.value = false

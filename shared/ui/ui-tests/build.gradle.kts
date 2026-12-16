@@ -22,6 +22,7 @@ dependencies {
         }
     }
 
+    testImplementation(projects.feature.balance)
     testImplementation(projects.feature.budgets)
     testImplementation(projects.feature.home)
     testImplementation(projects.feature.main)

@@ -12,6 +12,7 @@ import timber.log.Timber
 class BudgetCreator @Inject constructor(
     private val budgetDao: BudgetDao,
     private val budgetWriter: WriteBudgetDao,
+    private val timeProvider: com.ivy.base.time.TimeProvider,
 ) {
     suspend fun createBudget(
         data: CreateBudgetData,
@@ -29,6 +30,9 @@ class BudgetCreator @Inject constructor(
                     categoryIdsSerialized = data.categoryIdsSerialized,
                     accountIdsSerialized = data.accountIdsSerialized,
                     orderId = budgetDao.findMaxOrderNum().nextOrderNum(),
+                    period = data.period,
+                    // its history starts here
+                    createdAt = timeProvider.utcNow(),
                     isSynced = false
                 )
 

@@ -36,6 +36,21 @@ class UndoController @Inject constructor() {
         current = UndoMessage(id = nextId++, text = text, actionLabel = actionLabel, onUndo = onUndo)
     }
 
+    /** Counts [invalidateAll] calls; read it before a change and pass it to [showSince] once the change is made. */
+    @Volatile
+    var epoch: Long = 0L
+        private set
+
+    /**
+     * Like [show], but only if no [invalidateAll] happened since [since] was read: all data was erased meanwhile,
+     * so the Undo would put rows back into the erased wallet. Returns whether it was shown.
+     */
+    fun showSince(since: Long, @StringRes text: Int, onUndo: suspend () -> Unit): Boolean {
+        if (since != epoch) return false
+        show(text, onUndo = onUndo)
+        return true
+    }
+
     private val undoing = Mutex()
     private var oldestValidId = 0L
 
@@ -48,6 +63,7 @@ class UndoController @Inject constructor() {
     suspend fun invalidateAll() {
         undoing.withLock {
             oldestValidId = nextId
+            epoch++
             current = null
         }
     }

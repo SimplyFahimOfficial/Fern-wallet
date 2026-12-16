@@ -1,3 +1,5 @@
+@file:Suppress("DataClassTypedIDs")
+
 package com.ivy.reports
 
 import android.content.Context
@@ -12,6 +14,12 @@ sealed class ReportScreenEvent {
     data class OnUpcomingExpanded(val upcomingExpanded: Boolean) : ReportScreenEvent()
     data class OnOverdueExpanded(val overdueExpanded: Boolean) : ReportScreenEvent()
     data class OnFilterOverlayVisible(val filterOverlayVisible: Boolean) : ReportScreenEvent()
+    data class OnToggleSelect(val id: java.util.UUID) : ReportScreenEvent()
+    data object OnClearSelection : ReportScreenEvent()
+    data class OnBulk(val change: com.ivy.domain.bulk.BulkChange) : ReportScreenEvent()
+    data class OnApplySavedFilter(val id: String) : ReportScreenEvent()
+    data class OnSaveFilter(val name: String) : ReportScreenEvent()
+    data class OnDeleteSavedFilter(val id: String) : ReportScreenEvent()
     data class OnTagSearch(val data: String) : ReportScreenEvent()
     data class OnTreatTransfersAsIncomeExpense(val transfersAsIncomeExpense: Boolean) :
         ReportScreenEvent()

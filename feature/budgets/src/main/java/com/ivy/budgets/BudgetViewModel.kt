@@ -11,18 +11,15 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
 import com.ivy.budgets.model.DisplayBudget
+import com.ivy.domain.budget.BudgetDefinition
+import com.ivy.domain.budget.BudgetPeriod
+import com.ivy.domain.budget.BudgetProgressUseCase
+import java.time.temporal.WeekFields
+import java.util.Locale
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.model.Category
-import com.ivy.data.model.Expense
-import com.ivy.data.model.Income
-import com.ivy.data.model.Transaction
-import com.ivy.data.model.Transfer
 import com.ivy.data.repository.CategoryRepository
-import com.ivy.data.temp.migration.getAccountId
-import com.ivy.data.temp.migration.getValue
-import com.ivy.frp.sumOfSuspend
 import com.ivy.legacy.data.model.FromToTimeRange
-import com.ivy.legacy.data.model.toCloseTimeRange
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Budget
 import com.ivy.legacy.domain.deprecated.logic.BudgetCreator
@@ -32,12 +29,8 @@ import com.ivy.ui.ComposeViewModel
 import com.ivy.ui.R
 import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.budget.BudgetsAct
-import com.ivy.wallet.domain.action.exchange.ExchangeAct
 import com.ivy.wallet.domain.action.settings.BaseCurrencyAct
-import com.ivy.wallet.domain.action.transaction.HistoryTrnsAct
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
-import com.ivy.wallet.domain.pure.exchange.ExchangeData
-import com.ivy.wallet.domain.pure.transaction.trnCurrency
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -57,8 +50,7 @@ class BudgetViewModel @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val budgetsAct: BudgetsAct,
     private val baseCurrencyAct: BaseCurrencyAct,
-    private val historyTrnsAct: HistoryTrnsAct,
-    private val exchangeAct: ExchangeAct,
+    private val budgetProgress: BudgetProgressUseCase,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
 ) : ComposeViewModel<BudgetScreenState, BudgetScreenEvent>() {
@@ -192,29 +184,37 @@ class BudgetViewModel @Inject constructor(
             ).toRange(startDateOfMonth = startDateOfMonth, timeConverter, timeProvider)
             val budgets = budgetsAct(Unit)
 
-            appBudgetMax.doubleValue = budgets
+            // The toolbar's totals are monthly figures: a week's or a year's budget is not part of "this month".
+            val monthly = budgets.filter { BudgetPeriod.parse(it.period) == BudgetPeriod.MONTH }
+            appBudgetMax.doubleValue = monthly
                 .filter { it.categoryIdsSerialized.isNullOrBlank() }
                 .maxOfOrNull { it.amount } ?: 0.0
 
-            categoryBudgetsTotal.doubleValue = budgets
+            categoryBudgetsTotal.doubleValue = monthly
                 .filter { it.categoryIdsSerialized.isNotNullOrBlank() }
                 .sumOf { it.amount }
 
-            this@BudgetViewModel.budgets.value = com.ivy.legacy.utils.ioThread {
-                budgets.map {
-                    DisplayBudget(
-                        budget = it,
-                        spentAmount = calculateSpentAmount(
-                            budget = it,
-                            transactions = historyTrnsAct(timeRange.toCloseTimeRange()),
-                            accounts = accounts,
-                            baseCurrencyCode = baseCurrency
-                        )
-                    )
-                }.toImmutableList()
+            val progress = com.ivy.legacy.utils.ioThread {
+                budgetProgress.load(
+                    budgets = budgets.map { it.toDefinition() },
+                    baseCurrency = baseCurrency,
+                    startDayOfMonth = startDateOfMonth,
+                    firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
+                )
             }
+            this@BudgetViewModel.budgets.value = budgets.map {
+                val own = progress[it.id]
+                DisplayBudget(
+                    budget = it,
+                    spentAmount = own?.current?.spent?.toDouble() ?: 0.0,
+                    period = BudgetPeriod.parse(it.period),
+                    progress = own,
+                )
+            }.toImmutableList()
             totalRemainingBudget.doubleValue = calculateTotalRemainingBudget(
-                budgets = this@BudgetViewModel.budgets.value,
+                budgets = this@BudgetViewModel.budgets.value
+                    .filter { it.period == BudgetPeriod.MONTH }
+                    .toImmutableList(),
                 categoryBudgetsTotal = categoryBudgetsTotal.doubleValue
             )
             this@BudgetViewModel.accounts.value = accounts
@@ -223,45 +223,14 @@ class BudgetViewModel @Inject constructor(
         }
     }
 
-    private suspend fun calculateSpentAmount(
-        budget: Budget,
-        transactions: List<Transaction>,
-        baseCurrencyCode: String,
-        accounts: List<Account>
-    ): Double {
-        // TODO: Re-work this by creating an FPAction for it
-        val accountsFilter = budget.parseAccountIds()
-        val categoryFilter = budget.parseCategoryIds()
-
-        return transactions
-            .filter { accountsFilter.isEmpty() || accountsFilter.contains(it.getAccountId()) }
-            .filter { categoryFilter.isEmpty() || categoryFilter.contains(it.category?.value) }
-            .sumOfSuspend {
-                when (it) {
-                    is Income -> {
-                        0.0 // ignore income
-                    }
-
-                    is Expense -> {
-                        // increment spent amount
-                        exchangeAct(
-                            ExchangeAct.Input(
-                                data = ExchangeData(
-                                    baseCurrency = baseCurrencyCode,
-                                    fromCurrency = trnCurrency(it, accounts, baseCurrencyCode)
-                                ),
-                                amount = it.getValue()
-                            )
-                        ).getOrNull()?.toDouble() ?: 0.0
-                    }
-
-                    is Transfer -> {
-                        // ignore transfers for simplicity
-                        0.0
-                    }
-                }
-            }
-    }
+    private fun Budget.toDefinition(): BudgetDefinition = BudgetDefinition(
+        id = id,
+        limit = amount.toBigDecimal(),
+        period = BudgetPeriod.parse(period),
+        accountIds = parseAccountIds().toSet(),
+        categoryIds = parseCategoryIds().toSet(),
+        createdAt = createdAt,
+    )
 
     private fun createBudget(data: CreateBudgetData) {
         viewModelScope.launch {
