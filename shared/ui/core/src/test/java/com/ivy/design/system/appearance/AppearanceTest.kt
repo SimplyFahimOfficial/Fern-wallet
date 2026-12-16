@@ -221,7 +221,9 @@ class AppearanceTest {
                     "$preset dark=$dark arrow".takeIf { contrastRatio(expense, Color.White) < 3f },
                     "$preset dark=$dark card".takeIf { contrastRatio(expense, palette[ColorToken.Card]) < 3f },
                     "$preset dark=$dark page".takeIf { contrastRatio(expense, palette[ColorToken.Background]) < 3f },
-                    "$preset dark=$dark not red".takeIf { expense.red < 2 * expense.green || expense.red < 2 * expense.blue },
+                    "$preset dark=$dark not red".takeIf {
+                        expense.red < 2 * expense.green || expense.red < 2 * expense.blue
+                    },
                 )
             }
         }

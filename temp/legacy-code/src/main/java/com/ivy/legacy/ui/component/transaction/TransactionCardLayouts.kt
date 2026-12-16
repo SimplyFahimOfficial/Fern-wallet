@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 
@@ -102,6 +103,13 @@ internal fun TransactionAmountLayout(
 
 private val MinTransferName = 72.dp
 
+// Which part of the route each child is, so the layout does not depend on their order.
+private const val RouteFromIcon = "fromIcon"
+private const val RouteFromName = "fromName"
+private const val RouteArrow = "arrow"
+private const val RouteToIcon = "toIcon"
+private const val RouteToName = "toName"
+
 /**
  * A transfer's route: [fromIcon] [fromName] [arrow] [toIcon] [toName]. The names share the width fairly (a short one
  * keeps all it needs, two long ones get half each) and wrap to two lines. If either would still be left with less
@@ -119,16 +127,18 @@ internal fun TransferRouteLayout(
     Layout(
         modifier = modifier,
         content = {
-            Box { fromIcon() }
-            Box { fromName() }
-            Box { arrow() }
-            Box { toIcon() }
-            Box { toName() }
+            Box(Modifier.layoutId(RouteFromIcon)) { fromIcon() }
+            Box(Modifier.layoutId(RouteFromName)) { fromName() }
+            Box(Modifier.layoutId(RouteArrow)) { arrow() }
+            Box(Modifier.layoutId(RouteToIcon)) { toIcon() }
+            Box(Modifier.layoutId(RouteToName)) { toName() }
         },
     ) { measurables, constraints ->
-        val (fromIconM, fromNameM, arrowM) = measurables
-        val toIconM = measurables[3]
-        val toNameM = measurables[4]
+        val fromIconM = measurables.first { it.layoutId == RouteFromIcon }
+        val fromNameM = measurables.first { it.layoutId == RouteFromName }
+        val arrowM = measurables.first { it.layoutId == RouteArrow }
+        val toIconM = measurables.first { it.layoutId == RouteToIcon }
+        val toNameM = measurables.first { it.layoutId == RouteToName }
         val startPad = 8.dp.roundToPx()
         val endPad = 20.dp.roundToPx()
         val iconGap = 4.dp.roundToPx()

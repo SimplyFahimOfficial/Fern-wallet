@@ -25,8 +25,8 @@ import com.ivy.wallet.ui.theme.Green
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
 fun IvySwitch(
-    modifier: Modifier = Modifier,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
     // null: the switch only shows its state and takes no touches (a parent row is the control).
     onEnabledChange: ((checked: Boolean) -> Unit)?
 ) {
