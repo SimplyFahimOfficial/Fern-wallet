@@ -139,6 +139,15 @@ Both boot an Android 14 emulator. Integration tests run the `androidTest` suites
 fails if it crashes, ANRs or isn't running after 15 seconds. That usually means an R8 rule is missing or the Hilt
 graph is broken. Download `smoke-test-logs` (contains `crash.txt` and `logcat.txt`) from the failed run.
 
+- **"the display did not rotate to landscape on API 36"** / **"portrait lock should hold"**: the landscape step reads the
+  display's real rotation. From API 36 an app targeting 36 is rotated on a window of 600 dp or more; below that the
+  portrait lock holds, and the run's summary says "Landscape: NOT exercised". Either message means the platform or the
+  manifest changed, or `dumpsys input` stopped printing `SurfaceOrientation` (the script then reads
+  `dumpsys window displays`); check `commands.txt` in the artifact. The script puts the emulator's settings back on
+  every exit, so a reused snapshot is not left in landscape or at a large font.
+- Reproduce without an emulator: `python3 -m unittest tests.test_smoke_test` in `scripts/ci` runs the real script
+  against a fake device (`SMOKE_FAST=1` skips the waits).
+
 ## Security checks
 
 - **Secret scan (gitleaks)**: a commit in your PR contains something that looks like a credential. Values are

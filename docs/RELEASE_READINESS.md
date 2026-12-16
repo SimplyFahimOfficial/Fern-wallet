@@ -34,8 +34,11 @@ See [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors). Checked on the
   untouched (version 134), so installing the new APK over `main`'s runs no new migration.
 - **Signing.** Release signing is the same `signingConfigs.release` for both; with the `SIGNING_*` variables unset the APK is
   left unsigned (a source build used to fail with "Keystore file not set"). `release.yml` still refuses anything not signed
-  with the release key, the public debug key or a CI key. Whether the real release key matches the one Google Play will
-  hold (`RELEASE_CERT_SHA256`) can only be checked in Play Console: **not verified**.
+  with the release key, the public debug key or a CI key. **Updates in place depend on the certificate, not the flavor**:
+  GitHub to GitHub works; GitHub to or from Play works only if Play's app-signing key is Fern's release certificate
+  (`RELEASE_CERT_SHA256`, to check in Play Console, **not verified**); official F-Droid builds are signed by F-Droid's key,
+  so there is no in-place update between F-Droid and either of the others (backup, reinstall, import). See
+  [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#updating-between-channels).
 - **Offline.** No `INTERNET` permission in either APK or the bundle (`check_apk_policy.py`, enforced since PR-05).
   Permissions are the 8 of `main`.
 - **No proprietary libraries.** No `com.google.android.gms`, `com.google.android.play` or `com.google.firebase` class in
@@ -51,11 +54,33 @@ See [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors). Checked on the
 | # | Finding | Severity | Fix | Proof |
 |--:|---|---|---|---|
 | 1 | **Saved icons disappeared from release builds.** Icons are stored by name and resolved with `Resources.getIdentifier`; the resource shrinker removed 523 of 543 `ic_vue_*` / `ic_custom_*` drawables, so a saved category or account icon fell back to the default (`docs/compat/icon-ids.txt` promises they keep resolving). | High (user data, every release build) | `app/src/main/res/raw/keep.xml` | the APK of `main` had 20 of 543; now 543 of 543. `check_apk_policy.py --drawables-dir` fails a build that loses any, in `android-checks.yml` and `release.yml`; it fails on `main`'s APK and passes on the new one. Cost: +420 KB |
-| 2 | **Legacy CSV import invented a date.** A date that could not be parsed became "one year before now" and the transaction was imported. | High (silent wrong money data) | the row is rejected and counted as failed (same for a due date); blank dates behave as before | regression test on real Room data; fails against the old importer |
+| 2 | **Legacy CSV import invented a date.** A date that could not be parsed became "one year before now" and the transaction was imported. | High (silent wrong money data) | the row is rejected and counted as failed (same for a due date); blank dates behave as before | regression test on real Room data; fails against the old importer. The first version of this fix was itself reviewed: see section 3a |
 | 3 | **Legacy CSV import never recorded its failed rows** (`persistentListOf().add()` returns a new list that was discarded). | Medium | mutable list | same test |
 | 4 | Small status text failed WCAG AA on light themes (income 1.98:1, overdue 3.27:1, against 4.5:1). | Medium (accessibility) | `FernPalette.smallText`, used for field errors, the wrong-password message, budget status and the net-worth figures | `ContrastAaTest` over every preset, mode and surface; fails (with those numbers) when the helper is reduced to the raw colour |
 | 5 | Fixed 48 dp height of the two CSV buttons clipped text at large font sizes. | Low | `heightIn(min = 48.dp)` | read |
 | 6 | `./gradlew testDebugUnitTest` and `lintRelease` would have silently skipped `:app` once flavors existed. | Medium (CI blind spot) | aliases registered in `app/build.gradle.kts` | **run**: `:app:testFossDebugUnitTest` and `:app:testPlayDebugUnitTest` both ran in the 1,660 tests |
+
+### 3a. Review round on PR #87 (HeyDeer, Sourcery)
+
+The first CSV fix introduced problems of its own. All were reproduced, fixed and covered by tests that fail against the
+previous code (`CsvImportIntegrityTest`, 12 of its 14 tests fail on the old importer; `JoinTransferLegsTest`).
+
+| # | Finding | Resolution |
+|--:|---|---|
+| 1 | Financisto pairing took the next *surviving* row, so a transfer whose second half was rejected consumed an unrelated transaction as its destination | The join sees every row in file order, rejected ones included. A transfer owns the row after it: both succeed or both are refused, also when the first half is the rejected one, when both name the same account, or when there is no row after it |
+| 2 | An account (or category) was created before the row was fully validated, so a rejected row left one behind | Rows are checked first without creating anything; accounts and categories are created only for rows that survive the join and the transfer checks |
+| 3 | A blank date with a time column and a valid due date was rejected (the time was read as the date) | The time belongs to the date: a blank date is no date, and the due date alone imports. A date with a blank time is read without it |
+| 4 | Dates were normalised silently: 31 April became 30 April, 24:00 became midnight | Every pattern is strict (`ResolverStyle.STRICT`, `u` for the year); a date that does not exist rejects the row. Leap days still import |
+| 5 | Failed rows (and parse text and exception messages) reached the debug log | Only counts and the exception class are logged, in both CSV flows; a runtime test captures Timber during an import and a static test guards the view models |
+| 6 | Rows that could not be saved (a transfer with no destination or to itself, `NaN` or infinite amounts) were counted as imported | Those rows are rejected before anything is created; the count is of transactions actually saved, and every failed row, whatever the reason, is in the result |
+| 7 | The benchmark seed might not reach flavored benchmark variants | **Checked, no change needed:** `fossBenchmarkRelease` and `fossNonMinifiedRelease` compile and assemble, `benchmark:seed` is on exactly their classpaths and on none of release, play or debug, the seed provider is in the benchmark APK and absent from release. CI now compiles those variants so a future flavor change cannot break it silently |
+| 8 | Docs promised in-place updates between all channels | Corrected: in-place updates depend on the signing certificate; official F-Droid builds carry F-Droid's key, Play's depends on its app-signing key. Backup, reinstall, import is the documented path (`STORE_DISTRIBUTION.md`, "Updating between channels") |
+| 9 | The landscape step only checked that a setting was written, and the cleanup reset fixed defaults | The step asserts the display's real rotation: landscape on API 36+, portrait (the lock holds) below, and says which. The original rotation, auto-rotate, font scale, animation scale and any display override are saved first and restored on success, on a failed check and on a signal; an unset setting is deleted again. 8 tests drive the real script against a fake device; four mutations of the script are caught |
+
+Known limit of the pairing: Financisto's second row is recognised by position only, because its type column says
+nothing useful. A file that is missing a transfer's second row in the middle (not at the end) cannot be told from a
+valid pair; the importer then pairs by position as it always did, unless the two rows name the same account. No real
+Financisto export exists in the repository to check this against.
 
 ## 4. Optimization and clean-up (measured)
 
@@ -98,7 +123,7 @@ State after this PR, from code and tests (no TalkBack run):
 | Large fonts | Component-level tests at 150% and 200%; no whole-screen 200% goldens (Home, editor, Settings) |
 | Reduced motion | `ANIMATOR_DURATION_SCALE == 0` is honoured by every count-up, pulse, wave, chart and transition that Compose would not already skip; no infinite animation exists. The flag is read in `onResume` |
 | TalkBack | Roles, labels, headings, state and live regions on the secondary screens (PR-10), charts and filters (PR-12). The editor still leans on legacy components with thin semantics |
-| Tablet and landscape | Content is capped at 600 dp and centred; from 600 dp the portrait lock stops applying (target SDK 36); `WideWindowTest`; the smoke test now rotates a tablet-sized window |
+| Tablet and landscape | Content is capped at 600 dp and centred; from 600 dp the portrait lock stops applying (target SDK 36); `WideWindowTest`; the smoke test rotates a tablet-sized window and asserts the display really reached landscape on API 36 and up (below that the portrait lock holds, which it asserts too, and it says landscape was not exercised) |
 | **TST-05 automated checks** | **Not done.** The Compose accessibility checks were tried on the JVM and are inert under Robolectric (a 16 dp unlabeled clickable passes), so they were not added as a false assurance; they need the emulator job |
 
 Manual TalkBack script for the release checklist (a physical device): add a transaction; pay a credit card; read the Home
@@ -169,7 +194,9 @@ There is no `AGENTS.md` in the repository; `CONTRIBUTING.md`, `docs/Guidelines.m
 Nothing below was possible here. Run it before the first tag:
 
 1. The emulator jobs of `android-checks.yml` (androidTest migrations and backup, the extended smoke test on API 34 and 36,
-   foss and play) and `release.yml` on a real tag.
+   foss and play) and `release.yml` on a real tag. The smoke test's reading of the display rotation (`dumpsys input`
+   `SurfaceOrientation`, then `dumpsys window displays`) was only run against a fake device; **the first emulator run
+   confirms the format**. `release.yml`'s smoke test runs on API 34, where landscape is, by design, not exercised.
 2. **Upgrade test** on a device: install the last build the users have (there is no Fern release yet; use `main`'s APK),
    load a reference wallet, upgrade, check balances, planned payments, card statements and the icons of categories and
    accounts (fix 1). Then import a backup from the previous build, and check the previous build refuses a new backup
