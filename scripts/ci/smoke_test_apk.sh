@@ -180,11 +180,13 @@ display_rotation() {
 
 # wait_for_orientation <landscape|portrait>: true when the display gets that orientation within ten seconds.
 wait_for_orientation() {
-  local want="$1" rotation i
-  for i in 1 2 3 4 5 6 7 8 9 10; do
+  local want="$1" rotation
+  local attempts=10
+  while [ "$attempts" -gt 0 ]; do
     rotation="$(display_rotation)"
     case "$want:$rotation" in landscape:1 | landscape:3 | portrait:0 | portrait:2) return 0 ;; esac
     pause 1
+    attempts=$((attempts - 1))
   done
   return 1
 }
