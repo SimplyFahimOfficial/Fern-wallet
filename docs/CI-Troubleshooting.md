@@ -123,11 +123,12 @@ manifest that actually ships, after all library manifests are merged, against
 - **"not signed with the key from SIGNING_STORE_FILE"**: `signingConfigs.release` in `app/build.gradle.kts` no longer
   reads the signing environment variables.
 
-Run it locally:
+Run it locally (`--no-configuration-cache`, as CI does: the signing values are read while Gradle configures the build and
+must not be written to the configuration cache):
 
 ```sh
 keytool -genkeypair -keystore /tmp/ci.jks -storetype PKCS12 -alias ci -keyalg RSA -dname "CN=local" -storepass password -keypass password
-SIGNING_STORE_FILE=/tmp/ci.jks SIGNING_STORE_PASSWORD=password SIGNING_KEY_ALIAS=ci SIGNING_KEY_PASSWORD=password ./gradlew :app:assembleFossRelease
+SIGNING_STORE_FILE=/tmp/ci.jks SIGNING_STORE_PASSWORD=password SIGNING_KEY_ALIAS=ci SIGNING_KEY_PASSWORD=password ./gradlew --no-configuration-cache :app:assembleFossRelease
 python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/foss/release/app-foss-release.apk \
   --aapt2 "$ANDROID_HOME/build-tools/<version>/aapt2" --policy .github/apk-policy.json --package com.fernwallet.app \
   --drawables-dir shared/ui/core/src/main/res/drawable
