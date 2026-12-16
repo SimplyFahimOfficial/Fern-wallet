@@ -32,3 +32,13 @@ ceb0e765086d71e7759a3d6e0b2434c3685fb669:app/src/main/java/com/ivy/wallet/networ
 4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:13
 4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:19
 4488447194db90660e456ff4e962447937f2f70c:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:25
+
+# The same five values again, under the squash-merge commit of PR #85 (3b19794edb21, 2026-12-15): squashing re-created the
+# files in one new commit, so the fingerprints above (commit 4488447194db) no longer match what a full-history scan
+# sees. The values are byte for byte those of 4488447194db; vectors.json is on the same lines, and the AES key moved from
+# line 57 to 61 of BackupCryptoTest.kt in the squashed commit. Re-verified on 2026-12-15 (docs/SECURITY.md).
+3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/java/com/ivy/data/backup/BackupCryptoTest.kt:generic-api-key:61
+3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:7
+3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:13
+3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:19
+3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:25

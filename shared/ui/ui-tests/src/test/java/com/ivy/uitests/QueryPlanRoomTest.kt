@@ -8,6 +8,8 @@ import com.ivy.base.model.TransactionType
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.TransactionEntity
+import com.ivy.data.search.TransactionFilter
+import com.ivy.data.search.TransactionFilterSql
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
@@ -82,21 +84,21 @@ class QueryPlanRoomTest {
         titles.forEachIndexed { i, title -> db.writeTransactionDao.save(expense(title, second = i.toLong())) }
         db.writeTransactionDao.save(expense(title = null, description = "coffee beans"))
         db.writeTransactionDao.save(expense(title = "coffee", deleted = true))
-        suspend fun search(pattern: String) =
-            db.transactionDao.findAllByTitleOrDescriptionLike(pattern).map { it.title ?: it.description }
+        suspend fun search(term: String) = db.transactionDao
+            .findAllByFilter(TransactionFilterSql.build(TransactionFilter(includeText = listOf(term))).toSupportQuery())
+            .map { it.title ?: it.description }
 
-        search("%100\\%%") shouldBe listOf("100% done")
-        search("%a\\_b%") shouldBe listOf("a_b")
-        search("%c:\\\\x%") shouldBe listOf("c:\\x")
-        // `_` stands for a character SQLite can't fold; the search screen then keeps exact matches.
-        search("%caf_%") shouldBe listOf("CAFÉ", "Café")
-        search("%COFFEE%") shouldBe listOf("Coffee", "coffee beans") // newest first, description too
-        search("%_%zm_r%") shouldBe listOf("İzmir") // the pattern for "İzmir" (lower-cased: i, U+0307, zmir)
-        search("%nothing%") shouldBe emptyList()
+        search("100%") shouldBe listOf("100% done")
+        search("a_b") shouldBe listOf("a_b")
+        search("c:\\x") shouldBe listOf("c:\\x")
+        // `_` stands for a character SQLite can't fold; the repository then keeps exact matches.
+        search("caf\u00e9") shouldBe listOf("CAFÉ", "Café")
+        search("COFFEE") shouldBe listOf("Coffee", "coffee beans") // newest first, description too
+        search("i\u0307zmir") shouldBe listOf("İzmir") // lower-cased İ is i, U+0307
+        search("nothing") shouldBe emptyList()
         // LIKE stops at NUL, so such rows always reach the exact Kotlin filter with their full text.
         db.writeTransactionDao.save(expense(title = "Trip", description = "memo\u0000valet"))
-        db.transactionDao.findAllByTitleOrDescriptionLike("%valet%").map { it.description } shouldBe
-            listOf("memo\u0000valet")
+        search("valet") shouldBe listOf("Trip")
         // A substring search reads every row: one query per (debounced) search, not one per keystroke.
         val like = "title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' " +
             "OR instr(title, char(0)) > 0 OR instr(description, char(0)) > 0"

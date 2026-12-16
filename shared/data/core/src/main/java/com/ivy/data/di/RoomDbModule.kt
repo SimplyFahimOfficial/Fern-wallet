@@ -9,6 +9,7 @@ import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.data.db.dao.read.CreditCardDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
+import com.ivy.data.db.dao.read.InsightsDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
@@ -52,6 +53,9 @@ object RoomDbModule {
 
     @Provides
     fun provideDbTransactionRunner(db: IvyRoomDatabase): DbTransactionRunner = RoomDbTransactionRunner(db)
+
+    @Provides
+    fun provideInsightsDao(db: IvyRoomDatabase): InsightsDao = db.insightsDao
 
     @Provides
     fun provideUserDao(db: IvyRoomDatabase): UserDao {

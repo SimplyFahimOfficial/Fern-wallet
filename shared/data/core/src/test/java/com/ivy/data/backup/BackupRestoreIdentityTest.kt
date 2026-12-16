@@ -70,6 +70,7 @@ class BackupRestoreIdentityTest {
     private val cardDao = FakeCreditCardDao()
     private val settingsDao = FakeSettingsDao()
     private val runner = FakeDbTransactionRunner()
+    private val observer = DataObserver()
     private val snapshots by lazy { PreRestoreSnapshots { tempFolder.root.resolve("pre-restore") } }
     private val tagDao = FakeTagDao()
     private val tagAssociationDao = FakeTagAssociationDao()
@@ -100,7 +101,7 @@ class BackupRestoreIdentityTest {
             sharedPrefs = mockk<SharedPrefs>(relaxed = true),
             json = json,
             dispatchersProvider = TestDispatchersProvider,
-            dataObserver = DataObserver(),
+            dataObserver = observer,
             tagsReader = tagDao,
             tagsWriter = tagDao,
             tagAssociationReader = tagAssociationDao,
@@ -603,6 +604,15 @@ class BackupRestoreIdentityTest {
 
         useCase.canUndoLastImport() shouldBe true
         useCase.deleteAllData {} shouldBe true // the import lock was released by the failed wipe
+    }
+
+    @Test
+    fun `a wipe counts as a replacement of the wallet only if it happened`() = runTest {
+        runCatching { useCase.deleteAllData { error("disk full") } }.isFailure shouldBe true
+        observer.walletReplacements shouldBe 0 // rolled back: a bulk Undo still has its wallet
+
+        useCase.deleteAllData {} shouldBe true
+        observer.walletReplacements shouldBe 1
     }
 
     @Test

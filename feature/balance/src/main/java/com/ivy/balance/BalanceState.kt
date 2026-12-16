@@ -1,16 +1,24 @@
 package com.ivy.balance
 
 import androidx.compose.runtime.Immutable
-import com.ivy.legacy.data.model.TimePeriod
-import kotlinx.collections.immutable.ImmutableList
+import com.ivy.domain.insights.InsightsResult
+import com.ivy.domain.insights.InsightsSpan
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
+import java.util.UUID
 
 @Immutable
+@Suppress("DataClassDefaultValues")
 data class BalanceState(
-    val period: TimePeriod,
-    val baseCurrencyCode: String,
-    val currentBalance: Double,
-    val plannedPaymentsAmount: Double,
-    val balanceAfterPlannedPayments: Double,
-    /** Currencies without a usable rate, left out of these totals (FIN-03). */
-    val missingRates: ImmutableList<String>,
+    val span: InsightsSpan = InsightsSpan.SixMonths,
+    val loading: Boolean = true,
+    val failed: Boolean = false,
+    /** Null until the first load finishes. While a newer span loads, the previous result stays on screen. */
+    val insights: InsightsResult? = null,
+    /** The month the charts are pointing at, an index into the series (the latest by default). */
+    val selected: Int = 0,
+    /** Category names by id; a missing id (and null) is "Unspecified". */
+    val categoryNames: ImmutableMap<UUID, String> = persistentMapOf(),
+    /** The user's "Hide balance" setting: amounts show as dots until the eye is tapped. */
+    val hidden: Boolean = false,
 )

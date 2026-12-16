@@ -1,3 +1,5 @@
+@file:Suppress("DataClassTypedIDs")
+
 package com.ivy.transactions
 
 import com.ivy.base.legacy.Transaction
@@ -54,4 +56,7 @@ sealed interface TransactionsEvent {
     data class SetSkipAllModalVisible(val visible: Boolean) : TransactionsEvent
     data class OnDeleteModal1Visible(val delete: Boolean) : TransactionsEvent
     data class OnChoosePeriodModalData(val data: ChoosePeriodModalData?) : TransactionsEvent
+    data class ToggleSelect(val id: java.util.UUID) : TransactionsEvent
+    data object ClearSelection : TransactionsEvent
+    data class Bulk(val change: com.ivy.domain.bulk.BulkChange) : TransactionsEvent
 }

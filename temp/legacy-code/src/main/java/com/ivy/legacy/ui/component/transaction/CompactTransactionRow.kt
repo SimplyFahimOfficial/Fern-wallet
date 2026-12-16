@@ -1,7 +1,6 @@
 package com.ivy.legacy.ui.component.transaction
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -60,6 +59,7 @@ fun CompactTransactionRow(
     transaction: Transaction,
     highlight: String?,
     modifier: Modifier = Modifier,
+    selection: RowSelection? = null,
     onClick: (Transaction) -> Unit,
 ) {
     val account = remember(baseData.accounts, transaction.accountId) {
@@ -104,6 +104,13 @@ fun CompactTransactionRow(
             .joinToString(" · ")
     }
 
+    val selectionLabels = SelectionLabels(
+        stringResource(R.string.selection_select),
+        stringResource(R.string.selection_selected),
+        stringResource(R.string.selection_not_selected),
+    )
+    val accent = FernTheme.palette[ColorToken.Accent]
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -111,12 +118,13 @@ fun CompactTransactionRow(
             .padding(top = CompactRowTopPadding)
             .sharedContainer(SharedKeys.transaction(transaction.id), UI.shapes.r4)
             .clip(UI.shapes.r4)
-            .clickable {
+            .selectableRow(selection, selectionLabels) {
                 if (account != null) {
                     onClick(transaction)
                 }
             }
             .background(UI.colors.medium, UI.shapes.r4)
+            .background(selectedTint(selection, accent), UI.shapes.r4)
             .returnPulse(transaction.id)
             .testTag("transaction_card")
     ) {

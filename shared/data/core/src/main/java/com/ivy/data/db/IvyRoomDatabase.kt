@@ -8,6 +8,7 @@ import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.read.CategoryDao
 import com.ivy.data.db.dao.read.CreditCardDao
 import com.ivy.data.db.dao.read.ExchangeRatesDao
+import com.ivy.data.db.dao.read.InsightsDao
 import com.ivy.data.db.dao.read.LoanDao
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.PlannedPaymentRuleDao
@@ -51,6 +52,7 @@ import com.ivy.data.db.migration.Migration129to130_LoanIncludeNote
 import com.ivy.data.db.migration.Migration130to131_CreditCards
 import com.ivy.data.db.migration.Migration131to132_AccountAppearance
 import com.ivy.data.db.migration.Migration132to133_Indexes
+import com.ivy.data.db.migration.Migration133to134_BudgetPeriods
 import com.ivy.domain.db.RoomTypeConverters
 import com.ivy.domain.db.migration.Migration105to106_TrnRecurringRules
 import com.ivy.domain.db.migration.Migration106to107_Wishlist
@@ -87,7 +89,7 @@ import com.ivy.domain.db.migration.Migration125to126_Tags
             spec = IvyRoomDatabase.DeleteSEMigration::class
         )
     ],
-    version = 133,
+    version = 134,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -105,6 +107,7 @@ abstract class IvyRoomDatabase : RoomDatabase() {
     abstract val tagDao: TagDao
     abstract val tagAssociationDao: TagAssociationDao
     abstract val creditCardDao: CreditCardDao
+    abstract val insightsDao: InsightsDao
 
     abstract val writeAccountDao: WriteAccountDao
     abstract val writeTransactionDao: WriteTransactionDao
@@ -150,6 +153,7 @@ abstract class IvyRoomDatabase : RoomDatabase() {
             Migration130to131_CreditCards(),
             Migration131to132_AccountAppearance(),
             Migration132to133_Indexes(),
+            Migration133to134_BudgetPeriods(),
         )
 
         @Suppress("SpreadOperator")

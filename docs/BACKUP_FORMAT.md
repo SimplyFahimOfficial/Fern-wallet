@@ -369,3 +369,12 @@ Robolectric: `AutoBackupWorkTest` (the real WorkManager: constraints, periodic i
 password after the dialog is gone; the arrays are wiped), `AtomicWritesRoomTest` (wipe).
 Paparazzi: `AutoBackupScreenPaparazziTest`. Instrumented (emulator job): `BackupV4AndroidTest` with the real Room, ImageDecoder and
 DataStore, and `BackupDataUseCaseAndroidTest`.
+
+## Budget periods (PR-12)
+
+A budget (`budgets` in `data.json`) has two more keys: `period` (`MONTH`, `WEEK` or `YEAR`) and `createdAt` (epoch milliseconds,
+when its history starts). Both are written only when they are not the default (`MONTH`, none), so a monthly budget is written
+exactly as before and no format version changed. A backup without them restores the budget as monthly with no creation time. A
+`period` this version does not know is read as monthly. An older Fern ignores both keys, so it restores a weekly or yearly budget as
+a monthly one (the amount and the accounts and categories are kept). Recent searches and saved report filters are not part of a
+backup: they stay on the device (and are removed by "Delete all data").

@@ -8,6 +8,10 @@ import com.ivy.legacy.ui.component.MissingRatesNotice
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,10 +47,14 @@ import com.ivy.legacy.data.AppBaseData
 import com.ivy.legacy.data.LegacyDueSection
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.ui.component.IncomeExpensesCards
+import com.ivy.legacy.ui.component.transaction.TransactionSelection
+import com.ivy.legacy.ui.component.transaction.SelectionBarZIndex
+import com.ivy.legacy.ui.component.transaction.TransactionSelectionUi
 import com.ivy.legacy.ui.component.transaction.TransactionsDividerLine
 import com.ivy.legacy.ui.component.transaction.transactions
 import com.ivy.legacy.utils.clickableNoIndication
 import com.ivy.legacy.utils.rememberInteractionSource
+import com.ivy.navigation.BalanceScreen
 import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.ReportScreen
 import com.ivy.navigation.navigation
@@ -97,6 +105,17 @@ private fun BoxWithConstraintsScope.UI(
     val context = LocalContext.current
 
     val listState = rememberScrollPositionListState(key = "reports")
+    var savedFiltersVisible by remember { mutableStateOf(false) }
+    if (savedFiltersVisible) {
+        SavedFiltersDialog(
+            saved = state.savedFilters,
+            canSave = state.filter != null,
+            onApply = { onEventHandler.invoke(ReportScreenEvent.OnApplySavedFilter(it.id)) },
+            onDelete = { onEventHandler.invoke(ReportScreenEvent.OnDeleteSavedFilter(it.id)) },
+            onSave = { onEventHandler.invoke(ReportScreenEvent.OnSaveFilter(it)) },
+            onDismiss = { savedFiltersVisible = false },
+        )
+    }
 
     AnimatedVisibility(
         visible = state.loading,
@@ -144,6 +163,16 @@ private fun BoxWithConstraintsScope.UI(
             )
         }
 
+        state.insights?.let { insights ->
+            item(key = "insights_card") {
+                InsightsCard(
+                    insights = insights,
+                    hidden = state.hideBalance,
+                    onOpen = { nav.navigateTo(BalanceScreen) },
+                )
+            }
+        }
+
         item {
             Text(
                 modifier = Modifier.padding(
@@ -153,6 +182,17 @@ private fun BoxWithConstraintsScope.UI(
                 style = UI.typo.h2.style(
                     fontWeight = FontWeight.ExtraBold
                 )
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            ReportChips(
+                state = state,
+                onEvent = onEventHandler,
+                openFilter = {
+                    onEventHandler.invoke(ReportScreenEvent.OnFilterOverlayVisible(filterOverlayVisible = true))
+                },
+                openSaved = { savedFiltersVisible = true },
             )
 
             Spacer(Modifier.height(8.dp))
@@ -287,6 +327,9 @@ private fun BoxWithConstraintsScope.UI(
                 },
                 emptyStateTitle = stringRes(R.string.no_transactions),
                 emptyStateText = stringRes(R.string.no_transactions_for_your_filter),
+                selection = TransactionSelection(state.selectedIds) {
+                    onEventHandler.invoke(ReportScreenEvent.OnToggleSelect(it.id))
+                },
                 onSkipTransaction = {
                     onEventHandler.invoke(ReportScreenEvent.SkipTransactionLegacy(transaction = it))
                 },
@@ -308,6 +351,18 @@ private fun BoxWithConstraintsScope.UI(
             }
         }
     }
+
+    TransactionSelectionUi(
+        modifier = Modifier.align(Alignment.TopCenter).zIndex(SelectionBarZIndex),
+        count = state.selectedIds.size,
+        total = state.selectionTotal,
+        busy = state.selectionBusy,
+        categories = state.categories.drop(1), // the first is the "Unspecified" placeholder of the filter
+        accounts = state.accounts,
+        tags = state.allTags,
+        onClear = { onEventHandler.invoke(ReportScreenEvent.OnClearSelection) },
+        onChange = { onEventHandler.invoke(ReportScreenEvent.OnBulk(it)) },
+    )
 
     FilterOverlay(
         visible = state.filterOverlayVisible,
@@ -434,7 +489,16 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
 
             upcomingExpanded = true,
             overdueExpanded = true,
-            filter = ReportFilter.emptyFilter("BGN"),
+            filter = ReportFilter.emptyFilter("BGN").copy(
+                trnTypes = listOf(TransactionType.EXPENSE),
+                period = com.ivy.legacy.data.model.TimePeriod(
+                    fromToRange = com.ivy.legacy.data.model.FromToTimeRange(
+                        java.time.Instant.parse("2026-12-01T00:00:00Z"),
+                        java.time.Instant.parse("2026-12-31T23:59:59Z"),
+                    )
+                ),
+                accounts = listOf(acc1),
+            ),
             loading = false,
             accounts = persistentListOf(
                 acc1,

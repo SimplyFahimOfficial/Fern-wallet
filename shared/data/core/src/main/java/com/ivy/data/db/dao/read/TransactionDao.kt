@@ -2,6 +2,8 @@ package com.ivy.data.db.dao.read
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.sqlite.db.SupportSQLiteQuery
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionEntity
 import java.time.Instant
@@ -232,18 +234,12 @@ interface TransactionDao {
     suspend fun countHappenedTransactions(): Long
 
     /**
-     * Search (PERF-04): transactions whose title or description is LIKE [pattern], in the order of
-     * [findAll]. [pattern] escapes `%`, `_` and `\` with `\`. SQLite's LIKE ignores case for ASCII
-     * only, so callers widen the pattern and filter the result exactly (see the search screen). LIKE also
-     * stops at NUL, so rows with a NUL in either field are always returned for that exact filter.
+     * The rows of one [com.ivy.data.search.TransactionFilterSql] query (Search and Reports, NEW-04). The
+     * statement is built there from bound arguments only; it is `SELECT t.* FROM transactions t ...`.
+     * Cancelling the caller interrupts the running statement.
      */
-    @Query(
-        "SELECT * FROM transactions WHERE isDeleted = 0 AND " +
-            "(title LIKE :pattern ESCAPE '\\' OR description LIKE :pattern ESCAPE '\\' " +
-            "OR instr(title, char(0)) > 0 OR instr(description, char(0)) > 0) " +
-            "ORDER BY dateTime DESC, dueDate ASC"
-    )
-    suspend fun findAllByTitleOrDescriptionLike(pattern: String): List<TransactionEntity>
+    @RawQuery
+    suspend fun findAllByFilter(query: SupportSQLiteQuery): List<TransactionEntity>
 
     // Smart Title Suggestions
     @Query("SELECT * FROM transactions WHERE title LIKE :pattern AND isDeleted = 0")

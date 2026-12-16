@@ -561,7 +561,7 @@ class BackupDataUseCase @Inject constructor(
             onProgress(PROGRESS_SNAPSHOT)
 
             try {
-                transactionRunner.run {
+                replacingWallet {
                     // The user may have taken a while to answer: write only what they were shown.
                     if (resolution != null && prepare(parsed) != prepared) {
                         throw BackupImportException(ImportFailure.CHANGED)
@@ -735,6 +735,31 @@ class BackupDataUseCase @Inject constructor(
         baseCurrency = settingsDao.findFirstOrNull()?.currency.orEmpty(),
     )
 
+    /**
+     * [transactionRunner] for a write that replaces the whole wallet. [DataObserver.walletReplacements] is raised
+     * inside the transaction, before it can commit, so a bulk Undo that checks it inside its own transaction cannot
+     * interleave. It is taken back only when [block] itself fails: that always rolls the transaction back, so nothing
+     * was replaced. A failure or cancellation that arrives after the block (while committing, or after the commit
+     * was made) leaves it raised: the wallet may have been replaced, and an Undo then refuses.
+     */
+    private suspend fun <T> replacingWallet(block: suspend () -> T): T {
+        var rolledBack = false
+        return try {
+            transactionRunner.run {
+                dataObserver.markWalletReplaced()
+                try {
+                    block()
+                } catch (e: Throwable) {
+                    rolledBack = true
+                    throw e
+                }
+            }
+        } catch (e: Throwable) {
+            if (rolledBack) dataObserver.cancelWalletReplacement()
+            throw e
+        }
+    }
+
     private suspend fun deleteWithTags(id: UUID) {
         transactionWriter.deleteById(id)
         tagAssociationWriter.deleteAssociationsByAssociateId(id)
@@ -767,7 +792,7 @@ class BackupDataUseCase @Inject constructor(
                 locked = true
             }
             check(locked) { "An import is still running" }
-            transactionRunner.run {
+            replacingWallet {
                 deleteAllWalletData(includingRates = true)
                 alsoInTransaction()
             }
@@ -810,7 +835,7 @@ class BackupDataUseCase @Inject constructor(
             val before = if (saved != null) backupPreferences.read() else null
             if (saved != null) backupPreferences.apply(saved, exact = true)
             try {
-                transactionRunner.run {
+                replacingWallet {
                     // A copy made by an older version has no rates: keep the wallet's then.
                     deleteAllWalletData(includingRates = data.exchangeRates != null)
                     // Exactly the previous rows: they came from this database, so no re-validation.

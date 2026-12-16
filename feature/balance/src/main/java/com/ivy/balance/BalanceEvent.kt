@@ -1,9 +1,10 @@
 package com.ivy.balance
 
-import com.ivy.legacy.data.model.TimePeriod
+import com.ivy.domain.insights.InsightsSpan
 
 sealed interface BalanceEvent {
-    data class OnSetPeriod(val timePeriod: TimePeriod) : BalanceEvent
-    data object OnPreviousMonth : BalanceEvent
-    data object OnNextMonth : BalanceEvent
+    data class OnSetSpan(val span: InsightsSpan) : BalanceEvent
+    data class OnSelect(val index: Int) : BalanceEvent
+    data object OnToggleHidden : BalanceEvent
+    data object OnRetry : BalanceEvent
 }

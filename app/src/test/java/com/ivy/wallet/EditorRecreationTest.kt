@@ -84,6 +84,9 @@ class EditorRecreationTest {
         val vm = ViewModelProvider(owner)[EditTransactionViewModel::class.java]
         vm.start(screen)
         awaitMain { (vm.state("accounts") as List<*>).isNotEmpty() }
+        // The draft is only watched once the editor has loaded its transaction: typing before that (a loaded machine
+        // gets there late) is not stored, which this test would then report as a restore failure.
+        awaitMain { runCatching { vm.transactionId() }.isSuccess }
         vm.onEvent(EditTransactionViewEvent.OnAmountChanged(12.3))
         vm.onEvent(EditTransactionViewEvent.OnTitleChanged("Groceries"))
         awaitMain { vm.state("amount") == 12.3 }

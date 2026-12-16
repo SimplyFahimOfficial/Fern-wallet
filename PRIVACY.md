@@ -6,7 +6,7 @@ of the current source code in this repository.
 ## Data stored on your device
 
 Accounts (including credit-card details: only the last four digits, never the full card number, CVV or expiry), transactions, categories, budgets, planned payments, loans, tags and settings are stored locally
-in an app-private SQLite database and preferences. Android backup is disabled (`allowBackup="false"`), so
+in an app-private SQLite database and preferences. Your last searches and the report filters you save are kept in the preferences only: they are not in backups and "Delete all data" removes them. Android backup is disabled (`allowBackup="false"`), so
 this data is not copied to Google Drive by the system. Backups are only created when you choose
 **Settings → Backup data** (saved wherever you pick) or when you turn on **Settings → Automatic backups**
 (saved in the folder you pick, on the schedule you pick). They include your accounts, transactions, exchange rates, settings
