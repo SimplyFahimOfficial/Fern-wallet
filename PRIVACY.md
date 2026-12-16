@@ -39,8 +39,9 @@ The APK from GitHub or F-Droid (the `foss` build) and the bundle on Google Play 
 app: same package name, same data format, no network permission. Neither contains a Google Play Services,
 Play Core or Firebase library; the build fails if one is added to the `foss` build. They can be signed by different
 keys depending on where you get them, and Android only updates an app in place when the key is the same. To move
-between stores, use **Settings → Backup data**, install the other build, then **Import data**; see
-[docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md#updating-between-channels).
+between stores, back up, check the confirmation (images can be left out, and some settings are never in a backup), then
+uninstall, install the other build and import; see
+[docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md#updating-between-channels) before you uninstall.
 
 ## No analytics, ads or tracking
 

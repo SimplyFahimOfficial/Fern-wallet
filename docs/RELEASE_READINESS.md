@@ -67,7 +67,7 @@ previous code (`CsvImportIntegrityTest`, 12 of its 14 tests fail on the old impo
 
 | # | Finding | Resolution |
 |--:|---|---|
-| 1 | Financisto pairing took the next *surviving* row, so a transfer whose second half was rejected consumed an unrelated transaction as its destination | The join sees every row in file order, rejected ones included. A transfer owns the row after it: both succeed or both are refused, also when the first half is the rejected one, when both name the same account, or when there is no row after it |
+| 1 | Financisto pairing took the next *surviving* row, so a transfer whose second half was rejected consumed an unrelated transaction as its destination | The join sees every row in file order, rejected ones included. A transfer owns the row after it: both succeed or both are refused, also when the first half is the rejected one, when both name the same account, or when there is no row after it. *Refined in 3b: the row after it is taken as its other half only when the file's evidence fits.* |
 | 2 | An account (or category) was created before the row was fully validated, so a rejected row left one behind | Rows are checked first without creating anything; accounts and categories are created only for rows that survive the join and the transfer checks |
 | 3 | A blank date with a time column and a valid due date was rejected (the time was read as the date) | The time belongs to the date: a blank date is no date, and the due date alone imports. A date with a blank time is read without it |
 | 4 | Dates were normalised silently: 31 April became 30 April, 24:00 became midnight | Every pattern is strict (`ResolverStyle.STRICT`, `u` for the year); a date that does not exist rejects the row. Leap days still import |
@@ -77,10 +77,32 @@ previous code (`CsvImportIntegrityTest`, 12 of its 14 tests fail on the old impo
 | 8 | Docs promised in-place updates between all channels | Corrected: in-place updates depend on the signing certificate; official F-Droid builds carry F-Droid's key, Play's depends on its app-signing key. Backup, reinstall, import is the documented path (`STORE_DISTRIBUTION.md`, "Updating between channels") |
 | 9 | The landscape step only checked that a setting was written, and the cleanup reset fixed defaults | The step asserts the display's real rotation: landscape on API 36+, portrait (the lock holds) below, and says which. The original rotation, auto-rotate, font scale, animation scale and any display override are saved first and restored on success, on a failed check and on a signal; an unset setting is deleted again. 8 tests drive the real script against a fake device; four mutations of the script are caught |
 
-Known limit of the pairing: Financisto's second row is recognised by position only, because its type column says
-nothing useful. A file that is missing a transfer's second row in the middle (not at the end) cannot be told from a
-valid pair; the importer then pairs by position as it always did, unless the two rows name the same account. No real
-Financisto export exists in the repository to check this against.
+### 3b. Second review round on PR #87 (HeyDeer, Vorflux, CI)
+
+| # | Finding | Resolution |
+|--:|---|---|
+| 1 | A transfer's receiving amount was not validated: `NaN` or `1e999` threw while saving, after earlier rows were saved (reproduced: `NumberFormatException` in `build`, so the screen showed no import although rows were written); zero and negative values were silently replaced by the sending amount | A supplied receiving amount must be a finite number above zero, otherwise the row is rejected before anything is created. **Not supplied** (no such column in the format, a short row, a blank cell) keeps the old fallback to the sending amount, as every format without the column needs |
+| 2 | Financisto pairing consumed the next row even when the transfer's counterpart was missing from the file entirely | The next row is the counterpart only when the file says so: **opposite signs, two different accounts and the same moment** (when both rows could be read). The same sign, or another moment, means the counterpart is missing: the transfer is refused alone and the next row stays what it is. If an amount or account could not be read, or both rows name one account, both are refused and listed. The direction follows the sign, not the row order |
+| 3 | Account names were not normalised: `Cash ` and `Cash` passed the self-transfer check, then persistence trimmed one of them | Names are trimmed once, where they are read, with the rule persistence uses (`NotBlankTrimmedString`); the comparison, the lookup of an existing account or category, and the stored name now agree, so no second account is created for a name with spaces around it |
+| 4 | The store-switching docs said a backup "restores everything" | They now say what a backup leaves out (images beyond 512 or 64 MiB, scheduled-backup settings and their folder grant, the app lock timeout and the other security settings, the launcher icon, widgets, recent searches, one-time flags), tell the user to read the confirmation and to keep the file before uninstalling, and list what is restored |
+| 5 | ShellCheck SC2034 in `smoke_test_apk.sh` (an unused loop variable) | A counter loop. `shellcheck scripts/ci/*.sh` is clean (0.10.0, the CI command) |
+| 6 | Guard comments and the icon guard: `keep.xml` named a guard that does not read `icon-ids.txt`; the gate repeated the families of `keep.xml` in a second list; a family outside the scanned directory was not covered; signing was skipped when a password was set without a keystore | The gate reads the families from `keep.xml` (one list); a test fails when `ItemIcon.kt` or the picker resolves a family that is not kept, and when a kept icon lives outside the scanned directory; the comment names the real guards. Signing: password set but no keystore stops the build with a clear message (it does not fall back to unsigned, which would hide a mistake); the unsigned case warns once on `assemble`/`bundle` of a release. The benchmark seed comment stays: it was checked last round and is checked again by CI |
+
+One slip of mine in this round is worth recording, because it is the failure this PR exists to prevent: a comment I added to
+`keep.xml` contained two hyphens in a row, which XML forbids. The shrinker ignores a malformed `keep.xml` without any message,
+the build still succeeded, and the release APK had 20 of 543 icons again; only the APK check on the artifact (not the build's
+exit code) showed it. The gate now parses `keep.xml` and fails on malformed XML (tested on the real file), and the APK was
+rebuilt and re-checked: 543 of 543 in both flavors.
+
+CI found two other things on the previous push: the `Detekt & Android lint` job failed with **HTTP 429 from Maven Central** while
+resolving Kotlin's own plugin BOM, before compiling anything (infrastructure, retried; detekt is clean locally on the same code),
+and `CI scripts tests` failed on the ShellCheck step above, the only failure in that job (its 107 tests passed). The emulator jobs
+(smoke test on API 34 and 36, foss and play; integration tests) passed.
+
+Known limit of the pairing: Financisto's second row is recognised by the evidence above, and the evidence cannot separate a real
+counterpart from an unrelated row that *happens* to be of the opposite sign, on another account, at exactly the same moment (for
+instance an income of 15 at the second a transfer of 100 was made). Such a row is paired. No real Financisto export exists in the
+repository to check any of this against; the amounts are not compared because a transfer between two currencies has two amounts.
 
 ## 4. Optimization and clean-up (measured)
 

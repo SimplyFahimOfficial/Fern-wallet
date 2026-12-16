@@ -16,7 +16,9 @@ Release notes for published builds are generated on the
   accepted or refused together, never paired with an unrelated transaction. Nothing from the file is written to the log.
 - **Two builds, one app.** The APK (GitHub, F-Droid) and the Google Play bundle have the same app ID and contain no
   Google Play library; neither asks for the internet. An app only updates in place when the same key signed it, and
-  F-Droid signs with its own key, so moving between stores means Backup data, reinstall, Import data. The rate-us code that could never be reached was removed.
+  F-Droid signs with its own key, so moving between stores means a backup, a reinstall and an import. A backup leaves out
+  some images (beyond 512 or 64 MiB), scheduled-backup settings, some security settings, the launcher icon and widgets:
+  check the confirmation and set those up again (docs/STORE_DISTRIBUTION.md). The rate-us code that could never be reached was removed.
 - **Readable status text on light themes.** Income, expense, overdue and upcoming text in field errors, the backup
   password prompt, budget history and Net worth now reaches the contrast that WCAG AA asks for. Dark themes are unchanged.
 - **Smaller assets.** Five bitmaps are lossless WebP (354 KB less in the app, same pixels). Unused fonts, images and code

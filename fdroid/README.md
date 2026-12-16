@@ -11,8 +11,9 @@ integration as `playImplementation` and put its code in `app/src/play`.
 
 **Signing and updates.** F-Droid builds this flavor from source and signs the APK with **its own key**, not the Fern
 release key that signs the GitHub APK and the Play upload. Android therefore does not update a GitHub or Play copy to
-the F-Droid one, or the other way round, in place. A user moves with **Settings → Backup data**, uninstall, install,
-**Settings → Import data**. Publishing the Fern-signed APK through F-Droid instead needs reproducible builds and a
+the F-Droid one, or the other way round, in place. A user moves with a backup, a check of what it
+leaves out (omitted images, scheduled-backup and security settings, the launcher icon and widgets), uninstall, install and
+import. Publishing the Fern-signed APK through F-Droid instead needs reproducible builds and a
 `Binaries:` entry, which are not set up. Details: [docs/STORE_DISTRIBUTION.md](../docs/STORE_DISTRIBUTION.md#updating-between-channels).
 
 ## State

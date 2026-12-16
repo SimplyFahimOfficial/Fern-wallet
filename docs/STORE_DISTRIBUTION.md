@@ -35,9 +35,30 @@ different key (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), whatever the flavor:
 | Google Play to GitHub APK | same condition |
 | Official F-Droid to or from GitHub or Play | **no.** F-Droid builds the `foss` flavor from source and signs it with its own key (this repository's draft recipe does not use F-Droid's reproducible-build route, which could publish the Fern-signed APK) |
 
-To move a wallet between channels where the table says no: **Settings → Backup data**, uninstall, install the other
-build, **Settings → Import data**. A backup restores everything the app stores (backup format 4), including settings
-and account images.
+To move a wallet between channels where the table says no, **do not uninstall until the backup is checked**: uninstalling
+deletes the app's data, and a backup is not a copy of everything.
+
+1. **Settings → Backup data.** Save the file somewhere that is not Fern's own storage, and keep it until the move is done.
+   If it is encrypted, the password is the only way to open it and cannot be recovered.
+2. **Read the confirmation.** If it says images were left out, those account images (logos and card backgrounds) are *not* in
+   the file: a backup holds at most 512 images and 64 MiB in total, and an image beyond that, or one that has gone missing,
+   is left out and counted (`docs/BACKUP_FORMAT.md`). If you need them, keep your own copy of those pictures before you
+   uninstall; the app cannot get them back from the backup.
+3. Uninstall, install the other build, then **Settings → Import data** and pick the file.
+4. **Set these up again, they are never in a backup:**
+   - scheduled backups: the folder, the schedule and a saved password (the folder access grant belongs to the old install,
+     so choose the folder again);
+   - app lock timeout, "Hide in recents", "Block screenshots" (a backup can turn the app lock *on*, never off, and restores no
+     other security setting);
+   - the launcher icon you picked, any widgets, shortcuts and the Quick Settings tile;
+   - recent searches and saved report filters, and one-time flags (the accepted disclaimer, dismissed cards, the
+     notification permission, which Android asks for again).
+
+   What a backup does restore: every table (accounts, transactions, budgets, loans, planned payments, tags, cards, settings),
+   exchange rates, the appearance and the feature switches, and these preferences: show notifications, reminder days, hide
+   balance, hide income, transfers as income and expense, start day of the month, category sort order. Check the totals of a
+   few accounts against the old install before you delete the file.
+
 
 
 ## Google Play
