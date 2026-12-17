@@ -79,11 +79,12 @@ class AppearanceTest {
         dark[ColorToken.Card] shouldBe Color(0xFF2B2C2D)
         dark[ColorToken.Income] shouldBe Color(0xFF14CC9E)
         dark[ColorToken.Accent] shouldBe Color(0xFF13876A)
-        dark[ColorToken.Expense] shouldBe dark[ColorToken.TextPrimary]
+        dark[ColorToken.Expense] shouldBe Color(0xFFF85149)
 
         val light = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
         light[ColorToken.Background] shouldBe Color(0xFFFAFAFA)
         light[ColorToken.Card] shouldBe Color(0xFFEFEEF0)
+        light[ColorToken.Expense] shouldBe Color(0xFFC62828)
     }
 
     @Test
@@ -205,5 +206,64 @@ class AppearanceTest {
             }
         }
         failures shouldBe emptyList()
+    }
+
+    private val namedPresets = AppearancePreset.entries.filter { it != AppearancePreset.System }
+    private val modes = listOf(false to false, true to false, true to true) // light, dark, AMOLED
+
+    @Test
+    fun `the default expense red reads as bold text and carries a white arrow, in every preset and mode`() {
+        val failures = namedPresets.flatMap { preset ->
+            modes.flatMap { (dark, amoled) ->
+                val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark, amoled)
+                val expense = palette[ColorToken.Expense]
+                listOfNotNull(
+                    "$preset dark=$dark arrow".takeIf { contrastRatio(expense, Color.White) < 3f },
+                    "$preset dark=$dark card".takeIf { contrastRatio(expense, palette[ColorToken.Card]) < 3f },
+                    "$preset dark=$dark page".takeIf { contrastRatio(expense, palette[ColorToken.Background]) < 3f },
+                    "$preset dark=$dark not red".takeIf {
+                        expense.red < 2 * expense.green || expense.red < 2 * expense.blue
+                    },
+                )
+            }
+        }
+        failures shouldBe emptyList()
+    }
+
+    @Test
+    fun `buttons and charts keep the text colour unless the user picked an expense colour`() {
+        namedPresets.forEach { preset ->
+            modes.forEach { (dark, amoled) ->
+                val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark, amoled)
+                palette.expenseInk() shouldBe ColorToken.TextPrimary
+            }
+        }
+
+        val picked = Color(0xFF8A3FFC)
+        val own = AppearanceSettings.Default.withColor(dark = true, ColorToken.Expense, picked).resolve(true, false)
+        own.expenseInk() shouldBe ColorToken.Expense
+        own[own.expenseInk()] shouldBe picked
+        // Only for the theme it was picked for.
+        AppearanceSettings.Default.withColor(dark = true, ColorToken.Expense, picked).resolve(false, false)
+            .expenseInk() shouldBe ColorToken.TextPrimary
+    }
+
+    @Test
+    fun `an expense colour that does not read is not applied, so buttons and charts stay on the text colour`() {
+        // Same as the card: it would vanish.
+        val invisible = AppearanceSettings.Default.withColor(dark = true, ColorToken.Expense, Color(0xFF2B2C2D))
+            .resolve(true, false)
+        invisible.expenseInk() shouldBe ColorToken.TextPrimary
+        invisible[ColorToken.Expense] shouldBe AppearanceSettings.Default.resolve(true, false)[ColorToken.Expense]
+    }
+
+    @Test
+    fun `a badge gets a white arrow where white reads and a dark one on the default income green`() {
+        Color(0xFFF85149).onBadge() shouldBe Color.White
+        Color(0xFFC62828).onBadge() shouldBe Color.White
+        Color(0xFF3D6FE0).onBadge() shouldBe Color.White
+        val green = Color(0xFF14CC9E)
+        green.onBadge() shouldBe green.contentColor()
+        (contrastRatio(green.onBadge(), green) >= 4.5f) shouldBe true
     }
 }

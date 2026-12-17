@@ -236,7 +236,6 @@
     <string name="import_export"><![CDATA[Importar e exportar]]></string>
     <string name="backup_data">Dados de backup</string>
     <string name="import_data">Importar dados</string>
-    <string name="app_settings">Configurações do aplicativo</string>
     <string name="lock_app">Bloquear aplicativo</string>
     <string name="show_notifications">Mostrar notificações</string>
     <string name="hide_balance">Ocultar saldo</string>
@@ -428,8 +427,6 @@
     <string name="confirm_skip_all">Confirme ignorar tudo</string>
     <string name="confirm_skip_all_description">Tem certeza de que deseja ignorar todos os pagamentos planejados em atraso?</string>
     <string name="switch_to_offline_mode">Mudar para o modo off-line</string>
-    <string name="delete_all_user_cloud_data_warning">AVISO! Esta ação excluirá todos os seus dados armazenados na nuvem por %1$s PERMANENTEMENTE. Os dados off-line armazenados no seu aplicativo local permanecerão.</string>
-    <string name="delete_all_cloud_data_question">Excluir todos os dados armazenados na nuvem?</string>
     <string name="experimental">Experimental</string>
     <string name="experimental_settings">Configurações experimentais</string>
     <string name="wallet_balance">Saldo da carteira</string>
@@ -454,7 +451,6 @@
     <string name="icons">Ícones</string>
     <string name="fonts">Fontes</string>
     <string name="tech_stack">Pilha de tecnologia</string>
-    <string name="tap_to_switch_theme">Toque para mudar de tema</string>
     <string name="do_not_use_for_backup_purposes">⚠\uFE0F Não use para fins de backup</string>
     <string name="done">Concluído</string>
     <string name="error">Erro</string>

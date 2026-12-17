@@ -3,6 +3,7 @@ package com.ivy.home
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.get
+import com.ivy.design.system.appearance.onBadge
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,7 +56,6 @@ import com.ivy.navigation.PieChartStatisticScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.wallet.ui.theme.Gray
-import com.ivy.wallet.ui.theme.findContrastTextColor
 import com.ivy.wallet.ui.theme.incomeTextColor
 import com.ivy.wallet.ui.theme.components.BalanceRowMini
 import com.ivy.wallet.ui.theme.components.IvyIcon
@@ -542,7 +542,7 @@ private fun RowScope.HeaderCard(
                     .size(32.dp)
                     .background(badgeColor, CircleShape),
                 icon = icon,
-                tint = findContrastTextColor(badgeColor),
+                tint = badgeColor.onBadge(),
             )
 
             Spacer(Modifier.width(8.dp))

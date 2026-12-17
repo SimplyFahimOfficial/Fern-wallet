@@ -289,7 +289,6 @@
     <string name="import_export"><![CDATA[Import & Export]]></string>
     <string name="backup_data">Backup data</string>
     <string name="import_data">Import data</string>
-    <string name="app_settings">App Settings</string>
     <string name="lock_app">Lock App</string>
     <string name="show_notifications">Show notifications</string>
     <string name="hide_balance">Hide balance</string>
@@ -486,8 +485,6 @@
     <string name="confirm_skip_all">Confirm skipping all</string>
     <string name="confirm_skip_all_description">Are you sure you want to skip all overdue planned payments?</string>
     <string name="switch_to_offline_mode">Switch to offline mode</string>
-    <string name="delete_all_user_cloud_data_warning">WARNING! This action will delete all your cloud-stored data for %1$s PERMANENTLY, the offline data stored in your local app will remain.</string>
-    <string name="delete_all_cloud_data_question">Delete all cloud-stored data?</string>
     <string name="experimental">Experimental</string>
     <string name="experimental_settings">Experimental Settings</string>
     <string name="wallet_balance">Wallet balance</string>
@@ -513,7 +510,6 @@
     <string name="icons">Icons</string>
     <string name="fonts">Fonts</string>
     <string name="tech_stack">Tech Stack</string>
-    <string name="tap_to_switch_theme">Tap to toggle theme</string>
     <string name="do_not_use_for_backup_purposes">⚠\uFE0F Not intended for backup use</string>
     <string name="done">Done</string>
     <string name="error">Error</string>
@@ -820,9 +816,37 @@
     <string name="undo_import_confirm_text">Your wallet will be replaced with the copy saved right before the import. Anything you added since then will be lost.</string>
     <string name="undo_import_done">Your previous data was restored.</string>
     <string name="undo_import_failed">Couldn\'t undo the import. Your data wasn\'t changed.</string>
+    <!-- Settings hierarchy -->
+    <string name="settings_edit_name">Edit name</string>
+    <string name="settings_group_preferences">Preferences</string>
+    <string name="settings_group_notifications">Notifications</string>
+    <string name="settings_group_data">Data and features</string>
+    <string name="settings_group_help">Help</string>
+    <string name="settings_appearance_title">Appearance &amp; personalisation</string>
+    <string name="settings_appearance_description">Theme, colours, home menu and app icon</string>
+    <string name="settings_appearance_description_language">Theme, colours, home menu, app icon and language</string>
+    <string name="settings_financial_title">Financial preferences</string>
+    <string name="settings_financial_description">Currency, exchange rates and start of the month</string>
+    <string name="settings_financial_currency">Currency</string>
+    <string name="settings_financial_reporting">Reporting</string>
+    <string name="settings_base_currency">Base currency</string>
+    <string name="settings_base_currency_description">Used to total all your accounts</string>
+    <string name="settings_security_title">Security &amp; privacy</string>
+    <string name="settings_security_description">App lock, screen privacy and hidden amounts</string>
+    <string name="settings_security_app">App security</string>
+    <string name="settings_security_screen">Screen privacy</string>
+    <string name="settings_security_financial">Financial privacy</string>
+    <string name="settings_backup_title">Backup &amp; data</string>
+    <string name="settings_backup_description">Backups, import, export and deleting your data</string>
+    <string name="settings_backup_attention">Automatic backup needs attention</string>
+    <string name="settings_backup_group">Backup</string>
+    <string name="settings_features_description">Optional features you can switch on or off</string>
+    <string name="settings_help_title">Help &amp; about</string>
+    <string name="settings_help_description">Help, version, source code and legal</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_version_value">%1$s (build %2$d)</string>
+    <string name="settings_legal">Legal</string>
     <!-- Appearance -->
-    <string name="appearance">Appearance</string>
-    <string name="appearance_entry_description">Theme, presets and every colour of the app</string>
     <string name="appearance_intro">Changes apply right away and are saved on this device.</string>
     <string name="appearance_preview">Preview</string>
     <string name="appearance_theme">Theme</string>

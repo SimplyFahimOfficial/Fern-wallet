@@ -219,7 +219,7 @@ Reviewed against "does it block a release": none does.
 | The 14 remaining `isLegacy` screens | **Deferred**, one flip per change, no user-visible effect |
 | CSV preset consolidation, removing `CSVImporter` | **Deferred.** No real export file of any supported app exists in the repository, so nothing can prove a replacement. The importer now fails visibly instead of inventing dates (section 3) |
 | Merged add-transaction widget receiver | **Deferred.** It would orphan placed widgets and cannot be tested without a device |
-| Cloud-sync leftovers (the "delete cloud data" dialog, `isSynced` writes) | **Deferred, checked.** The dialog's visibility flag is never set to true, so no sync entry is shown; the column stays because removing it is a migration |
+| Cloud-sync leftovers (the "delete cloud data" dialog, `isSynced` writes) | **Dialog removed since** (the Settings reorganisation: its event, handler and `LogoutLogic.cloudLogout()`, which only navigated home, had no caller). `isSynced` writes are **deferred, checked**: the column stays because removing it is a migration |
 | Fake DAOs to a test-fixtures source set | **Deferred** (test hygiene, touches six modules) |
 | Visual restyling of secondary screens, fixed 30 sp balance sizes in Categories, Loans and Pie chart | **Deferred** (product decision; they would be tested at 200% font on a device) |
 | Disclaimer legal clauses and the Import strings in other languages | **Deferred** (owner-reviewed text; translations preserved, English fallback) |
