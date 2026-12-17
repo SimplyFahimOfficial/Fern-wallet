@@ -15,6 +15,7 @@ import com.ivy.base.time.TimeProvider
 import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteLoanDao
+import com.ivy.data.db.entity.LoanRecordEntity
 import com.ivy.data.model.LoanType
 import com.ivy.data.repository.CreditCardRepository
 import com.ivy.frp.test.TestIdlingResource
@@ -31,6 +32,7 @@ import com.ivy.wallet.domain.action.account.AccountsAct
 import com.ivy.wallet.domain.action.account.selectable
 import com.ivy.wallet.domain.action.loan.LoansAct
 import com.ivy.wallet.domain.deprecated.logic.LoanCreator
+import com.ivy.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.ivy.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import com.ivy.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.ivy.wallet.domain.deprecated.logic.model.CreateLoanData
@@ -41,6 +43,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
@@ -62,7 +65,8 @@ class LoanViewModel @Inject constructor(
     private val loanWriter: WriteLoanDao,
     private val timeConverter: TimeConverter,
     private val timeProvider: TimeProvider,
-    private val dateTimePicker: DateTimePicker
+    private val dateTimePicker: DateTimePicker,
+    private val exchangeRatesLogic: ExchangeRatesLogic,
 ) : ComposeViewModel<LoanScreenState, LoanScreenEvent>() {
 
     private var baseCurrencyCode by mutableStateOf(getDefaultFIATCurrency().currencyCode)
@@ -226,9 +230,16 @@ class LoanViewModel @Inject constructor(
                         }
                         var currCode = findCurrencyCode(accounts, loan.accountId)
 
+                        // Loans can be in different currencies: the totals are in the base currency, and a loan
+                        // without a usable rate is left out of them (never added 1:1).
+                        val remaining = exchangeRatesLogic.convert(
+                            baseCurrency = defaultCurrencyCode,
+                            amount = (loanTotalAmount - amountPaid).toBigDecimal(),
+                            fromCurrency = currCode,
+                        )?.toDouble() ?: 0.0
                         when (loan.type) {
-                            LoanType.BORROW -> totalOweAmount += (loanTotalAmount - amountPaid)
-                            LoanType.LEND -> totalOwedAmount += (loanTotalAmount - amountPaid)
+                            LoanType.BORROW -> totalOweAmount += remaining
+                            LoanType.LEND -> totalOwedAmount += remaining
                         }
 
                         DisplayLoan(
@@ -407,22 +418,27 @@ class LoanViewModel @Inject constructor(
      *  Calculates the total amount paid and the total loan amount including any changes made to the loan.
      *  @return A Pair containing the total amount paid and the total loan amount.
      */
-    private suspend fun calculateAmountPaidAndTotalAmount(loan: Loan): Pair<Double, Double> {
-        val loanRecords = ioThread { loanRecordDao.findAllByLoanId(loanId = loan.id) }
-        val (amountPaid, loanTotalAmount) = loanRecords.fold(0.0 to loan.amount) { value, loanRecord ->
-            val (currentAmountPaid, currentLoanTotalAmount) = value
-            if (loanRecord.interest) return@fold value
-            val convertedAmount = loanRecord.convertedAmount ?: loanRecord.amount
-
-            loanRecord.loanRecordType.processByType(
-                decreaseAction = { currentAmountPaid + convertedAmount to currentLoanTotalAmount },
-                increaseAction = { currentAmountPaid to currentLoanTotalAmount + convertedAmount }
-            )
-        }
-        return amountPaid to loanTotalAmount
-    }
+    private suspend fun calculateAmountPaidAndTotalAmount(loan: Loan): Pair<Double, Double> =
+        paidAndTotal(loan.amount, ioThread { loanRecordDao.findAllByLoanId(loanId = loan.id) })
 
     private fun updatePaidOffLoanVisibility() {
         paidOffLoanVisibility = paidOffLoanVisibility.not()
     }
+}
+
+/**
+ * What was paid of a loan of [loanAmount] and its total with [records] (interest counts toward neither), summed
+ * exactly: in `Double`, ten records of 0.1 sum to 0.999…, so a loan of 1 they pay off stayed pending at "100%".
+ */
+internal fun paidAndTotal(loanAmount: Double, records: List<LoanRecordEntity>): Pair<Double, Double> {
+    var paid = BigDecimal.ZERO
+    var total = loanAmount.toBigDecimal()
+    records.filterNot { it.interest }.forEach { record ->
+        val amount = (record.convertedAmount ?: record.amount).toBigDecimal()
+        record.loanRecordType.processByType(
+            decreaseAction = { paid += amount },
+            increaseAction = { total += amount },
+        )
+    }
+    return paid.toDouble() to total.toDouble()
 }

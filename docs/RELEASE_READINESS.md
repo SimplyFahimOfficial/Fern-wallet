@@ -1,4 +1,56 @@
-# Release readiness (PR-13)
+# Release readiness
+
+## PR-14: independent production-readiness audit (after #88)
+
+Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
+build-tools 36.0.0, no emulator, no device.
+
+**Gates (run):** `testDebugUnitTest --continue` 1,805 tests, 0 failed (`:app` in both flavors); `verifyPaparazziDebug`
+pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` + `lint_gate.py` no errors (407
+warnings, 38 hints, as in PR-13); CI script tests 113 pass; `assembleFossRelease assemblePlayRelease bundlePlayRelease`
+with a throwaway key: v2 signature verifies, `check_apk_policy.py` passes both APKs (543 of 543 saved icons) and the
+bundle. Every regression test below was run against the code before its fix and failed there.
+
+| # | Severity | Defect (evidence) | Fix | Test |
+|--:|---|---|---|---|
+| 1 | High | Card amounts lost their decimal point in locales that group with "." (de, es, it, nl, pt-BR, tr, id, da). Pay card, Edit card and the statement form pre-fill `BigDecimal.toPlainString()` ("1234.56"); `normalizeAmount()` stripped the locale's grouping "." first, so a suggested payment of 1234.56 was saved as 123456, and saving an unchanged card multiplied a fractional limit or opening balance by 10 or 100 | `parseLocalizedAmount` (`AmountFormatting.kt`), used by `CardFormValidator.parseAmount`: a separator the text shows as decimal is decimal; only a lone separator before three digits ("1.500") follows the locale, exactly as before | `CardFormValidatorTest` (de_DE), `ParseLocalizedAmountTest` |
+| 2 | High | Generic CSV import (`ParseFields.parsePositiveDouble`) dropped commas: "12,50" became 1250, "1.234,56" 1.23456, "1 234.56" 1.234; a ';' file had every comma replaced by a space before parsing | Same parser; a lone "x,yyy" follows the file's other amounts (`fileGroupingSeparator`); ';' files are parsed with ';' as the separator, fields intact | `CSVImporterV2Test`, `CSVViewModelTest` |
+| 3 | Medium | CSV "Date first" (the default) read a year-first date as year-day-month: "2026-05-01" became 5 January | Year-month-day is tried first; year-day-month only when that fails | `CSVImporterV2Test` |
+| 4 | Medium | Restore: an account without a currency (older and Ivy backups) took the wallet's base currency from *before* the restore (`AccountMapper.toDomain` → `getBaseCurrency()`), while the backup's settings then set another base currency | `importableAccounts` fills it from the backup's base currency, the one matching already used | `BackupRestoreIdentityTest` |
+| 5 | Medium | Deleting a category only deleted its row; transactions and planned payments kept the dead id, so they counted in totals but in no pie-chart slice or report category (`PieChartAct` slices are existing categories plus "Unspecified" = null), and new occurrences carried it | `DeleteCategoryUseCase`: one transaction sets their `categoryId` to null, then deletes the category | `DeleteCategoryRoomTest` (real Room) |
+| 6 | Medium | Loans: "You owe / are owed" added loans of different currencies as raw numbers; paid amounts summed in `Double`, so ten payments of 0.1 on a loan of 1 left it pending (0.9999999999999999) | Totals converted with `ExchangeRatesLogic` (no rate: left out, as elsewhere); `paidAndTotal` sums in `BigDecimal` | `PaidAndTotalTest` |
+| 7 | Low | `EditPlannedViewModel.start` crashed (`findById(...)!!`) when its rule was gone (paid from a reminder, account deleted) and the screen restarted | Closes the screen | read |
+| 8 | Low | F-Droid recipe ignored only `-rc` tags, but `RELEASE.md` allows any `-suffix` prerelease | `UpdateCheckIgnore: '-'` | read |
+
+**Checked, not changed (read unless noted):** Ledger transfer signs, `toAmount`, missing rates and soft-deleted rows;
+`Exchange` (DECIMAL128, no 1:1 fallback); budget and credit-card division guards; recurrence month-end and leap days;
+planned-payment top-up idempotency; save, duplicate and delete of transactions (one transaction, double-tap guarded);
+account and card deletion; migrations 130 to 134 against the exported schemas; backup crypto (PBKDF2 600k, GCM, header as
+AAD), streaming size limits, no zip-slip; app lock (elapsed realtime, fail closed, no first-frame leak), FLAG_SECURE and
+recents, widget hiding, notification visibility, FileProvider (`cache-path` only), immutable PendingIntents, no logging in
+release. OkHttp is in the release dex (pulled in by Coil 2, **run**: 133 `okhttp3` entries in the R8 mapping); without the
+`INTERNET` permission it cannot reach the network.
+
+**Remaining risks (not fixed: a design decision or not reachable today):**
+- Automatic-backup retention selects by file name, so two devices backing up into one synced folder delete each other's
+  backups beyond the kept count. Fixing it changes the file names; owner decision.
+- The generic CSV import commits outside `BackupDataUseCase.csvImport` (the wipe and restore lock). The review screen
+  must stay open across a wipe for it to matter, which navigation does not allow today.
+- Restore checks only the account references of transactions; dangling category, loan or tag ids in a hand-edited
+  backup are imported as they are. Deleting an account leaves its loans pointing at it.
+- "Hide balance" covers Home, Balance, Reports and the widget; the Accounts tab and reminder texts still show amounts
+  (`PRIVACY.md` documents the reminders). Extending it is a feature.
+- `CreditCardReminderWorker` retries a failed top-up without a cap (bounded by WorkManager's 5 h backoff).
+- Any app can send `RootActivity` a "mark paid / skip" intent for a planned payment whose UUID it knows (UUIDs are not
+  exposed); it still needs the user to open or unlock the app.
+- Everything in section 9 below (device, emulator, Play Console, F-Droid) is still **not verified**.
+
+**Verdict: CONDITIONALLY READY.** Apart from the shared-folder retention risk above, no known open defect loses or
+corrupts data on the paths checked. Before the first tag: the
+emulator jobs of CI, the device checklist of section 9, the Play signing-certificate check, and the owner's decision on
+the Iconsax icons (305 `ic_vue_*` files, [ICON_LICENSES.md](../ICON_LICENSES.md); blocks F-Droid review).
+
+## PR-13
 
 The final audit before the first release of the plan in [FERN_WALLET_MASTER_PLAN.md](FERN_WALLET_MASTER_PLAN.md). It
 records what was checked, what was fixed, what was left and why, and exactly what could not be verified. Evidence

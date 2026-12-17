@@ -5,19 +5,23 @@ import com.ivy.importdata.csv.CSVRow
 import com.ivy.importdata.csv.ColumnMapping
 import com.ivy.importdata.csv.DateMetadata
 import com.ivy.importdata.csv.TrnTypeMetadata
-import java.text.DecimalFormat
-import java.text.NumberFormat
+import com.ivy.legacy.utils.decimalSeparatorShownBy
+import com.ivy.legacy.utils.parseLocalizedAmount
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
-import java.util.Locale
 import kotlin.math.abs
 
 // region Parse amount
+/**
+ * [groupingSeparator] decides only a lone separator followed by three digits ("1,250"): the file's other amounts
+ * tell which convention it uses ([fileGroupingSeparator]).
+ */
 fun parseAmount(
     value: String,
-    metadata: Int // a broken multiplier
+    metadata: Int, // a broken multiplier
+    groupingSeparator: Char = ',',
 ): Double? = tryParse {
     val multiplier = when (metadata) {
         -10_000 -> 0.0001
@@ -30,31 +34,18 @@ fun parseAmount(
         1_0000 -> 10_000.0
         else -> 1.0
     }
-    val double = parsePositiveDouble(value) ?: return@tryParse null
+    val double = parseLocalizedAmount(numberPart(value), groupingSeparator)?.toDouble() ?: return@tryParse null
     abs(double * multiplier)
 }
 
-private fun parsePositiveDouble(string: String): Double? {
-    val cleanedString = string
-        .replace("-", "")
-        .replace(" ", ".")
-        .filter { it.isDigit() || it == '.' }
-
-    val numberFormat = NumberFormat.getInstance(Locale.US)
-    if (numberFormat is DecimalFormat) {
-        try {
-            numberFormat.applyPattern("#,###.##")
-            val parsedNumber = numberFormat.parse(cleanedString)?.toDouble()
-            if (parsedNumber != null) {
-                return parsedNumber
-            }
-        } catch (e: Exception) {
-            // ignored
-        }
-    }
-
-    return cleanedString.toDoubleOrNull() ?: string.toDoubleOrNull()
+/** ',' unless the amounts show a decimal comma ("12,50", "1.234,56") and never a decimal point. */
+fun fileGroupingSeparator(amounts: List<String>): Char {
+    val shown = amounts.mapNotNullTo(mutableSetOf()) { decimalSeparatorShownBy(numberPart(it)) }
+    return if (shown == setOf(',')) '.' else ','
 }
+
+// Signs, currency symbols and grouping spaces dropped; the sign is the transaction type's business.
+private fun numberPart(value: String): String = value.filter { it.isDigit() || it == '.' || it == ',' }
 // endregion
 
 fun parseTransactionType(
@@ -139,6 +130,15 @@ private fun possibleDateFormats(metadata: DateMetadata): List<String> {
             "d MMM yyyy HH:mm",
             "d MMM yyyy",
             "dd MMM yyyy",
+            // A year first is the ISO order (year, month, day) in every locale; year-day-month only when that fails.
+            "yyyy/MM/dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy/MM/dd H:mm",
+            "yyyy-MM-dd H:mm",
+            "yyyy/MM/dd HH:mm",
+            "yyyy-MM-dd HH:mm",
+            "yyyy/MM/dd",
+            "yyyy-MM-dd",
             "yyyy/dd/MM HH:mm:ss",
             "yyyy-dd-MM HH:mm:ss",
             "yyyy/dd/MM H:mm",

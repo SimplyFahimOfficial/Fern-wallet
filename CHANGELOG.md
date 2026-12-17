@@ -5,6 +5,24 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Production-readiness fixes (PR-14)
+- **Credit card amounts keep their value in every language.** With a phone language that groups thousands with a dot
+  (German, Spanish, Italian, Dutch, Brazilian Portuguese, Turkish, Indonesian and others), the pre-filled amount of Pay card, Edit card and
+  the statement form was read without its decimal point: paying a suggested 1234.56 recorded 123,456, and saving a card
+  unchanged multiplied a limit or opening balance like 1500.50 by 100. Both "1500.50" and "1.500,50" now read as 1500.50.
+- **CSV import reads decimal commas.** "12,50" was imported as 1250, "1.234,56" as 1.23456 and "1 234.56" as 1.234; files
+  separated by semicolons lost every comma in their text. All keep their value now, and a date that starts with the year
+  ("2026-05-01") is read year, month, day with the default "Date first" setting (it was 5 January).
+- **Restoring an older backup keeps account currencies.** An account saved without a currency took the phone's currency
+  instead of the backup's base currency, so its amounts were converted as if they were in another currency.
+- **Deleting a category leaves no hidden spending.** Its transactions and planned payments become "Unspecified". Before,
+  they kept counting in totals but appeared in no pie-chart slice or report category.
+- **Loans:** a loan paid off in several small payments (ten of 0.10 on a loan of 1.00) is completed instead of staying
+  pending at 100%, and "You owe" and "You are owed" add loans in different currencies in the base currency (a loan with no
+  exchange rate is left out) instead of adding their numbers as they are.
+- A planned payment's edit screen that comes back (rotation, return to the app) after the payment was paid or deleted
+  closes instead of crashing.
+
 ### Settings and Home polish
 - **Settings is organised into topics.** The long list is now a profile header, a Notifications section and rows that open
   Appearance & personalisation, Financial preferences, Security & privacy, Backup & data, Features and Help & about. Every

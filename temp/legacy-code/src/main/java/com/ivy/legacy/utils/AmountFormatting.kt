@@ -2,6 +2,7 @@ package com.ivy.legacy.utils
 
 import com.ivy.ui.amount.AmountFormat
 import com.ivy.wallet.domain.data.IvyCurrency
+import java.math.BigDecimal
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import kotlin.math.abs
@@ -24,6 +25,43 @@ fun String.normalizeAmount(): String {
     return this.removeGroupingSeparator()
         .normalizeDecimalSeparator()
 }
+
+/**
+ * An amount written with '.' or ',' as the decimal separator and optional grouping (spaces, apostrophes, the other
+ * separator): typed by hand, pre-filled as a plain number ("1234.56"), or read from a file. The decimal separator is
+ * the one [decimalSeparatorShownBy] finds. A lone separator followed by exactly three digits ("1,250", "1.250") reads
+ * either way: it is grouping if it is [groupingSeparator], the decimal otherwise. Null if [text] isn't a number.
+ */
+fun parseLocalizedAmount(text: String, groupingSeparator: Char = localGroupingSeparator().first()): BigDecimal? {
+    val compact = text.filterNot { it.isWhitespace() || it == '\'' }
+    val digits = compact.removePrefix("-")
+    val separators = digits.filter { it == '.' || it == ',' }
+    val decimal = decimalSeparatorShownBy(digits) ?: separators.singleOrNull()?.takeIf { it != groupingSeparator }
+    // Grouping may repeat, the decimal separator may not ("1.2,3.4" is not a number).
+    val wellFormed = digits.any(Char::isDigit) && digits.all { it.isDigit() || it in separators }
+    if (!wellFormed || decimal != null && separators.count { it == decimal } > 1) return null
+    val plain = digits.filter { it.isDigit() || it == decimal }.replace(decimal ?: '.', '.')
+    return plain.toBigDecimalOrNull()?.let { if (compact.startsWith('-')) it.negate() else it }
+}
+
+/**
+ * The decimal separator [text] shows beyond doubt, or null: the last of '.' and ',' when both appear ("1.234,56"), or
+ * the only separator when it appears once and isn't followed by exactly three digits ("12,5", "1500.50").
+ */
+fun decimalSeparatorShownBy(text: String): Char? {
+    val dot = text.lastIndexOf('.')
+    val comma = text.lastIndexOf(',')
+    val last = maxOf(dot, comma)
+    return when {
+        dot >= 0 && comma >= 0 -> text[last]
+        last < 0 -> null
+        else -> text[last].takeIf { separator ->
+            text.count { it == separator } == 1 && text.length - last - 1 != ThousandsGroup
+        }
+    }
+}
+
+private const val ThousandsGroup = 3
 
 fun String.normalizeExpression(): String {
     return this.removeGroupingSeparator()

@@ -358,6 +358,10 @@ class FakeTransactionDao : TransactionDao, WriteTransactionDao {
         items.clear()
     }
 
+    override suspend fun clearCategory(categoryId: UUID) {
+        items.replaceAll { if (it.categoryId == categoryId) it.copy(categoryId = null) else it }
+    }
+
     private fun isBetween(
         dateTime: Instant,
         startDate: Instant,

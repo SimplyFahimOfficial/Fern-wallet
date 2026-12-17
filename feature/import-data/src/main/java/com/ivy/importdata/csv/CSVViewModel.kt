@@ -25,6 +25,7 @@ import com.ivy.importdata.csv.domain.parseTransactionType
 import com.ivy.importdata.csv.domain.select
 import com.ivy.navigation.Navigation
 import com.ivy.data.file.FileSystem
+import com.opencsv.CSVParserBuilder
 import com.opencsv.CSVReaderBuilder
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
@@ -483,14 +484,11 @@ class CSVViewModel @Inject constructor(
         }
     }
 
+    // [normalizeCSV]: the file is separated by ';'. Fields keep their commas: there a comma is usually the
+    // decimal separator ("12,50").
     private fun parseCSV(csv: String, normalizeCSV: Boolean): List<CSVRow> {
-        val finalCSV = if (normalizeCSV) {
-            csv.replace(",", " ")
-                .replace(";", ",")
-        } else {
-            csv
-        }
-        val csvReader = CSVReaderBuilder(StringReader(finalCSV))
+        val csvReader = CSVReaderBuilder(StringReader(csv))
+            .withCSVParser(CSVParserBuilder().withSeparator(if (normalizeCSV) ';' else ',').build())
             .withLineValidator(object : LineValidator {
                 override fun isValid(line: String?): Boolean {
                     return true

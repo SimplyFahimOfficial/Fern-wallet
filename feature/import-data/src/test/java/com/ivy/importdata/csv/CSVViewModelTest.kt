@@ -162,6 +162,23 @@ class CSVViewModelTest {
     }
 
     @Test
+    fun `a semicolon file keeps the decimal commas and the commas in its text`() {
+        io.mockk.every { fileSystem.read(any(), any()) } returns
+            Either.Right("Date;Title;Amount\n05/01/2026;Bread, milk;12,50\n06/01/2026;Rent;1.234,56\n")
+        val rows = slot<List<CSVRow>>()
+        coEvery { importer.prepare(capture(rows), any(), any(), any(), any()) } returns plan
+
+        review()
+
+        // Commas used to become spaces here, so "1.234,56" was read as 1.234.
+        rows.captured.map { it.values } shouldBe listOf(
+            listOf("Date", "Title", "Amount"),
+            listOf("05/01/2026", "Bread, milk", "12,50"),
+            listOf("06/01/2026", "Rent", "1.234,56"),
+        )
+    }
+
+    @Test
     fun `changing a column mapping rebuilds the preview`() {
         val important = slot<ImportantFields>()
         coEvery { importer.prepare(any(), capture(important), any(), any(), any()) } returns plan

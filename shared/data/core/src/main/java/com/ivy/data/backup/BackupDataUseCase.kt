@@ -919,9 +919,12 @@ class BackupDataUseCase @Inject constructor(
     private suspend fun importableAccounts(completeData: IvyWalletCompleteData): List<AccountEntity> = with(
         accountMapper
     ) {
+        // An account without a currency is in the backup's base currency, not in the wallet's before the restore.
+        val baseCurrency = baseCurrency(completeData)
         completeData.accounts.mapNotNull { entity ->
+            val currency = entity.currency?.takeIf { it.isNotBlank() } ?: baseCurrency
             // A blank name stays blank in the data; only the screens show a label for it.
-            val importable = entity.toDomain().getOrNull()?.toEntity()
+            val importable = entity.copy(currency = currency).toDomain().getOrNull()?.toEntity()
             if (entity.name.isBlank()) importable?.copy(name = entity.name) else importable
         }
     }

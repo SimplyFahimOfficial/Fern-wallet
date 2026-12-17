@@ -81,6 +81,11 @@ class CSVImporterV2 @Inject constructor(
             baseCurrency = settingsDao.findFirst().currency,
             accountOrderNum = accountDao.findMaxOrderNum(),
             categoryOrderNum = categoryRepository.findMaxOrderNum(),
+            groupingSeparator = fileGroupingSeparator(
+                rows.flatMap {
+                    listOf(it.extractValue(importantFields.amount), it.extractValue(transferFields.toAmount))
+                }
+            ),
         )
         accountDao.findAll().map { it.toLegacyDomain() }.forEach {
             ctx.accounts.putIfAbsent(it.name.toLowerCaseLocal(), it)
@@ -168,6 +173,7 @@ class CSVImporterV2 @Inject constructor(
         val baseCurrency: String,
         var accountOrderNum: Double?,
         var categoryOrderNum: Double,
+        val groupingSeparator: Char,
     ) {
         val accounts = mutableMapOf<String, Account>()
         val categories = mutableMapOf<String, Category>()
@@ -202,7 +208,7 @@ class CSVImporterV2 @Inject constructor(
         ensureNotNull(dateTime) { "Invalid date '$rawDate'" }
 
         val rawAmount = row.extractValue(importantFields.amount)
-        val amount = parsePositiveAmount(rawAmount, importantFields.amount.metadata)
+        val amount = parsePositiveAmount(rawAmount, importantFields.amount.metadata, ctx.groupingSeparator)
         ensureNotNull(amount) { "Invalid amount '$rawAmount'" }
 
         val from = resolveAccount(
@@ -249,7 +255,7 @@ class CSVImporterV2 @Inject constructor(
                 }
                 amount
             } else {
-                val parsed = parsePositiveAmount(rawToAmount, transferFields.toAmount.metadata)
+                val parsed = parsePositiveAmount(rawToAmount, transferFields.toAmount.metadata, ctx.groupingSeparator)
                 ensureNotNull(parsed) { "Invalid destination amount '$rawToAmount'" }
                 parsed
             }
@@ -317,8 +323,8 @@ class CSVImporterV2 @Inject constructor(
     }
 
     /** Parses like the other amounts but also refuses zero, so nothing unsaveable gets through. */
-    private fun parsePositiveAmount(raw: String, multiplier: Int): Double? =
-        parseAmount(raw, multiplier)?.takeIf { it.isFinite() && it > 0 }
+    private fun parsePositiveAmount(raw: String, multiplier: Int, groupingSeparator: Char): Double? =
+        parseAmount(raw, multiplier, groupingSeparator)?.takeIf { it.isFinite() && it > 0 }
 
     private fun resolveAccount(ctx: PlanContext, name: String?, currencyRaw: String?): AccountRef? {
         if (name.isNullOrBlank()) return null

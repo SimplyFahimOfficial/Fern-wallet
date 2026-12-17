@@ -15,6 +15,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.util.Locale
 import java.util.UUID
 
 class CardFormValidatorTest {
@@ -93,6 +94,23 @@ class CardFormValidatorTest {
         errorsOf(valid.copy(openingOutstanding = "-5"))[CardFormField.OPENING] shouldBe CardFormError.OPENING_INVALID
         errorsOf(valid.copy(openingDate = today.plusDays(1)))[CardFormField.OPENING_DATE] shouldBe
             CardFormError.OPENING_DATE_IN_FUTURE
+    }
+
+    @Test
+    fun `amounts pre-filled as plain numbers keep their value in a locale that groups with a dot`() {
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try {
+            // Edit card and Pay pre-fill BigDecimal.toPlainString(); "12000.50" used to be saved as 1200050.
+            val result = validate(valid.copy(creditLimit = "1500.50")).shouldBeInstanceOf<CardFormResult.Valid>()
+            result.card.creditLimit?.compareTo(BigDecimal("1500.50")) shouldBe 0
+            result.card.openingOutstanding.compareTo(BigDecimal("12000.50")) shouldBe 0
+            // What a German user types still reads as before.
+            CardFormValidator.parseAmount("1.500,50")?.compareTo(BigDecimal("1500.50")) shouldBe 0
+            CardFormValidator.parseAmount("1.500")?.compareTo(BigDecimal("1500")) shouldBe 0
+        } finally {
+            Locale.setDefault(saved)
+        }
     }
 
     @Test

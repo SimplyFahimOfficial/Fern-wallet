@@ -3,6 +3,7 @@ package com.ivy.importdata.csv
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.importdata.csv.domain.Duplicate
+import com.ivy.importdata.csv.domain.ImportPlan
 import com.ivy.legacy.domain.pure.transaction.AccountValueFunctions
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -14,6 +15,7 @@ import org.junit.Test
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDateTime
 import java.util.UUID
 
 class CSVImporterV2Test {
@@ -288,6 +290,52 @@ class CSVImporterV2Test {
         result.transactionsImported shouldBe 5
         result.accountsImported shouldBe 1
         result.categoriesImported shouldBe 1
+    }
+    // endregion
+
+    // region Number and date formats
+    private fun amounts(plan: ImportPlan) = plan.rows.map { it.transaction.amount.toDouble() }
+
+    @Test
+    fun `decimal-comma and space-grouped amounts keep their value`() = runTest {
+        fixture.givenAccount("Wallet", "EUR")
+
+        val plan = fixture.prepare(
+            // Read as 1250, 1.23456 and 1.23456 before.
+            row(type = "Expense", account = "Wallet", amount = "12,50"),
+            row(type = "Expense", account = "Wallet", amount = "1 234,56"),
+            row(type = "Expense", account = "Wallet", amount = "1.234,56"),
+            // Ambiguous alone; the file's other amounts use a decimal comma, so it is 1.25.
+            row(type = "Expense", account = "Wallet", amount = "1,250"),
+        )
+
+        plan.rejected.shouldBeEmpty()
+        amounts(plan) shouldBe listOf(12.5, 1234.56, 1234.56, 1.25)
+    }
+
+    @Test
+    fun `decimal-point files read as before`() = runTest {
+        fixture.givenAccount("Wallet", "USD")
+
+        val plan = fixture.prepare(
+            row(type = "Expense", account = "Wallet", amount = "1,250"),
+            row(type = "Expense", account = "Wallet", amount = "$1,234.56"),
+            row(type = "Expense", account = "Wallet", amount = "-45.00"),
+            // Read as 1.234 before.
+            row(type = "Expense", account = "Wallet", amount = "1 234.56"),
+        )
+
+        amounts(plan) shouldBe listOf(1250.0, 1234.56, 45.0, 1234.56)
+    }
+
+    @Test
+    fun `a year-first date is read year, month, day with the default day-first setting`() = runTest {
+        fixture.givenAccount("Wallet", "USD")
+
+        val plan = fixture.prepare(row(date = "2026-05-01", type = "Expense", account = "Wallet", amount = "1"))
+
+        // Read as 5 January before (yyyy-dd-MM).
+        plan.rows.single().date shouldBe LocalDateTime.of(2026, 5, 1, 0, 0)
     }
     // endregion
 }

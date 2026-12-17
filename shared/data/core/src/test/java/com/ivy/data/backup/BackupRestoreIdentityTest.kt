@@ -771,4 +771,24 @@ class BackupRestoreIdentityTest {
         // A missing currency means the wallet's base currency, so these are the same account.
         accountDao.findAll().map { it.id } shouldBe listOf(existing.id)
     }
+
+    @Test
+    fun `an account without a currency keeps the backup's base currency, not the wallet's`() = runTest {
+        settingsDao.save(SettingsEntity(Theme.DARK, "USD", 0.0, ""))
+        val inherits = AccountEntity(name = "Cash", currency = null, color = 0)
+
+        useCase.importJson(
+            backup(
+                IvyWalletCompleteData(
+                    accounts = listOf(inherits),
+                    transactions = listOf(transaction(inherits, 25.0)),
+                    settings = listOf(SettingsEntity(Theme.DARK, "EUR", 0.0, "")),
+                )
+            )
+        ).failure shouldBe null
+
+        // Before the fix it was pinned to USD, the wallet's currency before the restore, holding EUR amounts.
+        accountDao.findAll().single().currency shouldBe "EUR"
+        settingsDao.findFirst().currency shouldBe "EUR"
+    }
 }
