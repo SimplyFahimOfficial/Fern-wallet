@@ -848,7 +848,15 @@ class TransactionsViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            screen.categoryId?.let { deleteCategory(it) }
+            try {
+                screen.categoryId?.let { deleteCategory(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // One database transaction: it rolled back, and the screen stays open on the category.
+                Timber.e(e, "Category deletion failed; nothing was changed")
+                toaster.show(R.string.orphan_recovery_failed)
+            }
         }
     }
 

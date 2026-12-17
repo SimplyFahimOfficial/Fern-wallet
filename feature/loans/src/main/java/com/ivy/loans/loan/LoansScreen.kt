@@ -1,5 +1,6 @@
 package com.ivy.loans.loan
 
+import com.ivy.legacy.ui.component.MissingRatesNotice
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -106,6 +107,8 @@ private fun BoxWithConstraintsScope.UI(
             state.totalOweAmount,
             state.totalOwedAmount
         )
+        // Also when every loan is left out and no total is shown at all.
+        MissingRatesNotice(currencies = state.missingRates)
 
         Spacer(Modifier.height(8.dp))
 
@@ -419,6 +422,7 @@ private val testDateTime = LocalDateTime.of(2023, 4, 20, 0, 35)
 private fun Preview(theme: Theme = Theme.LIGHT) {
     val state = LoanScreenState(
         baseCurrency = "BGN",
+        missingRates = persistentListOf(),
         selectedTab = LoanTab.PENDING,
         loaded = true,
         completedLoans = persistentListOf(

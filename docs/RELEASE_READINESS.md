@@ -5,22 +5,53 @@
 Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
 build-tools 36.0.0, no emulator, no device.
 
-**Gates (run):** `testDebugUnitTest --continue` 1,805 tests, 0 failed (`:app` in both flavors); `verifyPaparazziDebug`
-pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` + `lint_gate.py` no errors (407
-warnings, 38 hints, as in PR-13); CI script tests 113 pass; `assembleFossRelease assemblePlayRelease bundlePlayRelease`
-with a throwaway key: v2 signature verifies, `check_apk_policy.py` passes both APKs (543 of 543 saved icons) and the
-bundle. Every regression test below was run against the code before its fix and failed there.
+**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,818 tests, 0 failed (`:app` in both
+flavors); `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
+`lint_gate.py` no errors (407 warnings, 38 hints, as in PR-13); CI script tests pass; `assembleFossRelease
+assemblePlayRelease bundlePlayRelease` with a throwaway key: v2 signature verifies, `check_apk_policy.py` passes both APKs
+(543 of 543 saved icons) and the bundle. Every regression test below was run against the code before its fix (or with
+the fix removed) and failed there.
 
 | # | Severity | Defect (evidence) | Fix | Test |
 |--:|---|---|---|---|
-| 1 | High | Card amounts lost their decimal point in locales that group with "." (de, es, it, nl, pt-BR, tr, id, da). Pay card, Edit card and the statement form pre-fill `BigDecimal.toPlainString()` ("1234.56"); `normalizeAmount()` stripped the locale's grouping "." first, so a suggested payment of 1234.56 was saved as 123456, and saving an unchanged card multiplied a fractional limit or opening balance by 10 or 100 | `parseLocalizedAmount` (`AmountFormatting.kt`), used by `CardFormValidator.parseAmount`: a separator the text shows as decimal is decimal; only a lone separator before three digits ("1.500") follows the locale, exactly as before | `CardFormValidatorTest` (de_DE), `ParseLocalizedAmountTest` |
-| 2 | High | Generic CSV import (`ParseFields.parsePositiveDouble`) dropped commas: "12,50" became 1250, "1.234,56" 1.23456, "1 234.56" 1.234; a ';' file had every comma replaced by a space before parsing | Same parser; a lone "x,yyy" follows the file's other amounts (`fileGroupingSeparator`); ';' files are parsed with ';' as the separator, fields intact | `CSVImporterV2Test`, `CSVViewModelTest` |
+| 1 | High | Card amounts lost their decimal point in locales that group with "." (de, es, it, nl, pt-BR, tr, id, da). Pay card, Edit card and the statement form pre-fill `BigDecimal.toPlainString()` ("1234.56"); `normalizeAmount()` stripped the locale's grouping "." first, so a suggested payment of 1234.56 was saved as 123456, and saving an unchanged card multiplied a limit or opening balance with decimals by 10, 100 or 1,000 | Stored values and typed text are kept apart: fields are pre-filled with `CardFormValidator.formatAmount` (every digit, the locale's decimal separator, no grouping) and read with `parseAmount` (`AmountText.kt`), which reads that back exactly in every locale; typed text keeps its old reading, a lone separator before three digits ("1.500") following the locale; grouping is validated (groups of three, or Indian two-then-three), so "1.500.50", "12,3,4" and "1e5" are refused; digits of any script and the Arabic separators are accepted | `CardFormValidatorTest` (four locales, 3+ decimals), `AmountTextTest` (round trip over eight locales) |
+| 2 | High | Generic CSV import (`ParseFields.parsePositiveDouble`) dropped commas: "12,50" became 1250, "1.234,56" 1.23456, "1 234.56" 1.234 and "1.500.50" 1.5, "1e5" 15, "12a34" 1234; a ';' file had every comma replaced by a space before parsing; the multiplier multiplied a `Double` (115 ÷ 100 was 1.1500000000000001) | Same strict reader. The file's decimal separator is what its amounts prove (a decimal, both separators, or repeated grouping such as "1.234.567"); it decides a lone "1,250". When no row proves one, or rows disagree, such a value is refused with the reason, never guessed. A sign, currency symbol or code and parentheses around the number are ignored; anything inside it is refused. Transaction and receiving amounts use the same rule, and the mapping preview uses the same function on the same columns as the import. The multiplier moves the decimal point exactly. ';' files are parsed with ';' as the separator | `CSVImporterV2Test` (26), `CSVViewModelTest` |
 | 3 | Medium | CSV "Date first" (the default) read a year-first date as year-day-month: "2026-05-01" became 5 January | Year-month-day is tried first; year-day-month only when that fails | `CSVImporterV2Test` |
 | 4 | Medium | Restore: an account without a currency (older and Ivy backups) took the wallet's base currency from *before* the restore (`AccountMapper.toDomain` → `getBaseCurrency()`), while the backup's settings then set another base currency | `importableAccounts` fills it from the backup's base currency, the one matching already used | `BackupRestoreIdentityTest` |
-| 5 | Medium | Deleting a category only deleted its row; transactions and planned payments kept the dead id, so they counted in totals but in no pie-chart slice or report category (`PieChartAct` slices are existing categories plus "Unspecified" = null), and new occurrences carried it | `DeleteCategoryUseCase`: one transaction sets their `categoryId` to null, then deletes the category | `DeleteCategoryRoomTest` (real Room) |
-| 6 | Medium | Loans: "You owe / are owed" added loans of different currencies as raw numbers; paid amounts summed in `Double`, so ten payments of 0.1 on a loan of 1 left it pending (0.9999999999999999) | Totals converted with `ExchangeRatesLogic` (no rate: left out, as elsewhere); `paidAndTotal` sums in `BigDecimal` | `PaidAndTotalTest` |
+| 5 | Medium | Deleting a category only deleted its row; transactions, planned payments and budgets kept the dead id, so expenses counted in totals but in no pie-chart slice or report category (`PieChartAct` slices are existing categories plus "Unspecified" = null), and new occurrences carried it. A failed delete was an uncaught exception | `DeleteCategoryUseCase`, one Room transaction: `categoryId` set to null on transactions and planned payments; the id removed from budgets; a budget that listed only this category is deleted (an empty list means "every category"), and the dialog says so. On failure or cancellation nothing changes, the repository caches are reset and the exception (or cancellation) propagates; the screen shows "Nothing was changed" | `DeleteCategoryRoomTest` (real Room: effects, budgets, rollback on failure, rollback on cancellation) |
+| 6 | Medium | Loans: "You owe / are owed" added loans of different currencies as raw numbers; paid amounts summed in `Double`, so ten payments of 0.1 on a loan of 1 left it pending (0.9999999999999999) | `loanTotals` converts each outstanding balance with `ExchangeRatesLogic`; a loan without a rate is left out and its currency shown with `MissingRatesNotice` (also when no total is left); `paidAndTotal` sums in `BigDecimal` | `PaidAndTotalTest` (precision, conversion, missing rate, settled loan) |
 | 7 | Low | `EditPlannedViewModel.start` crashed (`findById(...)!!`) when its rule was gone (paid from a reminder, account deleted) and the screen restarted | Closes the screen | read |
 | 8 | Low | F-Droid recipe ignored only `-rc` tags, but `RELEASE.md` allows any `-suffix` prerelease | `UpdateCheckIgnore: '-'` | read |
+
+### Review round on PR #90 (HeyDeer, Vorflux, CI)
+
+All twelve review comments were reproduced or checked against the code; every one held.
+
+| Finding | Resolution |
+|---|---|
+| A pre-filled three-decimal amount ("12.345") read as 12345 in German (HeyDeer) | Row 1: stored values are formatted for the locale and read back exactly |
+| "12.3.4" / "1.500.50" accepted as 1234 / 150050 (HeyDeer, Vorflux) | Row 1: grouping structure validated, malformed text refused |
+| Arabic separators refused (HeyDeer) | The device's own decimal and grouping characters and the Arabic ones are accepted, digits of every script too |
+| "1.234.567" did not count as evidence for "1.250" (HeyDeer) | Row 2: repeated grouping proves the convention |
+| A file of whole-euro amounts ("1.250", no decimals) read 1000× too small (Vorflux) | Row 2: with nothing in the file to decide, such a value is refused with the reason (Vorflux suggested reading it as grouping; refused instead, since a three-decimal currency such as KWD writes the same text) |
+| The mapping preview and the import read "1,250" differently (HeyDeer) | Row 2: one function, one set of columns, for both |
+| Loans with no rate left out without a word (HeyDeer, Vorflux) | Row 6: currencies named by the notice |
+| The conversion half of the loan fix had no test (Vorflux) | `loanTotals` tests |
+| Budgets kept the deleted category (Vorflux) | Row 5 |
+| A failed category delete crashed the app (Vorflux) | Row 5 |
+
+**CI: `EditorRecreationTest` expected 12.3, got 0.0** (failed on the PR's first push, passed on `main` and locally). Root
+cause, reproduced: `EditTransactionViewModel.start` sets `loadedTransaction` before it reads the transaction's tags (IO) and
+only then starts the draft watcher (`restoreDraft`). The test waited for `loadedTransaction`, typed, then gave the draft a
+fixed 0.5 s to reach the `SavedStateHandle` before saving the state. Right after typing, the watcher had not started and
+the handle held no draft (checked with a probe: `draftJob=null draft=null`); with the wait removed the test fails exactly
+as CI did. On a slow runner the IO took longer than 0.5 s, so the saved state had no draft and the new process restored an
+empty editor. The editor itself is correct: what is typed in that window is in its state and the watcher's first value
+stores it. The test now waits for the draft itself to appear in the handle and asserts its amount and title; no
+assertion was weakened and no delay remains. It passed three times in a row, once with all eight cores busy.
+
+**Behaviour that changed on purpose:** a CSV value such as "8,300" in a file with no other evidence is now refused
+(it was read as 8300); one existing test's receiving amount was written "8,300.00" so it keeps testing the transfer.
 
 **Checked, not changed (read unless noted):** Ledger transfer signs, `toAmount`, missing rates and soft-deleted rows;
 `Exchange` (DECIMAL128, no 1:1 fallback); budget and credit-card division guards; recurrence month-end and leap days;
@@ -41,6 +72,10 @@ release. OkHttp is in the release dex (pulled in by Coil 2, **run**: 133 `okhttp
 - "Hide balance" covers Home, Balance, Reports and the widget; the Accounts tab and reminder texts still show amounts
   (`PRIVACY.md` documents the reminders). Extending it is a feature.
 - `CreditCardReminderWorker` retries a failed top-up without a cap (bounded by WorkManager's 5 h backoff).
+- The Pay card suggestion for a source in another currency is rounded to 2 decimals and converted through a `Double`;
+  it is a suggestion the user can edit.
+- A budget whose stored category list cannot be parsed reads as "every category" (legacy `Budget.parseIdsString`); not
+  reachable from the app's own writes.
 - Any app can send `RootActivity` a "mark paid / skip" intent for a planned payment whose UUID it knows (UUIDs are not
   exposed); it still needs the user to open or unlock the app.
 - Everything in section 9 below (device, emulator, Play Console, F-Droid) is still **not verified**.

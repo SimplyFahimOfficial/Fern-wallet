@@ -3,6 +3,7 @@ package com.ivy.wallet
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,6 +13,7 @@ import com.ivy.data.db.entity.AccountEntity
 import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.navigation.EditTransactionScreen
 import com.ivy.navigation.ScreenViewModelStores
+import com.ivy.transaction.EditTransactionDraft
 import com.ivy.transaction.EditTransactionViewEvent
 import com.ivy.transaction.EditTransactionViewModel
 import io.kotest.matchers.shouldBe
@@ -75,6 +77,13 @@ class EditorRecreationTest {
         return (field.get(this) as com.ivy.base.legacy.Transaction).id
     }
 
+    // What the editor has put in its entry's SavedStateHandle: what survives the process.
+    private fun EditTransactionViewModel.draft(): EditTransactionDraft? {
+        val field = javaClass.getDeclaredField("savedState").apply { isAccessible = true }
+        val handle = field.get(this) as SavedStateHandle
+        return EditTransactionDraft.fromBundle(handle.get<Bundle>(EditTransactionDraft.KEY))
+    }
+
     @Test
     fun `amount and title come back after a new activity and process, from the production factory`() {
         // Process 1: the editor is created for entry 500 exactly like NavigationRoot does.
@@ -91,11 +100,12 @@ class EditorRecreationTest {
         vm.onEvent(EditTransactionViewEvent.OnTitleChanged("Groceries"))
         awaitMain { vm.state("amount") == 12.3 }
         vm.state("amount") shouldBe 12.3 // the typing reached the editor, before it is saved
-        // Lets the draft reach the handle.
-        repeat(50) {
-            idle()
-            Thread.sleep(10)
-        }
+        // `start` sets the transaction before it reads its tags (IO) and starts watching the draft: typing in between
+        // stays in the editor and reaches the handle once the watcher runs. Saving the state before that is what
+        // failed on a slow CI runner (a fixed 0.5 s wait here). Wait for the draft itself, then check it.
+        awaitMain { vm.draft()?.amount == "12.3" }
+        vm.draft()?.amount shouldBe "12.3"
+        vm.draft()?.title shouldBe "Groceries"
         val transactionId = vm.transactionId()
         val saved = Bundle().apply { putBundle("entries", firstStores.saveAll()) }.throughTheSystem()
 
