@@ -239,7 +239,6 @@
     <string name="import_export"><![CDATA[匯入與匯出]]></string>
     <string name="backup_data">備份資料</string>
     <string name="import_data">導入資料</string>
-    <string name="app_settings">應用程式設定</string>
     <string name="lock_app">鎖定應用程式</string>
     <string name="show_notifications">顯示通知</string>
     <string name="hide_balance">隱藏餘額</string>
@@ -431,8 +430,6 @@
     <string name="confirm_skip_all">確認跳過全部</string>
     <string name="confirm_skip_all_description">您確定要跳過所有逾期的經常交易嗎?</string>
     <string name="switch_to_offline_mode">切換到離線模式</string>
-    <string name="delete_all_user_cloud_data_warning">警告!此操作將永久刪除您在雲端中儲存的所有資料 %1$s，儲存在本機應用程式中的離線資料將保留。</string>
-    <string name="delete_all_cloud_data_question">刪除所有雲端儲存資料?</string>
     <string name="experimental">實驗</string>
     <string name="experimental_settings">實驗設定</string>
     <string name="wallet_balance">錢包餘額</string>
@@ -457,7 +454,6 @@
     <string name="icons">圖示</string>
     <string name="fonts">字體</string>
     <string name="tech_stack">技術堆疊</string>
-    <string name="tap_to_switch_theme">點擊切換主題</string>
     <string name="do_not_use_for_backup_purposes">⚠\uFE0F 不要用於備份目的</string>
     <string name="done">完成</string>
     <string name="error">錯誤</string>

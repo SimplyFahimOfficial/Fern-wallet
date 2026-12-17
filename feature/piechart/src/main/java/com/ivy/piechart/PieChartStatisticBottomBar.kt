@@ -3,6 +3,7 @@ package com.ivy.piechart
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.contentColor
+import com.ivy.design.system.appearance.expenseInk
 import com.ivy.design.system.appearance.get
 import com.ivy.wallet.ui.theme.gradientExpenses
 import com.ivy.wallet.ui.theme.gradientIncome
@@ -54,7 +55,8 @@ fun BoxWithConstraintsScope.PieChartStatisticBottomBar(
         Spacer(Modifier.weight(1f))
 
         val isIncome = type == TransactionType.INCOME
-        val addContent = FernTheme.palette[if (isIncome) ColorToken.Income else ColorToken.Expense].contentColor()
+        val palette = FernTheme.palette
+        val addContent = palette[if (isIncome) ColorToken.Income else palette.expenseInk()].contentColor()
         IvyButton(
             iconStart = R.drawable.ic_plus,
             text = if (isIncome) {

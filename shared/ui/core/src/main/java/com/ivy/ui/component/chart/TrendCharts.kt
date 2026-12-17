@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
+import com.ivy.design.system.appearance.expenseInk
 import com.ivy.design.system.appearance.get
 import com.ivy.design.system.motion.IvyMotion
 import com.ivy.design.system.motion.MotionPreferences
@@ -196,7 +197,7 @@ fun TrendBarChart(
     ChartMotionEffect(motion, values)
     val palette = FernTheme.palette
     val incomeColor = palette[ColorToken.Income]
-    val expenseColor = palette[ColorToken.Expense]
+    val expenseColor = palette[palette.expenseInk()]
     val axis = palette[ColorToken.Outline]
     val text = palette[ColorToken.TextSecondary]
     val marker = palette[ColorToken.TextPrimary]

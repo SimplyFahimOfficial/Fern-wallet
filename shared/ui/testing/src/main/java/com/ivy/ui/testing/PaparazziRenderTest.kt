@@ -19,14 +19,15 @@ import kotlin.math.abs
 
 /**
  * Renders composables with Paparazzi for tests that assert on what was drawn, not on a golden
- * image: nothing is written or compared, so these tests don't need recording.
+ * image: nothing is written or compared, so these tests don't need recording. A test of narrow screens or large
+ * fonts passes its own [deviceConfig].
  */
-open class PaparazziRenderTest {
+open class PaparazziRenderTest(deviceConfig: DeviceConfig = DeviceConfig.PIXEL_6_PRO) {
     private val frames = mutableListOf<BufferedImage>()
 
     @get:Rule
     val paparazzi = Paparazzi(
-        deviceConfig = DeviceConfig.PIXEL_6_PRO,
+        deviceConfig = deviceConfig,
         snapshotHandler = object : SnapshotHandler {
             override fun newFrameHandler(snapshot: Snapshot, frameCount: Int, fps: Int) =
                 object : SnapshotHandler.FrameHandler {

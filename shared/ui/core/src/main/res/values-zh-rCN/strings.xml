@@ -236,7 +236,6 @@
     <string name="import_export"><![CDATA[导入和导出]]></string>
     <string name="backup_data">备份数据</string>
     <string name="import_data">导入数据</string>
-    <string name="app_settings">应用设置</string>
     <string name="lock_app">锁定应用</string>
     <string name="show_notifications">显示通知</string>
     <string name="hide_balance">隐藏余额</string>
@@ -428,8 +427,6 @@
     <string name="confirm_skip_all">确认全部跳过</string>
     <string name="confirm_skip_all_description">您确定要跳过所有逾期的计划支付吗？</string>
     <string name="switch_to_offline_mode">切换到离线模式</string>
-    <string name="delete_all_user_cloud_data_warning">警告！此操作将永久删除 %1$s 的所有云存储数据，本地应用程序中存储的离线数据将保留。</string>
-    <string name="delete_all_cloud_data_question">删除所有云存储数据？</string>
     <string name="experimental">实验性功能</string>
     <string name="experimental_settings">实验性功能设置</string>
     <string name="wallet_balance">钱包余额</string>
@@ -454,7 +451,6 @@
     <string name="icons">图标</string>
     <string name="fonts">字体</string>
     <string name="tech_stack">技术栈</string>
-    <string name="tap_to_switch_theme">点击切换主题</string>
     <string name="do_not_use_for_backup_purposes">⚠\uFE0F 请勿用于备份目的</string>
     <string name="done">完成</string>
     <string name="error">错误</string>

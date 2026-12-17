@@ -236,7 +236,6 @@
     <string name="import_export"><![CDATA[Импорт и Экспорт]]></string>
     <string name="backup_data">Бэкап данных</string>
     <string name="import_data">Импорт данных</string>
-    <string name="app_settings">Настройки приложения</string>
     <string name="lock_app">Заблокировать приложение</string>
     <string name="show_notifications">Показывать уведомления</string>
     <string name="hide_balance">Скрыть баланс</string>
@@ -425,8 +424,6 @@
     <string name="confirm_skip_all">Подтвердить пропуск всех</string>
     <string name="confirm_skip_all_description">Вы уверены, что хотите пропустить все просроченные запланированные операции?</string>
     <string name="switch_to_offline_mode">Switch to offline mode</string>
-    <string name="delete_all_user_cloud_data_warning">WARNING! This action will delete all your cloud-stored data for %1$s PERMANENTLY, the offline data stored in your local app will remain.</string>
-    <string name="delete_all_cloud_data_question">Delete all cloud-stored data?</string>
     <string name="experimental">Experimental</string>
     <string name="experimental_settings">Experimental Settings</string>
     <string name="wallet_balance">Wallet balance</string>

@@ -236,7 +236,6 @@
     <string name="import_export"><![CDATA[Сэргээх & нөөцлөх]]></string>
     <string name="backup_data">Мэдээлэл нөөцлөх</string>
     <string name="import_data">Мэдээлэл сэргээх</string>
-    <string name="app_settings">Аппын тохиргоо</string>
     <string name="lock_app">Апп түгжих</string>
     <string name="show_notifications">Мэдэгдэл харуулах</string>
     <string name="hide_balance">Дүн нуух</string>
@@ -425,8 +424,6 @@
     <string name="confirm_skip_all">Тийм, бүгдийг алгасъя</string>
     <string name="confirm_skip_all_description">Бүх хугацаа хэтэрсэн төлөвлөгөөт гүйлгээг алгасах уу?</string>
     <string name="switch_to_offline_mode">Оффлайн горимд шилжих</string>
-    <string name="delete_all_user_cloud_data_warning">АНХААР! Энэ үйлдэл %1$s-н үүлэнд нөөцөлсөн бүх мэдээллийг ҮҮРД устгах болно. Одоо гар утсан дээр хадгалагдсан мэдээлэл үлдэнэ.</string>
-    <string name="delete_all_cloud_data_question">Үүлэнд нөөцөлсөн бүх мэдээллээ устгах уу?</string>
     <string name="experimental">Туршилт</string>
     <string name="experimental_settings">Туршилтын тохиргоо</string>
     <string name="wallet_balance">Хэтэвчний үлдэгдэл</string>

@@ -70,6 +70,7 @@ import com.ivy.wallet.ui.theme.Gradient
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.contentColor
+import com.ivy.design.system.appearance.expenseInk
 import com.ivy.design.system.appearance.get
 import com.ivy.wallet.ui.theme.gradientIncome
 import com.ivy.wallet.ui.theme.paletteGradient
@@ -638,7 +639,7 @@ private fun AddExpenseButton(
         contentDescription = stringResource(R.string.add_expense),
         backgroundGradient = gradientExpenses(),
         horizontalGradient = false,
-        tint = FernTheme.palette[ColorToken.Expense].contentColor(),
+        tint = FernTheme.palette.let { it[it.expenseInk()] }.contentColor(),
         onClick = onAddExpense
     )
 

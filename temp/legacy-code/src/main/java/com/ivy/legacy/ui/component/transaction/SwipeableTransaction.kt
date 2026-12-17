@@ -30,6 +30,7 @@ import com.ivy.design.l0_system.UI
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
 import com.ivy.design.system.appearance.contentColor
+import com.ivy.design.system.appearance.expenseInk
 import com.ivy.design.system.appearance.get
 import com.ivy.design.system.motion.IvyHaptics
 import com.ivy.ui.R
@@ -103,7 +104,7 @@ internal fun SwipeableTransaction(
             val editing = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
             val deleting = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
             if (editing || deleting) {
-                val color = FernTheme.palette[if (editing) ColorToken.Accent else ColorToken.Expense]
+                val color = FernTheme.palette.let { it[if (editing) ColorToken.Accent else it.expenseInk()] }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

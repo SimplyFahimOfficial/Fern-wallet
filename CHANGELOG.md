@@ -5,6 +5,25 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Settings and Home polish
+- **Settings is organised into topics.** The long list is now a profile header, a Notifications section and rows that open
+  Appearance & personalisation, Financial preferences, Security & privacy, Backup & data, Features and Help & about. Every
+  setting that was there is still there, in the topic it belongs to; nothing was added. The app icon and language moved
+  into Appearance; the second theme switch was removed (Appearance has the same four choices). "Delete all user data" is
+  at the bottom of Backup & data with both confirmations unchanged, and a failing automatic backup is flagged on the
+  Backup & data row of the main screen. Help & Support is always under Help & about, whatever the Home menu shows.
+- **Transaction cards are shorter.** The time of day is at the top right of the card, on the same line as the account chip
+  and ending where the amount ends; the icon, title and amount share one line. Compact rows are unchanged.
+- **Expenses are red.** Expense amounts, the expense icon, negative daily totals and the Home Expenses badge use a red
+  (before, they used the text colour, so they looked white or black). Income stays green; transfers keep their colour.
+  The arrow on the badges is white where it reads, and dark on the default income green. Buttons and charts that mention
+  expenses (add expense, Pay, swipe to delete, Net worth and trend charts) keep their colour. A colour you choose for
+  Expenses in Appearance still applies everywhere, as before.
+- **Amounts are never cut on a card.** A very large amount moves under the title and, if it is still too wide,
+  continues on a second line. A transfer's two account names share the width and wrap to two lines, and the route takes
+  two lines (each on its own account's colour) when it must; only a name longer than two lines ends in an ellipsis. The
+  time drops under the chips on a narrow screen or a large font.
+
 ### Release readiness (PR-13)
 - **Your saved icons now appear in release builds.** The icon you pick for a category or account is saved by name, and the
   release build had been removing 523 of the 543 icon files, so a saved icon showed as the default one. All are kept

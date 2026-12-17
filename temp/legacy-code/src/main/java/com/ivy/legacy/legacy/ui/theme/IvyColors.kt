@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.lerp
 import com.ivy.design.l0_system.UI
 import com.ivy.design.system.appearance.ColorToken
 import com.ivy.design.system.appearance.FernTheme
+import com.ivy.design.system.appearance.expenseInk
 import com.ivy.design.system.appearance.get
 import com.ivy.design.system.appearance.readableOn
 
@@ -175,10 +176,10 @@ fun pureBlur() = UI.colors.pure.copy(alpha = 0.95f)
 @Composable
 fun mediumBlur() = UI.colors.medium.copy(alpha = 0.95f)
 
-/** Expenses are shown in a calm, solid ink color rather than an alarming red or a muddy gradient. */
+/** The add/pay-expense button: the user's own Expense colour, else the calm text colour (see expenseInk). */
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 @Composable
-fun gradientExpenses(): Gradient = Gradient.solid(FernTheme.palette[ColorToken.Expense])
+fun gradientExpenses(): Gradient = Gradient.solid(FernTheme.palette.let { it[it.expenseInk()] })
 
 @Deprecated("Old design system. Use `:ivy-design` and Material3")
 data class Gradient(

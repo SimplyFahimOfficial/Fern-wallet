@@ -78,7 +78,7 @@ internal fun FernPalette.withReadableOverrides(overrides: Map<ColorToken, Color>
     while (true) {
         val unreadable = ColorToken.entries.firstOrNull { token ->
             token in kept && result.contrastChecks(token, result[token]).any { !it.passes }
-        } ?: return result
+        } ?: return result.copy(overridden = kept.keys.toSet())
         kept = kept - unreadable
         result = result.copy(colors = result.colors + (unreadable to this[unreadable]))
     }

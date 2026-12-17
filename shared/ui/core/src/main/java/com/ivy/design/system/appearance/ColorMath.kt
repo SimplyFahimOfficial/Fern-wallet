@@ -17,6 +17,12 @@ fun Color.contentColor(): Color =
     if (contrastRatio(this, OnLight) >= contrastRatio(this, OnDark)) OnLight else OnDark
 
 /**
+ * The arrow or glyph on a filled badge of this colour: white where it reads (3:1, WCAG's floor for graphics),
+ * else black or white, whichever reads better. A default green fill gets a dark arrow, a default red one a white arrow.
+ */
+fun Color.onBadge(): Color = if (contrastRatio(this, Color.White) >= BadgeGlyphContrast) Color.White else contentColor()
+
+/**
  * This colour, moved towards black or white just enough to reach [minContrast] on [background].
  * Lets one income green work as a badge fill and as readable text on both light and dark.
  */
@@ -58,6 +64,7 @@ private val OnLight = Color(0xFF111114)
 private val OnDark = Color(0xFFFAFAFA)
 private const val ReadableSteps = 10
 private const val AaTextContrast = 4.5f
+private const val BadgeGlyphContrast = 3f
 
 // WCAG's allowance for screen flare in the contrast formula.
 private const val LuminanceFlare = 0.05f

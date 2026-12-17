@@ -198,6 +198,22 @@ data object SupportScreen : Screen
 @Serializable
 data object AppearanceScreen : Screen
 
+/** Settings > Financial preferences: base currency, exchange rates, start of the month, transfers. */
+@Serializable
+data object FinancialPreferencesScreen : Screen
+
+/** Settings > Security & privacy: app lock, screen privacy and hidden amounts. */
+@Serializable
+data object SecurityPrivacyScreen : Screen
+
+/** Settings > Backup & data: backups, import, CSV export and deleting all data. */
+@Serializable
+data object BackupDataScreen : Screen
+
+/** Settings > Help & about: Help & Support, version, source code, sharing and legal. */
+@Serializable
+data object HelpAboutScreen : Screen
+
 @Serializable
 data object ReleasesScreen : Screen
 

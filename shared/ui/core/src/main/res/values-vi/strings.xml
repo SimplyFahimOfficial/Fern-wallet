@@ -236,7 +236,6 @@
     <string name="import_export"><![CDATA[Nhập & Xuất]]></string>
     <string name="backup_data">Sao lưu dữ liệu</string>
     <string name="import_data">Nhập dữ liệu</string>
-    <string name="app_settings">Cài đặt ứng dụng</string>
     <string name="lock_app">Khóa ứng dụng</string>
     <string name="show_notifications">Hiện thông báo</string>
     <string name="hide_balance">Ẩn số dư</string>
@@ -427,8 +426,6 @@
     <string name="confirm_skip_all">Xác nhận bỏ qua tất cả</string>
     <string name="confirm_skip_all_description">Bạn có chắc chắn muốn bỏ qua tất cả các khoản thanh toán đã quá hạn theo kế hoạch không?</string>
     <string name="switch_to_offline_mode">Chuyển sang chế độ ngoại tuyến</string>
-    <string name="delete_all_user_cloud_data_warning">CẢNH BÁO! Hành động này sẽ xóa tất cả dữ liệu được lưu trữ trên cloud của bạn trong %1$s VĨNH VIỄN, dữ liệu ngoại tuyến được lưu trữ trong ứng dụng của bạn sẽ vẫn còn.</string>
-    <string name="delete_all_cloud_data_question">Xóa tất cả dữ liệu được lưu trữ trên cloud?</string>
     <string name="experimental">Thử nghiệm</string>
     <string name="experimental_settings">Cài đặt thử nghiệm</string>
     <string name="wallet_balance">Số dư trên ví</string>
@@ -453,7 +450,6 @@
     <string name="icons">Biểu tượng</string>
     <string name="fonts">Phông chữ</string>
     <string name="tech_stack">Công nghệ sử dụng</string>
-    <string name="tap_to_switch_theme">Nhấn để chuyển chủ đề</string>
     <string name="do_not_use_for_backup_purposes">⚠\uFE0F Không sử dụng cho mục đích sao lưu</string>
     <string name="done">Xong</string>
     <string name="error">Lỗi</string>

@@ -239,7 +239,6 @@
     <string name="import_export"><![CDATA[Importar e Exportar]]></string>
     <string name="backup_data">Copia de seguridade dos datos</string>
     <string name="import_data">Importar datos</string>
-    <string name="app_settings">Axustes da aplicación</string>
     <string name="lock_app">Bloquear aplicación</string>
     <string name="show_notifications">Amosar notificacións</string>
     <string name="hide_balance">Ocultar saldo</string>
@@ -431,8 +430,6 @@
     <string name="confirm_skip_all">Confirmar saltar todo</string>
     <string name="confirm_skip_all_description">Está seguro de que quere saltarse tódolos pagos previstos atrasados?</string>
     <string name="switch_to_offline_mode">Cambiar ao modo sen conexión</string>
-    <string name="delete_all_user_cloud_data_warning">ADVERTENCIA! Esta acción eliminará PERMANENTEMENTE tódolos teus datos almacenados na nube para %1$s, os datos almacenados localmente na túa aplicación seguirán existindo.</string>
-    <string name="delete_all_cloud_data_question">Eliminar tódolos datos almacenados na nube?</string>
     <string name="experimental">Experimental</string>
     <string name="experimental_settings">Axustes experimentais</string>
     <string name="wallet_balance">Saldo da carteira</string>
@@ -457,7 +454,6 @@
     <string name="icons">Iconas</string>
     <string name="fonts">Fontes</string>
     <string name="tech_stack">Tecnoloxía</string>
-    <string name="tap_to_switch_theme">Toca para cambiar o tema</string>
     <string name="do_not_use_for_backup_purposes">⚠\uFE0F Non usar con fins de copia de seguridade</string>
     <string name="done">Feito</string>
     <string name="error">Erro</string>
