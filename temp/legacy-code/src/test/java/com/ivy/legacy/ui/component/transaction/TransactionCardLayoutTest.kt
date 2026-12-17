@@ -18,10 +18,11 @@ import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Where a screenshot test puts the card: a 320 dp or a 411 dp wide phone, at the system's font sizes. */
+/** Where a render test puts the card: a 320 dp or a 411 dp wide phone, at the system's font sizes. */
 enum class CardScreen(val widthPx: Int, val fontScale: Float) {
     Narrow(widthPx = 1120, fontScale = 1f),
     NarrowLargeFont(widthPx = 1120, fontScale = 2f),
+    Wide(widthPx = 1440, fontScale = 1f),
     Wide15(widthPx = 1440, fontScale = 1.5f),
     WideLargeFont(widthPx = 1440, fontScale = 2f),
 }
@@ -108,8 +109,59 @@ class TransactionCardLayoutTest(
 
     @Test
     fun `each account of a transfer sits on its own colour, in one row and when the route takes two lines`() {
-        val from = Account(name = "Revolut Business Euro Savings Account", color = Light.toArgb())
-        val to = Account(name = "Interactive Brokers Margin Account", color = Dark.toArgb())
+        assertRouteColours(
+            from = Account(name = "Revolut Business Euro Savings Account", color = Light.toArgb()),
+            to = Account(name = "Interactive Brokers Margin Account", color = Dark.toArgb()),
+            fromColor = Light,
+            toColor = Dark,
+        )
+    }
+
+    @Test
+    fun `a short name before a long one keeps the arrow and both names on their own colours`() {
+        assertRouteColours(
+            from = Account(name = "Cash", color = Light.toArgb()),
+            to = Account(name = "Interactive Brokers Margin Account", color = Dark.toArgb()),
+            fromColor = Light,
+            toColor = Dark,
+            oneRowOn = CardScreen.Wide,
+        )
+    }
+
+    @Test
+    fun `a long name before a short one, with the colours reversed, keeps every part readable`() {
+        assertRouteColours(
+            from = Account(name = "Revolut Business Euro Savings Account", color = Dark.toArgb()),
+            to = Account(name = "Cash", color = Light.toArgb()),
+            fromColor = Dark,
+            toColor = Light,
+            oneRowOn = CardScreen.Wide,
+        )
+    }
+
+    @Test
+    fun `two short names on a dark and a light colour keep every part readable`() {
+        assertRouteColours(
+            from = Account(name = "Cash", color = Dark.toArgb()),
+            to = Account(name = "Bank", color = Light.toArgb()),
+            fromColor = Dark,
+            toColor = Light,
+        )
+    }
+
+    /**
+     * The colour drawn behind each part of the route is the one its ink was chosen for. In one row: the "from" icon,
+     * the "from" name and the arrow are on [fromColor] and the "to" icon and name on [toColor], wherever the
+     * measured names put them. In two rows: the first row is [fromColor], the second [toColor]. A route that must
+     * be one row on [oneRowOn] is checked to be.
+     */
+    private fun assertRouteColours(
+        from: Account,
+        to: Account,
+        fromColor: Color,
+        toColor: Color,
+        oneRowOn: CardScreen? = null,
+    ) {
         val card = renderCard(
             transaction(type = TransactionType.TRANSFER, from = from, to = to),
             accounts = listOf(from, to),
@@ -119,20 +171,35 @@ class TransactionCardLayoutTest(
         val fromName = card["transfer_from_name"]
         val toName = card["transfer_to_name"]
         val twoLines = toName.top >= fromName.bottom
-        // Inside the route, past the end of the names: only the background is there.
-        val x = route.right - EndInset
+        // Above the text, inside the route: only the background is there (and past its rounded corners).
+        val topEdge = route.top + EdgeInset
 
         withClue("${screen.name}, two lines = $twoLines") {
-            if (screen == CardScreen.NarrowLargeFont) twoLines shouldBe true
+            if (screen == oneRowOn) twoLines shouldBe false
+            if (screen == CardScreen.NarrowLargeFont && from.name.length > 20 && to.name.length > 20) {
+                twoLines shouldBe true
+            }
             if (twoLines) {
                 // First line all "from", second all "to": each name and icon is read on its own account's colour.
-                card.isColorAt(x, fromName.center.y, Light) shouldBe true
-                card.isColorAt(x, toName.center.y, Dark) shouldBe true
-                card.isColorAt(route.left + StartInset, fromName.center.y, Light) shouldBe true
-                card.isColorAt(route.left + StartInset, toName.center.y, Dark) shouldBe true
+                val x = route.right - EndInset
+                card.isColorAt(x, fromName.center.y, fromColor) shouldBe true
+                card.isColorAt(x, toName.center.y, toColor) shouldBe true
+                card.isColorAt(route.left + StartInset, fromName.center.y, fromColor) shouldBe true
+                card.isColorAt(route.left + StartInset, toName.center.y, toColor) shouldBe true
             } else {
-                card.isColorAt(route.left + StartInset, route.center.y, Light) shouldBe true
-                card.isColorAt(x, route.center.y, Dark) shouldBe true
+                mapOf(
+                    "from icon" to (card["transfer_from_icon"].center.x to fromColor),
+                    "from name" to (fromName.center.x to fromColor),
+                    "arrow" to (card["transfer_arrow"].center.x to fromColor),
+                    "to icon" to (card["transfer_to_icon"].center.x to toColor),
+                    "to name" to (toName.center.x to toColor),
+                ).forEach { (part, where) ->
+                    withClue(part) { card.isColorAt(where.first, topEdge, where.second) shouldBe true }
+                }
+                // The names and the arrow keep their order, so the colour change fits between the arrow and the
+                // "to" icon.
+                card["transfer_arrow"].right shouldBeLessThanOrEqual card["transfer_to_icon"].left
+                fromName.right shouldBeLessThanOrEqual card["transfer_arrow"].left
             }
         }
     }
@@ -191,5 +258,6 @@ class TransactionCardLayoutTest(
         // Layout pixels in from the route's edges that are past its rounded corners and its icons.
         const val StartInset = 20f
         const val EndInset = 12f
+        const val EdgeInset = 8f
     }
 }

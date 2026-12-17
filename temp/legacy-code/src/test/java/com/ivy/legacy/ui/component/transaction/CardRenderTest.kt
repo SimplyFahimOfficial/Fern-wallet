@@ -163,7 +163,7 @@ abstract class CardRenderTest(deviceConfig: DeviceConfig = DeviceConfig.PIXEL_6_
         val Tags = listOf(
             "transaction_card", "transaction_time", "transaction_account_chip", "transaction_amount",
             "amount_currency_b1", "transaction_currency", "transfer_route", "transfer_from_name", "transfer_to_name",
-            "transaction_title", "transaction_type_icon",
+            "transaction_title", "transaction_type_icon", "transfer_from_icon", "transfer_arrow", "transfer_to_icon",
         )
         val TextTags = listOf(
             "amount_currency_b1",
