@@ -18,6 +18,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ivy.creditcards.edit.CardFormValidator
 import com.ivy.creditcards.edit.DateRow
 import com.ivy.creditcards.ui.AmountLine
 import com.ivy.creditcards.ui.CardLoading
@@ -193,9 +194,8 @@ private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
         options.forEach { (label, value) ->
             ChoiceChip(
                 text = "$label · ${value.money(state.currency)}",
-                selected = state.amount.isNotBlank() &&
-                    state.amount.toBigDecimalOrNull()?.compareTo(value) == 0,
-                onClick = { onEvent(PayEvent.Amount(value.toPlainString())) }
+                selected = CardFormValidator.parseAmount(state.amount)?.compareTo(value) == 0,
+                onClick = { onEvent(PayEvent.Amount(CardFormValidator.formatAmount(value))) }
             )
         }
     }

@@ -37,4 +37,5 @@ Repo: https://github.com/SimplyFahimOfficial/Fern-wallet.git
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-UpdateCheckIgnore: -rc
+# Every prerelease tag has a suffix after '-' (docs/RELEASE.md), not only -rc: none is offered as a stable update.
+UpdateCheckIgnore: '-'

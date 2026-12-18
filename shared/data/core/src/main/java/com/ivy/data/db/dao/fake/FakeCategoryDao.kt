@@ -18,6 +18,10 @@ class FakeCategoryDao : CategoryDao, WriteCategoryDao {
         return items.find { it.id == id }
     }
 
+    override suspend fun findExistingIds(ids: List<UUID>): List<UUID> {
+        return items.filter { it.id in ids && !it.isDeleted }.map { it.id }
+    }
+
     override suspend fun findMaxOrderNum(): Double? {
         return items.maxOfOrNull { it.orderNum }
     }

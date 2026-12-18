@@ -9,7 +9,8 @@ import com.ivy.data.model.creditcard.CreditCard
 import com.ivy.data.model.creditcard.DueDateRule
 import com.ivy.data.model.primitive.AssetCode
 import com.ivy.data.repository.mapper.CreditCardMapper
-import com.ivy.legacy.utils.normalizeAmount
+import com.ivy.legacy.utils.formatAmountInput
+import com.ivy.legacy.utils.parseLocalizedAmount
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -76,8 +77,14 @@ sealed interface CardFormResult {
 enum class CardFormField { NICKNAME, CURRENCY, BANK, LAST_FOUR, LIMIT, DUE_RULE, OPENING, OPENING_DATE }
 
 object CardFormValidator {
-    fun parseAmount(text: String): BigDecimal? =
-        text.trim().takeIf { it.isNotEmpty() }?.normalizeAmount()?.toBigDecimalOrNull()
+    /** What the user typed in an amount field, in the device's locale; null if it isn't a number. */
+    fun parseAmount(text: String): BigDecimal? = parseLocalizedAmount(text)
+
+    /**
+     * A stored amount as the text of an amount field. [parseAmount] reads it back exactly, in every locale and at
+     * every precision; [BigDecimal.toPlainString] ("12.345") read in German was 12345.
+     */
+    fun formatAmount(value: BigDecimal): String = formatAmountInput(value)
 
     @Suppress("CyclomaticComplexMethod", "LongMethod")
     fun validate(

@@ -295,7 +295,12 @@ class EditPlannedViewModel @Inject constructor(
             editMode = screen.plannedPaymentRuleId != null
 
             val existingRule = screen.plannedPaymentRuleId?.let {
-                ioThread { plannedPaymentRuleDao.findById(it)!!.toLegacyDomain() }
+                ioThread { plannedPaymentRuleDao.findById(it)?.toLegacyDomain() }
+            }
+            // Gone since the screen was opened (paid from its reminder, or its account deleted): nothing to edit.
+            if (editMode && existingRule == null) {
+                nav.back()
+                return@launch
             }
             // Closed credit cards aren't offered for new planned payments (an edited rule keeps its card).
             closedCardIds = creditCardRepository.findClosedCardIds()

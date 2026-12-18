@@ -5,56 +5,81 @@ import com.ivy.importdata.csv.CSVRow
 import com.ivy.importdata.csv.ColumnMapping
 import com.ivy.importdata.csv.DateMetadata
 import com.ivy.importdata.csv.TrnTypeMetadata
-import java.text.DecimalFormat
-import java.text.NumberFormat
+import com.ivy.legacy.utils.AmountReading
+import com.ivy.legacy.utils.readAmount
+import java.math.BigDecimal
+import java.math.BigInteger
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
-import java.util.Locale
 import kotlin.math.abs
 
 // region Parse amount
+/**
+ * A positive amount, or null. [decimalSeparator] is the file's own ([csvDecimalSeparator]): it decides a lone separator
+ * before three digits ("1,250", 1250 or 1.25), which without it is refused, never guessed. [metadata] shifts the
+ * decimal point (-100: cents to units), exactly, not by multiplying a Double.
+ */
 fun parseAmount(
     value: String,
-    metadata: Int // a broken multiplier
-): Double? = tryParse {
-    val multiplier = when (metadata) {
-        -10_000 -> 0.0001
-        -1_000 -> 0.001
-        -100 -> 0.01
-        -10 -> 0.1
-        10 -> 10.0
-        100 -> 100.0
-        1_000 -> 1_000.0
-        1_0000 -> 10_000.0
-        else -> 1.0
-    }
-    val double = parsePositiveDouble(value) ?: return@tryParse null
-    abs(double * multiplier)
-}
-
-private fun parsePositiveDouble(string: String): Double? {
-    val cleanedString = string
-        .replace("-", "")
-        .replace(" ", ".")
-        .filter { it.isDigit() || it == '.' }
-
-    val numberFormat = NumberFormat.getInstance(Locale.US)
-    if (numberFormat is DecimalFormat) {
-        try {
-            numberFormat.applyPattern("#,###.##")
-            val parsedNumber = numberFormat.parse(cleanedString)?.toDouble()
-            if (parsedNumber != null) {
-                return parsedNumber
-            }
-        } catch (e: Exception) {
-            // ignored
+    metadata: Int,
+    decimalSeparator: Char? = null,
+): Double? {
+    val amount = when (val reading = readAmount(numberPart(value))) {
+        is AmountReading.Number -> reading.value
+        is AmountReading.Ambiguous -> when (decimalSeparator) {
+            null -> null
+            reading.separator -> reading.asDecimal
+            else -> reading.asGrouping
         }
+        AmountReading.Invalid -> null
     }
-
-    return cleanedString.toDoubleOrNull() ?: string.toDoubleOrNull()
+    return amount?.scaledBy(metadata)?.abs()?.toDouble()
 }
+
+/** True if only the file's convention could read [value], and [decimalSeparator] says the file shows none. */
+fun amountNeedsConvention(value: String, decimalSeparator: Char?): Boolean =
+    decimalSeparator == null && readAmount(numberPart(value)) is AmountReading.Ambiguous
+
+/**
+ * The decimal separator the file's [amounts] prove, from a decimal ("12,50"), both separators ("1.234,56") or repeated
+ * grouping ("1.234.567"); null if none proves one or they disagree. Preview and import both use it.
+ */
+fun csvDecimalSeparator(amounts: List<String>): Char? = amounts.mapNotNullTo(mutableSetOf()) {
+    (readAmount(numberPart(it)) as? AmountReading.Number)?.decimalSeparator
+}.singleOrNull()
+
+/** [csvDecimalSeparator] of the [amount] and [toAmount] columns of [rows] (without the header). */
+fun List<CSVRow>.decimalSeparatorOf(amount: ColumnMapping<Int>, toAmount: ColumnMapping<Int>): Char? =
+    csvDecimalSeparator(flatMap { listOf(it.extractValue(amount), it.extractValue(toAmount)) })
+
+// From the first digit (or a decimal separator right before one: ".5", "٫٥") to the last: a sign, a currency symbol
+// or code and parentheses around it are dropped; anything inside stays and must be part of the number ("1e5").
+private fun numberPart(value: String): String {
+    val start = value.indices.firstOrNull { i ->
+        value[i].isDigitChar() || value[i] in DecimalChars && value.getOrNull(i + 1)?.isDigitChar() == true
+    } ?: return ""
+    val end = value.indices.last { value[it].isDigitChar() }
+    return value.substring(start, end + 1)
+}
+
+private fun Char.isDigitChar(): Boolean = Character.digit(this, DecimalRadix) >= 0
+
+// The screen offers powers of ten up to ten thousand, both ways; anything else counts as none, as before.
+private fun BigDecimal.scaledBy(metadata: Int): BigDecimal {
+    val factor = abs(metadata).toBigDecimal()
+    val powerOfTen = factor.stripTrailingZeros().unscaledValue() == BigInteger.ONE
+    return when {
+        !powerOfTen || abs(metadata) > MaxMultiplier -> this
+        metadata > 0 -> multiply(factor)
+        else -> divide(factor) // exact: a power of ten
+    }
+}
+
+private const val MaxMultiplier = 10_000
+private const val DecimalRadix = 10
+private const val DecimalChars = ".,\u066B"
 // endregion
 
 fun parseTransactionType(
@@ -139,6 +164,15 @@ private fun possibleDateFormats(metadata: DateMetadata): List<String> {
             "d MMM yyyy HH:mm",
             "d MMM yyyy",
             "dd MMM yyyy",
+            // A year first is the ISO order (year, month, day) in every locale; year-day-month only when that fails.
+            "yyyy/MM/dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy/MM/dd H:mm",
+            "yyyy-MM-dd H:mm",
+            "yyyy/MM/dd HH:mm",
+            "yyyy-MM-dd HH:mm",
+            "yyyy/MM/dd",
+            "yyyy-MM-dd",
             "yyyy/dd/MM HH:mm:ss",
             "yyyy-dd-MM HH:mm:ss",
             "yyyy/dd/MM H:mm",

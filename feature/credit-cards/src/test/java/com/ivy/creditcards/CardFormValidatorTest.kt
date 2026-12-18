@@ -15,6 +15,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.util.Locale
 import java.util.UUID
 
 class CardFormValidatorTest {
@@ -93,6 +94,45 @@ class CardFormValidatorTest {
         errorsOf(valid.copy(openingOutstanding = "-5"))[CardFormField.OPENING] shouldBe CardFormError.OPENING_INVALID
         errorsOf(valid.copy(openingDate = today.plusDays(1)))[CardFormField.OPENING_DATE] shouldBe
             CardFormError.OPENING_DATE_IN_FUTURE
+    }
+
+    private fun <T> inLocale(locale: Locale, block: () -> T): T {
+        val saved = Locale.getDefault()
+        Locale.setDefault(locale)
+        return try {
+            block()
+        } finally {
+            Locale.setDefault(saved)
+        }
+    }
+
+    @Test
+    fun `a stored amount pre-filled in a field is saved unchanged, in any locale and at any precision`() {
+        val stored = listOf("1500.50", "12.345", "0.001", "150000", "1234567.891")
+        for (locale in listOf(Locale.GERMANY, Locale.US, Locale.FRANCE, Locale.forLanguageTag("ar-EG"))) {
+            inLocale(locale) {
+                for (text in stored) {
+                    val value = BigDecimal(text)
+                    val field = CardFormValidator.formatAmount(value)
+                    val result = validate(valid.copy(creditLimit = field, openingOutstanding = field))
+                        .shouldBeInstanceOf<CardFormResult.Valid>()
+                    // Before: toPlainString() "12.345" read in German was 12345, "1500.50" was 150050.
+                    result.card.creditLimit shouldBe value
+                    result.card.openingOutstanding shouldBe value
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `German typing reads as before and malformed amounts are refused`() = inLocale(Locale.GERMANY) {
+        CardFormValidator.parseAmount("1.500,50") shouldBe BigDecimal("1500.50")
+        CardFormValidator.parseAmount("1.500") shouldBe BigDecimal("1500")
+        CardFormValidator.parseAmount("1500.50") shouldBe BigDecimal("1500.50")
+        for (typo in listOf("1.500.50", "12,3,4", "1e5", "1,5,0")) {
+            CardFormValidator.parseAmount(typo) shouldBe null
+            errorsOf(valid.copy(creditLimit = typo))[CardFormField.LIMIT] shouldBe CardFormError.LIMIT_INVALID
+        }
     }
 
     @Test

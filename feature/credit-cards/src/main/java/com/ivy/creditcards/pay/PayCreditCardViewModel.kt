@@ -127,7 +127,7 @@ class PayCreditCardViewModel @Inject constructor(
                 .map { it.toSource() }
             source = sources.firstOrNull { it.currency == loaded?.account?.asset?.code } ?: sources.firstOrNull()
             loaded?.overview?.latestStatement?.remainingDue?.takeIf { it.signum() > 0 }?.let {
-                updateAmount(it.toPlainString())
+                updateAmount(CardFormValidator.formatAmount(it))
             }
             loadFinished = true
         }
@@ -216,7 +216,8 @@ class PayCreditCardViewModel @Inject constructor(
             val stillCurrent = !sourceAmountEdited && source == src && amount == requestedAmount
             if (stillCurrent) {
                 sourceAmount = converted
-                    ?.let { BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).toPlainString() }
+                    ?.let { BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP) }
+                    ?.let(CardFormValidator::formatAmount)
                     .orEmpty()
                 converting = false
             }

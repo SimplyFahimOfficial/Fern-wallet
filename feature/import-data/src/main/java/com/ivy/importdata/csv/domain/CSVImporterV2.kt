@@ -81,6 +81,8 @@ class CSVImporterV2 @Inject constructor(
             baseCurrency = settingsDao.findFirst().currency,
             accountOrderNum = accountDao.findMaxOrderNum(),
             categoryOrderNum = categoryRepository.findMaxOrderNum(),
+            // The same rule and columns as the mapping preview (CSVViewModel), so both read every amount alike.
+            decimalSeparator = rows.decimalSeparatorOf(importantFields.amount, transferFields.toAmount),
         )
         accountDao.findAll().map { it.toLegacyDomain() }.forEach {
             ctx.accounts.putIfAbsent(it.name.toLowerCaseLocal(), it)
@@ -168,6 +170,7 @@ class CSVImporterV2 @Inject constructor(
         val baseCurrency: String,
         var accountOrderNum: Double?,
         var categoryOrderNum: Double,
+        val decimalSeparator: Char?,
     ) {
         val accounts = mutableMapOf<String, Account>()
         val categories = mutableMapOf<String, Category>()
@@ -202,8 +205,8 @@ class CSVImporterV2 @Inject constructor(
         ensureNotNull(dateTime) { "Invalid date '$rawDate'" }
 
         val rawAmount = row.extractValue(importantFields.amount)
-        val amount = parsePositiveAmount(rawAmount, importantFields.amount.metadata)
-        ensureNotNull(amount) { "Invalid amount '$rawAmount'" }
+        val amount = parsePositiveAmount(rawAmount, importantFields.amount.metadata, ctx.decimalSeparator)
+        ensureNotNull(amount) { amountError("Invalid amount", rawAmount, ctx) }
 
         val from = resolveAccount(
             ctx = ctx,
@@ -249,8 +252,8 @@ class CSVImporterV2 @Inject constructor(
                 }
                 amount
             } else {
-                val parsed = parsePositiveAmount(rawToAmount, transferFields.toAmount.metadata)
-                ensureNotNull(parsed) { "Invalid destination amount '$rawToAmount'" }
+                val parsed = parsePositiveAmount(rawToAmount, transferFields.toAmount.metadata, ctx.decimalSeparator)
+                ensureNotNull(parsed) { amountError("Invalid destination amount", rawToAmount, ctx) }
                 parsed
             }
         } else {
@@ -317,8 +320,15 @@ class CSVImporterV2 @Inject constructor(
     }
 
     /** Parses like the other amounts but also refuses zero, so nothing unsaveable gets through. */
-    private fun parsePositiveAmount(raw: String, multiplier: Int): Double? =
-        parseAmount(raw, multiplier)?.takeIf { it.isFinite() && it > 0 }
+    private fun parsePositiveAmount(raw: String, multiplier: Int, decimalSeparator: Char?): Double? =
+        parseAmount(raw, multiplier, decimalSeparator)?.takeIf { it.isFinite() && it > 0 }
+
+    private fun amountError(problem: String, raw: String, ctx: PlanContext): String =
+        if (amountNeedsConvention(raw, ctx.decimalSeparator)) {
+            "$problem '$raw': it could be read with ',' or '.' as the decimal separator, and the file doesn't say which"
+        } else {
+            "$problem '$raw'"
+        }
 
     private fun resolveAccount(ctx: PlanContext, name: String?, currencyRaw: String?): AccountRef? {
         if (name.isNullOrBlank()) return null
