@@ -35,6 +35,7 @@ import com.ivy.data.transfer.OrphanTransferChoice
 import com.ivy.design.l0_system.RedLight
 import com.ivy.domain.account.AccountDeletionPreview
 import com.ivy.domain.account.DeleteAccountUseCase
+import com.ivy.domain.category.DeleteCategoryUseCase
 import com.ivy.domain.creditcard.DeleteCreditCardUseCase
 import com.ivy.frp.then
 import com.ivy.legacy.IvyWalletCtx
@@ -112,6 +113,7 @@ class TransactionsViewModel @Inject constructor(
     private val creditCardNotifications: CreditCardNotifications,
     private val deleteCreditCardUseCase: DeleteCreditCardUseCase,
     private val deleteAccountUseCase: DeleteAccountUseCase,
+    private val deleteCategoryUseCase: DeleteCategoryUseCase,
     private val toaster: Toaster,
     private val resourceProvider: ResourceProvider,
     private val dataObserver: DataObserver,
@@ -846,7 +848,15 @@ class TransactionsViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
-            screen.categoryId?.let { deleteCategory(it) }
+            try {
+                screen.categoryId?.let { deleteCategory(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // One database transaction: it rolled back, and the screen stays open on the category.
+                Timber.e(e, "Category deletion failed; nothing was changed")
+                toaster.show(R.string.orphan_recovery_failed)
+            }
         }
     }
 
@@ -881,7 +891,7 @@ class TransactionsViewModel @Inject constructor(
 
     private suspend fun deleteCategory(categoryId: UUID) {
         ioThread {
-            categoryRepository.deleteById(CategoryId(categoryId))
+            deleteCategoryUseCase.delete(CategoryId(categoryId))
 
             nav.back()
         }

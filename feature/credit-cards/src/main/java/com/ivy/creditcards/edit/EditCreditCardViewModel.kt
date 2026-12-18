@@ -146,7 +146,7 @@ class EditCreditCardViewModel @Inject constructor(
                         currency = account.asset.code,
                         network = card.network,
                         lastFour = card.lastFour.orEmpty(),
-                        creditLimit = card.creditLimit?.toPlainString().orEmpty(),
+                        creditLimit = card.creditLimit?.let(CardFormValidator::formatAmount).orEmpty(),
                         statementDay = card.statementDay,
                         dueRuleKind = when (card.dueDateRule) {
                             is DueDateRule.DaysAfterStatement -> DueRuleKind.DAYS_AFTER_STATEMENT
@@ -159,7 +159,7 @@ class EditCreditCardViewModel @Inject constructor(
                             null -> ""
                         },
                         openingOutstanding = card.openingOutstanding.abs().takeIf { it.signum() != 0 }
-                            ?.toPlainString().orEmpty(),
+                            ?.let(CardFormValidator::formatAmount).orEmpty(),
                         openingIsCreditBalance = card.openingOutstanding.signum() < 0,
                         openingDate = card.openingDate,
                         appearance = card.appearance,

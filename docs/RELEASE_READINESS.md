@@ -1,4 +1,175 @@
-# Release readiness (PR-13)
+# Release readiness
+
+## PR-14: independent production-readiness audit (after #88)
+
+Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
+build-tools 36.0.0, no emulator, no device.
+
+**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,858 tests (`:app` in both flavors), 0 failed,
+except in the last local run the six `SearchPaparazziTest` goldens of an untouched module, which crashed in layoutlib
+(`BackgroundThread`: looper null, an initialisation race under load) and passed when that module was run again, as in
+every earlier run and in CI; `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
+`lint_gate.py` no errors (407 warnings, 38 hints, as in PR-13); CI script tests pass; `assembleFossRelease
+assemblePlayRelease bundlePlayRelease` with a throwaway key: v2 signature verifies, `check_apk_policy.py` passes both APKs
+(543 of 543 saved icons) and the bundle. Every regression test below was run against the code before its fix (or with
+the fix removed) and failed there.
+
+| # | Severity | Defect (evidence) | Fix | Test |
+|--:|---|---|---|---|
+| 1 | High | Card amounts lost their decimal point in locales that group with "." (de, es, it, nl, pt-BR, tr, id, da). Pay card, Edit card and the statement form pre-fill `BigDecimal.toPlainString()` ("1234.56"); `normalizeAmount()` stripped the locale's grouping "." first, so a suggested payment of 1234.56 was saved as 123456, and saving an unchanged card multiplied a limit or opening balance with decimals by 10, 100 or 1,000 | Stored values and typed text are kept apart: fields are pre-filled with `CardFormValidator.formatAmount` (every digit, the locale's decimal separator, no grouping) and read with `parseAmount` (`AmountText.kt`), which reads that back exactly in every locale; typed text keeps its old reading, a lone separator before three digits ("1.500") following the locale; grouping is validated (groups of three, or Indian two-then-three), so "1.500.50", "12,3,4" and "1e5" are refused; digits of any script and the Arabic separators are accepted | `CardFormValidatorTest` (four locales, 3+ decimals), `AmountTextTest` (round trip over eight locales) |
+| 2 | High | Generic CSV import (`ParseFields.parsePositiveDouble`) dropped commas: "12,50" became 1250, "1.234,56" 1.23456, "1 234.56" 1.234 and "1.500.50" 1.5, "1e5" 15, "12a34" 1234; a ';' file had every comma replaced by a space before parsing; the multiplier multiplied a `Double` (115 ÷ 100 was 1.1500000000000001) | Same strict reader. The file's decimal separator is what its amounts prove (a decimal, both separators, or repeated grouping such as "1.234.567"); it decides a lone "1,250". When no row proves one, or rows disagree, such a value is refused with the reason, never guessed. A sign, currency symbol or code and parentheses around the number are ignored; anything inside it is refused. Transaction and receiving amounts use the same rule, and the mapping preview uses the same function on the same columns as the import. The multiplier moves the decimal point exactly. ';' files are parsed with ';' as the separator | `CSVImporterV2Test` (26), `CSVViewModelTest` |
+| 3 | Medium | CSV "Date first" (the default) read a year-first date as year-day-month: "2026-05-01" became 5 January | Year-month-day is tried first; year-day-month only when that fails | `CSVImporterV2Test` |
+| 4 | Medium | Restore: an account without a currency (older and Ivy backups) took the wallet's base currency from *before* the restore (`AccountMapper.toDomain` → `getBaseCurrency()`), while the backup's settings then set another base currency | `importableAccounts` fills it from the backup's base currency, the one matching already used | `BackupRestoreIdentityTest` |
+| 5 | Medium | Deleting a category only deleted its row; transactions, planned payments and budgets kept the dead id, so expenses counted in totals but in no pie-chart slice or report category (`PieChartAct` slices are existing categories plus "Unspecified" = null), and new occurrences carried it. A failed delete was an uncaught exception | `DeleteCategoryUseCase`, one Room transaction: `categoryId` set to null on transactions and planned payments; the id removed from budgets; a budget that listed only this category is deleted (an empty list means "every category"), and the dialog says so. On failure or cancellation nothing changes, the repository caches are reset and the exception (or cancellation) propagates; the screen shows "Nothing was changed" | `DeleteCategoryRoomTest` (real Room: effects, budgets, rollback on failure, rollback on cancellation) |
+| 6 | Medium | Loans: "You owe / are owed" added loans of different currencies as raw numbers; paid amounts summed in `Double`, so ten payments of 0.1 on a loan of 1 left it pending (0.9999999999999999) | `loanTotals` converts each outstanding balance with `ExchangeRatesLogic`; a loan without a rate is left out and its currency shown with `MissingRatesNotice` (also when no total is left); `paidAndTotal` sums in `BigDecimal` | `PaidAndTotalTest` (precision, conversion, missing rate, settled loan) |
+| 7 | Low | `EditPlannedViewModel.start` crashed (`findById(...)!!`) when its rule was gone (paid from a reminder, account deleted) and the screen restarted | Closes the screen | read |
+| 8 | Low | F-Droid recipe ignored only `-rc` tags, but `RELEASE.md` allows any `-suffix` prerelease | `UpdateCheckIgnore: '-'` | read |
+
+### Review round on PR #90 (HeyDeer, Vorflux, CI)
+
+All review comments (twelve, then five and one on later pushes) were reproduced or checked against the code; every one held.
+
+| Finding | Resolution |
+|---|---|
+| A pre-filled three-decimal amount ("12.345") read as 12345 in German (HeyDeer) | Row 1: stored values are formatted for the locale and read back exactly |
+| "12.3.4" / "1.500.50" accepted as 1234 / 150050 (HeyDeer, Vorflux) | Row 1: grouping structure validated, malformed text refused |
+| Arabic separators refused (HeyDeer) | The device's own decimal and grouping characters and the Arabic ones are accepted, digits of every script too |
+| "1.234.567" did not count as evidence for "1.250" (HeyDeer) | Row 2: repeated grouping proves the convention |
+| A file of whole-euro amounts ("1.250", no decimals) read 1000× too small (Vorflux) | Row 2: with nothing in the file to decide, such a value is refused with the reason (Vorflux suggested reading it as grouping; refused instead, since a three-decimal currency such as KWD writes the same text) |
+| The mapping preview and the import read "1,250" differently (HeyDeer) | Row 2: one function, one set of columns, for both |
+| Loans with no rate left out without a word (HeyDeer, Vorflux) | Row 6: currencies named by the notice |
+| The conversion half of the loan fix had no test (Vorflux) | `loanTotals` tests |
+| Second round: `٫٥٠` lost its leading Arabic decimal separator and imported as 50 (HeyDeer) | The CSV number part keeps any decimal separator right before the first digit |
+| Second round: a column of only undecidable amounts failed the mapping, so Continue was disabled with no reason (HeyDeer, Vorflux) | Such values show "is ',' or '.' the decimal separator?" in the preview and don't fail the column; the review lists each refused row with the reason, and the file's other rows import. Letting the user choose the convention would be a new setting: not added |
+| Second round: the preview/import parity test re-implemented the preview (Vorflux) | `CSVViewModel.amountStatus` and `fileDecimalSeparator` are called by the test, on a file whose evidence is beyond the 20 sampled rows |
+| Second round: a leading '+' was refused in card fields (Vorflux) | One leading sign, '+' or '-', is accepted again; "+-1" and "1+2" stay invalid |
+| Third round: `lookUpLatest` called the throwing `loadedTransaction()` accessor (Vorflux; unreachable today) | It takes the nullable property; null keeps what was looked up |
+| Budgets kept the deleted category (Vorflux) | Row 5 |
+| A failed category delete crashed the app (Vorflux) | Row 5 |
+
+**CI: `EditorRecreationTest` expected 12.3, got 0.0** (failed on the PR's first push, passed on `main` and locally).
+Two causes, both real:
+- *The test.* `EditTransactionViewModel.start` sets `loadedTransaction`, reads the transaction's tags (IO), shows it and
+  only then starts the draft watcher. The test waited for `loadedTransaction`, typed, and gave the draft a fixed 0.5 s to
+  reach the `SavedStateHandle`. A probe right after typing showed `draftJob=null draft=null`; with the wait removed the
+  test fails exactly as CI did. It now waits for the draft itself and asserts its amount and title; no delay remains.
+- *The editor (a production defect the stricter test then exposed).* `display(transaction)` suspends for its lookups
+  (the account, the category) and then set `amount` from the transaction it was *called with*. An amount typed during
+  those lookups (the amount keypad opens with a new transaction) was reset to 0, in the screen and in the draft. Seen in
+  a full local run under load: the editor held 12.3, then its draft held 0.0. `display` now looks up the latest
+  transaction (`lookUpLatest`: again if input changed it meanwhile) and applies everything without suspending.
+  `LookUpLatestTest` reproduces the interleaving deterministically; a 40-iteration loop of the Robolectric test did not hit
+  the window on either version, so that test alone cannot prove it.
+
+### Review round 4: a deleted category could return through a stale save
+
+`DeleteCategoryUseCase` clears the references and deletes the category in one transaction, but every writer is a bare
+`@Upsert`: a save by a screen or worker that loaded the category earlier ran after that commit and wrote the dead id
+back (reproduced; the tests below fail without the guard). Paths: the transaction editor, bulk editor, loan records,
+planned-payment save and `rebuild`/`topUpAll` regeneration, CSV and backup writes, budget edit and reorder.
+
+- **Fix, at the one place all of them go through.** `RoomDbModule` now provides `WriteTransactionDao`,
+  `WritePlannedPaymentRuleDao` and `WriteBudgetDao` wrapped by `CategoryChecked*Dao` (`CategoryReferences.kt`). Each save
+  runs in one Room transaction that first reads the `categories` table (`CategoryDao.findExistingIds`; never the
+  repository cache), then writes. Room serializes write transactions, so a save either runs before a deletion (which then
+  clears what it wrote) or after (and sees the category gone). No schema change, no migration.
+- **Policy.** Transactions and planned payments: the established "Unspecified" (`categoryId = null`). Budgets: the dead
+  id is dropped from the list; a single save (edit, reorder) that would leave a budget that had categories with none is
+  refused with `DeletedCategoryException` and a message (`BudgetCreator`; reorder skips that budget), never saved empty,
+  which would mean every category. A bulk save (backup restore, Undo) drops dead ids from mixed lists and leaves a budget
+  with only dead ones exactly as it is, so a restore of data an older version corrupted neither fails nor widens it.
+- **`DeleteCategoryUseCase`** reads the live ids too, so a budget that also lists a long-deleted id is cleaned instead of
+  making every deletion fail.
+- **Backup restore, Undo and CSV import** save categories before the rows that use them in the same transaction, which
+  the check sees (tested). One consequence: a backup row with a category id that is in no category of the backup is now
+  restored uncategorised instead of dangling.
+- **Tests (`DeletedCategoryWritesRoomTest`, real Room, 16):** stale save of transactions, rules and budgets after a
+  deletion; regeneration of a stale rule (uncategorised, stable on repeat); the providers Hilt uses return the checked
+  writers; an interleaving in each direction (a deletion starting during a save's transaction waits for it; a save
+  starting during a deletion waits and finds the category gone); a race of 4 savers against a deletion, 12 rounds;
+  rollback after a failing write and after a failing deletion. Mutation checks: no check, the check outside the
+  transaction, a budget saved empty, and the use case writing back dead ids each fail the tests aimed at them.
+- **Not changed:** a stale editor still *shows* a deleted category until it is reopened; saving stores it uncategorised
+  without a message. Messaging every such save would be a new interaction.
+
+### Review round 5: restore and Undo of a budget whose categories are all missing
+
+The bulk budget write (`WhenNoCategoryIsLeft.KEEP_AS_IS`, used by restore and Undo) kept a budget's ids when none of its
+categories exists, silently. It is now an explicit, reported rule. Older versions left the ids behind when a category
+was deleted, so backups with such budgets exist; they must restore completely.
+
+| Case | Restore | Undo |
+|---|---|---|
+| some categories missing | restored with the others (dead ids dropped); named on the result screen | same rows as before, dead ids dropped |
+| every category missing | restored exactly as it is (ids kept), succeeds; named, with "counts no spending until you edit it" | restored exactly as it was; named in the message after Undo |
+| nothing missing, unrestricted budget, deleted budget | unchanged, not named | unchanged |
+
+Why the ids are kept: the alternatives each break a stated rule. Emptying the list makes a budget for every category;
+dropping the budget loses user data; refusing fails an otherwise valid restore. The ids also let the budget cover its
+categories again if a later restore brings them back. Editing such a budget works: the edit path (`REFUSE`) drops the
+dead ids and asks for a category, never saving it empty.
+
+- **How it is decided.** `insertDataToDb` saves the categories, then the budgets, then asks
+  `CategoryReferenceGuard.categoryLosses` against the `categories` table in the same transaction, so a category of the
+  wallet that is not in the backup counts as present (a restore merges). A rolled-back restore or Undo reports nothing.
+- **Reporting.** `ImportResult.budgetsMissingCategories` renders on the result screen (long lists scroll inside a bounded
+  area so Finish stays reachable). `BackupDataUseCase.undoLastImportReporting()` returns an `UndoReport`;
+  `undoLastImport(): Boolean` is unchanged for its callers. Undo names only budgets that now cover nothing, since
+  dropping a dead id from a list that still has a live one changes no coverage.
+- **Tests.** `BackupBudgetCategoriesRoomTest` (10, real Room, the app's writers and the real `BackupDataUseCase`):
+  partial and total loss, a category present in the wallet but not the backup, a legacy-format backup (no
+  `period`/`createdAt`), a hidden budget, Undo, Undo with nothing to undo, a restore that fails after its budgets were
+  written (nothing persists or is reported) and an Undo that fails (nothing half-undone, retry works). Mutations
+  (widen to every category, throw, stop reporting on restore, stop reporting on Undo, report hidden budgets) each fail
+  the tests aimed at them. `ImportResultPaparazziTest` (3 cases, light and dark) shows the note, the baseline without
+  it, and a 24-budget list.
+
+### Correction: `EditorRecreationTest` had a second cause
+
+Round 3 explained the `expected 12.3, got 0.0` failure as typing that arrives *before* the editor's draft watcher
+starts. It failed again in a full run, with the editor holding 12.3 and the draft `0.0`. A probe showed the other
+ordering: the watcher is a `snapshotFlow`, which only sees a change after `Snapshot.sendApplyNotifications()`. A running
+app's frame loop sends that; a Robolectric test without a composition does not. So the test passed only if the typing
+came *before* the watcher. Not a production defect. `awaitMain` now sends the notification as a frame would, and a new
+test types only after the watcher is running (deterministic: it fails on every run when the notification is removed).
+The earlier "passes 40 times in a row" evidence proved nothing, since that loop never reached this ordering.
+
+**Behaviour that changed on purpose:** a CSV value such as "8,300" in a file with no other evidence is now refused
+(it was read as 8300); one existing test's receiving amount was written "8,300.00" so it keeps testing the transfer.
+
+**Checked, not changed (read unless noted):** Ledger transfer signs, `toAmount`, missing rates and soft-deleted rows;
+`Exchange` (DECIMAL128, no 1:1 fallback); budget and credit-card division guards; recurrence month-end and leap days;
+planned-payment top-up idempotency; save, duplicate and delete of transactions (one transaction, double-tap guarded);
+account and card deletion; migrations 130 to 134 against the exported schemas; backup crypto (PBKDF2 600k, GCM, header as
+AAD), streaming size limits, no zip-slip; app lock (elapsed realtime, fail closed, no first-frame leak), FLAG_SECURE and
+recents, widget hiding, notification visibility, FileProvider (`cache-path` only), immutable PendingIntents, no logging in
+release. OkHttp is in the release dex (pulled in by Coil 2, **run**: 133 `okhttp3` entries in the R8 mapping); without the
+`INTERNET` permission it cannot reach the network.
+
+**Remaining risks (not fixed: a design decision or not reachable today):**
+- Automatic-backup retention selects by file name, so two devices backing up into one synced folder delete each other's
+  backups beyond the kept count. Fixing it changes the file names; owner decision.
+- The generic CSV import commits outside `BackupDataUseCase.csvImport` (the wipe and restore lock). The review screen
+  must stay open across a wipe for it to matter, which navigation does not allow today.
+- Restore checks only the account references of transactions; dangling category, loan or tag ids in a hand-edited
+  backup are imported as they are. Deleting an account leaves its loans pointing at it.
+- "Hide balance" covers Home, Balance, Reports and the widget; the Accounts tab and reminder texts still show amounts
+  (`PRIVACY.md` documents the reminders). Extending it is a feature.
+- `CreditCardReminderWorker` retries a failed top-up without a cap (bounded by WorkManager's 5 h backoff).
+- The Pay card suggestion for a source in another currency is rounded to 2 decimals and converted through a `Double`;
+  it is a suggestion the user can edit.
+- A budget whose stored category list cannot be parsed reads as "every category" (legacy `Budget.parseIdsString`); not
+  reachable from the app's own writes.
+- Any app can send `RootActivity` a "mark paid / skip" intent for a planned payment whose UUID it knows (UUIDs are not
+  exposed); it still needs the user to open or unlock the app.
+- Everything in section 9 below (device, emulator, Play Console, F-Droid) is still **not verified**.
+
+**Verdict: CONDITIONALLY READY.** Apart from the shared-folder retention risk above, no known open defect loses or
+corrupts data on the paths checked. Before the first tag: the
+emulator jobs of CI, the device checklist of section 9, the Play signing-certificate check, and the owner's decision on
+the Iconsax icons (305 `ic_vue_*` files, [ICON_LICENSES.md](../ICON_LICENSES.md); blocks F-Droid review).
+
+## PR-13
 
 The final audit before the first release of the plan in [FERN_WALLET_MASTER_PLAN.md](FERN_WALLET_MASTER_PLAN.md). It
 records what was checked, what was fixed, what was left and why, and exactly what could not be verified. Evidence

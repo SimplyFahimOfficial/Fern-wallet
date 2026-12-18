@@ -134,7 +134,8 @@ to the change; open items are tracked here until fixed.
 | F16 | Info | `androidx.security:security-crypto` and `com.google.android.play:app-update` are declared but unused. | Fixed in PR-03 (SEC-07): both removed. |
 
 Checked and fine: no WebView; no custom TLS/TrustManager/HostnameVerifier; cleartext disabled; every
-`PendingIntent` is `FLAG_IMMUTABLE` with an explicit intent; no FileProvider; no deep links; release builds are
+`PendingIntent` is `FLAG_IMMUTABLE` with an explicit intent; one FileProvider, not exported, sharing only
+`cache/support_share/` (the support QR code); no deep links; release builds are
 minified and not debuggable; Timber logs only in debug builds; no analytics/crash SDKs; no hard-coded production
 secrets in the current tree.
 

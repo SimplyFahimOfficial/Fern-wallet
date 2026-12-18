@@ -3,6 +3,9 @@ package com.ivy.importdata.csv
 import com.ivy.base.model.TransactionType
 import com.ivy.data.db.entity.TransactionEntity
 import com.ivy.importdata.csv.domain.Duplicate
+import com.ivy.importdata.csv.domain.ImportPlan
+import com.ivy.importdata.csv.domain.decimalSeparatorOf
+import com.ivy.importdata.csv.domain.parseAmount
 import com.ivy.legacy.domain.pure.transaction.AccountValueFunctions
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -14,6 +17,7 @@ import org.junit.Test
 import java.io.IOException
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDateTime
 import java.util.UUID
 
 class CSVImporterV2Test {
@@ -31,7 +35,7 @@ class CSVImporterV2Test {
         val bank = fixture.givenAccount("Bank", "INR")
 
         val plan = fixture.prepare(
-            row(type = "Transfer", account = "Wallet", amount = "100", toAccount = "Bank", toAmount = "8,300")
+            row(type = "Transfer", account = "Wallet", amount = "100", toAccount = "Bank", toAmount = "8,300.00")
         )
         fixture.importer.commit(plan, emptySet()) {}
 
@@ -288,6 +292,175 @@ class CSVImporterV2Test {
         result.transactionsImported shouldBe 5
         result.accountsImported shouldBe 1
         result.categoriesImported shouldBe 1
+    }
+    // endregion
+
+    // region Number and date formats
+    private fun amounts(plan: ImportPlan) = plan.rows.map { it.transaction.amount.toDouble() }
+
+    @Test
+    fun `decimal-comma and space-grouped amounts keep their value`() = runTest {
+        fixture.givenAccount("Wallet", "EUR")
+
+        val plan = fixture.prepare(
+            // Read as 1250, 1.23456 and 1.23456 before.
+            row(type = "Expense", account = "Wallet", amount = "12,50"),
+            row(type = "Expense", account = "Wallet", amount = "1 234,56"),
+            row(type = "Expense", account = "Wallet", amount = "1.234,56"),
+            // Ambiguous alone; the file's other amounts use a decimal comma, so it is 1.25.
+            row(type = "Expense", account = "Wallet", amount = "1,250"),
+        )
+
+        plan.rejected.shouldBeEmpty()
+        amounts(plan) shouldBe listOf(12.5, 1234.56, 1234.56, 1.25)
+    }
+
+    @Test
+    fun `decimal-point files read as before`() = runTest {
+        fixture.givenAccount("Wallet", "USD")
+
+        val plan = fixture.prepare(
+            row(type = "Expense", account = "Wallet", amount = "1,250"),
+            row(type = "Expense", account = "Wallet", amount = "$1,234.56"),
+            row(type = "Expense", account = "Wallet", amount = "-45.00"),
+            // Read as 1.234 before.
+            row(type = "Expense", account = "Wallet", amount = "1 234.56"),
+        )
+
+        amounts(plan) shouldBe listOf(1250.0, 1234.56, 45.0, 1234.56)
+    }
+
+    @Test
+    fun `repeated grouping tells the convention, so a lone dot before three digits groups`() = runTest {
+        fixture.givenAccount("Wallet", "EUR")
+
+        val plan = fixture.prepare(
+            row(type = "Expense", account = "Wallet", amount = "1.234.567"),
+            // Read as 1.25 before: the row above shows that a dot groups in this file.
+            row(type = "Expense", account = "Wallet", amount = "1.250"),
+        )
+
+        plan.rejected.shouldBeEmpty()
+        amounts(plan) shouldBe listOf(1234567.0, 1250.0)
+    }
+
+    @Test
+    fun `an amount no row of the file can decide is refused, with the reason, never guessed`() = runTest {
+        fixture.givenAccount("Wallet", "EUR")
+
+        // 1250 in a German export, 1.25 in a file with three decimals: nothing in the file says which.
+        val plan = fixture.prepare(
+            row(type = "Expense", account = "Wallet", amount = "1.250"),
+            row(type = "Expense", account = "Wallet", amount = "45"),
+        )
+
+        amounts(plan) shouldBe listOf(45.0)
+        plan.rejected.single().line shouldBe 2
+        plan.rejected.single().reason shouldContain "decimal separator"
+    }
+
+    @Test
+    fun `a file whose amounts disagree refuses only the ones it can't decide`() = runTest {
+        fixture.givenAccount("Wallet", "EUR")
+
+        val plan = fixture.prepare(
+            row(type = "Expense", account = "Wallet", amount = "12,50"),
+            row(type = "Expense", account = "Wallet", amount = "3.75"),
+            row(type = "Expense", account = "Wallet", amount = "2,300"),
+        )
+
+        amounts(plan) shouldBe listOf(12.5, 3.75)
+        plan.rejected.single().line shouldBe 4
+    }
+
+    @Test
+    fun `malformed amounts are refused, not read as other numbers`() = runTest {
+        fixture.givenAccount("Wallet", "USD")
+        val malformed = listOf("1.500.50", "1e5", "1.5E3", "12a34", "1,2,3.4", "12 34", "1..5")
+
+        val plan = fixture.prepare(
+            *malformed.map { row(type = "Expense", account = "Wallet", amount = it) }.toTypedArray(),
+            row(type = "Expense", account = "Wallet", amount = "USD 1,234.56"),
+            row(type = "Expense", account = "Wallet", amount = "(9.99)"),
+        )
+
+        // Before, "1.500.50" was 1.5, "1e5" 15, "12a34" 1234 and "1.5E3" 1.53.
+        plan.rejected.map { it.line } shouldBe (2..malformed.size + 1).toList()
+        plan.rejected.forEach { it.reason shouldContain "Invalid amount" }
+        amounts(plan) shouldBe listOf(1234.56, 9.99)
+    }
+
+    @Test
+    fun `a malformed or undecidable receiving amount refuses the transfer`() = runTest {
+        fixture.givenAccount("Wallet", "USD")
+        fixture.givenAccount("Bank", "INR")
+
+        val plan = fixture.prepare(
+            row(type = "Transfer", account = "Wallet", amount = "100", toAccount = "Bank", toAmount = "8.300.5"),
+            row(type = "Transfer", account = "Wallet", amount = "100", toAccount = "Bank", toAmount = "8,300"),
+        )
+
+        plan.rows.shouldBeEmpty()
+        plan.rejected.map { it.line } shouldBe listOf(2, 3)
+        plan.rejected.forEach { it.reason shouldContain "Invalid destination amount" }
+        plan.rejected[1].reason shouldContain "decimal separator"
+    }
+
+    @Test
+    fun `Arabic digits and decimal separator, also before the first digit`() = runTest {
+        fixture.givenAccount("Wallet", "EGP")
+
+        val plan = fixture.prepare(
+            row(type = "Expense", account = "Wallet", amount = "١٢٫٥"),
+            // Read as 50 in the first version of this fix: the leading '٫' was dropped.
+            row(type = "Expense", account = "Wallet", amount = "٫٥٠"),
+        )
+
+        plan.rejected.shouldBeEmpty()
+        amounts(plan) shouldBe listOf(12.5, 0.5)
+    }
+
+    @Test
+    fun `the multiplier moves the decimal point exactly`() = runTest {
+        fixture.givenAccount("Wallet", "USD")
+
+        val plan = fixture.importer.prepare(
+            csv(
+                row(type = "Expense", account = "Wallet", amount = "115"),
+                row(type = "Expense", account = "Wallet", amount = "1005"),
+            ),
+            important.copy(amount = important.amount.copy(metadata = -100)),
+            transfer,
+            optional,
+        ) {}
+
+        // 115 * 0.01 is 1.1500000000000001 in Double.
+        amounts(plan) shouldBe listOf(1.15, 10.05)
+    }
+
+    @Test
+    fun `the mapping preview reads every amount as the import does`() = runTest {
+        fixture.givenAccount("Wallet", "EUR")
+        val amountsInFile = listOf("12,50", "1,250", "1.234.567", "7")
+        val file = csv(*amountsInFile.map { row(type = "Expense", account = "Wallet", amount = it) }.toTypedArray())
+
+        val plan = fixture.importer.prepare(file, important, transfer, optional) {}
+        // What CSVViewModel shows for the amount column.
+        val separator = file.drop(1).decimalSeparatorOf(important.amount, transfer.toAmount)
+        val preview = amountsInFile.map { parseAmount(it, important.amount.metadata, separator) }
+
+        preview shouldBe amounts(plan)
+        preview shouldBe listOf(12.5, 1.25, 1234567.0, 7.0)
+    }
+
+    @Test
+    fun `a year-first date is read year, month, day with the default day-first setting`() = runTest {
+        fixture.givenAccount("Wallet", "USD")
+
+        val plan = fixture.prepare(row(date = "2026-05-01", type = "Expense", account = "Wallet", amount = "1"))
+
+        // Read as 5 January before (yyyy-dd-MM).
+        plan.rows.single().date shouldBe LocalDateTime.of(2026, 5, 1, 0, 0)
     }
     // endregion
 }

@@ -628,7 +628,8 @@ private fun BoxWithConstraintsScope.DeleteModals(
                 stringResource(R.string.account_delete_preview_failed).takeIf { step == DeleteStep.FAILED },
             ).joinToString("\n\n")
         } else {
-            stringResource(R.string.category_confirm_deletion_description)
+            stringResource(R.string.category_confirm_deletion_description) + "\n\n" +
+                stringResource(R.string.category_delete_effects)
         },
         dismiss = {
             setDeleteModal1Visible(false)

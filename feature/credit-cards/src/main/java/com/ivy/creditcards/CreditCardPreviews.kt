@@ -13,6 +13,7 @@ import com.ivy.creditcards.details.CreditCardDetailsUi
 import com.ivy.creditcards.details.HistoryFilter
 import com.ivy.creditcards.details.RowKind
 import com.ivy.creditcards.edit.CardForm
+import com.ivy.creditcards.edit.CardFormValidator
 import com.ivy.creditcards.edit.DueRuleKind
 import com.ivy.creditcards.edit.EditCardState
 import com.ivy.creditcards.edit.EditCreditCardUi
@@ -324,7 +325,7 @@ fun PayCreditCardUiTest(isDark: Boolean) {
                     PaySource(UUID(5, 2), "Savings", "INR"),
                 ),
                 source = PaySource(UUID(5, 1), "Salary account", "INR"),
-                amount = statement?.remainingDue?.toPlainString().orEmpty(),
+                amount = statement?.remainingDue?.let(CardFormValidator::formatAmount).orEmpty(),
                 sourceAmount = "",
                 date = CardSamples.today,
                 note = "",

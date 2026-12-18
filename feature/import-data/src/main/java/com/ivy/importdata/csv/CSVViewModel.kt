@@ -11,6 +11,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.importdata.csv.domain.CSVImporterV2
 import com.ivy.importdata.csv.domain.SAMPLE_SIZE
+import com.ivy.importdata.csv.domain.amountNeedsConvention
+import com.ivy.importdata.csv.domain.decimalSeparatorOf
 import com.ivy.importdata.csv.domain.parseAccount
 import com.ivy.importdata.csv.domain.parseAccountCurrency
 import com.ivy.importdata.csv.domain.parseAmount
@@ -25,6 +27,7 @@ import com.ivy.importdata.csv.domain.parseTransactionType
 import com.ivy.importdata.csv.domain.select
 import com.ivy.navigation.Navigation
 import com.ivy.data.file.FileSystem
+import com.opencsv.CSVParserBuilder
 import com.opencsv.CSVReaderBuilder
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
@@ -244,12 +247,13 @@ class CSVViewModel @Inject constructor(
             date,
             account,
             accountCurrency,
+            toAmount,
         ) {
             val result = withContext(Dispatchers.Default) {
                 if (sampleCSV != null) {
                     ImportantFields(
                         amount = amount,
-                        amountStatus = sampleCSV.parseStatus(amount, ::parseAmount),
+                        amountStatus = amountStatus(sampleCSV, amount),
                         type = type,
                         typeStatus = sampleCSV.parseStatus(type, ::parseTransactionType),
                         date = date,
@@ -270,6 +274,23 @@ class CSVViewModel @Inject constructor(
         }.value
     }
 
+    // The whole file decides, as in the import (CSVImporterV2.prepare), not only the sample shown.
+    internal fun fileDecimalSeparator(): Char? = csv?.drop(1)?.decimalSeparatorOf(amount, toAmount)
+
+    /**
+     * The preview of an amount column: each value as the import reads it. A value only the file's convention could
+     * read, in a file that shows none, is listed as such instead of failing the column: the import then lists that row
+     * with the reason, and the column's other rows can still be imported.
+     */
+    internal fun amountStatus(sample: List<CSVRow>, mapping: ColumnMapping<Int>): MappingStatus {
+        val decimalSeparator = fileDecimalSeparator()
+        return sample.parseStatus(mapping) { value, multiplier ->
+            parseAmount(value, multiplier, decimalSeparator)?.toString()
+                ?: value.trim().takeIf { amountNeedsConvention(it, decimalSeparator) }
+                    ?.let { "$it: is ',' or '.' the decimal separator?" }
+        }
+    }
+
     @Composable
     private fun transferFields(sampleCSV: List<CSVRow>?): TransferFields? {
         return produceState<TransferFields?>(
@@ -278,6 +299,7 @@ class CSVViewModel @Inject constructor(
             toAccount,
             toAccountCurrency,
             toAmount,
+            amount,
         ) {
             val result = withContext(Dispatchers.Default) {
                 if (sampleCSV != null) {
@@ -290,7 +312,7 @@ class CSVViewModel @Inject constructor(
                             ::parseToAccountCurrency
                         ),
                         toAmount = toAmount,
-                        toAmountStatus = sampleCSV.parseStatus(toAmount, ::parseAmount)
+                        toAmountStatus = amountStatus(sampleCSV, toAmount)
                     )
                 } else {
                     null
@@ -483,14 +505,11 @@ class CSVViewModel @Inject constructor(
         }
     }
 
+    // [normalizeCSV]: the file is separated by ';'. Fields keep their commas: there a comma is usually the
+    // decimal separator ("12,50").
     private fun parseCSV(csv: String, normalizeCSV: Boolean): List<CSVRow> {
-        val finalCSV = if (normalizeCSV) {
-            csv.replace(",", " ")
-                .replace(";", ",")
-        } else {
-            csv
-        }
-        val csvReader = CSVReaderBuilder(StringReader(finalCSV))
+        val csvReader = CSVReaderBuilder(StringReader(csv))
+            .withCSVParser(CSVParserBuilder().withSeparator(if (normalizeCSV) ';' else ',').build())
             .withLineValidator(object : LineValidator {
                 override fun isValid(line: String?): Boolean {
                     return true

@@ -480,7 +480,31 @@ class EditTransactionViewModel @Inject constructor(
         return accounts.first().id
     }
 
+    /**
+     * Shows [transaction]. The editor takes input while this looks things up: input updates [loadedTransaction], so
+     * the latest is what gets shown. Showing the one this started with reset an amount typed meanwhile to 0, also in
+     * the draft that survives the process (seen as `EditorRecreationTest` failing on a slow CI runner).
+     */
     private suspend fun display(transaction: Transaction) {
+        val (shown, found) = lookUpLatest(transaction, latest = { loadedTransaction }, lookUp = ::lookUp)
+        show(shown, found) // without suspending, so no input lands in between
+    }
+
+    private class DisplayLookups(
+        val account: Account,
+        val toAccount: Account?,
+        val category: Category?,
+        val loan: EditTransactionDisplayLoan,
+    )
+
+    private suspend fun lookUp(transaction: Transaction): DisplayLookups = DisplayLookups(
+        account = accountByIdAct(transaction.accountId)!!,
+        toAccount = transaction.toAccountId?.let { accountByIdAct(it) },
+        category = transaction.categoryId?.let { categoryRepository.findById(CategoryId(it)) },
+        loan = getDisplayLoanHelper(trans = transaction),
+    )
+
+    private fun show(transaction: Transaction, found: DisplayLookups) {
         this.title = transaction.title
 
         transactionType = transaction.type
@@ -489,17 +513,11 @@ class EditTransactionViewModel @Inject constructor(
         description = transaction.description
         dueDate = transaction.dueDate
         paidHistory = transaction.paidFor
-        val selectedAccount = accountByIdAct(transaction.accountId)!!
-        account = selectedAccount
-        toAccount = transaction.toAccountId?.let {
-            accountByIdAct(it)
-        }
-        category = transaction.categoryId?.let {
-            categoryRepository.findById(CategoryId(it))
-        }
+        account = found.account
+        toAccount = found.toAccount
+        category = found.category
         amount = transaction.amount.toDouble()
-
-        updateCurrency(account = selectedAccount)
+        currency = found.account.currency ?: baseUserCurrency
 
         customExchangeRateState = if (transaction.toAccountId == null) {
             CustomExchangeRateState()
@@ -517,7 +535,7 @@ class EditTransactionViewModel @Inject constructor(
             )
         }
 
-        displayLoanHelper = getDisplayLoanHelper(trans = transaction)
+        displayLoanHelper = found.loan
     }
 
     private suspend fun getDisplayLoanHelper(trans: Transaction): EditTransactionDisplayLoan {
@@ -1150,4 +1168,20 @@ class EditTransactionViewModel @Inject constructor(
     private suspend fun shouldSortCategoriesAscending(): Boolean {
         return features.sortCategoriesAscending.isEnabled(context)
     }
+}
+
+/**
+ * [lookUp] of [initial]; if [latest] changed while it suspended, of the latest instead, until they agree. A [latest]
+ * of null (cleared meanwhile) keeps what was looked up last.
+ */
+internal suspend fun <T : Any, R> lookUpLatest(initial: T, latest: () -> T?, lookUp: suspend (T) -> R): Pair<T, R> {
+    var shown = initial
+    var found = lookUp(shown)
+    var now = latest()
+    while (now != null && now != shown) {
+        shown = now
+        found = lookUp(shown)
+        now = latest()
+    }
+    return shown to found
 }

@@ -306,11 +306,22 @@ class ImportViewModel @Inject constructor(
         viewModelScope.launch {
             _importStep.value = ImportStep.LOADING
             _importProgressPercent.value = 0
-            val restored = backupDataUseCase.undoLastImport()
-            if (restored) {
+            val report = backupDataUseCase.undoLastImportReporting()
+            if (report != null) {
                 plannedPayments.refresh()
                 applyRestoredPreferences()
-                toaster.show(R.string.undo_import_done)
+                // Budgets as they were before the import, listing categories the data doesn't have: said, not hidden.
+                val orphaned = report.budgetsMissingCategories.filter { it.noCategoryLeft }
+                if (orphaned.isEmpty()) {
+                    toaster.show(R.string.undo_import_done)
+                } else {
+                    toaster.show(
+                        resourceProvider.getString(
+                            R.string.undo_import_budgets_no_category,
+                            orphaned.joinToString { it.budgetName },
+                        )
+                    )
+                }
                 finish(screen, onboardingViewModel)
             } else {
                 toaster.show(R.string.undo_import_failed)

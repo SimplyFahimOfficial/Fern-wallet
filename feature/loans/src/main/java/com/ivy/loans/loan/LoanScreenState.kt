@@ -16,6 +16,8 @@ data class LoanScreenState(
     val reorderModalVisible: Boolean,
     val totalOweAmount: String,
     val totalOwedAmount: String,
+    /** Currencies of loans left out of the totals for lack of an exchange rate; the screen says so. */
+    val missingRates: ImmutableList<String>,
     val paidOffLoanVisibility: Boolean,
     val dateTime: Instant,
     val selectedTab: LoanTab,

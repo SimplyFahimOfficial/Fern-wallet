@@ -52,4 +52,8 @@ class FakePlannedPaymentDao : PlannedPaymentRuleDao, WritePlannedPaymentRuleDao 
     override suspend fun deleteAll() {
         items.clear()
     }
+
+    override suspend fun clearCategory(categoryId: UUID) {
+        items.replaceAll { if (it.categoryId == categoryId) it.copy(categoryId = null) else it }
+    }
 }

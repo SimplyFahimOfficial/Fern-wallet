@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -104,6 +107,7 @@ fun ImportResultUI(
                 )
                 Spacer(Modifier.height(16.dp))
             }
+            BudgetNotes(result)
             ImportCounts(
                 result = result,
                 isManualCsvImport = isManualCsvImport,
@@ -362,6 +366,38 @@ private fun FailedSectionUI(
         )
     }
 }
+
+/** The budgets of a restored backup that list categories the data doesn't have, so nothing is silently different. */
+@Composable
+private fun BudgetNotes(result: ImportResult) {
+    val (none, some) = result.budgetsMissingCategories.partition { it.noCategoryLeft }
+    val notes = listOf(
+        R.string.import_budgets_no_category to none,
+        R.string.import_budgets_some_categories to some,
+    ).filter { (_, budgets) -> budgets.isNotEmpty() }
+    if (notes.isEmpty()) return
+    Column {
+        // Bounded and scrollable: every name stays reachable, but a long list can't push Finish off a screen that
+        // doesn't scroll (a small phone, a large font).
+        Column(
+            Modifier
+                .heightIn(max = BUDGET_NOTES_MAX_HEIGHT)
+                .verticalScroll(rememberScrollState())
+        ) {
+            notes.forEachIndexed { index, (message, budgets) ->
+                if (index > 0) Spacer(Modifier.height(16.dp))
+                Text(
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                    text = stringResource(message, budgets.joinToString { it.budgetName }),
+                    style = UI.typo.b2.style(color = UI.colors.pureInverse),
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp)) // outside the scrolled part, so clipped text never touches what follows
+    }
+}
+
+private val BUDGET_NOTES_MAX_HEIGHT = 168.dp
 
 @Preview(device = "id:pixel_3", showBackground = true, showSystemUi = true)
 @Composable

@@ -22,4 +22,7 @@ interface WritePlannedPaymentRuleDao {
 
     @Query("DELETE FROM planned_payment_rules")
     suspend fun deleteAll()
+
+    @Query("UPDATE planned_payment_rules SET categoryId = NULL WHERE categoryId = :categoryId")
+    suspend fun clearCategory(categoryId: UUID)
 }

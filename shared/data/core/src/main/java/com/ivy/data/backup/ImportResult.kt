@@ -1,6 +1,8 @@
 package com.ivy.data.backup
 
+import com.ivy.data.db.BudgetCategoryLoss
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Suppress("DataClassDefaultValues")
 data class ImportResult(
@@ -17,4 +19,13 @@ data class ImportResult(
     val orphanTransfersKept: Int = 0,
     /** Transfers to a missing account that were not imported, as the user chose. */
     val orphanTransfersRemoved: Int = 0,
+    /**
+     * Budgets of the backup that list categories which are in no category of the wallet. They were restored without
+     * those categories (or, if none exists, exactly as they were, so they never cover every category) and count no
+     * spending until the user picks a category. Empty for a backup whose budgets are all intact.
+     */
+    val budgetsMissingCategories: ImmutableList<BudgetCategoryLoss> = persistentListOf(),
 )
+
+/** What an Undo did beyond putting the previous data back: see [ImportResult.budgetsMissingCategories]. */
+data class UndoReport(val budgetsMissingCategories: List<BudgetCategoryLoss>)

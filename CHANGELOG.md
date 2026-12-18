@@ -5,6 +5,49 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Production-readiness fixes (PR-14)
+- **Credit card amounts keep their value in every language.** With a phone language that groups thousands with a dot
+  (German, Spanish, Italian, Dutch, Brazilian Portuguese, Turkish, Indonesian and others), the pre-filled amount of Pay
+  card, Edit card and the statement form was read without its decimal point: paying a suggested 1234.56 recorded
+  123,456, and saving a card unchanged multiplied a limit or opening balance with decimals by 10, 100 or 1,000. Fields
+  are now pre-filled in the phone's own format ("1234,56") and read back exactly, three or more decimals included.
+  Typed amounts read as before ("1.500,50" and "1500.50" are 1500.50, "1.500" is 1500); a typo such as "1.500.50",
+  "12,3,4" or "1e5" is refused instead of being saved as another number. Arabic and other digits, and a leading "+" or
+  "-", are accepted.
+- **CSV import reads decimal commas.** "12,50" was imported as 1250, "1.234,56" as 1.23456 and "1 234.56" as 1.234; files
+  separated by semicolons lost every comma in their text. All keep their value now. The file's other amounts decide a
+  value like "1.250" (1250 if a row shows "1.234.567" or "12,50", 1.25 if a row shows "3.75"); when no row decides it,
+  the row is refused with the reason, never guessed (the mapping screen marks such values and still lets the file's
+  other rows import). Malformed amounts ("1.500.50", "1e5", "12a34") are refused, in
+  the transaction amount and the receiving amount alike, the mapping preview reads amounts exactly as the import does,
+  and the ÷10 to ×10,000 multiplier no longer adds rounding errors (115 ÷ 100 is 1.15). A date that starts with the year
+  ("2026-05-01") is read year, month, day with the default "Date first" setting (it was 5 January).
+- **Restoring an older backup keeps account currencies.** An account saved without a currency took the phone's currency
+  instead of the backup's base currency, so its amounts were converted as if they were in another currency.
+- **Deleting a category leaves no hidden spending.** Its transactions and planned payments become "Unspecified" (before,
+  they kept counting in totals but appeared in no pie-chart slice or report category), and budgets stop listing it. A
+  budget that covered only that category is deleted with it: emptied, it would have counted every category. The dialog
+  says so. If the deletion fails, nothing changes and a message says so (it used to crash the app).
+- **A deleted category can't come back through a late save.** A screen or reminder that still held the category (an
+  open editor, a budget list, a planned payment being regenerated) could save it again after it was deleted, and the
+  transaction, planned payment or budget then pointed at nothing again. Every save now checks the category against the
+  database, in the same database transaction as the write: a transaction or planned payment with a deleted category is
+  saved as "Unspecified"; a budget drops it from its list. A budget that would be left with no category is not saved
+  (and is never turned into a budget for every category): you are told a category was deleted, and can pick another or
+  delete the budget. Restoring a backup or importing a CSV is unaffected, since their categories are saved first.
+- **A restore says which budgets lost their categories.** A backup made after an older version deleted a category can
+  hold a budget that lists only categories that don't exist. It is restored as it is (never turned into a budget for
+  every category, never dropped, and the restore doesn't fail), and the result screen names it, along with budgets that
+  were restored without some of their categories. Undo names such budgets too. Editing one lets you pick a category.
+- **Loans:** a loan paid off in several small payments (ten of 0.10 on a loan of 1.00) is completed instead of staying
+  pending at 100%, and "You owe" and "You are owed" add loans in different currencies in the base currency instead of
+  adding their numbers as they are. A loan in a currency with no exchange rate is left out of them and the screen names
+  that currency, so a partial total is never shown as complete.
+- A planned payment's edit screen that comes back (rotation, return to the app) after the payment was paid or deleted
+  closes instead of crashing.
+- **An amount typed while a new transaction is still opening is kept.** On a slow phone, typing in the amount keypad
+  before the editor finished loading could reset the amount to 0 when loading completed.
+
 ### Settings and Home polish
 - **Settings is organised into topics.** The long list is now a profile header, a Notifications section and rows that open
   Appearance & personalisation, Financial preferences, Security & privacy, Backup & data, Features and Help & about. Every

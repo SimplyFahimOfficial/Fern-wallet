@@ -138,8 +138,8 @@ class CreditCardStatementViewModel @Inject constructor(
                 issuerForm = IssuerForm(
                     actualClosingDate = it.closingDate.takeIf { _ -> it.closingDateFromIssuer },
                     actualDueDate = it.dueDate.takeIf { _ -> it.dueDateFromIssuer },
-                    issuerBalance = it.issuerStatementBalance?.toPlainString().orEmpty(),
-                    minimumDue = it.minimumDue?.toPlainString().orEmpty(),
+                    issuerBalance = it.issuerStatementBalance?.let(CardFormValidator::formatAmount).orEmpty(),
+                    minimumDue = it.minimumDue?.let(CardFormValidator::formatAmount).orEmpty(),
                 )
             }
             StatementEvent.DismissIssuerValues -> {
