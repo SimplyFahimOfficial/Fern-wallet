@@ -5,8 +5,10 @@
 Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
 build-tools 36.0.0, no emulator, no device.
 
-**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,824 tests, 0 failed (`:app` in both
-flavors); `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
+**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,824 tests (`:app` in both flavors), 0 failed,
+except in the last local run the six `SearchPaparazziTest` goldens of an untouched module, which crashed in layoutlib
+(`BackgroundThread`: looper null, an initialisation race under load) and passed when that module was run again, as in
+every earlier run and in CI; `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
 `lint_gate.py` no errors (407 warnings, 38 hints, as in PR-13); CI script tests pass; `assembleFossRelease
 assemblePlayRelease bundlePlayRelease` with a throwaway key: v2 signature verifies, `check_apk_policy.py` passes both APKs
 (543 of 543 saved icons) and the bundle. Every regression test below was run against the code before its fix (or with
