@@ -1038,6 +1038,9 @@
     <string name="import_orphans_title">Transfers to a missing account</string>
     <string name="import_orphans_message">%1$d transfers in this backup point at an account that isn\'t in it. Nothing is imported until you choose.</string>
     <string name="import_orphans_kept">%1$d transfers to a missing account were kept as expenses or income.</string>
+    <string name="import_budgets_no_category">These budgets list categories that are not in your data. They were restored as they are and count no spending until you edit them and choose a category: %1$s</string>
+    <string name="import_budgets_some_categories">These budgets were restored without some categories that are not in your data: %1$s</string>
+    <string name="undo_import_budgets_no_category">Your previous data was restored. These budgets list categories that are not in your data and count no spending until you edit them: %1$s</string>
     <string name="import_orphans_deleted">%1$d transfers to a missing account were not imported.</string>
     <string name="backup_error_changed">Your data changed while you were deciding. Nothing was imported; please try again.</string>
     <string name="backup_error_cancelled">Import cancelled. Your data wasn\'t changed.</string>

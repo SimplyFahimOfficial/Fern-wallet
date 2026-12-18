@@ -6,6 +6,8 @@ import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.threading.DispatchersProvider
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
+import com.ivy.data.db.BudgetCategoryLoss
+import com.ivy.data.db.CategoryReferenceGuard
 import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.BudgetDao
@@ -42,6 +44,7 @@ import com.ivy.data.transfer.OrphanTransfers
 import com.ivy.data.transfer.resolve
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -111,6 +114,9 @@ class BackupDataUseCase @Inject constructor(
     private val backupMedia: BackupMedia = NoBackupMedia,
     private val backupPreferences: BackupPreferences = NoBackupPreferences,
 ) {
+    // Reads the categories table inside the restore's own transaction; built here so no caller has to pass it.
+    private val categoryReferences = CategoryReferenceGuard(categoryDao, transactionRunner)
+
     /**
      * Writes a backup of the wallet to the file at [zipFileUri]: format 4 by default, or the previous format
      * ([BackupFormat.PREVIOUS]); password protected if [options] has a password. Throws if the file can't be
@@ -530,7 +536,7 @@ class BackupDataUseCase @Inject constructor(
         val stored = mutableListOf<String>()
         var snapshot: java.io.File? = null
         var committed = false
-        val completeData = try {
+        val restored = try {
             // The images are decoded and stored before the copy and the transaction, under new names: a bad image
             // refuses the import with the wallet untouched.
             val accountsToWrite = try {
@@ -568,8 +574,7 @@ class BackupDataUseCase @Inject constructor(
                     }
                     val data = prepared.resolvedData(resolution)
                     removeWalletCopies(prepared, resolution)
-                    insertDataToDb(data, accountsToWrite)
-                    data
+                    Restored(data, insertDataToDb(data, accountsToWrite))
                 }.also { committed = true }
             } catch (e: CancellationException) {
                 throw e
@@ -585,6 +590,7 @@ class BackupDataUseCase @Inject constructor(
                 snapshot?.let { withContext(NonCancellable) { preRestoreSnapshots.delete(it) } }
             }
         }
+        val completeData = restored.data
         preRestoreSnapshots.prune()
         applyPreferences(completeData, exact = false)
         onProgress(1.0)
@@ -598,6 +604,7 @@ class BackupDataUseCase @Inject constructor(
             canUndo = snapshot != null,
             orphanTransfersKept = resolution?.save?.size ?: 0,
             orphanTransfersRemoved = resolution?.delete?.size ?: 0,
+            budgetsMissingCategories = restored.budgetLosses.toImmutableList(),
         )
     }
 
@@ -820,13 +827,20 @@ class BackupDataUseCase @Inject constructor(
      * database transaction. Returns false if there is no copy or it couldn't be restored (in which
      * case the current data is unchanged).
      */
-    suspend fun undoLastImport(): Boolean = withContext(dispatchersProvider.io) {
+    suspend fun undoLastImport(): Boolean = undoLastImportReporting() != null
+
+    /**
+     * [undoLastImport] that also says which budgets are as they were before the import but list categories that are
+     * in no category of the wallet (an older version left them so): restored exactly, never widened, and named
+     * here so the user is told. Null if nothing was restored.
+     */
+    suspend fun undoLastImportReporting(): UndoReport? = withContext(dispatchersProvider.io) {
         val token = importToken()
-        walletWrites.withLock { importAllowed(token) && undoLastImportLocked() }
+        walletWrites.withLock { if (importAllowed(token)) undoLastImportLocked() else null }
     }
 
-    private suspend fun undoLastImportLocked(): Boolean {
-        val snapshot = preRestoreSnapshots.latest() ?: return false
+    private suspend fun undoLastImportLocked(): UndoReport? {
+        val snapshot = preRestoreSnapshots.latest() ?: return null
         return try {
             val data = snapshot.inputStream().use { decode(BackupArchive.readContents(it)) }
             // The DataStore goes first, and back again if the rows then fail: the copy is only deleted once both are
@@ -834,7 +848,7 @@ class BackupDataUseCase @Inject constructor(
             val saved = data.dataStorePrefs
             val before = if (saved != null) backupPreferences.read() else null
             if (saved != null) backupPreferences.apply(saved, exact = true)
-            try {
+            val budgetLosses = try {
                 replacingWallet {
                     // A copy made by an older version has no rates: keep the wallet's then.
                     deleteAllWalletData(includingRates = data.exchangeRates != null)
@@ -851,12 +865,12 @@ class BackupDataUseCase @Inject constructor(
             }
             applySharedPrefs(data)
             preRestoreSnapshots.delete(snapshot)
-            true
+            UndoReport(budgetLosses)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Couldn't undo the last import")
-            false
+            null
         } finally {
             dataObserver.post(DataWriteEvent.AllDataChange)
         }
@@ -945,16 +959,22 @@ class BackupDataUseCase @Inject constructor(
         settingsWriter.deleteAll()
     }
 
-    /** Must run inside [transactionRunner]: either every write is kept or none is. */
+    /**
+     * Must run inside [transactionRunner]: either every write is kept or none is. Returns the budgets written that list
+     * categories which are in no category of the wallet (see [CategoryReferenceGuard.categoryLosses]): the categories
+     * are saved first, so a budget is only named if the backup, or the wallet, really lacks one of its categories.
+     */
     private suspend fun insertDataToDb(
         completeData: IvyWalletCompleteData,
         accounts: List<AccountEntity>,
         exactRates: Boolean = false,
-    ) {
+    ): List<BudgetCategoryLoss> {
         accountWriter.saveMany(accounts)
         categoryWriter.saveMany(completeData.categories)
         transactionWriter.saveMany(completeData.transactions)
+        // A budget whose categories are all missing is kept as it is, never emptied (that would cover every category).
         budgetWriter.saveMany(completeData.budgets)
+        val budgetLosses = categoryReferences.categoryLosses(completeData.budgets)
 
         // Card details must only attach to accounts that exist after the import.
         val importedAccountIds = accounts.map { it.id }.toSet()
@@ -984,6 +1004,7 @@ class BackupDataUseCase @Inject constructor(
             settingsWriter.deleteAll()
             settingsWriter.saveMany(completeData.settings)
         }
+        return budgetLosses
     }
 
     /**
@@ -1084,6 +1105,8 @@ sealed interface WalletAccess<out T> {
     /** A restore or repair held the wallet for longer than was waited. */
     data object Busy : WalletAccess<Nothing>
 }
+
+private class Restored(val data: IvyWalletCompleteData, val budgetLosses: List<BudgetCategoryLoss>)
 
 private data class PreparedImport(
     val data: IvyWalletCompleteData,

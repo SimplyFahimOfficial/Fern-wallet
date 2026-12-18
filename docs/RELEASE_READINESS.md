@@ -5,7 +5,7 @@
 Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
 build-tools 36.0.0, no emulator, no device.
 
-**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,840 tests (`:app` in both flavors), 0 failed,
+**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,858 tests (`:app` in both flavors), 0 failed,
 except in the last local run the six `SearchPaparazziTest` goldens of an untouched module, which crashed in layoutlib
 (`BackgroundThread`: looper null, an initialisation race under load) and passed when that module was run again, as in
 every earlier run and in CI; `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
@@ -91,6 +91,48 @@ planned-payment save and `rebuild`/`topUpAll` regeneration, CSV and backup write
   transaction, a budget saved empty, and the use case writing back dead ids each fail the tests aimed at them.
 - **Not changed:** a stale editor still *shows* a deleted category until it is reopened; saving stores it uncategorised
   without a message. Messaging every such save would be a new interaction.
+
+### Review round 5: restore and Undo of a budget whose categories are all missing
+
+The bulk budget write (`WhenNoCategoryIsLeft.KEEP_AS_IS`, used by restore and Undo) kept a budget's ids when none of its
+categories exists, silently. It is now an explicit, reported rule. Older versions left the ids behind when a category
+was deleted, so backups with such budgets exist; they must restore completely.
+
+| Case | Restore | Undo |
+|---|---|---|
+| some categories missing | restored with the others (dead ids dropped); named on the result screen | same rows as before, dead ids dropped |
+| every category missing | restored exactly as it is (ids kept), succeeds; named, with "counts no spending until you edit it" | restored exactly as it was; named in the message after Undo |
+| nothing missing, unrestricted budget, deleted budget | unchanged, not named | unchanged |
+
+Why the ids are kept: the alternatives each break a stated rule. Emptying the list makes a budget for every category;
+dropping the budget loses user data; refusing fails an otherwise valid restore. The ids also let the budget cover its
+categories again if a later restore brings them back. Editing such a budget works: the edit path (`REFUSE`) drops the
+dead ids and asks for a category, never saving it empty.
+
+- **How it is decided.** `insertDataToDb` saves the categories, then the budgets, then asks
+  `CategoryReferenceGuard.categoryLosses` against the `categories` table in the same transaction, so a category of the
+  wallet that is not in the backup counts as present (a restore merges). A rolled-back restore or Undo reports nothing.
+- **Reporting.** `ImportResult.budgetsMissingCategories` renders on the result screen (long lists scroll inside a bounded
+  area so Finish stays reachable). `BackupDataUseCase.undoLastImportReporting()` returns an `UndoReport`;
+  `undoLastImport(): Boolean` is unchanged for its callers. Undo names only budgets that now cover nothing, since
+  dropping a dead id from a list that still has a live one changes no coverage.
+- **Tests.** `BackupBudgetCategoriesRoomTest` (10, real Room, the app's writers and the real `BackupDataUseCase`):
+  partial and total loss, a category present in the wallet but not the backup, a legacy-format backup (no
+  `period`/`createdAt`), a hidden budget, Undo, Undo with nothing to undo, a restore that fails after its budgets were
+  written (nothing persists or is reported) and an Undo that fails (nothing half-undone, retry works). Mutations
+  (widen to every category, throw, stop reporting on restore, stop reporting on Undo, report hidden budgets) each fail
+  the tests aimed at them. `ImportResultPaparazziTest` (3 cases, light and dark) shows the note, the baseline without
+  it, and a 24-budget list.
+
+### Correction: `EditorRecreationTest` had a second cause
+
+Round 3 explained the `expected 12.3, got 0.0` failure as typing that arrives *before* the editor's draft watcher
+starts. It failed again in a full run, with the editor holding 12.3 and the draft `0.0`. A probe showed the other
+ordering: the watcher is a `snapshotFlow`, which only sees a change after `Snapshot.sendApplyNotifications()`. A running
+app's frame loop sends that; a Robolectric test without a composition does not. So the test passed only if the typing
+came *before* the watcher. Not a production defect. `awaitMain` now sends the notification as a frame would, and a new
+test types only after the watcher is running (deterministic: it fails on every run when the notification is removed).
+The earlier "passes 40 times in a row" evidence proved nothing, since that loop never reached this ordering.
 
 **Behaviour that changed on purpose:** a CSV value such as "8,300" in a file with no other evidence is now refused
 (it was read as 8300); one existing test's receiving amount was written "8,300.00" so it keeps testing the transfer.

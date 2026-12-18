@@ -35,6 +35,10 @@ Release notes for published builds are generated on the
   saved as "Unspecified"; a budget drops it from its list. A budget that would be left with no category is not saved
   (and is never turned into a budget for every category): you are told a category was deleted, and can pick another or
   delete the budget. Restoring a backup or importing a CSV is unaffected, since their categories are saved first.
+- **A restore says which budgets lost their categories.** A backup made after an older version deleted a category can
+  hold a budget that lists only categories that don't exist. It is restored as it is (never turned into a budget for
+  every category, never dropped, and the restore doesn't fail), and the result screen names it, along with budgets that
+  were restored without some of their categories. Undo names such budgets too. Editing one lets you pick a category.
 - **Loans:** a loan paid off in several small payments (ten of 0.10 on a loan of 1.00) is completed instead of staying
   pending at 100%, and "You owe" and "You are owed" add loans in different currencies in the base currency instead of
   adding their numbers as they are. A loan in a currency with no exchange rate is left out of them and the screen names

@@ -3,6 +3,7 @@ package com.ivy.wallet
 import android.os.Bundle
 import android.os.Looper
 import android.os.Parcel
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +18,7 @@ import com.ivy.transaction.EditTransactionDraft
 import com.ivy.transaction.EditTransactionViewEvent
 import com.ivy.transaction.EditTransactionViewModel
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -44,10 +46,14 @@ class EditorRecreationTest {
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
+    // Waits for [done], doing what a running app does every frame: the editor's draft is a snapshotFlow, which only
+    // sees a change once the snapshot's writes are applied. Without a frame loop (this test has no composition), a
+    // change made after the draft watcher started was never seen, and the draft kept the amount it had.
     private fun awaitMain(done: () -> Boolean) {
         val end = System.nanoTime() + 20_000_000_000L
         while (System.nanoTime() < end && !done()) {
             idle()
+            Snapshot.sendApplyNotifications()
             Thread.sleep(10)
         }
     }
@@ -84,6 +90,29 @@ class EditorRecreationTest {
         return EditTransactionDraft.fromBundle(handle.get<Bundle>(EditTransactionDraft.KEY))
     }
 
+    private fun EditTransactionViewModel.watchingDraft(): Boolean {
+        val job = javaClass.getDeclaredField("draftJob").apply { isAccessible = true }.get(this) as Job?
+        return job?.isActive == true
+    }
+
+    @Test
+    fun `typing after the draft watcher is running is stored too`() {
+        val activity = activity()
+        val stores = ViewModelProvider(activity)[ScreenViewModelStores::class.java]
+        val vm = ViewModelProvider(stores.ownerFor(501, activity))[EditTransactionViewModel::class.java]
+        vm.start(screen)
+        // Deterministically the late ordering: the watcher is running and has stored its first value before any typing.
+        awaitMain { vm.watchingDraft() && vm.draft() != null }
+        vm.draft()?.amount shouldBe "0.0" // nothing typed yet
+
+        vm.onEvent(EditTransactionViewEvent.OnAmountChanged(12.3))
+        vm.onEvent(EditTransactionViewEvent.OnTitleChanged("Groceries"))
+        awaitMain { vm.draft()?.amount == "12.3" && vm.draft()?.title == "Groceries" }
+
+        vm.draft()?.amount shouldBe "12.3"
+        vm.draft()?.title shouldBe "Groceries"
+    }
+
     @Test
     fun `amount and title come back after a new activity and process, from the production factory`() {
         // Process 1: the editor is created for entry 500 exactly like NavigationRoot does.
@@ -100,9 +129,9 @@ class EditorRecreationTest {
         vm.onEvent(EditTransactionViewEvent.OnTitleChanged("Groceries"))
         awaitMain { vm.state("amount") == 12.3 }
         vm.state("amount") shouldBe 12.3 // the typing reached the editor, before it is saved
-        // `start` sets the transaction before it reads its tags (IO) and starts watching the draft: typing in between
-        // stays in the editor and reaches the handle once the watcher runs. Saving the state before that is what
-        // failed on a slow CI runner (a fixed 0.5 s wait here). Wait for the draft itself, then check it.
+        // Whether the typing came before the draft watcher started (it then reaches the handle with the watcher's first
+        // value) or after (it needs the apply notification a frame sends, see awaitMain) depends on timing, and either
+        // way the handle must end up holding it. Wait for the draft itself, then check it: no fixed delay.
         awaitMain { vm.draft()?.amount == "12.3" }
         vm.draft()?.amount shouldBe "12.3"
         vm.draft()?.title shouldBe "Groceries"
