@@ -486,7 +486,7 @@ class EditTransactionViewModel @Inject constructor(
      * the draft that survives the process (seen as `EditorRecreationTest` failing on a slow CI runner).
      */
     private suspend fun display(transaction: Transaction) {
-        val (shown, found) = lookUpLatest(transaction, latest = ::loadedTransaction, lookUp = ::lookUp)
+        val (shown, found) = lookUpLatest(transaction, latest = { loadedTransaction }, lookUp = ::lookUp)
         show(shown, found) // without suspending, so no input lands in between
     }
 
@@ -1170,13 +1170,18 @@ class EditTransactionViewModel @Inject constructor(
     }
 }
 
-/** [lookUp] of [initial]; if [latest] changed while it suspended, of the latest instead, until they agree. */
-internal suspend fun <T, R> lookUpLatest(initial: T, latest: () -> T, lookUp: suspend (T) -> R): Pair<T, R> {
+/**
+ * [lookUp] of [initial]; if [latest] changed while it suspended, of the latest instead, until they agree. A [latest]
+ * of null (cleared meanwhile) keeps what was looked up last.
+ */
+internal suspend fun <T : Any, R> lookUpLatest(initial: T, latest: () -> T?, lookUp: suspend (T) -> R): Pair<T, R> {
     var shown = initial
     var found = lookUp(shown)
-    while (latest() != shown) {
-        shown = latest()
+    var now = latest()
+    while (now != null && now != shown) {
+        shown = now
         found = lookUp(shown)
+        now = latest()
     }
     return shown to found
 }

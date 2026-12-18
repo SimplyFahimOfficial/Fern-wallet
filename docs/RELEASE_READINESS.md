@@ -5,7 +5,7 @@
 Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
 build-tools 36.0.0, no emulator, no device.
 
-**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,823 tests, 0 failed (`:app` in both
+**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,824 tests, 0 failed (`:app` in both
 flavors); `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
 `lint_gate.py` no errors (407 warnings, 38 hints, as in PR-13); CI script tests pass; `assembleFossRelease
 assemblePlayRelease bundlePlayRelease` with a throwaway key: v2 signature verifies, `check_apk_policy.py` passes both APKs
@@ -25,7 +25,7 @@ the fix removed) and failed there.
 
 ### Review round on PR #90 (HeyDeer, Vorflux, CI)
 
-All review comments (twelve, then five on the second push) were reproduced or checked against the code; every one held.
+All review comments (twelve, then five and one on later pushes) were reproduced or checked against the code; every one held.
 
 | Finding | Resolution |
 |---|---|
@@ -41,6 +41,7 @@ All review comments (twelve, then five on the second push) were reproduced or ch
 | Second round: a column of only undecidable amounts failed the mapping, so Continue was disabled with no reason (HeyDeer, Vorflux) | Such values show "is ',' or '.' the decimal separator?" in the preview and don't fail the column; the review lists each refused row with the reason, and the file's other rows import. Letting the user choose the convention would be a new setting: not added |
 | Second round: the preview/import parity test re-implemented the preview (Vorflux) | `CSVViewModel.amountStatus` and `fileDecimalSeparator` are called by the test, on a file whose evidence is beyond the 20 sampled rows |
 | Second round: a leading '+' was refused in card fields (Vorflux) | One leading sign, '+' or '-', is accepted again; "+-1" and "1+2" stay invalid |
+| Third round: `lookUpLatest` called the throwing `loadedTransaction()` accessor (Vorflux; unreachable today) | It takes the nullable property; null keeps what was looked up |
 | Budgets kept the deleted category (Vorflux) | Row 5 |
 | A failed category delete crashed the app (Vorflux) | Row 5 |
 

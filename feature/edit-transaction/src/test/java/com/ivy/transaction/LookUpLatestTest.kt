@@ -44,4 +44,9 @@ class LookUpLatestTest {
         result shouldBe (5 to "x5")
         lookups shouldBe 1
     }
+
+    @Test
+    fun `a transaction cleared meanwhile keeps what was looked up, instead of throwing`() = runTest {
+        lookUpLatest<Int, String>(initial = 5, latest = { null }) { "x$it" } shouldBe (5 to "x5")
+    }
 }
