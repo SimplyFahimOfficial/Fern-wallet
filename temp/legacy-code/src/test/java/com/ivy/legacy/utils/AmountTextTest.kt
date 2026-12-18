@@ -61,6 +61,9 @@ class AmountTextTest {
         parse("١٬٢٣٤٫٥٦", arabic) shouldBe BigDecimal("1234.56")
         parse("١٢٣٤٫٥", arabic) shouldBe BigDecimal("1234.5")
         parse("12.5", arabic) shouldBe BigDecimal("12.5")
+        // One leading sign is accepted, as the old parser did.
+        parse("+12.5", us) shouldBe BigDecimal("12.5")
+        parse("-12,5", german) shouldBe BigDecimal("-12.5")
     }
 
     @Test
@@ -68,6 +71,7 @@ class AmountTextTest {
         val malformed = listOf(
             "1.500.50", "12.3.4", "12,3,4", "1,2,3.4", "1.2,3.4", "1,234,56", "1,23,4567", "12 34", "1..5", ",5,",
             "1e5", "1E+3", "1.5e3", "12a34", "0x1F", "1/2", "12-3", "--1", "-", "", " ", ".", "1.234 567", "1,,234",
+            "+-1", "++1", "1+2", "+",
         )
         for (text in malformed) {
             for (symbols in locales) {

@@ -54,11 +54,11 @@ fun csvDecimalSeparator(amounts: List<String>): Char? = amounts.mapNotNullTo(mut
 fun List<CSVRow>.decimalSeparatorOf(amount: ColumnMapping<Int>, toAmount: ColumnMapping<Int>): Char? =
     csvDecimalSeparator(flatMap { listOf(it.extractValue(amount), it.extractValue(toAmount)) })
 
-// From the first digit (or a separator right before one: ".5") to the last: a sign, a currency symbol or code and
-// parentheses around it are dropped; anything inside stays and must be part of the number ("1e5" is refused).
+// From the first digit (or a decimal separator right before one: ".5", "٫٥") to the last: a sign, a currency symbol
+// or code and parentheses around it are dropped; anything inside stays and must be part of the number ("1e5").
 private fun numberPart(value: String): String {
     val start = value.indices.firstOrNull { i ->
-        value[i].isDigitChar() || value[i] in ".," && value.getOrNull(i + 1)?.isDigitChar() == true
+        value[i].isDigitChar() || value[i] in DecimalChars && value.getOrNull(i + 1)?.isDigitChar() == true
     } ?: return ""
     val end = value.indices.last { value[it].isDigitChar() }
     return value.substring(start, end + 1)
@@ -79,6 +79,7 @@ private fun BigDecimal.scaledBy(metadata: Int): BigDecimal {
 
 private const val MaxMultiplier = 10_000
 private const val DecimalRadix = 10
+private const val DecimalChars = ".,\u066B"
 // endregion
 
 fun parseTransactionType(

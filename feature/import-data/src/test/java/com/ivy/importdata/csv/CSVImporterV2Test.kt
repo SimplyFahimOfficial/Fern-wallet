@@ -407,6 +407,20 @@ class CSVImporterV2Test {
     }
 
     @Test
+    fun `Arabic digits and decimal separator, also before the first digit`() = runTest {
+        fixture.givenAccount("Wallet", "EGP")
+
+        val plan = fixture.prepare(
+            row(type = "Expense", account = "Wallet", amount = "١٢٫٥"),
+            // Read as 50 in the first version of this fix: the leading '٫' was dropped.
+            row(type = "Expense", account = "Wallet", amount = "٫٥٠"),
+        )
+
+        plan.rejected.shouldBeEmpty()
+        amounts(plan) shouldBe listOf(12.5, 0.5)
+    }
+
+    @Test
     fun `the multiplier moves the decimal point exactly`() = runTest {
         fixture.givenAccount("Wallet", "USD")
 

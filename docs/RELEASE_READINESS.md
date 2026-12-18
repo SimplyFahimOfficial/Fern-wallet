@@ -5,7 +5,7 @@
 Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
 build-tools 36.0.0, no emulator, no device.
 
-**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,818 tests, 0 failed (`:app` in both
+**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,823 tests, 0 failed (`:app` in both
 flavors); `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
 `lint_gate.py` no errors (407 warnings, 38 hints, as in PR-13); CI script tests pass; `assembleFossRelease
 assemblePlayRelease bundlePlayRelease` with a throwaway key: v2 signature verifies, `check_apk_policy.py` passes both APKs
@@ -25,7 +25,7 @@ the fix removed) and failed there.
 
 ### Review round on PR #90 (HeyDeer, Vorflux, CI)
 
-All twelve review comments were reproduced or checked against the code; every one held.
+All review comments (twelve, then five on the second push) were reproduced or checked against the code; every one held.
 
 | Finding | Resolution |
 |---|---|
@@ -37,18 +37,26 @@ All twelve review comments were reproduced or checked against the code; every on
 | The mapping preview and the import read "1,250" differently (HeyDeer) | Row 2: one function, one set of columns, for both |
 | Loans with no rate left out without a word (HeyDeer, Vorflux) | Row 6: currencies named by the notice |
 | The conversion half of the loan fix had no test (Vorflux) | `loanTotals` tests |
+| Second round: `٫٥٠` lost its leading Arabic decimal separator and imported as 50 (HeyDeer) | The CSV number part keeps any decimal separator right before the first digit |
+| Second round: a column of only undecidable amounts failed the mapping, so Continue was disabled with no reason (HeyDeer, Vorflux) | Such values show "is ',' or '.' the decimal separator?" in the preview and don't fail the column; the review lists each refused row with the reason, and the file's other rows import. Letting the user choose the convention would be a new setting: not added |
+| Second round: the preview/import parity test re-implemented the preview (Vorflux) | `CSVViewModel.amountStatus` and `fileDecimalSeparator` are called by the test, on a file whose evidence is beyond the 20 sampled rows |
+| Second round: a leading '+' was refused in card fields (Vorflux) | One leading sign, '+' or '-', is accepted again; "+-1" and "1+2" stay invalid |
 | Budgets kept the deleted category (Vorflux) | Row 5 |
 | A failed category delete crashed the app (Vorflux) | Row 5 |
 
-**CI: `EditorRecreationTest` expected 12.3, got 0.0** (failed on the PR's first push, passed on `main` and locally). Root
-cause, reproduced: `EditTransactionViewModel.start` sets `loadedTransaction` before it reads the transaction's tags (IO) and
-only then starts the draft watcher (`restoreDraft`). The test waited for `loadedTransaction`, typed, then gave the draft a
-fixed 0.5 s to reach the `SavedStateHandle` before saving the state. Right after typing, the watcher had not started and
-the handle held no draft (checked with a probe: `draftJob=null draft=null`); with the wait removed the test fails exactly
-as CI did. On a slow runner the IO took longer than 0.5 s, so the saved state had no draft and the new process restored an
-empty editor. The editor itself is correct: what is typed in that window is in its state and the watcher's first value
-stores it. The test now waits for the draft itself to appear in the handle and asserts its amount and title; no
-assertion was weakened and no delay remains. It passed three times in a row, once with all eight cores busy.
+**CI: `EditorRecreationTest` expected 12.3, got 0.0** (failed on the PR's first push, passed on `main` and locally).
+Two causes, both real:
+- *The test.* `EditTransactionViewModel.start` sets `loadedTransaction`, reads the transaction's tags (IO), shows it and
+  only then starts the draft watcher. The test waited for `loadedTransaction`, typed, and gave the draft a fixed 0.5 s to
+  reach the `SavedStateHandle`. A probe right after typing showed `draftJob=null draft=null`; with the wait removed the
+  test fails exactly as CI did. It now waits for the draft itself and asserts its amount and title; no delay remains.
+- *The editor (a production defect the stricter test then exposed).* `display(transaction)` suspends for its lookups
+  (the account, the category) and then set `amount` from the transaction it was *called with*. An amount typed during
+  those lookups (the amount keypad opens with a new transaction) was reset to 0, in the screen and in the draft. Seen in
+  a full local run under load: the editor held 12.3, then its draft held 0.0. `display` now looks up the latest
+  transaction (`lookUpLatest`: again if input changed it meanwhile) and applies everything without suspending.
+  `LookUpLatestTest` reproduces the interleaving deterministically; a 40-iteration loop of the Robolectric test did not hit
+  the window on either version, so that test alone cannot prove it.
 
 **Behaviour that changed on purpose:** a CSV value such as "8,300" in a file with no other evidence is now refused
 (it was read as 8300); one existing test's receiving amount was written "8,300.00" so it keeps testing the transfer.

@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.importdata.csv.domain.CSVImporterV2
 import com.ivy.importdata.csv.domain.SAMPLE_SIZE
+import com.ivy.importdata.csv.domain.amountNeedsConvention
 import com.ivy.importdata.csv.domain.decimalSeparatorOf
 import com.ivy.importdata.csv.domain.parseAccount
 import com.ivy.importdata.csv.domain.parseAccountCurrency
@@ -250,12 +251,9 @@ class CSVViewModel @Inject constructor(
         ) {
             val result = withContext(Dispatchers.Default) {
                 if (sampleCSV != null) {
-                    val decimalSeparator = fileDecimalSeparator()
                     ImportantFields(
                         amount = amount,
-                        amountStatus = sampleCSV.parseStatus(amount) { value, multiplier ->
-                            parseAmount(value, multiplier, decimalSeparator)
-                        },
+                        amountStatus = amountStatus(sampleCSV, amount),
                         type = type,
                         typeStatus = sampleCSV.parseStatus(type, ::parseTransactionType),
                         date = date,
@@ -277,7 +275,21 @@ class CSVViewModel @Inject constructor(
     }
 
     // The whole file decides, as in the import (CSVImporterV2.prepare), not only the sample shown.
-    private fun fileDecimalSeparator(): Char? = csv?.drop(1)?.decimalSeparatorOf(amount, toAmount)
+    internal fun fileDecimalSeparator(): Char? = csv?.drop(1)?.decimalSeparatorOf(amount, toAmount)
+
+    /**
+     * The preview of an amount column: each value as the import reads it. A value only the file's convention could
+     * read, in a file that shows none, is listed as such instead of failing the column: the import then lists that row
+     * with the reason, and the column's other rows can still be imported.
+     */
+    internal fun amountStatus(sample: List<CSVRow>, mapping: ColumnMapping<Int>): MappingStatus {
+        val decimalSeparator = fileDecimalSeparator()
+        return sample.parseStatus(mapping) { value, multiplier ->
+            parseAmount(value, multiplier, decimalSeparator)?.toString()
+                ?: value.trim().takeIf { amountNeedsConvention(it, decimalSeparator) }
+                    ?.let { "$it: is ',' or '.' the decimal separator?" }
+        }
+    }
 
     @Composable
     private fun transferFields(sampleCSV: List<CSVRow>?): TransferFields? {
@@ -291,7 +303,6 @@ class CSVViewModel @Inject constructor(
         ) {
             val result = withContext(Dispatchers.Default) {
                 if (sampleCSV != null) {
-                    val decimalSeparator = fileDecimalSeparator()
                     TransferFields(
                         toAccount = toAccount,
                         toAccountStatus = sampleCSV.parseStatus(toAccount, ::parseToAccount),
@@ -301,9 +312,7 @@ class CSVViewModel @Inject constructor(
                             ::parseToAccountCurrency
                         ),
                         toAmount = toAmount,
-                        toAmountStatus = sampleCSV.parseStatus(toAmount) { value, multiplier ->
-                            parseAmount(value, multiplier, decimalSeparator)
-                        }
+                        toAmountStatus = amountStatus(sampleCSV, toAmount)
                     )
                 } else {
                     null

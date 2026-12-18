@@ -18,7 +18,7 @@ sealed interface AmountReading {
 }
 
 /**
- * Reads an amount without assuming a convention. Allowed: an optional leading '-', decimal digits of any script,
+ * Reads an amount without assuming a convention. Allowed: an optional leading '-' or '+', decimal digits of any script,
  * one decimal separator ('.', ',', '٫' or [localDecimal]) after every grouping separator, and one kind of grouping
  * separator ('.', ',', a space, an apostrophe, '٬' or [localGrouping]) closing groups of three digits (or of two
  * then three, the Indian way: "1,23,456"). Anything else, scientific notation included, is [AmountReading.Invalid].
@@ -26,11 +26,13 @@ sealed interface AmountReading {
 fun readAmount(text: String, localDecimal: Char? = null, localGrouping: Char? = null): AmountReading {
     val trimmed = text.trim()
     val negative = trimmed.startsWith('-')
+    // One leading sign, as before; "1+2", "+-1" and "1E+3" stay invalid.
+    val body = if (negative || trimmed.startsWith('+')) trimmed.drop(1) else trimmed
     val separatorChars = DotOrComma + DecimalOnly + GroupingOnly + listOfNotNull(localDecimal, localGrouping)
     val digits = StringBuilder()
     val separators = mutableListOf<Separator>()
     var foreign = false
-    for (c in trimmed.removePrefix("-")) {
+    for (c in body) {
         val digit = Character.digit(c, DecimalRadix)
         when {
             digit >= 0 -> digits.append('0' + digit)

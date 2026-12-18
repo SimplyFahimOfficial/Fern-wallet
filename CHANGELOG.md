@@ -12,11 +12,13 @@ Release notes for published builds are generated on the
   123,456, and saving a card unchanged multiplied a limit or opening balance with decimals by 10, 100 or 1,000. Fields
   are now pre-filled in the phone's own format ("1234,56") and read back exactly, three or more decimals included.
   Typed amounts read as before ("1.500,50" and "1500.50" are 1500.50, "1.500" is 1500); a typo such as "1.500.50",
-  "12,3,4" or "1e5" is refused instead of being saved as another number. Arabic and other digits are accepted.
+  "12,3,4" or "1e5" is refused instead of being saved as another number. Arabic and other digits, and a leading "+" or
+  "-", are accepted.
 - **CSV import reads decimal commas.** "12,50" was imported as 1250, "1.234,56" as 1.23456 and "1 234.56" as 1.234; files
   separated by semicolons lost every comma in their text. All keep their value now. The file's other amounts decide a
   value like "1.250" (1250 if a row shows "1.234.567" or "12,50", 1.25 if a row shows "3.75"); when no row decides it,
-  the row is refused with the reason, never guessed. Malformed amounts ("1.500.50", "1e5", "12a34") are refused, in
+  the row is refused with the reason, never guessed (the mapping screen marks such values and still lets the file's
+  other rows import). Malformed amounts ("1.500.50", "1e5", "12a34") are refused, in
   the transaction amount and the receiving amount alike, the mapping preview reads amounts exactly as the import does,
   and the ÷10 to ×10,000 multiplier no longer adds rounding errors (115 ÷ 100 is 1.15). A date that starts with the year
   ("2026-05-01") is read year, month, day with the default "Date first" setting (it was 5 January).
@@ -32,6 +34,8 @@ Release notes for published builds are generated on the
   that currency, so a partial total is never shown as complete.
 - A planned payment's edit screen that comes back (rotation, return to the app) after the payment was paid or deleted
   closes instead of crashing.
+- **An amount typed while a new transaction is still opening is kept.** On a slow phone, typing in the amount keypad
+  before the editor finished loading could reset the amount to 0 when loading completed.
 
 ### Settings and Home polish
 - **Settings is organised into topics.** The long list is now a profile header, a Notifications section and rows that open

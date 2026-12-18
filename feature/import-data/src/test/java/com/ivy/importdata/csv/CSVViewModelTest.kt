@@ -10,6 +10,7 @@ import com.ivy.importdata.csv.domain.CSVImporterV2
 import com.ivy.importdata.csv.domain.ImportPlan
 import com.ivy.importdata.csv.domain.PlannedRow
 import com.ivy.importdata.csv.domain.RejectedRow
+import com.ivy.importdata.csv.domain.SAMPLE_SIZE
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
@@ -176,6 +178,50 @@ class CSVViewModelTest {
             listOf("05/01/2026", "Bread, milk", "12,50"),
             listOf("06/01/2026", "Rent", "1.234,56"),
         )
+    }
+
+    private fun loadFile(rows: List<List<String>>) {
+        val text = (listOf(HEADER) + rows).joinToString("\n") { it.joinToString(",") } + "\n"
+        io.mockk.every { fileSystem.read(any(), any()) } returns Either.Right(text)
+        viewModel.onEvent(CSVEvent.FilePicked(mockk<Uri>()))
+        viewModel.onEvent(CSVEvent.MapAmount(important.amount.index, "Amount"))
+        viewModel.onEvent(CSVEvent.MapToAmount(transfer.toAmount.index, "To Amount"))
+    }
+
+    private fun awaitSeparator(expected: Char?) {
+        val deadline = System.currentTimeMillis() + 5_000
+        while (System.currentTimeMillis() < deadline && viewModel.fileDecimalSeparator() != expected) Thread.sleep(10)
+        viewModel.fileDecimalSeparator() shouldBe expected
+    }
+
+    @Test
+    fun `the amount preview reads like the import, decided by the whole file and not the sample`() = runTest {
+        // Only row 25, beyond the 20 sampled, shows that a dot groups in this file.
+        val rows = List(24) { row(type = "Expense", account = "Wallet", amount = "1.250") } +
+            listOf(row(type = "Expense", account = "Wallet", amount = "1.234.567"))
+        loadFile(rows)
+        awaitSeparator(',')
+
+        val sample = csv(*rows.toTypedArray()).drop(1).take(SAMPLE_SIZE)
+        val preview = viewModel.amountStatus(sample, important.amount)
+        val fixture = ImportFixture().apply { givenAccount("Wallet", "EUR") }
+        val plan = fixture.importer.prepare(csv(*rows.toTypedArray()), important, transfer, optional) {}
+
+        preview.sampleValues shouldBe plan.rows.take(SAMPLE_SIZE).map { it.transaction.amount.toDouble().toString() }
+        preview.sampleValues.first() shouldBe "1250.0"
+    }
+
+    @Test
+    fun `undecidable amounts don't fail the column, so the review can list them with the reason`() {
+        // No file loaded: nothing decides the convention, as in a file of whole-euro amounts only.
+        val status = viewModel.amountStatus(
+            csv(row(type = "Expense", account = "Wallet", amount = "1.250")).drop(1),
+            important.amount,
+        )
+
+        // Failed before, which disabled Continue with no word on why.
+        status.success shouldBe true
+        status.sampleValues shouldBe listOf("1.250: is ',' or '.' the decimal separator?")
     }
 
     @Test
