@@ -1,6 +1,10 @@
 package com.ivy.data.di
 
 import android.content.Context
+import com.ivy.data.db.CategoryCheckedBudgetDao
+import com.ivy.data.db.CategoryCheckedPlannedPaymentRuleDao
+import com.ivy.data.db.CategoryCheckedTransactionDao
+import com.ivy.data.db.CategoryReferenceGuard
 import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.RoomDbTransactionRunner
@@ -125,8 +129,8 @@ object RoomDbModule {
     }
 
     @Provides
-    fun provideWriteTransactionDao(db: IvyRoomDatabase): WriteTransactionDao {
-        return db.writeTransactionDao
+    fun provideWriteTransactionDao(db: IvyRoomDatabase, guard: CategoryReferenceGuard): WriteTransactionDao {
+        return CategoryCheckedTransactionDao(db.writeTransactionDao, guard)
     }
 
     @Provides
@@ -135,8 +139,8 @@ object RoomDbModule {
     }
 
     @Provides
-    fun provideWriteBudgetDao(db: IvyRoomDatabase): WriteBudgetDao {
-        return db.writeBudgetDao
+    fun provideWriteBudgetDao(db: IvyRoomDatabase, guard: CategoryReferenceGuard): WriteBudgetDao {
+        return CategoryCheckedBudgetDao(db.writeBudgetDao, guard)
     }
 
     @Provides
@@ -155,8 +159,11 @@ object RoomDbModule {
     }
 
     @Provides
-    fun provideWritePlannedPaymentRuleDao(db: IvyRoomDatabase): WritePlannedPaymentRuleDao {
-        return db.writePlannedPaymentRuleDao
+    fun provideWritePlannedPaymentRuleDao(
+        db: IvyRoomDatabase,
+        guard: CategoryReferenceGuard,
+    ): WritePlannedPaymentRuleDao {
+        return CategoryCheckedPlannedPaymentRuleDao(db.writePlannedPaymentRuleDao, guard)
     }
 
     @Provides

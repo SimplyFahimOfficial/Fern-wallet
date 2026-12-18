@@ -2,6 +2,8 @@ package com.ivy.domain.category
 
 import com.ivy.data.DataObserver
 import com.ivy.data.DataWriteEvent
+import com.ivy.data.db.BudgetCategoryIds
+import com.ivy.data.db.CategoryReferenceGuard
 import com.ivy.data.db.DbTransactionRunner
 import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
@@ -29,6 +31,7 @@ class DeleteCategoryUseCase @Inject constructor(
     private val plannedPaymentRuleWriter: WritePlannedPaymentRuleDao,
     private val budgetDao: BudgetDao,
     private val budgetWriter: WriteBudgetDao,
+    private val categoryReferences: CategoryReferenceGuard,
     private val transactionRunner: DbTransactionRunner,
     private val dataObserver: DataObserver,
 ) {
@@ -51,12 +54,16 @@ class DeleteCategoryUseCase @Inject constructor(
     }
 
     private suspend fun removeCategory(budget: BudgetEntity, id: CategoryId) {
-        val listed = budget.categoryIdsSerialized?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: return
-        val kept = listed.filterNot { it.equals(id.value.toString(), ignoreCase = true) }
-        when {
-            kept.size == listed.size -> Unit
-            kept.isEmpty() -> budgetWriter.deleteById(budget.id)
-            else -> budgetWriter.save(budget.copy(categoryIdsSerialized = kept.joinToString(",")))
+        val listed = BudgetCategoryIds.tokens(budget.categoryIdsSerialized)
+        if (listed.none { BudgetCategoryIds.uuidOf(it) == id.value }) return
+        // What still exists, read now: the category being deleted is still a row here, and one deleted earlier
+        // must not be written back (the budget writer refuses that, which would make this deletion fail).
+        val live = categoryReferences.liveIds(listed.mapNotNull(BudgetCategoryIds::uuidOf)) - id.value
+        val kept = listed.filter { token -> BudgetCategoryIds.uuidOf(token).let { it == null || it in live } }
+        if (kept.isEmpty()) {
+            budgetWriter.deleteById(budget.id)
+        } else {
+            budgetWriter.save(budget.copy(categoryIdsSerialized = kept.joinToString(",")))
         }
     }
 }

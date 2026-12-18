@@ -16,6 +16,7 @@ import com.ivy.domain.budget.BudgetPeriod
 import com.ivy.domain.budget.BudgetProgressUseCase
 import java.time.temporal.WeekFields
 import java.util.Locale
+import com.ivy.data.db.DeletedCategoryException
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.data.model.Category
 import com.ivy.data.repository.CategoryRepository
@@ -36,6 +37,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.abs
 
@@ -260,12 +262,18 @@ class BudgetViewModel @Inject constructor(
         viewModelScope.launch {
             com.ivy.legacy.utils.ioThread {
                 newOrder.forEachIndexed { index, item ->
-                    budgetWriter.save(
-                        item.budget.toEntity().copy(
-                            orderId = index.toDouble(),
-                            isSynced = false
+                    try {
+                        budgetWriter.save(
+                            item.budget.toEntity().copy(
+                                orderId = index.toDouble(),
+                                isSynced = false
+                            )
                         )
-                    )
+                    } catch (e: DeletedCategoryException) {
+                        // Its categories were deleted since this list was loaded (the budget went with the last
+                        // one): rewriting it would bring back a budget pointing at nothing. The others keep the order.
+                        Timber.w("A budget's categories were deleted; its order is not saved")
+                    }
                 }
             }
             start()

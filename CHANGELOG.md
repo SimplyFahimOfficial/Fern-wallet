@@ -28,6 +28,13 @@ Release notes for published builds are generated on the
   they kept counting in totals but appeared in no pie-chart slice or report category), and budgets stop listing it. A
   budget that covered only that category is deleted with it: emptied, it would have counted every category. The dialog
   says so. If the deletion fails, nothing changes and a message says so (it used to crash the app).
+- **A deleted category can't come back through a late save.** A screen or reminder that still held the category (an
+  open editor, a budget list, a planned payment being regenerated) could save it again after it was deleted, and the
+  transaction, planned payment or budget then pointed at nothing again. Every save now checks the category against the
+  database, in the same database transaction as the write: a transaction or planned payment with a deleted category is
+  saved as "Unspecified"; a budget drops it from its list. A budget that would be left with no category is not saved
+  (and is never turned into a budget for every category): you are told a category was deleted, and can pick another or
+  delete the budget. Restoring a backup or importing a CSV is unaffected, since their categories are saved first.
 - **Loans:** a loan paid off in several small payments (ten of 0.10 on a loan of 1.00) is completed instead of staying
   pending at 100%, and "You owe" and "You are owed" add loans in different currencies in the base currency instead of
   adding their numbers as they are. A loan in a currency with no exchange rate is left out of them and the screen names

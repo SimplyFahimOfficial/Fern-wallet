@@ -133,6 +133,7 @@
     <string name="no_transactions_for_period">You don\'t have any transactions for %1$s.\nTo add one, scroll down and tap the "Add income" or "Add expense" button at the top.</string>
     <string name="account_confirm_deletion_description">Note: Deleting this account will permanently remove all related transactions.</string>
     <string name="category_confirm_deletion_description">Note: Deleting this category will remove it permanently.</string>
+    <string name="budget_category_deleted">A category of this budget was deleted, so it wasn\'t saved. Choose another category or delete the budget.</string>
     <string name="category_delete_effects">Its transactions and planned payments become Unspecified. A budget for only this category is deleted; other budgets stop counting it.</string>
     <string name="account_confirm_deletion_type_account_name">Type \"%s\" to delete your account</string>
     <string name="edit">Edit</string>

@@ -1,11 +1,15 @@
 package com.ivy.legacy.domain.deprecated.logic
 
+import com.ivy.base.Toaster
+import com.ivy.data.db.DeletedCategoryException
 import com.ivy.data.db.dao.read.BudgetDao
 import com.ivy.data.db.dao.write.WriteBudgetDao
 import com.ivy.legacy.datamodel.Budget
 import com.ivy.legacy.utils.ioThread
 import com.ivy.wallet.domain.deprecated.logic.model.CreateBudgetData
+import com.ivy.ui.R
 import com.ivy.wallet.domain.pure.util.nextOrderNum
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import timber.log.Timber
 
@@ -13,6 +17,7 @@ class BudgetCreator @Inject constructor(
     private val budgetDao: BudgetDao,
     private val budgetWriter: WriteBudgetDao,
     private val timeProvider: com.ivy.base.time.TimeProvider,
+    private val toaster: Toaster,
 ) {
     suspend fun createBudget(
         data: CreateBudgetData,
@@ -41,6 +46,10 @@ class BudgetCreator @Inject constructor(
             }
 
             onRefreshUI(newBudget)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: DeletedCategoryException) {
+            categoryDeleted(onRefreshUI = {}) // nothing was created, so there is nothing new to show
         } catch (e: Exception) {
             Timber.e(e)
         }
@@ -63,9 +72,19 @@ class BudgetCreator @Inject constructor(
             }
 
             onRefreshUI(updatedBudget)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: DeletedCategoryException) {
+            categoryDeleted(onRefreshUI = { onRefreshUI(updatedBudget) })
         } catch (e: Exception) {
             Timber.e(e)
         }
+    }
+
+    /** Nothing was saved: the budget's categories were deleted since it was opened. Say so, and show what is there. */
+    private suspend fun categoryDeleted(onRefreshUI: suspend () -> Unit) {
+        toaster.show(R.string.budget_category_deleted)
+        onRefreshUI()
     }
 
     suspend fun deleteBudget(

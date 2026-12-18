@@ -6,6 +6,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ivy.base.TestDispatchersProvider
 import com.ivy.base.model.TransactionType
 import com.ivy.data.DataObserver
+import com.ivy.data.db.CategoryCheckedBudgetDao
+import com.ivy.data.db.CategoryCheckedPlannedPaymentRuleDao
+import com.ivy.data.db.CategoryCheckedTransactionDao
+import com.ivy.data.db.CategoryReferenceGuard
 import com.ivy.data.db.IvyRoomDatabase
 import com.ivy.data.db.RoomDbTransactionRunner
 import com.ivy.data.db.dao.write.WriteBudgetDao
@@ -109,15 +113,20 @@ class DeleteCategoryRoomTest {
     private fun useCase(
         budgetWriter: WriteBudgetDao = db.writeBudgetDao,
         ruleWriter: WritePlannedPaymentRuleDao = db.writePlannedPaymentRuleDao,
-    ) = DeleteCategoryUseCase(
-        categoryRepository = categories,
-        transactionWriter = db.writeTransactionDao,
-        plannedPaymentRuleWriter = ruleWriter,
-        budgetDao = db.budgetDao,
-        budgetWriter = budgetWriter,
-        transactionRunner = RoomDbTransactionRunner(db),
-        dataObserver = observer,
-    )
+    ): DeleteCategoryUseCase {
+        // The writers as the app injects them (RoomDbModule): checked against the categories table.
+        val guard = CategoryReferenceGuard(db.categoryDao, RoomDbTransactionRunner(db))
+        return DeleteCategoryUseCase(
+            categoryRepository = categories,
+            transactionWriter = CategoryCheckedTransactionDao(db.writeTransactionDao, guard),
+            plannedPaymentRuleWriter = CategoryCheckedPlannedPaymentRuleDao(ruleWriter, guard),
+            budgetDao = db.budgetDao,
+            budgetWriter = CategoryCheckedBudgetDao(budgetWriter, guard),
+            categoryReferences = guard,
+            transactionRunner = RoomDbTransactionRunner(db),
+            dataObserver = observer,
+        )
+    }
 
     private suspend fun snapshot() = listOf(
         db.categoryDao.findAll().map { it.id }.toSet(),

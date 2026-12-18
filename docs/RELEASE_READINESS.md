@@ -5,7 +5,7 @@
 Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
 build-tools 36.0.0, no emulator, no device.
 
-**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,824 tests (`:app` in both flavors), 0 failed,
+**Gates (run, after the review round below):** `testDebugUnitTest --continue` 1,840 tests (`:app` in both flavors), 0 failed,
 except in the last local run the six `SearchPaparazziTest` goldens of an untouched module, which crashed in layoutlib
 (`BackgroundThread`: looper null, an initialisation race under load) and passed when that module was run again, as in
 every earlier run and in CI; `verifyPaparazziDebug` pass, no golden changed; `detekt` clean; `assertModuleGraph` pass; `lintRelease` +
@@ -60,6 +60,37 @@ Two causes, both real:
   transaction (`lookUpLatest`: again if input changed it meanwhile) and applies everything without suspending.
   `LookUpLatestTest` reproduces the interleaving deterministically; a 40-iteration loop of the Robolectric test did not hit
   the window on either version, so that test alone cannot prove it.
+
+### Review round 4: a deleted category could return through a stale save
+
+`DeleteCategoryUseCase` clears the references and deletes the category in one transaction, but every writer is a bare
+`@Upsert`: a save by a screen or worker that loaded the category earlier ran after that commit and wrote the dead id
+back (reproduced; the tests below fail without the guard). Paths: the transaction editor, bulk editor, loan records,
+planned-payment save and `rebuild`/`topUpAll` regeneration, CSV and backup writes, budget edit and reorder.
+
+- **Fix, at the one place all of them go through.** `RoomDbModule` now provides `WriteTransactionDao`,
+  `WritePlannedPaymentRuleDao` and `WriteBudgetDao` wrapped by `CategoryChecked*Dao` (`CategoryReferences.kt`). Each save
+  runs in one Room transaction that first reads the `categories` table (`CategoryDao.findExistingIds`; never the
+  repository cache), then writes. Room serializes write transactions, so a save either runs before a deletion (which then
+  clears what it wrote) or after (and sees the category gone). No schema change, no migration.
+- **Policy.** Transactions and planned payments: the established "Unspecified" (`categoryId = null`). Budgets: the dead
+  id is dropped from the list; a single save (edit, reorder) that would leave a budget that had categories with none is
+  refused with `DeletedCategoryException` and a message (`BudgetCreator`; reorder skips that budget), never saved empty,
+  which would mean every category. A bulk save (backup restore, Undo) drops dead ids from mixed lists and leaves a budget
+  with only dead ones exactly as it is, so a restore of data an older version corrupted neither fails nor widens it.
+- **`DeleteCategoryUseCase`** reads the live ids too, so a budget that also lists a long-deleted id is cleaned instead of
+  making every deletion fail.
+- **Backup restore, Undo and CSV import** save categories before the rows that use them in the same transaction, which
+  the check sees (tested). One consequence: a backup row with a category id that is in no category of the backup is now
+  restored uncategorised instead of dangling.
+- **Tests (`DeletedCategoryWritesRoomTest`, real Room, 16):** stale save of transactions, rules and budgets after a
+  deletion; regeneration of a stale rule (uncategorised, stable on repeat); the providers Hilt uses return the checked
+  writers; an interleaving in each direction (a deletion starting during a save's transaction waits for it; a save
+  starting during a deletion waits and finds the category gone); a race of 4 savers against a deletion, 12 rounds;
+  rollback after a failing write and after a failing deletion. Mutation checks: no check, the check outside the
+  transaction, a budget saved empty, and the use case writing back dead ids each fail the tests aimed at them.
+- **Not changed:** a stale editor still *shows* a deleted category until it is reopened; saving stores it uncategorised
+  without a message. Messaging every such save would be a new interaction.
 
 **Behaviour that changed on purpose:** a CSV value such as "8,300" in a file with no other evidence is now refused
 (it was read as 8300); one existing test's receiving amount was written "8,300.00" so it keeps testing the transfer.
