@@ -23,7 +23,7 @@ import com.fernwallet.wallet.ui.theme.components.FernDividerLine
 import androidx.compose.ui.semantics.Role
 
 @Suppress("UnusedParameter")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ModalAmountSection(
     label: String,

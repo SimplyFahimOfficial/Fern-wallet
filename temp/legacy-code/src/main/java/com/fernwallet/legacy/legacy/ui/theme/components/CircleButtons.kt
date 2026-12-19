@@ -26,7 +26,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
 import com.fernwallet.design.system.motion.pressScale
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun CloseButton(
     modifier: Modifier = Modifier,
@@ -40,7 +40,7 @@ fun CloseButton(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun CircleButton(
     @DrawableRes icon: Int,
@@ -71,7 +71,7 @@ fun CircleButton(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun CircleButtonFilled(
     @DrawableRes icon: Int,
@@ -101,7 +101,7 @@ fun CircleButtonFilled(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun CircleButtonFilledGradient(
     @DrawableRes icon: Int,
@@ -131,7 +131,7 @@ fun CircleButtonFilledGradient(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BackButton(
     modifier: Modifier = Modifier,

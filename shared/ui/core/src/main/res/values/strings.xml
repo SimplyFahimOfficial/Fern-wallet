@@ -448,7 +448,7 @@
     <string name="we_need_your_help">We need your help!</string>
     <string name="we_need_your_help_description">We need your support to continue improving the app. Please share Fern Wallet with your friends and family. Your contributions will help us continue our mission.</string>
     <string name="fern_wallet_is_opensource">Fern Wallet is open-source</string>
-    <string name="fern_wallet_is_opensource_description">GPL-3.0 licensed, based on Ivy Wallet. View the source and contribute on GitHub.</string>
+    <string name="fern_wallet_is_opensource_description">GPL-3.0 licensed. View the source and contribute on GitHub.</string>
     <string name="contribute">Contribute</string>
     <string name="adjust_balance">Adjust balance</string>
     <string name="authentication_required">Authentication required</string>
@@ -602,7 +602,7 @@
     <string name="support_save_qr">Save QR</string>
     <string name="support_qr_saved">QR code saved</string>
     <string name="support_qr_save_failed">Couldn\'t save the QR code</string>
-    <string name="support_project_info">Fern Wallet is a free, open-source money manager with no ads or trackers. It is licensed under GPL-3.0 and is based on Ivy Wallet.</string>
+    <string name="support_project_info">Fern Wallet is a free, open-source money manager with no ads or trackers. It is licensed under GPL-3.0.</string>
     <!-- Credit cards -->
     <string name="cc_credit_card">Credit card</string>
     <string name="cc_credit_cards">Credit cards</string>
@@ -1128,7 +1128,7 @@
     <string name="backup_password_hide">Hide password</string>
     <string name="backup_export_previous_format">Use the previous format</string>
     <string name="backup_export_previous_format_description">For restoring in an older version of Fern. Leaves out account images and some settings.</string>
-    <string name="backup_export_protected_previous_note">A file with a password can only be opened by a version of Fern that knows passwords, this one or a newer one, even in the previous format. Older versions and Fern Wallet can\'t open it.</string>
+    <string name="backup_export_protected_previous_note">A file with a password can only be opened by a version of Fern that knows passwords, this one or a newer one, even in the previous format. Older versions of Fern and apps that read the previous format can\'t open it.</string>
     <string name="backup_export_too_large">The backup is too large to save: it would be more than a restore can read, or this device doesn\'t have the memory for it. Nothing was saved.</string>
     <string name="backup_export_done_omitted">%1$d images were left out because the backup would otherwise be too large to restore.</string>
     <string name="backup_export_action">Choose where to save</string>

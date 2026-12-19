@@ -68,7 +68,7 @@ import com.fernwallet.wallet.ui.theme.modal.ModalAmountSection
 import com.fernwallet.wallet.ui.theme.modal.ModalTitle
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class AccountModalData(
     val account: Account?,
     val baseCurrency: String,
@@ -79,7 +79,7 @@ data class AccountModalData(
     val id: UUID = UUID.randomUUID()
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("CyclomaticComplexMethod", "LongMethod") // one form; the branches are its fields
 @Composable
 fun BoxWithConstraintsScope.AccountModal(

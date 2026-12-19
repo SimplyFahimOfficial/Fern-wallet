@@ -31,7 +31,7 @@ val LocalTimeProvider = compositionLocalOf<TimeProvider> { error("No LocalTimePr
 val LocalTimeFormatter = compositionLocalOf<TimeFormatter> { error("No LocalTimeFormatter") }
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernUI(
     timeConverter: TimeConverter,
@@ -84,7 +84,7 @@ private fun WrapWithSurface(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun fernContext(): FernContext {
     return LocalFernContext.current

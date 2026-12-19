@@ -29,7 +29,7 @@ import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.components.FernIcon
 import androidx.compose.ui.semantics.Role
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun PrimaryAttributeColumn(
     @DrawableRes icon: Int,

@@ -20,90 +20,90 @@ import com.fernwallet.design.system.appearance.expenseInk
 import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.appearance.readableOn
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val White = Color(0xFFFAFAFA)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Black = Color(0xFF111114)
 
 // Primary
-/** Fern Wallet brand primary (token name kept for source compatibility). */
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+/** Fern Wallet brand primary. */
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Fern = Color(0xFF13876A)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Blue = Color(0xFF4CC3FF)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Green = Color(0xFF14CC9E)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Orange = Color(0xFFF29F30)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Red = Color(0xFFFF4060)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Red3 = Color(0xFFFF4CA6)
 
 // Light
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val FernLight = Color(0xFFC6EEE1)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val GreenLight = Color(0xFFAAF2E0)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val OrangeLight = Color(0xFFFFDEB3)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val RedLight = Color(0xFFFFCCD5)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Red3Light = Color(0xFFFFCCE6)
 
 // Dark
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val FernDark = Color(0xFF0B5747)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Purple1Dark = Color(0xFF622680)
 
 val Purple = Color(0xFFA020F0)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val GreenDark = Color(0xFF0A664F)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val OrangeDark = Color(0xFF734B17)
 // --------------------------------------------------------------------------------------------------
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val MediumBlack = Color(0xFF2B2C2D)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Gray = Color(0xFF939199)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val MediumWhite = Color(0xFFEFEEF0)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val Transparent = Color(0x00000000)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val GradientRed = Gradient(Red, Color(0xFFFF99AB))
 
 val GradientPurple = Gradient(Purple, Color(0xFFED3EF7))
 
 // Subtle, near-flat gradients: depth without the neon glow.
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val GradientGreen = Gradient(Green, Color(0xFF2ED6AC))
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val GradientOrangeRevert = Gradient(Color(0xFFF2CD9E), Orange)
 
 /** Primary buttons and selection: the user's accent colour (Settings > Appearance). */
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val GradientFern: Gradient
     @Composable get() = paletteGradient(ColorToken.Accent)
 
@@ -134,7 +134,7 @@ fun paletteGradient(token: ColorToken): Gradient {
 private const val TextContrast = 4.5f
 private const val GradientLift = 0.08f
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.gradientCutBackgroundTop(
     pure: Color,
     density: Density,
@@ -153,7 +153,7 @@ fun Modifier.gradientCutBackgroundTop(
     ).padding(top = 16.dp)
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.gradientCutBackgroundBottom(
     pure: Color,
     paddingBottom: Dp,
@@ -168,66 +168,66 @@ fun Modifier.gradientCutBackgroundBottom(
     ).padding(bottom = paddingBottom)
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun pureBlur() = UI.colors.pure.copy(alpha = 0.95f)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun mediumBlur() = UI.colors.medium.copy(alpha = 0.95f)
 
 /** The add/pay-expense button: the user's own Expense colour, else the calm text colour (see expenseInk). */
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun gradientExpenses(): Gradient = Gradient.solid(FernTheme.palette.let { it[it.expenseInk()] })
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class Gradient(
     val startColor: Color,
     val endColor: Color
 ) {
     companion object {
-        @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+        @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
         fun from(gradient: com.fernwallet.design.l0_system.Gradient) =
             Gradient(gradient.startColor, gradient.endColor)
 
-        @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+        @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
         fun from(startColor: Int, endColor: Int?) = Gradient(
             startColor = startColor.toComposeColor(),
             endColor = (endColor ?: startColor).toComposeColor()
         )
 
-        @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+        @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
         fun solid(color: Color) = Gradient(color, color)
 
-        @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+        @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
         @Composable
         fun black() = Gradient(UI.colors.gray, UI.colors.pureInverse)
     }
 
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     fun asHorizontalBrush() = Brush.horizontalGradient(colors = listOf(startColor, endColor))
 
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     fun asVerticalBrush() = Brush.verticalGradient(colors = listOf(startColor, endColor))
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun findContrastTextColor(backgroundColor: Color): Color {
     return if (isDarkColor(backgroundColor.toArgb())) White else Black
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun isDarkColor(color: Color): Boolean {
     return isDarkColor(color.toArgb())
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun isDarkColor(@ColorInt color: Int): Boolean {
     return ColorUtils.calculateLuminance(color) <= 0.5
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Color.dynamicContrast(): Color {
     val pickedColor = this.toHSVSpec()
 
@@ -261,7 +261,7 @@ fun Color.dynamicContrast(): Color {
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Color.lighten(): Color {
     return this.hsv(
         s = 0.3f,
@@ -269,7 +269,7 @@ fun Color.lighten(): Color {
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Color.darken(): Color {
     return this.hsv(
         s = 0.6f,
@@ -277,7 +277,7 @@ fun Color.darken(): Color {
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Color.toHSVSpec(): HSVSpec {
     val hsv = FloatArray(3)
     val color: Int = this.toArgb()
@@ -285,14 +285,14 @@ fun Color.toHSVSpec(): HSVSpec {
     return HSVSpec(hsv[0], hsv[1], hsv[2])
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class HSVSpec(
     val h: Float,
     val s: Float,
     val v: Float
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Color.hsv(
     h: Float? = null,
     s: Float,
@@ -312,5 +312,5 @@ fun Color.hsv(
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Int.toComposeColor() = Color(this)

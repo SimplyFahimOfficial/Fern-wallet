@@ -8,7 +8,7 @@ import com.fernwallet.design.l1_buildingBlocks.data.FernPadding
 import com.fernwallet.design.utils.fernPadding
 import com.fernwallet.design.utils.thenIf
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernText(
     modifier: Modifier = Modifier,

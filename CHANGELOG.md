@@ -10,6 +10,12 @@ Release notes for published builds are generated on the
   tools are `Fern*` / `fern.*`, and the "Ivy Classic" appearance preset is shown as "Violet". The application ID,
   database, preference keys, saved launcher icon, appearance setting and backup formats are unchanged
   (`docs/Package-Identity.md`; their rename belongs to the storage migration, PR-16).
+- Scheduled jobs, placed widgets and the Quick Settings tile of an installed older build keep working after the
+  update (the old worker, widget and tile class names are still understood). The theme colour `@color/fern` is the
+  brand green; it was resolved from a second, unused violet definition in the old design module.
+- Fern import: the source row no longer links to a Play listing that does not exist; backup instructions say that
+  Ivy Wallet backups are read too. The note about password-protected previous-format backups no longer says Fern
+  Wallet cannot open them.
 
 ### Production-readiness fixes (PR-14)
 - **Credit card amounts keep their value in every language.** With a phone language that groups thousands with a dot

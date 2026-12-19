@@ -22,7 +22,7 @@ import com.fernwallet.legacy.utils.toLowerCaseLocal
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ItemIconL(
     modifier: Modifier = Modifier,
@@ -42,7 +42,7 @@ fun ItemIconL(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ItemIconMDefaultIcon(
     modifier: Modifier = Modifier,
@@ -65,7 +65,7 @@ fun ItemIconMDefaultIcon(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ItemIconM(
     modifier: Modifier = Modifier,
@@ -85,7 +85,7 @@ fun ItemIconM(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ItemIconSDefaultIcon(
     modifier: Modifier = Modifier,
@@ -108,7 +108,7 @@ fun ItemIconSDefaultIcon(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ItemIconS(
     modifier: Modifier = Modifier,
@@ -128,7 +128,7 @@ fun ItemIconS(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 private fun ItemIcon(
     modifier: Modifier = Modifier,
@@ -183,7 +183,7 @@ private fun ItemIcon(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @DrawableRes
 @Composable
 fun getCustomIconIdS(
@@ -203,7 +203,7 @@ fun getCustomIconIdS(
 // transaction card while scrolling), so results are cached. Missing icons are cached too.
 private val resolvedCustomIconIds = ConcurrentHashMap<String, Optional<IconInfo>>()
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun getCustomIconId(
     context: Context,
     iconName: String?,
@@ -262,7 +262,7 @@ private fun resolveCustomIconId(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class IconInfo(
     @DrawableRes
     val iconId: Int,
@@ -270,12 +270,12 @@ data class IconInfo(
     val newFormat: Boolean
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 enum class IconStyle {
     L, M, S, UNKNOWN
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun fallbackToNewIconFormat(
     iconStyle: IconStyle,
     context: Context,

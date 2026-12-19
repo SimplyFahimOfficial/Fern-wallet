@@ -125,7 +125,7 @@ val TRN_BUTTON_CLICK_AREA_HEIGHT = 150.dp
 val FAB_BUTTON_SIZE = 56.dp
 
 /** @param initiallyExpanded only used by screenshot tests to render the add menu open. */
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun BoxWithConstraintsScope.BottomBar(

@@ -14,7 +14,7 @@ import com.fernwallet.wallet.ui.theme.components.BufferBattery
 import com.fernwallet.wallet.ui.theme.modal.edit.AmountModal
 import java.util.*
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class BufferModalData(
     val balance: Double,
     val buffer: Double,
@@ -22,7 +22,7 @@ data class BufferModalData(
     val id: UUID = UUID.randomUUID()
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.BufferModal(

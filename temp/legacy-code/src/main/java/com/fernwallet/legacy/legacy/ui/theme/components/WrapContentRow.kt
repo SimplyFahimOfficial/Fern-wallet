@@ -22,7 +22,7 @@ import com.fernwallet.design.l0_system.UI
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.datamodel.Category
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun <T> WrapContentRow(
     modifier: Modifier = Modifier,

@@ -15,7 +15,7 @@ import com.fernwallet.ui.amount.FernAmount
 // The old names of FernAmount (DSN-04): the amount first, the currency after it and lighter.
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun AmountCurrencyB2Row(
     amount: Double,

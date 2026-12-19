@@ -66,7 +66,7 @@ import com.fernwallet.wallet.ui.theme.modal.edit.AmountModal
 import com.fernwallet.wallet.ui.theme.toComposeColor
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class BudgetModalData(
     val budget: Budget?,
 
@@ -78,7 +78,7 @@ data class BudgetModalData(
     val autoFocusKeyboard: Boolean = true,
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxWithConstraintsScope.BudgetModal(
     modal: BudgetModalData?,

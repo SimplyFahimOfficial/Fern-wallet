@@ -63,14 +63,14 @@ import java.time.LocalDateTime
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class ChoosePeriodModalData(
     val id: UUID = UUID.randomUUID(),
     val period: TimePeriod
 )
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.ChoosePeriodModal(
@@ -237,7 +237,7 @@ private fun ColumnScope.ChooseMonth(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class MonthYear(
     val month: com.fernwallet.legacy.data.model.Month,
     val year: Int

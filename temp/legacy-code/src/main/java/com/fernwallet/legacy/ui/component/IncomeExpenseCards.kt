@@ -39,7 +39,7 @@ import com.fernwallet.wallet.ui.theme.components.FernButton
 import com.fernwallet.wallet.ui.theme.findContrastTextColor
 import com.fernwallet.wallet.ui.theme.isDarkColor
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun IncomeExpensesCards(

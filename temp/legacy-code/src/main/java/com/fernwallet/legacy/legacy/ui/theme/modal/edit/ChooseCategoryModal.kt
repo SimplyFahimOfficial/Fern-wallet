@@ -55,7 +55,7 @@ import com.fernwallet.wallet.ui.theme.modal.ModalTitle
 import com.fernwallet.wallet.ui.theme.toComposeColor
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @ExperimentalFoundationApi
 @Composable
@@ -260,7 +260,7 @@ private fun CategoryButton(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun AddNewButton(
     modifier: Modifier = Modifier,
@@ -281,7 +281,7 @@ fun AddNewButton(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private class AddNewCategory
 
 @ExperimentalFoundationApi

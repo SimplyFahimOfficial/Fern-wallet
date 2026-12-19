@@ -23,7 +23,7 @@ import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.shortenAmount
 import com.fernwallet.legacy.utils.shouldShortAmount
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BalanceRowMedium(
     currency: String,

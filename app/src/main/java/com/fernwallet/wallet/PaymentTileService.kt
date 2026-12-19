@@ -7,7 +7,7 @@ import android.content.Intent
 import android.os.Build
 import android.service.quicksettings.TileService
 
-class PaymentTileService : TileService() {
+open class PaymentTileService : TileService() {
     // Called when the user adds your tile.
     override fun onTileAdded() {
         super.onTileAdded()

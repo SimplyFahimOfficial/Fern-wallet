@@ -59,7 +59,7 @@ import com.fernwallet.wallet.ui.theme.GradientFern
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.White
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun CurrencyPicker(
@@ -130,7 +130,7 @@ fun CurrencyPicker(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 private fun SearchInput(
     searchTextFieldValue: TextFieldValue,

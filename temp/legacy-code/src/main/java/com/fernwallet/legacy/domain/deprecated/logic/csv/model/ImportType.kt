@@ -40,8 +40,9 @@ enum class ImportType {
         FINANCISTO -> White
     }
 
-    fun appId(): String = when (this) {
-        FERN -> "com.fernwallet.app"
+    /** The app's Google Play id, or null for this app itself (Fern Wallet has no listing yet). */
+    fun appId(): String? = when (this) {
+        FERN -> null
         MONEY_MANAGER -> "com.realbyteapps.moneymanagerfree"
         WALLET_BY_BUDGET_BAKERS -> "com.droid4you.application.wallet"
         SPENDEE -> "com.cleevio.spendee"

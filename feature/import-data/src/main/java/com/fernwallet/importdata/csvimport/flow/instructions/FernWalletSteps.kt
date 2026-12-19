@@ -18,7 +18,8 @@ fun FernWalletSteps(
         number = 1,
         title = stringResource(R.string.export_data),
         description = """
-            Settings > "Backup Data" (do NOT use "Export to CSV"!)
+            Settings > "Backup data" (do NOT use "Export to CSV"!)
+            Backups made by Ivy Wallet are read too.
         """.trimIndent()
     )
 

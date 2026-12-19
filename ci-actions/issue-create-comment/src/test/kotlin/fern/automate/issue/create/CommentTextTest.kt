@@ -28,7 +28,7 @@ class CommentTextTest {
             Thank you @user1 for raising Issue #223! 🚀
             What's next? Read our **[Contribution Guidelines](${Constants.CONTRIBUTING_URL}) 📚**.
             
-            _Tagging @ILIYANGERMANOV for review & approval 👀_
+            _Tagging @SimplyFahimOfficial for review & approval 👀_
         """.trimIndent()
     }
 }

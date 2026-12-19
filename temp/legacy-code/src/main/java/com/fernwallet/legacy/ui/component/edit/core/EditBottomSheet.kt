@@ -111,7 +111,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import androidx.compose.ui.semantics.Role
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 const val SWIPE_UP_EXPANDED_THRESHOLD = 200
 
 // Drag distance for a full expand/collapse until the accounts header has been measured.
@@ -175,7 +175,7 @@ private class SheetExpansion(private val scope: CoroutineScope) {
 }
 
 @Suppress("LongMethod", "LongParameterList", "UnusedParameter", "ParameterNaming")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxWithConstraintsScope.EditBottomSheet(
     initialTransactionId: UUID?,

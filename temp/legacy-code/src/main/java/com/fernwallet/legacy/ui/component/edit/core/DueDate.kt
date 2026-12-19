@@ -27,7 +27,7 @@ import com.fernwallet.wallet.ui.theme.components.FernIcon
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun DueDate(
     dueDate: Instant,

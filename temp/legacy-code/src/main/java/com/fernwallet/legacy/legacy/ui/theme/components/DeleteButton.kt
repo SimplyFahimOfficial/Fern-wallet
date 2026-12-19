@@ -10,7 +10,7 @@ import com.fernwallet.wallet.ui.theme.GradientRed
 import com.fernwallet.wallet.ui.theme.White
 import androidx.compose.ui.res.stringResource
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun DeleteButton(
     modifier: Modifier = Modifier,

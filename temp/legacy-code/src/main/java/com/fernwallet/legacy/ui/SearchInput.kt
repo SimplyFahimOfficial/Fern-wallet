@@ -25,7 +25,7 @@ import com.fernwallet.legacy.utils.selectEndTextFieldValue
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.components.FernBasicTextField
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("MagicNumber")
 @Composable
 fun SearchInput(

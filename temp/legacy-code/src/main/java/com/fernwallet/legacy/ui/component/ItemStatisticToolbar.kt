@@ -20,7 +20,7 @@ import com.fernwallet.wallet.ui.theme.components.DeleteButton
 import com.fernwallet.wallet.ui.theme.components.FernOutlinedButton
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ItemStatisticToolbar(
     contrastColor: Color,

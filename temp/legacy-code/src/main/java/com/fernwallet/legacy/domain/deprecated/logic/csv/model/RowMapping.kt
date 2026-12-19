@@ -39,7 +39,10 @@ data class RowMapping(
     val description: Int? = null,
     val id: Int? = null,
 
-    /** A Fern (Fern v2) export: RFC 4180 quoting and spreadsheet-safe cells, see ExportCsvUseCase. */
+    /**
+     * A Fern export (in the v2 column layout, the one Ivy Wallet introduced): RFC 4180 quoting and
+     * spreadsheet-safe cells, see ExportCsvUseCase.
+     */
     @Suppress("DataClassDefaultValues")
     val fernExport: Boolean = false,
 

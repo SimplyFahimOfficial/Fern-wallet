@@ -128,10 +128,12 @@ class WalletBalanceWidget(
 
 @Keep
 @AndroidEntryPoint
-class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
+open class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     companion object {
         fun updateBroadcast(context: Context) {
             WidgetBase.updateBroadcast(context, WalletBalanceWidgetReceiver::class.java)
+            // Widgets placed by builds from before the package rename.
+            WidgetBase.updateBroadcast(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java)
         }
     }
 

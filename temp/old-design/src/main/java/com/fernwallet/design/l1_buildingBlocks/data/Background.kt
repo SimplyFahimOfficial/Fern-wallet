@@ -13,9 +13,9 @@ import com.fernwallet.design.l0_system.asBrush
 import com.fernwallet.design.utils.fernPadding
 import com.fernwallet.design.utils.thenWhen
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 sealed class Background {
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     data class Solid(
         val color: Brush,
         val shape: Shape,
@@ -32,7 +32,7 @@ sealed class Background {
         )
     }
 
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     data class Outlined(
         val color: Brush,
         val width: Dp = 1.dp,
@@ -52,11 +52,11 @@ sealed class Background {
         )
     }
 
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     object None : Background()
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.background(background: Background): Modifier {
     return thenWhen {
         when (background) {
@@ -78,7 +78,7 @@ fun Modifier.background(background: Background): Modifier {
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.clipBackground(background: Background): Modifier {
     return thenWhen {
         when (background) {

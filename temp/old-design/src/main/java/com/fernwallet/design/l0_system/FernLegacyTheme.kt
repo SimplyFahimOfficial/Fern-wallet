@@ -24,16 +24,16 @@ import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.appearance.systemColorScheme
 import com.fernwallet.design.system.appearance.resolve
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val LocalFernColors = compositionLocalOf<FernColors> { error("No FernColors") }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val LocalFernTypography = compositionLocalOf<FernLegacyTypography> { error("No FernLegacyTypography") }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val LocalFernShapes = compositionLocalOf<FernShapes> { error("No FernShapes") }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 object UI {
     val colors: FernColors
         @Composable
@@ -51,7 +51,7 @@ object UI {
         get() = LocalFernShapes.current
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernLegacyTheme(
     theme: Theme,

@@ -27,7 +27,7 @@ import com.fernwallet.wallet.ui.theme.Gray
 import com.fernwallet.wallet.ui.theme.components.CurrencyPicker
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxWithConstraintsScope.CurrencyModal(
     title: String,

@@ -23,7 +23,7 @@ import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.components.FernTitleTextField
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.NameModal(

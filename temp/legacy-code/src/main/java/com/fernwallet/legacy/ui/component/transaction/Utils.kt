@@ -6,7 +6,7 @@ import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.legacy.fernWalletCtx
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun category(
     categoryId: UUID?,
@@ -16,7 +16,7 @@ fun category(
     return fernWalletCtx().categoryMap[targetId] ?: categories.find { it.id.value == targetId }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun account(
     accountId: UUID?,

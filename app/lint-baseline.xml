@@ -8730,7 +8730,7 @@
     <issue
         id="ComposeCompositionLocalUsage"
         message="`CompositionLocal`s are implicit dependencies and creating new ones should be avoided. See https://slackhq.github.io/compose-lints/rules/#compositionlocals for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/design/l0_system/FernLegacyTheme.kt"
@@ -8741,7 +8741,7 @@
     <issue
         id="ComposeCompositionLocalUsage"
         message="`CompositionLocal`s are implicit dependencies and creating new ones should be avoided. See https://slackhq.github.io/compose-lints/rules/#compositionlocals for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/design/l0_system/FernLegacyTheme.kt"
@@ -8752,7 +8752,7 @@
     <issue
         id="ComposeCompositionLocalUsage"
         message="`CompositionLocal`s are implicit dependencies and creating new ones should be avoided. See https://slackhq.github.io/compose-lints/rules/#compositionlocals for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/design/l0_system/FernLegacyTheme.kt"
@@ -9038,7 +9038,7 @@
     <issue
         id="ComposeContentEmitterReturningValues"
         message="Composable functions should either emit content into the composition or return a value, but not both.If a composable should offer additional control surfaces to its caller, those control surfaces or callbacks should be provided as parameters to the composable function by the caller.See https://slackhq.github.io/compose-lints/rules/#do-not-emit-content-and-return-a-result for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/ui/component/transaction/HistoryDateDivider.kt"
@@ -9137,7 +9137,7 @@
     <issue
         id="ComposeContentEmitterReturningValues"
         message="Composable functions should either emit content into the composition or return a value, but not both.If a composable should offer additional control surfaces to its caller, those control surfaces or callbacks should be provided as parameters to the composable function by the caller.See https://slackhq.github.io/compose-lints/rules/#do-not-emit-content-and-return-a-result for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/ListItem.kt"
@@ -9291,7 +9291,7 @@
     <issue
         id="ComposeContentEmitterReturningValues"
         message="Composable functions should either emit content into the composition or return a value, but not both.If a composable should offer additional control surfaces to its caller, those control surfaces or callbacks should be provided as parameters to the composable function by the caller.See https://slackhq.github.io/compose-lints/rules/#do-not-emit-content-and-return-a-result for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/ui/component/transaction/TransactionCard.kt"
@@ -9302,7 +9302,7 @@
     <issue
         id="ComposeContentEmitterReturningValues"
         message="Composable functions should either emit content into the composition or return a value, but not both.If a composable should offer additional control surfaces to its caller, those control surfaces or callbacks should be provided as parameters to the composable function by the caller.See https://slackhq.github.io/compose-lints/rules/#do-not-emit-content-and-return-a-result for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/ui/component/transaction/TransactionSectionDivider.kt"
@@ -10776,7 +10776,7 @@
     <issue
         id="ComposeMultipleContentEmitters"
         message="Composable functions should only be emitting content into the composition from one source at their top level.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-multiple-pieces-of-content for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/ui/component/transaction/HistoryDateDivider.kt"
@@ -10875,7 +10875,7 @@
     <issue
         id="ComposeMultipleContentEmitters"
         message="Composable functions should only be emitting content into the composition from one source at their top level.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-multiple-pieces-of-content for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/ListItem.kt"
@@ -11051,7 +11051,7 @@
     <issue
         id="ComposeMultipleContentEmitters"
         message="Composable functions should only be emitting content into the composition from one source at their top level.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-multiple-pieces-of-content for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/ui/component/transaction/TransactionCard.kt"
@@ -11062,7 +11062,7 @@
     <issue
         id="ComposeMultipleContentEmitters"
         message="Composable functions should only be emitting content into the composition from one source at their top level.&#xA;&#xA;See https://slackhq.github.io/compose-lints/rules/#do-not-emit-multiple-pieces-of-content for more information."
-        errorLine1="@Deprecated(&quot;Old design system. Use `:temp:old-design` and Material3&quot;)"
+        errorLine1="@Deprecated(&quot;Old design system. Use `:shared:ui:core` and Material3&quot;)"
         errorLine2="^">
         <location
             file="src/main/java/com/fernwallet/legacy/ui/component/transaction/TransactionSectionDivider.kt"

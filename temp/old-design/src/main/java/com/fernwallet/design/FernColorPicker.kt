@@ -52,7 +52,7 @@ import com.fernwallet.design.l0_system.Yellow
 import com.fernwallet.design.l0_system.YellowDark
 import com.fernwallet.design.l0_system.YellowLight
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val FERN_COLOR_PICKER_COLORS_FREE = listOf(
     // Primary
     Fern, Purple1, Purple2, Blue, Blue2, Blue3,
@@ -60,7 +60,7 @@ val FERN_COLOR_PICKER_COLORS_FREE = listOf(
     Orange, Orange2, Orange3, Red, Red2, Red3,
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 val FERN_COLOR_PICKER_COLORS_PREMIUM = listOf(
     // Light
     FernLight, Purple1Light, Purple2Light, BlueLight, Blue2Light, Blue3Light,

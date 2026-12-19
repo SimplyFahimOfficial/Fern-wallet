@@ -21,7 +21,7 @@ import com.fernwallet.design.l0_system.UI
 import com.fernwallet.ui.time.impl.AndroidDevicePreferences
 import com.fernwallet.ui.time.impl.FernTimeFormatter
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernComponentPreview(
     modifier: Modifier = Modifier,
@@ -44,7 +44,7 @@ fun FernComponentPreview(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernPreview(
     design: FernDesign,
@@ -68,7 +68,7 @@ fun FernPreview(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun defaultDesign(): FernDesign = object : FernWalletDesign() {
     override fun context(): FernContext = object : FernContext() {
     }

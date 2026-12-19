@@ -36,7 +36,7 @@ import com.fernwallet.wallet.ui.theme.components.FernIcon
 import com.fernwallet.wallet.ui.theme.wallet.AmountCurrencyB2Row
 import kotlin.math.abs
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BudgetBattery(
     modifier: Modifier = Modifier,

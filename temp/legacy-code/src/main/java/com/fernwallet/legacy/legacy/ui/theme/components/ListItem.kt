@@ -22,7 +22,7 @@ import com.fernwallet.design.utils.thenIf
 import com.fernwallet.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.fernwallet.wallet.ui.theme.findContrastTextColor
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun ListItem(
     icon: String?,

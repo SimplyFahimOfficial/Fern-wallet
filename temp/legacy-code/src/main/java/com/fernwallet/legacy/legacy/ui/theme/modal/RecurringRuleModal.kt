@@ -63,7 +63,7 @@ import java.time.LocalDateTime
 import java.util.UUID
 import androidx.compose.ui.semantics.Role
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class RecurringRuleModalData(
     val initialStartDate: LocalDateTime?,
     val initialIntervalN: Int?,
@@ -72,7 +72,7 @@ data class RecurringRuleModalData(
     val id: UUID = UUID.randomUUID()
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.RecurringRuleModal(

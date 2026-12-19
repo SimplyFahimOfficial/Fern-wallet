@@ -35,8 +35,22 @@ namespace, so `R` and `BuildConfig` are unchanged.
   detekt-explicit dependency and its `IvyExplicit` rule set id), and Gradle's own Apache Ivy publishing plugin.
 - **Historical references:** `.gitleaksignore` fingerprints and the "before" column above.
 
-Home-screen widgets and the Quick Settings tile are components of renamed classes, so Android treats them as new ones.
-Nothing was published under this application ID yet (see below), so no installed widget is affected.
+## Compatibility components (builds from before the package rename)
+
+Android stores widgets, the Quick Settings tile, the chosen launcher icon and WorkManager jobs by class name, so
+the old `com.ivy` names stay where a renamed class would drop installed state:
+
+| Stored by | Old name | Handled by |
+|---|---|---|
+| WorkManager (`AutoBackupWorker`, `CreditCardReminderWorker`, `TransactionReminderWorker`, `WalletBalanceWidgetWorker`) | `com.ivy.data.backup.auto.*`, `com.ivy.wallet.domain.deprecated.logic.notification.*`, `com.ivy.widget.balance.*` | `LegacyWorkerNames.kt` maps them in the worker factory. The jobs, ids, constraints and unique-work names are kept (the schedulers use KEEP); nothing is re-enqueued. |
+| Home-screen widgets | `com.ivy.widget.transaction.AddTransactionWidget`, `...AddTransactionWidgetCompact`, `com.ivy.widget.balance.WalletBalanceWidgetReceiver` | Empty subclasses in `com.ivy.*`, declared in the manifest with `widgetFeatures="hide_from_picker"` (a hint to the launcher, so the picker may list a widget twice on some launchers). |
+| Quick Settings tile | `com.ivy.wallet.PaymentTileService` | The only tile declaration (a subclass of the real service), so the tile editor has no duplicate. |
+| Launcher icon | `com.ivy.wallet.Launcher*` | Unchanged names (see above). |
+
+Shortcuts (`xml/shortcuts.xml`) and the app's pending intents name no old class (an action, or the current
+classes), so they need nothing. A notification posted before the update keeps an intent that Android cancels with
+the update; tapping it does nothing. Remove these shims, and rename the aliases, with the storage migration
+(PR-16) once no build from before the rename can be upgraded.
 
 ## Consequences of the new application ID
 

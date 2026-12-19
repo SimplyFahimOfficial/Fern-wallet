@@ -30,40 +30,40 @@ import com.fernwallet.navigation.LocalHostScreen
 import com.fernwallet.navigation.navigation
 import androidx.compose.ui.semantics.Role
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun windowInsets(): WindowInsetsCompat {
     val rootView = LocalView.current
     return WindowInsetsCompat.toWindowInsetsCompat(rootView.rootWindowInsets, rootView)
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun statusBarInset(): Int = WindowInsets.statusBars.getTop(LocalDensity.current)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun navigationBarInset(): Int {
     return navigationBarInsets().bottom
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun navigationBarInsets(): Insets =
     WindowInsets.navigationBars.toInsets(LocalDensity.current, LocalLayoutDirection.current)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun keyboardOnlyWindowInsets(): Insets =
     WindowInsets.ime.toInsets(LocalDensity.current, LocalLayoutDirection.current)
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun <T> densityScope(densityScope: @Composable Density.() -> T): T {
     return with(LocalDensity.current) { densityScope() }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @SuppressLint("ComposableNaming")
 @Composable
 fun onScreenStart(
@@ -81,7 +81,7 @@ fun onScreenStart(
 @Composable
 fun rememberInteractionSource(): MutableInteractionSource = remember { MutableInteractionSource() }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.consumeClicks(interactionSource: MutableInteractionSource) =
     clickableNoIndication(interactionSource) {
         // consume click
@@ -91,7 +91,7 @@ fun Modifier.consumeClicks(interactionSource: MutableInteractionSource) =
  * A click without ripple. Pass [role] whenever the element is a real control, so screen readers
  * announce what it is ("Button", "Checkbox"); leave it null only for click-swallowing backdrops.
  */
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.clickableNoIndication(
     interactionSource: MutableInteractionSource,
     role: Role? = null,
@@ -105,7 +105,7 @@ fun Modifier.clickableNoIndication(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.drawColoredShadow(
     color: Color,
     alpha: Float = 0.15f,
@@ -138,25 +138,25 @@ fun Modifier.drawColoredShadow(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun selectEndTextFieldValue(text: String?) = TextFieldValue(
     text = text ?: "",
     selection = TextRange(text?.length ?: 0)
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun Dp.toDensityPx() = densityScope { toPx() }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun Int.toDensityDp() = densityScope { toDp() }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun Float.toDensityDp() = densityScope { toDp() }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("SwallowedException")
 fun openUrl(uriHandler: UriHandler, url: String) {
     // Compose's UriHandler throws when no app can handle the URL; never crash for that.

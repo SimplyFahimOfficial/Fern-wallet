@@ -18,7 +18,7 @@ import com.fernwallet.design.l1_buildingBlocks.data.clipBackground
 import com.fernwallet.design.utils.FernComponentPreview
 import com.fernwallet.design.utils.padding
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun IconButton(
     modifier: Modifier = Modifier,

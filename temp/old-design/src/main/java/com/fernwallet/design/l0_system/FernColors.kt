@@ -2,7 +2,7 @@ package com.fernwallet.design.l0_system
 
 import androidx.compose.ui.graphics.Color
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 interface FernColors {
     val pure: Color
     val pureInverse: Color

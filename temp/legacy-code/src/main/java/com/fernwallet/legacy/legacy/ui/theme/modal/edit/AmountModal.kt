@@ -63,7 +63,7 @@ import timber.log.Timber
 
 @SuppressLint("ComposeModifierMissing")
 @Suppress("ParameterNaming")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxWithConstraintsScope.AmountModal(
     id: UUID,

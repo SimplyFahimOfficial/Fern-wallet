@@ -17,7 +17,7 @@ import com.fernwallet.design.utils.thenIf
 import com.fernwallet.wallet.ui.theme.Gradient
 import com.fernwallet.wallet.ui.theme.Transparent
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxWithConstraintsScope.GradientCutBottom(
     height: Dp = 96.dp,

@@ -39,7 +39,7 @@ import com.fernwallet.wallet.ui.theme.White
 
 private const val RepeatIntervalCharLimit = 5
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun IntervalPickerRow(
     intervalN: Int,

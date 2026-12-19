@@ -27,7 +27,7 @@ import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.legacy.utils.isNotNullOrBlank
 import com.fernwallet.legacy.utils.selectEndTextFieldValue
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun FernBasicTextField(

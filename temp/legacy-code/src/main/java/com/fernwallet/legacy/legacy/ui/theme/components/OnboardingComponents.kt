@@ -28,7 +28,7 @@ import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.Gradient
 import com.fernwallet.wallet.ui.theme.GradientFern
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun OnboardingButton(
     modifier: Modifier = Modifier,

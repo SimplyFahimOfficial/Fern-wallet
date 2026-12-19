@@ -26,22 +26,22 @@ import com.fernwallet.domain.RootScreen
 import com.fernwallet.navigation.Navigation
 import com.fernwallet.navigation.NavigationRoot
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun fernWalletCtx(): FernWalletCtx = fernContext() as FernWalletCtx
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun rootView(): View = LocalView.current
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun rootActivity(): AppCompatActivity = LocalActivity.current as AppCompatActivity
 
 @Composable
 fun rootScreen(): RootScreen = LocalContext.current as RootScreen
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernWalletComponentPreview(
     theme: Theme = Theme.LIGHT,
@@ -61,7 +61,7 @@ fun FernWalletComponentPreview(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernWalletPreview(
     theme: Theme = Theme.LIGHT,
@@ -79,7 +79,7 @@ fun FernWalletPreview(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun appDesign(context: FernWalletCtx): FernDesign = object : FernWalletDesign() {
     override fun context(): FernContext = context
 }

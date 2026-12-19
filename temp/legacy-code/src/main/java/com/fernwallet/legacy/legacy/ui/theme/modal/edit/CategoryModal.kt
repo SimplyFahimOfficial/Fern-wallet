@@ -59,14 +59,14 @@ import com.fernwallet.wallet.ui.theme.modal.ModalAddSave
 import com.fernwallet.wallet.ui.theme.modal.ModalTitle
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class CategoryModalData(
     val category: Category?,
     val id: UUID = UUID.randomUUID(),
     val autoFocusKeyboard: Boolean = true,
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxWithConstraintsScope.CategoryModal(
     modal: CategoryModalData?,

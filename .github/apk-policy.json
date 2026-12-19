@@ -54,7 +54,16 @@
     "com.fernwallet.widget.balance.WalletBalanceWidgetReceiver": {
       "reason": "home-screen widget (APPWIDGET_UPDATE)"
     },
-    "com.fernwallet.wallet.PaymentTileService": {
+    "com.ivy.widget.transaction.AddTransactionWidget": {
+      "reason": "legacy provider name of a placed widget (hidden from the picker), see docs/Package-Identity.md"
+    },
+    "com.ivy.widget.transaction.AddTransactionWidgetCompact": {
+      "reason": "legacy provider name of a placed widget (hidden from the picker), see docs/Package-Identity.md"
+    },
+    "com.ivy.widget.balance.WalletBalanceWidgetReceiver": {
+      "reason": "legacy provider name of a placed widget (hidden from the picker), see docs/Package-Identity.md"
+    },
+    "com.ivy.wallet.PaymentTileService": {
       "permission": "android.permission.BIND_QUICK_SETTINGS_TILE",
       "reason": "Quick Settings tile; only the system can bind"
     },

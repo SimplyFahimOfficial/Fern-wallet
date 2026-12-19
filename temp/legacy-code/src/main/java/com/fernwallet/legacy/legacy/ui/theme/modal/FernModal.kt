@@ -83,7 +83,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 const val DURATION_MODAL_ANIM = 200
 
 // Pull the sheet (or flick it so it would travel) this far down and releasing dismisses it.
@@ -102,7 +102,7 @@ private val GrabberTop = 8.dp
  * and the spring continues at the finger's velocity. Every animation starts from the value on
  * screen, so reopening mid-close (or grabbing mid-settle) never jumps.
  */
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxScope.FernModal(
     id: UUID?,
@@ -329,7 +329,7 @@ private class SheetMotion(initiallyVisible: Boolean, private val scope: Coroutin
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 private fun ModalBackHandling(
     modalId: UUID?,
@@ -345,7 +345,7 @@ private fun ModalBackHandling(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun AddModalBackHandling(
     modalId: UUID?,

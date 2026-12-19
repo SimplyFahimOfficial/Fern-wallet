@@ -2,7 +2,7 @@ package com.fernwallet.design.l0_system
 
 import androidx.compose.ui.text.TextStyle
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 interface FernLegacyTypography {
     val h1: TextStyle
     val h2: TextStyle

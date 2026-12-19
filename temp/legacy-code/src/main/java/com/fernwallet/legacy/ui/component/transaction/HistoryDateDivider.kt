@@ -35,7 +35,7 @@ import java.time.LocalDate
 // A day with no income or expense (e.g. only transfers) gets a one-line header.
 private val CompactSpacerTop = 20.dp
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun HistoryDateDivider(
     date: LocalDate,

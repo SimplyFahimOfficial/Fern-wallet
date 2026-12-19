@@ -21,7 +21,7 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletComponentPreview
 import com.fernwallet.ui.R
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun AddPrimaryAttributeButton(
     @DrawableRes icon: Int,

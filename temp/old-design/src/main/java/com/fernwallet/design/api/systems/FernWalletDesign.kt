@@ -7,9 +7,9 @@ import com.fernwallet.design.l0_system.*
 import com.fernwallet.design.system.FernRadius
 import com.fernwallet.design.system.FernTypography
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 abstract class FernWalletDesign : FernDesign {
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     override fun typography(): FernLegacyTypography = object : FernLegacyTypography {
         override val h1 = FernTypography.h1
         override val h2 = FernTypography.h2
@@ -23,7 +23,7 @@ abstract class FernWalletDesign : FernDesign {
         override val nC = FernTypography.nC
     }
 
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     override fun colors(theme: Theme, isDarkModeEnabled: Boolean): FernColors {
         return when (theme) {
             Theme.LIGHT -> object : FernColors {
@@ -106,7 +106,7 @@ abstract class FernWalletDesign : FernDesign {
         }
     }
 
-    @Deprecated("Old design system. Use `:temp:old-design` and Material3")
+    @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
     override fun shapes(): FernShapes {
         return object : FernShapes() {
             override val r1 = RoundedCornerShape(FernRadius.r1)

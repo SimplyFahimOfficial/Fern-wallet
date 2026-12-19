@@ -40,13 +40,13 @@ import java.text.DecimalFormat
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class Value(
     val x: Double,
     val y: Double
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class Function(
     val values: List<Value>,
     val color: Color,
@@ -61,20 +61,20 @@ data class Function(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class TapEvent(
     val functionIndex: Int,
     val valueIndex: Int
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class FunctionPoint(
     val functionIndex: Int,
     val valueIndex: Int,
     val point: Offset
 )
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private fun yValues(
     min: Double,
     max: Double
@@ -92,7 +92,7 @@ private fun yValues(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private fun DrawScope.drawTappedPoint(
     functions: List<Function>,
     tapEvent: TapEvent?,
@@ -130,7 +130,7 @@ private fun DrawScope.drawTappedPoint(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private fun DrawScope.drawFunctions(
     chartWidth: Float,
     lineDistance: Float,
@@ -164,7 +164,7 @@ private fun DrawScope.drawFunctions(
     }
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private fun DrawScope.drawFunction(
     function: Function,
     functionIndex: Int,
@@ -249,7 +249,7 @@ private fun DrawScope.drawFunction(
     return points
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private fun calculateXCoordinate(
     values: List<Value>,
     valueIndex: Int,
@@ -285,7 +285,7 @@ private fun Offset.distance(point2: Offset): Float {
     return sqrt((point2.x - x).pow(2) + (point2.y - y).pow(2))
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun FernLineChart(
     modifier: Modifier = Modifier,
@@ -328,7 +328,7 @@ fun FernLineChart(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 private fun FernChart(
     modifier: Modifier,

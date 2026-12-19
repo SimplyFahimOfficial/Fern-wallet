@@ -80,7 +80,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.util.UUID
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 data class LoanModalData(
     val loan: Loan?,
     val baseCurrency: String,
@@ -92,7 +92,7 @@ data class LoanModalData(
 )
 
 @Suppress("CyclomaticComplexMethod", "LongMethod")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BoxWithConstraintsScope.LoanModal(
     modal: LoanModalData?,

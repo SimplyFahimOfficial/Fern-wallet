@@ -331,14 +331,11 @@ private fun App(
 ) {
     val rootScreen = com.fernwallet.legacy.rootScreen()
 
+    val appId = importType.appId()
     Row(
         modifier = Modifier
             .padding(horizontal = 32.dp)
-            .clickable {
-                rootScreen.openGooglePlayAppPage(
-                    appId = importType.appId()
-                )
-            },
+            .then(if (appId == null) Modifier else Modifier.clickable { rootScreen.openGooglePlayAppPage(appId) }),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FernIcon(

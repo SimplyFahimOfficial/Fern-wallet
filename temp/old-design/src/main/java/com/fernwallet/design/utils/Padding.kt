@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l1_buildingBlocks.data.FernPadding
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun Modifier.fernPadding(fernPadding: FernPadding): Modifier {
     return this.padding(
         top = fernPadding.top ?: 0.dp,
@@ -16,7 +16,7 @@ fun Modifier.fernPadding(fernPadding: FernPadding): Modifier {
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun padding(
     top: Dp? = null,
     start: Dp? = null,
@@ -31,7 +31,7 @@ fun padding(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun padding(
     horizontal: Dp? = null,
     vertical: Dp? = null
@@ -44,7 +44,7 @@ fun padding(
     )
 }
 
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 fun padding(
     all: Dp? = null
 ): FernPadding {

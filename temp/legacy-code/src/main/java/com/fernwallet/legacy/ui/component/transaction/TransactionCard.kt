@@ -107,7 +107,7 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 @Suppress("LongMethod")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun TransactionCard(
     baseData: AppBaseData,

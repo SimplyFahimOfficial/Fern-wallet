@@ -40,7 +40,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 @SuppressLint("ComposeModifierMissing")
-@Deprecated("Old design system. Use `:temp:old-design` and Material3")
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
 fun BoxWithConstraintsScope.MonthPickerModal(

@@ -5,10 +5,11 @@ import com.fernwallet.widgets.WidgetBase
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class AddTransactionWidget : AddTransactionWidgetBase(AddTransactionLayout.Full) {
+open class AddTransactionWidget : AddTransactionWidgetBase(AddTransactionLayout.Full) {
     companion object {
         fun updateBroadcast(context: Context) {
             WidgetBase.updateBroadcast(context, AddTransactionWidget::class.java)
+            WidgetBase.updateBroadcast(context, com.ivy.widget.transaction.AddTransactionWidget::class.java)
         }
     }
 }

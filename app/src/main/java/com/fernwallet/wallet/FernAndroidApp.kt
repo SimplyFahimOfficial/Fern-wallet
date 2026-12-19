@@ -49,7 +49,7 @@ class FernAndroidApp : Application(), Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(LegacyWorkerNameFactory(workerFactory))
             .build()
 
     override fun onCreate() {
