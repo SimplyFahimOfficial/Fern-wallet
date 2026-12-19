@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-@Deprecated("Use FernWalletDataStore instead.")
+@Deprecated("Use FernDataStore (com.fernwallet.data.datastore) instead.")
 class SharedPrefs @Inject constructor(
     @ApplicationContext
     appContext: Context

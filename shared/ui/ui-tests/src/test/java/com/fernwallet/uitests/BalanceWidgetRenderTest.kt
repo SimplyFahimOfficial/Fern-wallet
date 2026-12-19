@@ -1,5 +1,9 @@
 package com.fernwallet.uitests
 
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
@@ -11,12 +15,14 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.compose
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernwallet.ui.R
 import com.fernwallet.widget.balance.PrefsKey
 import com.fernwallet.widget.balance.WalletBalanceWidget
+import com.fernwallet.widget.balance.balanceWidgetIds
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.flow.flowOf
@@ -25,6 +31,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.util.Locale
 
 /** The balance widget (Glance) renders to real RemoteViews: amounts, and nothing but a notice when hidden. */
@@ -78,5 +85,17 @@ class BalanceWidgetRenderTest {
     private fun assertOnlyTheNotice(all: List<String>) {
         all shouldContain context.getString(R.string.widget_balance_hidden)
         all.forEach { text -> listOf("12.5", "200", "50", "EUR").forEach { text shouldNotContain it } }
+    }
+
+    @Test
+    fun `a balance widget placed by a build before the package rename is still found for updates`() {
+        // Bound directly: the Robolectric helper that creates a widget also runs the (Hilt) receiver.
+        val legacyId = AppWidgetHost(context, 1).allocateAppWidgetId()
+        val info = AppWidgetProviderInfo().apply {
+            provider = ComponentName(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java)
+        }
+        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(legacyId, info)
+
+        runBlocking { balanceWidgetIds(context) } shouldContain GlanceAppWidgetManager(context).getGlanceIdBy(legacyId)
     }
 }

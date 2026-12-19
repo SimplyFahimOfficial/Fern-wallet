@@ -42,7 +42,7 @@ the old `com.ivy` names stay where a renamed class would drop installed state:
 
 | Stored by | Old name | Handled by |
 |---|---|---|
-| WorkManager (`AutoBackupWorker`, `CreditCardReminderWorker`, `TransactionReminderWorker`, `WalletBalanceWidgetWorker`) | `com.ivy.data.backup.auto.*`, `com.ivy.wallet.domain.deprecated.logic.notification.*`, `com.ivy.widget.balance.*` | `LegacyWorkerNames.kt` maps them in the worker factory. The jobs, ids, constraints and unique-work names are kept (the schedulers use KEEP); nothing is re-enqueued. |
+| WorkManager (`AutoBackupWorker`, `CreditCardReminderWorker`, `TransactionReminderWorker`, `WalletBalanceWidgetWorker`) | `com.ivy.data.backup.auto.*`, `com.ivy.wallet.domain.deprecated.logic.notification.*`, `com.ivy.widget.balance.*` | `LegacyWorkerNames.kt` maps them in the worker factory. The periodic jobs (backup, reminders) keep their ids, constraints and unique-work names (KEEP); nothing is re-enqueued. A pending one-time refresh of the balance widget or card reminders is replaced by one job under the current name, as before. |
 | Home-screen widgets | `com.ivy.widget.transaction.AddTransactionWidget`, `...AddTransactionWidgetCompact`, `com.ivy.widget.balance.WalletBalanceWidgetReceiver` | Empty subclasses in `com.ivy.*`, declared in the manifest with `widgetFeatures="hide_from_picker"` (a hint to the launcher, so the picker may list a widget twice on some launchers). |
 | Quick Settings tile | `com.ivy.wallet.PaymentTileService` | The only tile declaration (a subclass of the real service), so the tile editor has no duplicate. |
 | Launcher icon | `com.ivy.wallet.Launcher*` | Unchanged names (see above). |

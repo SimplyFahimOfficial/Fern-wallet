@@ -1,6 +1,7 @@
 package com.fernwallet.widget.balance
 
 import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import androidx.annotation.Keep
 import androidx.compose.runtime.Composable
@@ -223,7 +224,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
 
     private suspend fun calculateAndPublish(since: Int) {
         val context = applicationContext
-        val glanceIds = GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java)
+        val glanceIds = balanceWidgetIds(context)
         if (glanceIds.isEmpty()) return // no balance widget on the home screen: nothing to calculate
         // No wallet (all data was deleted, or none set up yet): show zeros, never the last numbers.
         if (com.fernwallet.legacy.utils.ioThread { settingsDao.findFirstOrNull() } == null) {
@@ -306,9 +307,21 @@ private data class WidgetAmounts(
     val missingRates: String?,
 )
 
+/**
+ * Every balance widget on the home screen. Glance only knows a receiver once it has handled a broadcast, so a widget
+ * placed by a build from before the package rename (bound to the legacy receiver) is added by its ids.
+ */
+suspend fun balanceWidgetIds(context: Context): List<GlanceId> {
+    val manager = GlanceAppWidgetManager(context)
+    val legacy = AppWidgetManager.getInstance(context)
+        .getAppWidgetIds(ComponentName(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java))
+        .map { manager.getGlanceIdBy(it) }
+    return (manager.getGlanceIds(WalletBalanceWidget::class.java) + legacy).distinct()
+}
+
 /** Shows "Balance hidden" on every balance widget, with no amounts stored. */
 private suspend fun publishHidden(context: Context, widget: GlanceAppWidget) {
-    GlanceAppWidgetManager(context).getGlanceIds(WalletBalanceWidget::class.java).forEach {
+    balanceWidgetIds(context).forEach {
         updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
             pref.toMutablePreferences().apply {
                 clear()
