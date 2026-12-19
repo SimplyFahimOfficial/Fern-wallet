@@ -95,7 +95,7 @@
     <string name="hi_name">नमस्ते %1$s</string>
     <string name="cashflow">कैशफ़्लो: %1$s%2$s %3$s</string>
     <string name="search_transactions">लेनदेन खोजें</string>
-    <string name="ivy_wallet_open_source">Fern वॉलेट ओपन सोर्स हैं</string>
+    <string name="fern_wallet_open_source">Fern वॉलेट ओपन सोर्स हैं</string>
     <string name="savings_goal">बचत लक्ष्य</string>
     <string name="quick_access">क्विक ऐक्सेस</string>
     <string name="settings">सेटिंग्स</string>
@@ -103,7 +103,7 @@
     <string name="dark_mode">डार्क मोड</string>
     <string name="auto_mode">आटोमेटिक मोड</string>
     <string name="planned_payments">आयोजित भुगतान</string>
-    <string name="share_ivy">शेयर Fern</string>
+    <string name="share_fern">शेयर Fern</string>
     <string name="reports">रिपोर्ट्स</string>
     <string name="loans">लोन्स</string>
     <string name="set_currency">करेंसी सेट करें</string>
@@ -209,11 +209,11 @@
     <string name="authentication_required">प्रमाणीकरण आवश्यक</string>
     <string name="adjust_balance">बैलेंस एडजस्ट करें</string>
     <string name="contribute">योगदान करें</string>
-    <string name="ivy_wallet_is_opensource">Fern वॉलेट ओपन सोर्स हैं</string>
+    <string name="fern_wallet_is_opensource">Fern वॉलेट ओपन सोर्स हैं</string>
     <string name="we_need_your_help">हमें आपकी सहायता की आवश्यकता है!</string>
     <string name="make_a_report">रिपोर्ट बनाये</string>
     <string name="share_with_friends">दोस्तों के साथ शेयर करें</string>
-    <string name="review_ivy_wallet">Fern वॉलेट को रिव्यु करें</string>
+    <string name="review_fern_wallet">Fern वॉलेट को रिव्यु करें</string>
     <string name="expenses_piechart">व्यय पाई चार्ट</string>
     <string name="expenses_piechart_description">आप श्रेणियों के आधार पर अपने खर्चे की संरचना देख सकते हैं! इसे आज़माएं, अपनी शेष राशि के ठीक नीचे ग्रे/काले व्यय बटन पर टैप करें।</string>
     <string name="set_a_budget_description">आइवी वॉलेट न केवल आपको अपने खर्चों को निष्क्रिय रूप से ट्रैक करने में मदद करता है, बल्कि बजट निर्धारित करके और उन पर टिके रहकर आपके वित्तीय भविष्य को भी सक्रिय रूप से तैयार करता है।</string>
@@ -347,7 +347,7 @@
     <string name="delete_all_user_data">सारा यूजर डेटा डिलीट करें</string>
     <string name="danger_zone">खतरा क्षेत्र</string>
     <string name="product">प्रोडक्ट</string>
-    <string name="share_ivy_wallet">Fern वॉलेट शेयर करें</string>
+    <string name="share_fern_wallet">Fern वॉलेट शेयर करें</string>
     <string name="rate_us_on_google_play">हमें Google Play पर रेट करें</string>
     <string name="other">अन्य</string>
     <string name="hide_balance_description">५ सेकंड के लिए शेष राशि दिखाने के लिए हिडन बैलेंस पर क्लिक करें</string>

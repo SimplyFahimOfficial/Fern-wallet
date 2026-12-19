@@ -13,8 +13,8 @@ val sdkLevel = libs.versions.compile.sdk.get().toInt()
 val sdkMinor = libs.versions.compile.api.minor.get().toInt()
 
 android {
-    // Fern Wallet's own identity. Kotlin sources keep the upstream `com.ivy.*` packages
-    // (see docs/Package-Identity.md); only the generated R/BuildConfig live here.
+    // Fern Wallet's own identity (docs/Package-Identity.md). Kotlin sources live in `com.fernwallet.*`
+    // packages; only the generated R/BuildConfig use this app namespace.
     namespace = "com.fernwallet.app"
     compileSdk {
         version = release(sdkLevel) { minorApiLevel = sdkMinor }
@@ -224,8 +224,8 @@ baselineProfile {
     mergeIntoMain = true
     // Benchmark-only code that the journeys run (the seeding) is not part of a release.
     filter {
-        exclude("com.ivy.benchmark.**")
-        exclude("com.ivy.wallet.benchmark.**")
+        exclude("com.fernwallet.benchmark.**")
+        exclude("com.fernwallet.wallet.benchmark.**")
     }
 }
 
@@ -283,7 +283,7 @@ tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
     projectType = org.cyclonedx.model.Component.Type.APPLICATION
 }
 
-// Keep Hilt's Kotlin metadata reader in sync with our Kotlin compiler (see ivy.hilt.gradle.kts).
+// Keep Hilt's Kotlin metadata reader in sync with our Kotlin compiler (see fern.hilt.gradle.kts).
 configurations.configureEach {
     resolutionStrategy.eachDependency {
         if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {

@@ -97,7 +97,7 @@
     <string name="hi_name">你好 %1$s</string>
     <string name="cashflow">現金流: %1$s%2$s %3$s</string>
     <string name="search_transactions">搜尋交易</string>
-    <string name="ivy_wallet_open_source">Fern wallet 是開源的</string>
+    <string name="fern_wallet_open_source">Fern wallet 是開源的</string>
     <string name="savings_goal">儲蓄目標</string>
     <string name="quick_access">快速存取</string>
     <string name="settings">設定</string>
@@ -106,7 +106,7 @@
     <string name="amoled_mode">黑色主題</string>
     <string name="auto_mode">系統主題</string>
     <string name="planned_payments">經常交易</string>
-    <string name="share_ivy">分享 Fern</string>
+    <string name="share_fern">分享 Fern</string>
     <string name="reports">報表</string>
     <string name="loans">借貸</string>
     <string name="set_currency">設定貨幣</string>
@@ -247,7 +247,7 @@
     <string name="hide_income_description">點選隱藏收入 5 秒即可顯示</string>
     <string name="other">其他</string>
     <string name="rate_us_on_google_play">在 Google Play 評價我們</string>
-    <string name="share_ivy_wallet">分享 Fern Wallet</string>
+    <string name="share_fern_wallet">分享 Fern Wallet</string>
     <string name="product">產品</string>
     <string name="danger_zone">危險區域</string>
     <string name="delete_all_user_data">刪除所有用戶資料</string>
@@ -385,13 +385,13 @@
     <string name="set_a_budget_description">Fern Wallet 不僅可以幫助您被動追蹤支出，還可以透過設定和遵守預算來主動管理您的財務未來。</string>
     <string name="expenses_piechart_description">您可以按類別查看您的支出結構!請點擊餘額下方的灰色/黑色支出按鈕進行嘗試。</string>
     <string name="expenses_piechart">支出圓餅圖</string>
-    <string name="review_ivy_wallet">發表評論</string>
+    <string name="review_fern_wallet">發表評論</string>
     <string name="help_us_grow">幫助我們成長，以便我們可以在開發上投入更多資金，讓應用程式更適合您。透過分享 Fern wallet，您將使所有貢獻者感到高興，並幫助朋友掌控他們的財務。</string>
     <string name="share_with_friends">與朋友分享</string>
     <string name="make_a_report_description">您可以產生報告以深入了解您的收入和支出。按類型、時間段、類別、帳戶、金額、關鍵字等過濾您的交易，以便更好地管理您的財務狀況。</string>
     <string name="make_a_report">製作報表</string>
     <string name="we_need_your_help">我們需要您的幫助!</string>
-    <string name="ivy_wallet_is_opensource">Fern Wallet 開源了!</string>
+    <string name="fern_wallet_is_opensource">Fern Wallet 開源了!</string>
     <string name="contribute">貢獻</string>
     <string name="adjust_balance">調整平衡</string>
     <string name="authentication_required">需要身份驗證</string>

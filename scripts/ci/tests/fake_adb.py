@@ -88,7 +88,7 @@ def run(words):
     if cmd == "pm":
         return (f"package:{pkg}\n" if st.get("installed") else ""), 0
     if cmd == "cmd":
-        return f"priority=0 preferredOrder=0\n{pkg}/com.ivy.wallet.RootActivity\n", 0
+        return f"priority=0 preferredOrder=0\n{pkg}/com.fernwallet.wallet.RootActivity\n", 0
     if cmd == "input":
         return "", 0
     return f"fake adb: unknown command {words}\n", 1

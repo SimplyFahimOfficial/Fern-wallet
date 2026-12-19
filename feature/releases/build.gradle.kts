@@ -1,9 +1,9 @@
 plugins {
-    id("ivy.feature")
+    id("fern.feature")
 }
 
 android {
-    namespace = "com.ivy.releases"
+    namespace = "com.fernwallet.releases"
 }
 
 // The Releases screen shows the repository's CHANGELOG.md, bundled at build time: Fern never

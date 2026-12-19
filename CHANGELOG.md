@@ -5,6 +5,12 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Rebranding of the source (no behaviour change)
+- All `com.ivy.*` packages are now `com.fernwallet.*`, `Ivy*` classes, resources, Gradle convention plugins and CI
+  tools are `Fern*` / `fern.*`, and the "Ivy Classic" appearance preset is shown as "Violet". The application ID,
+  database, preference keys, saved launcher icon, appearance setting and backup formats are unchanged
+  (`docs/Package-Identity.md`; their rename belongs to the storage migration, PR-16).
+
 ### Production-readiness fixes (PR-14)
 - **Credit card amounts keep their value in every language.** With a phone language that groups thousands with a dot
   (German, Spanish, Italian, Dutch, Brazilian Portuguese, Turkish, Indonesian and others), the pre-filled amount of Pay

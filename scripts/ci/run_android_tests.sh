@@ -17,8 +17,8 @@ shift
 logdir="$(dirname "$log")"
 mkdir -p "$logdir"
 
-# Test APKs of this repo's modules are named <namespace>.test, e.g. com.ivy.data.test.
-stale="$(adb shell pm list packages 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | grep -E '^com\.ivy\..*\.test$' || true)"
+# Test APKs of this repo's modules are named <namespace>.test, e.g. com.fernwallet.data.test.
+stale="$(adb shell pm list packages 2>/dev/null | tr -d '\r' | sed -n 's/^package://p' | grep -E '^com\.fernwallet\..*\.test$' || true)"
 for pkg in $stale; do
   echo "Removing stale test package $pkg"
   adb uninstall "$pkg" > /dev/null || true

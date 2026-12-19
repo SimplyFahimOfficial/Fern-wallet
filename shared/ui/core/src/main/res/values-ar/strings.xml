@@ -96,7 +96,7 @@
     <string name="hi_name">أهلا %1$s</string>
     <string name="cashflow">تدفق المال: %1$s%2$s %3$s</string>
     <string name="search_transactions">ابحث المعاملات</string>
-    <string name="ivy_wallet_open_source">مفتوح المصدر Fern Wallet</string>
+    <string name="fern_wallet_open_source">مفتوح المصدر Fern Wallet</string>
     <string name="savings_goal">هدف التوفير</string>
     <string name="quick_access">الوصول السريع</string>
     <string name="settings">الاعدادات</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">الوضغ الليلي</string>
     <string name="auto_mode">الوضع التلقائي</string>
     <string name="planned_payments">المدفوعات\n المخططة</string>
-    <string name="share_ivy">شارك التطبيق</string>
+    <string name="share_fern">شارك التطبيق</string>
     <string name="reports">التقارير</string>
     <string name="loans">القروض</string>
     <string name="set_currency">تحديد العملة</string>
@@ -242,7 +242,7 @@
     <string name="hide_balance_description">إضغط على الرصيد المخفي لإظهاره لمدة 5ث</string>
     <string name="other">أخرى</string>
     <string name="rate_us_on_google_play">Google Play قيمنا على</string>
-    <string name="share_ivy_wallet">Fern Wallet شارك</string>
+    <string name="share_fern_wallet">Fern Wallet شارك</string>
     <string name="product">المنتج</string>
     <string name="danger_zone">المنطقة الخطرة</string>
     <string name="delete_all_user_data">احذف كل بيانات المستخدم</string>
@@ -379,13 +379,13 @@
     <string name="set_a_budget_description">Fern Wallet \nلا تساعدك على تتبع نفقاتك فحسب ، بل تساعدك أيضًا في إنشاء مستقبلك المالي بشكل استباقي من خلال تحديد الميزانيات والالتزام بها.</string>
     <string name="expenses_piechart_description">يمكنك أن ترى مخطط النفقات الخاصة بك حسب الفئات! جربه ، اضغط على زر الإنفاق الرمادي/الأسود الموجود أسفل رصيدك مباشرة.</string>
     <string name="expenses_piechart">إحصائيات الإنفاق</string>
-    <string name="review_ivy_wallet">Fern Wallet قيم</string>
+    <string name="review_fern_wallet">Fern Wallet قيم</string>
     <string name="help_us_grow">ساعدنا على النمو حتى نتمكن من استثمار المزيد في التطوير وجعل التطبيق أفضل لك. عبر خلال مشاركة التطبيق ، ستجعل اثنين من المطورين سعداء وتساعد أيضًا صديقًا على إدارة امواله.</string>
     <string name="share_with_friends">شارك مع الاصدقاء</string>
     <string name="make_a_report_description">يمكنك إنشاء تقارير للحصول على رؤى عميقة حول دخلك وإنفاقك. قم بتصفية معاملاتك حسب النوع والفترة الزمنية والفئة والحسابات والمبلغ والكلمات المفتاحية والمزيد للحصول على عرض أفضل لأموالك.</string>
     <string name="make_a_report">إنشاء سجل</string>
     <string name="we_need_your_help">نحتاج مساعدتك!</string>
-    <string name="ivy_wallet_is_opensource">مفتوح المصدر Fern Wallet</string>
+    <string name="fern_wallet_is_opensource">مفتوح المصدر Fern Wallet</string>
     <string name="contribute">ساهم</string>
     <string name="adjust_balance">أضبط الرصيد</string>
     <string name="authentication_required">تأكيد الهوية مطلوب</string>

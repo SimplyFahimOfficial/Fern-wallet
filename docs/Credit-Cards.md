@@ -73,6 +73,6 @@ All money is calculated with `BigDecimal`. Fern Wallet calculates statements fro
 
 ## Known limitations
 
-- The instrumented migration test (`IvyRoomDatabaseMigrationTest`) compiles but has not run on a device or emulator. The migration SQL is checked against the exported schema 131 on the JVM.
+- The instrumented migration test (`FernRoomDatabaseMigrationTest`) compiles but has not run on a device or emulator. The migration SQL is checked against the exported schema 131 on the JVM.
 - There is no interest or EMI modelling, no add-on cards, and no shared limits between cards.
 - Statements depend on the user recording transactions. Missing transactions make the calculated figures wrong.

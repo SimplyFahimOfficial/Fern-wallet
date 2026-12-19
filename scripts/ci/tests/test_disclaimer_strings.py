@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-COMPOSABLES = ROOT / "feature/disclaimer/src/main/java/com/ivy/disclaimer/composables"
+COMPOSABLES = ROOT / "feature/disclaimer/src/main/java/com/fernwallet/disclaimer/composables"
 TYPED_TEXT = re.compile(r'\b(?:text|title)\s*=\s*"[^"]*[A-Za-z]')
 TYPED_TEXT_CALL = re.compile(r'\bText\(\s*"')
 

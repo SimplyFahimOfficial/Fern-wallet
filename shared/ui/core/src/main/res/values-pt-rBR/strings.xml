@@ -96,7 +96,7 @@
     <string name="hi_name">Olá %1$s</string>
     <string name="cashflow">Fluxo de caixa: %1$s%2$s %3$s</string>
     <string name="search_transactions">Pesquisar transações</string>
-    <string name="ivy_wallet_open_source">Fern Wallet é de código aberto</string>
+    <string name="fern_wallet_open_source">Fern Wallet é de código aberto</string>
     <string name="savings_goal">Meta de economia</string>
     <string name="quick_access">Acesso rápido</string>
     <string name="settings">Configurações</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">Modo escuro</string>
     <string name="auto_mode">Modo automático</string>
     <string name="planned_payments">Pagamentos\nPlanejados</string>
-    <string name="share_ivy">Compartilhar o Fern</string>
+    <string name="share_fern">Compartilhar o Fern</string>
     <string name="reports">Relatórios</string>
     <string name="loans">Empréstimos</string>
     <string name="set_currency">Definir moeda</string>
@@ -244,7 +244,7 @@
     <string name="hide_income_description">Toque na renda oculta para revelá-la por 5s</string>
     <string name="other">Outro</string>
     <string name="rate_us_on_google_play">Avalie-nos no Google Play</string>
-    <string name="share_ivy_wallet">Compartilhe a carteira Fern</string>
+    <string name="share_fern_wallet">Compartilhe a carteira Fern</string>
     <string name="product">Produto</string>
     <string name="danger_zone">Zona de perigo</string>
     <string name="delete_all_user_data">Excluir todos os dados do usuário</string>
@@ -382,13 +382,13 @@
     <string name="set_a_budget_description">A Fern Wallet ajuda você não apenas a monitorar passivamente suas despesas, mas também a gerenciar proativamente seu futuro financeiro, definindo e cumprindo orçamentos.</string>
     <string name="expenses_piechart_description">Você pode ver sua estrutura de despesas por categoria! Experimente tocando no botão cinza/preto de Despesas logo abaixo do seu saldo.</string>
     <string name="expenses_piechart">Gráfico circular de despesas</string>
-    <string name="review_ivy_wallet">Deixe um comentário</string>
+    <string name="review_fern_wallet">Deixe um comentário</string>
     <string name="help_us_grow">Ajude-nos a crescer para que possamos investir mais no desenvolvimento e tornar o aplicativo melhor para você. Ao compartilhar a Fern Wallet, você deixará todos os colaboradores felizes e também ajudará um amigo a controlar suas finanças.</string>
     <string name="share_with_friends">Compartilhar com amigos</string>
     <string name="make_a_report_description">Você pode gerar relatórios para obter informações detalhadas sobre suas receitas e despesas. Filtre suas transações por tipo, período, categoria, contas, valor, palavras-chave e muito mais para controlar melhor suas finanças.</string>
     <string name="make_a_report">Faça um relatório</string>
     <string name="we_need_your_help">Precisamos da sua ajuda!</string>
-    <string name="ivy_wallet_is_opensource">Fern Wallet é de código aberto!</string>
+    <string name="fern_wallet_is_opensource">Fern Wallet é de código aberto!</string>
     <string name="contribute">Contribuir</string>
     <string name="adjust_balance">Ajustar saldo</string>
     <string name="authentication_required">Autenticação necessária</string>

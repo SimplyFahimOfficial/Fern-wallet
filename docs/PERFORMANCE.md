@@ -37,7 +37,7 @@ it was measured under. Everything else is listed under [Not measured](#not-measu
   retried.
 - The data set is invented (`Benchmark Account 01`, generic titles, round exchange rates). No real
   financial data is used or needed.
-- Checked on the release APK built for this PR: no class from `com.ivy.benchmark`,
+- Checked on the release APK built for this PR: no class from `com.fernwallet.benchmark`,
   `BenchmarkSeed`, `JankLogging` or `androidx.metrics.performance` in any `classes*.dex`.
 
 ## Compatibility check
@@ -182,7 +182,7 @@ with a throwaway signing key, minified and resource-shrunk exactly as CI does. B
 | Unstable classes in Compose compiler reports (27 modules) | 175 | 114 | -61 |
 | Stable classes | 519 | 563 | +44 |
 | Unstable fields of type `UUID`, `Instant`, `LocalDate`, `LocalTime`, `LocalDateTime` | 154 | 0 | |
-| Composables in the CI stability baseline (`ivy-compose-stability-baseline.txt`) | 129 | 63 | -66, none added |
+| Composables in the CI stability baseline (`fern-compose-stability-baseline.txt`) | 129 | 63 | -66, none added |
 | JVM unit tests (all modules, `testDebugUnitTest`) | | 860 passed, 0 failed | counted with 7 seed tests; the 8th (Journeys consistency) passed on its own |
 
 The increase comes with the new runtime pieces (`core-splashscreen`, the explicit `profileinstaller`,
@@ -214,7 +214,7 @@ virtualisation, no attached device). So, honestly:
   unit test without a larger refactor, and the benchmark is not run in CI. The first startup
   benchmark run on a device shows it (`timeToFullDisplayMs` present).
 - `HiltWorker` injection after the manifest change was checked in the merged manifest (no
-  `WorkManagerInitializer`, `IvyAndroidApp` is the `Configuration.Provider`) but not by running a
+  `WorkManagerInitializer`, `FernAndroidApp` is the `Configuration.Provider`) but not by running a
   worker. The release smoke test and the emulator test jobs in CI exercise the app start; run a
   reminder worker on a device before releasing.
 
@@ -236,7 +236,7 @@ commit, iteration count and the median plus spread.
   to stop WorkManager's default initializer, which also stopped `ProfileInstallerInitializer` (the
   thing that installs the baseline profile on installs that don't come from Play) and every other
   AndroidX initializer. Now only `androidx.work.WorkManagerInitializer` is removed from the merged
-  provider, so `IvyAndroidApp` stays the `Configuration.Provider` that gives workers their Hilt
+  provider, so `FernAndroidApp` stays the `Configuration.Provider` that gives workers their Hilt
   factory. `scripts/ci/check_apk_policy.py` fails a release APK without the provider, without
   `ProfileInstallerInitializer`, or with `WorkManagerInitializer` or the debug-only `JankLogging`.
   Side effect: the provider now also starts `EmojiCompatInitializer` (background thread, after

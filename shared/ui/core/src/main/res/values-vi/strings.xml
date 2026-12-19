@@ -96,7 +96,7 @@
     <string name="hi_name">Xin chào %1$s</string>
     <string name="cashflow">Dòng tiền: %1$s%2$s %3$s</string>
     <string name="search_transactions">Tìm giao dịch</string>
-    <string name="ivy_wallet_open_source">Fern Wallet là mã nguồn mở</string>
+    <string name="fern_wallet_open_source">Fern Wallet là mã nguồn mở</string>
     <string name="savings_goal">Mục tiêu tiết kiệm</string>
     <string name="quick_access">Truy cập nhanh</string>
     <string name="settings">Cài đặt</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">Chế độ tối</string>
     <string name="auto_mode">Chế độ tự động</string>
     <string name="planned_payments">Thanh toán\ntheo kế hoạch</string>
-    <string name="share_ivy">Chia sẻ Fern</string>
+    <string name="share_fern">Chia sẻ Fern</string>
     <string name="reports">Báo cáo</string>
     <string name="loans">Vay nợ</string>
     <string name="set_currency">Chọn loại tiền tệ</string>
@@ -244,7 +244,7 @@
     <string name="hide_income_description">Nhấn vào khoản thu bị ẩn để hiển thị trong 5 giây</string>
     <string name="other">Khác</string>
     <string name="rate_us_on_google_play">Đánh giá Iyv trên Google Play</string>
-    <string name="share_ivy_wallet">Chia sẻ Fern Wallet</string>
+    <string name="share_fern_wallet">Chia sẻ Fern Wallet</string>
     <string name="product">Dịch vụ</string>
     <string name="danger_zone">Nguy hiểm</string>
     <string name="delete_all_user_data">Xóa tất cả các dữ liệu người dùng</string>
@@ -381,13 +381,13 @@
     <string name="set_a_budget_description">Fern Wallet không chỉ giúp bạn theo dõi chi tiêu một cách chủ động mà còn giúp bạn quản lý tài chính trong tương lại bằng cách thiết lập và tuân thủ ngân sách.</string>
     <string name="expenses_piechart_description">Bạn có thể xem cơ cấu chi tiêu của mình theo danh mục! Hãy thử bằng cách nhấn vào nút Chi phí màu xám/đen ngay bên dưới số dư của bạn.</string>
     <string name="expenses_piechart">Biểu đồ chi phí</string>
-    <string name="review_ivy_wallet">Để lại đánh giá</string>
+    <string name="review_fern_wallet">Để lại đánh giá</string>
     <string name="help_us_grow">Hãy giúp chúng tôi lớn mạnh hơn nữa để chúng tôi có thể đầu tư nhiều hơn vào việc phát triển và cải thiện ứng dụng này. Bằng cách chia sẻ Fern Wallet, điều đó sẽ giúp cho tất cả những người đóng góp xây dựng Fern Wallet cảm thấy hạn phúc và cũng sẽ giúp được bạn của chúng ta kiểm soát tài chính của họ tốt hơn.</string>
     <string name="share_with_friends">Chia sẻ với bạn bè</string>
     <string name="make_a_report_description">Bạn có thể tạo báo cáo để hiểu sâu hơn về thu nhập và chi tiêu của mình. Phân loại các giao dịch của bạn theo loại, khoảng thời gian, danh mục, tài khoản, số tiền, từ khóa, v.v. để xử lý tốt hơn về tài chính của bạn.</string>
     <string name="make_a_report">Tạo một báo cáo</string>
     <string name="we_need_your_help">Chung tôi cần sự hỗ trợ của bạn!</string>
-    <string name="ivy_wallet_is_opensource">Fern Wallet là mã nguồn mở!</string>
+    <string name="fern_wallet_is_opensource">Fern Wallet là mã nguồn mở!</string>
     <string name="contribute">Đóng góp</string>
     <string name="adjust_balance">Điều chỉnh số dư</string>
     <string name="authentication_required">Yêu cầu xác thực</string>

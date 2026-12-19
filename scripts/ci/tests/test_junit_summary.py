@@ -5,16 +5,16 @@ import junit_summary
 from tests.helpers import ScriptTestCase
 
 PASSING = """<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.ivy.A" tests="2" failures="0" errors="0">
-  <testcase name="one" classname="com.ivy.A"/>
-  <testcase name="two" classname="com.ivy.A"><skipped/></testcase>
+<testsuite name="com.fernwallet.A" tests="2" failures="0" errors="0">
+  <testcase name="one" classname="com.fernwallet.A"/>
+  <testcase name="two" classname="com.fernwallet.A"><skipped/></testcase>
 </testsuite>"""
 
 FAILING = """<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.ivy.B" tests="1" failures="1" errors="0">
-  <testcase name="breaks" classname="com.ivy.B">
+<testsuite name="com.fernwallet.B" tests="1" failures="1" errors="0">
+  <testcase name="breaks" classname="com.fernwallet.B">
     <failure message="expected:&lt;1&gt; but was:&lt;2&gt;">java.lang.AssertionError
-at com.ivy.B.breaks</failure>
+at com.fernwallet.B.breaks</failure>
   </testcase>
 </testsuite>"""
 

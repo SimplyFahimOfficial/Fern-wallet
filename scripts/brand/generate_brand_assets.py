@@ -6,7 +6,7 @@ Outputs (paths relative to the repo root):
     choice:  shared/ui/core/src/main/res/drawable/fern_icon_<name>_foreground.xml
   - In-app previews with background: shared/ui/core/src/main/res/drawable/fern_icon_<name>.xml
   - Themed-icon silhouette: app/src/main/res/drawable/ic_launcher_monochrome.xml
-  - In-app logo (onboarding): shared/ui/core/src/main/res/drawable/ivy_wallet_logo.xml
+  - In-app logo (onboarding): shared/ui/core/src/main/res/drawable/fern_wallet_logo.xml
   - Play Store icon: app/src/main/ic_launcher-playstore.png
   - GitHub branding: docs/branding/*.png
 
@@ -207,7 +207,7 @@ if __name__=='__main__':
     write(ROOT/'app/src/main/res/drawable/ic_launcher_monochrome.xml', monochrome_vector())
     # Quick Settings tile icon must be a single-color silhouette
     write(ui/'ic_tile_fern.xml', monochrome_vector().replace('#FF000000','#FFFFFFFF'))
-    write(ui/'ivy_wallet_logo.xml', vector('default', scale=0.13, size=96, header=' (in-app)'))
+    write(ui/'fern_wallet_logo.xml', vector('default', scale=0.13, size=96, header=' (in-app)'))
     full=Image.new('RGBA',(512,512),hexc(PALETTES['default']['bg']))
     save(render_art('default',512,512*0.74/723.0,256,256,img=full,shadow=True), ROOT/'app/src/main/ic_launcher-playstore.png')
     br=ROOT/'docs/branding'
