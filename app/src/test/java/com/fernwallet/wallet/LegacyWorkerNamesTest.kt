@@ -233,9 +233,12 @@ class LegacyWorkerNamesTest {
     @Test
     fun `a stored balance widget refresh is replaced by one job, not duplicated`() {
         initWorkManager(upgraded = true)
-        val stored = oneTime("com.ivy.widget.balance.WalletBalanceWidgetWorker", WalletBalanceWidgetWorker::class.java)
+        // Pending (not yet started) under the old name, as an older build left it.
+        val stored = OneTimeWorkRequest.Builder(WalletBalanceWidgetWorker::class.java)
+            .setInitialDelay(1, TimeUnit.DAYS).build()
+            .storedAs("com.ivy.widget.balance.WalletBalanceWidgetWorker")
         work.enqueueUniqueWork("wallet_balance_widget_update", ExistingWorkPolicy.KEEP, stored).result.get()
-        outcome(stored.id).state shouldBe WorkInfo.State.SUCCEEDED
+        infos("wallet_balance_widget_update").single().state shouldBe WorkInfo.State.ENQUEUED
 
         WalletBalanceWidgetWorker.enqueue(app)
 
