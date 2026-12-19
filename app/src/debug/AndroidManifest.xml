@@ -9,7 +9,7 @@
             android:exported="false"
             tools:node="merge">
             <meta-data
-                android:name="com.ivy.wallet.debug.JankLogging"
+                android:name="com.fernwallet.wallet.debug.JankLogging"
                 android:value="androidx.startup" />
         </provider>
     </application>

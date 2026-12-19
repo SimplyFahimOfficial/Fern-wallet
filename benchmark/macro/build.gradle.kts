@@ -9,7 +9,7 @@ val sdkLevel = libs.versions.compile.sdk.get().toInt()
 val sdkMinor = libs.versions.compile.api.minor.get().toInt()
 
 android {
-    namespace = "com.ivy.benchmark.macro"
+    namespace = "com.fernwallet.benchmark.macro"
     compileSdk {
         version = release(sdkLevel) { minorApiLevel = sdkMinor }
     }

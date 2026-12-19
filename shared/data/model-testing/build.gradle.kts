@@ -1,9 +1,9 @@
 plugins {
-    id("ivy.feature")
+    id("fern.feature")
 }
 
 android {
-    namespace = "com.ivy.data.model.testing"
+    namespace = "com.fernwallet.data.model.testing"
 }
 
 dependencies {

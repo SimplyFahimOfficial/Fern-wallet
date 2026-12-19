@@ -132,7 +132,7 @@ for (id_, name, aliases, cat, slug, fallback) in BRANDS:
         f'        category = LogoCategory.{cat_name},\n        art = {art},\n        brandColor = 0xFF{color.upper()},\n    ),'
     )
 
-kt = f'''package com.ivy.ui.logo
+kt = f'''package com.fernwallet.ui.logo
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
@@ -144,7 +144,7 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Toll
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.ivy.ui.R
+import com.fernwallet.ui.R
 
 // Generated from Simple Icons {VERSION} by the logo import (see LOGO_LICENSES.md). Brands whose
 // glyph couldn't be used cleanly are initials on the brand colour.
@@ -167,8 +167,8 @@ internal val GenericLogos: List<LogoSpec> = listOf(
 private fun generic(id: String, name: String, aliases: List<String>, icon: ImageVector): LogoSpec =
     LogoSpec(id, name, aliases, LogoCategory.Generic, LogoArt.Vector(icon), brandColor = null)
 '''
-os.makedirs(ROOT + "/shared/ui/core/src/main/java/com/ivy/ui/logo", exist_ok=True)
-open(ROOT + "/shared/ui/core/src/main/java/com/ivy/ui/logo/LogoCatalog.kt", "w").write(kt)
+os.makedirs(ROOT + "/shared/ui/core/src/main/java/com/fernwallet/ui/logo", exist_ok=True)
+open(ROOT + "/shared/ui/core/src/main/java/com/fernwallet/ui/logo/LogoCatalog.kt", "w").write(kt)
 
 md = ["# Logo licences", "",
       "Account logos come from two sources. Nothing was drawn or recreated by hand.", "",

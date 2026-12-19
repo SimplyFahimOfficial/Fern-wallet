@@ -3,12 +3,12 @@
 // Robolectric don't mix in one module.
 plugins {
     org.jetbrains.kotlin.plugin.compose
-    id("ivy.module")
-    id("ivy.compose")
+    id("fern.module")
+    id("fern.compose")
 }
 
 android {
-    namespace = "com.ivy.uitests"
+    namespace = "com.fernwallet.uitests"
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

@@ -1,10 +1,10 @@
 plugins {
-    id("ivy.script")
+    id("fern.script")
     application
 }
 
 application {
-    mainClass = "ivy.automate.issue.MainKt"
+    mainClass = "fern.automate.issue.MainKt"
 }
 
 dependencies {

@@ -1,0 +1,97 @@
+package com.fernwallet.wallet.ui.theme.modal
+
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.fernwallet.design.l0_system.UI
+import com.fernwallet.design.l0_system.style
+import com.fernwallet.legacy.FernWalletPreview
+import com.fernwallet.legacy.utils.onScreenStart
+import com.fernwallet.legacy.utils.selectEndTextFieldValue
+import com.fernwallet.ui.R
+import com.fernwallet.wallet.ui.theme.components.FernTitleTextField
+import java.util.UUID
+
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
+@Suppress("ParameterNaming")
+@Composable
+fun BoxWithConstraintsScope.AddKeywordModal(
+    id: UUID = UUID.randomUUID(),
+    keyword: String,
+    visible: Boolean,
+    dismiss: () -> Unit,
+    onKeywordChanged: (String) -> Unit
+) {
+    var modalKeyword by remember { mutableStateOf(selectEndTextFieldValue(keyword)) }
+
+    FernModal(
+        id = id,
+        visible = visible,
+        dismiss = dismiss,
+        PrimaryAction = {
+            ModalAdd {
+                onKeywordChanged(modalKeyword.text)
+                dismiss()
+            }
+        }
+    ) {
+        Spacer(Modifier.height(32.dp))
+
+        Text(
+            modifier = Modifier.padding(start = 32.dp),
+            text = stringResource(R.string.add_keyword),
+            style = UI.typo.b1.style(
+                fontWeight = FontWeight.ExtraBold,
+                color = UI.colors.pureInverse
+            )
+        )
+
+        Spacer(Modifier.height(32.dp))
+
+        val inputFocus = remember { FocusRequester() }
+
+        onScreenStart {
+            inputFocus.requestFocus()
+        }
+
+        FernTitleTextField(
+            modifier = Modifier
+                .padding(horizontal = 32.dp)
+                .focusRequester(inputFocus),
+            dividerModifier = Modifier.padding(horizontal = 24.dp),
+            value = modalKeyword,
+            hint = stringResource(R.string.keyword)
+        ) {
+            modalKeyword = it
+        }
+
+        Spacer(Modifier.height(48.dp))
+    }
+}
+
+@Preview
+@Composable
+private fun Preview() {
+    FernWalletPreview {
+        AddKeywordModal(
+            visible = true,
+            keyword = "",
+            dismiss = {}
+        ) {
+        }
+    }
+}

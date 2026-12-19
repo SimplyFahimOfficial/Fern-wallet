@@ -19,19 +19,19 @@ OUT = ROOT / "docs" / "screenshots"
 # docs file name -> Paparazzi golden (relative to the repo root)
 SHOTS = {
     "home-light.png": "feature/home/src/test/snapshots/images/"
-    "com.ivy.home_HomePaparazziTest_snapshot Home Screen[Light].png",
+    "com.fernwallet.home_HomePaparazziTest_snapshot Home Screen[Light].png",
     "home-dark.png": "feature/home/src/test/snapshots/images/"
-    "com.ivy.home_HomePaparazziTest_snapshot Home Screen[Dark].png",
+    "com.fernwallet.home_HomePaparazziTest_snapshot Home Screen[Dark].png",
     "accounts-light.png": "feature/accounts/src/test/snapshots/images/"
-    "com.ivy.accounts_AccountsTabPaparazziTest_snapshot accountTab nonCompact composable[Light].png",
+    "com.fernwallet.accounts_AccountsTabPaparazziTest_snapshot accountTab nonCompact composable[Light].png",
     "add-menu-light.png": "feature/main/src/test/snapshots/images/"
-    "com.ivy.main_MainFabMenuPaparazziTest_snapshot add transaction menu[Light].png",
+    "com.fernwallet.main_MainFabMenuPaparazziTest_snapshot add transaction menu[Light].png",
     "period-picker-light.png": "feature/home/src/test/snapshots/images/"
-    "com.ivy.home_HomeOverlaysPaparazziTest_snapshot period picker[Light].png",
+    "com.fernwallet.home_HomeOverlaysPaparazziTest_snapshot period picker[Light].png",
     "more-menu-light.png": "feature/home/src/test/snapshots/images/"
-    "com.ivy.home_HomeOverlaysPaparazziTest_snapshot more menu[Light].png",
+    "com.fernwallet.home_HomeOverlaysPaparazziTest_snapshot more menu[Light].png",
     "support-light.png": "feature/settings/src/test/snapshots/images/"
-    "com.ivy.settings.support_SupportScreenPaparazziTest_snapshot_support_screen[Light].png",
+    "com.fernwallet.settings.support_SupportScreenPaparazziTest_snapshot_support_screen[Light].png",
 }
 
 NAV_BAR_COLOR = (48, 48, 48)  # Paparazzi's emulated 3-button navigation bar

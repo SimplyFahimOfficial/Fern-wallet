@@ -1,10 +1,10 @@
 plugins {
-    id("ivy.feature")
+    id("fern.feature")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
-    namespace = "com.ivy.navigation"
+    namespace = "com.fernwallet.navigation"
 }
 
 dependencies {

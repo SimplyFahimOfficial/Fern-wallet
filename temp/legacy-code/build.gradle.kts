@@ -1,10 +1,10 @@
 plugins {
-    id("ivy.feature")
-    id("ivy.room")
+    id("fern.feature")
+    id("fern.room")
 }
 
 android {
-    namespace = "com.ivy.legacy"
+    namespace = "com.fernwallet.legacy"
 }
 
 dependencies {

@@ -96,7 +96,7 @@
     <string name="hi_name">ನಮಸ್ಕಾರ %1$s</string>
     <string name="cashflow">ಹಣದ ಹರಿವು: %1$s%2$s %3$s</string>
     <string name="search_transactions">ವಹಿವಾಟುಗಳನ್ನು ಹುಡುಕಿ</string>
-    <string name="ivy_wallet_open_source">Fern ವ್ಯಾಲೆಟ್ ಮುಕ್ತ ಸಂಪನ್ಮೂಲ ಆಗಿದೆ</string>
+    <string name="fern_wallet_open_source">Fern ವ್ಯಾಲೆಟ್ ಮುಕ್ತ ಸಂಪನ್ಮೂಲ ಆಗಿದೆ</string>
     <string name="savings_goal">ಉಳಿತಾಯದ ಗುರಿ</string>
     <string name="quick_access">ತ್ವರಿತ ಪ್ರವೇಶ</string>
     <string name="settings">ಸಂಯೋಜನೆಗಳು</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">ಡಾರ್ಕ್ ಮೋಡ್</string>
     <string name="auto_mode">ಆಟೋ ಮೋಡ್</string>
     <string name="planned_payments">ಯೋಜಿತ\nಪಾವತಿಗಳು</string>
-    <string name="share_ivy">Fern ಯನ್ನು ಶೇರ್ ಮಾಡಿ</string>
+    <string name="share_fern">Fern ಯನ್ನು ಶೇರ್ ಮಾಡಿ</string>
     <string name="reports">ವರದಿಗಳು</string>
     <string name="loans">ಸಾಲಗಳು</string>
     <string name="set_currency">ಕರೆನ್ಸಿಯನ್ನು ಹೊಂದಿಸಿ</string>
@@ -242,7 +242,7 @@
     <string name="hide_balance_description">5 ಸೆಕೆಂಡುಗಳವರೆಗೆ ಮೊತ್ತವನ್ನು ತೋರಿಸಲು ಗುಪ್ತ ಮೊತ್ತವನ್ನು ಮರೆಮಾಡಿ ಕ್ಲಿಕ್ ಮಾಡಿ</string>
     <string name="other">ಇತರೆ</string>
     <string name="rate_us_on_google_play">ಗೂಗಲ್ ಪ್ಲೇ ನಲ್ಲಿ ನಮಗೆ ರೇಟ್ ಮಾಡಿ</string>
-    <string name="share_ivy_wallet">Fern ವಾಲೆಟ್ ಅನ್ನು ಶೇರ್ ಮಾಡಿ</string>
+    <string name="share_fern_wallet">Fern ವಾಲೆಟ್ ಅನ್ನು ಶೇರ್ ಮಾಡಿ</string>
     <string name="product">ಉತ್ಪನ್ನ</string>
     <string name="danger_zone">ಅಪಾಯದ ವಲಯ</string>
     <string name="delete_all_user_data">ಎಲ್ಲಾ ಬಳಕೆದಾರರ ಡೇಟಾವನ್ನು ಅಳಿಸಿ</string>
@@ -379,13 +379,13 @@
     <string name="set_a_budget_description">Fern ವಾಲೆಟ್ ನಿಮ್ಮ ಖರ್ಚುಗಳನ್ನು ನಿಷ್ಕ್ರಿಯವಾಗಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ ಆದರೆ ಬಜೆಟ್‌ಗಳನ್ನು ಹೊಂದಿಸುವ ಮೂಲಕ ಮತ್ತು ಅವುಗಳಿಗೆ ಅಂಟಿಕೊಳ್ಳುವ ಮೂಲಕ ನಿಮ್ಮ ಹಣಕಾಸಿನ ಭವಿಷ್ಯವನ್ನು ಪೂರ್ವಭಾವಿಯಾಗಿ ಸೃಷ್ಟಿಸುತ್ತದೆ.</string>
     <string name="expenses_piechart_description">ವರ್ಗಗಳ ಪ್ರಕಾರ ನಿಮ್ಮ ಖರ್ಚುಗಳ ರಚನೆಯನ್ನು ನೀವು ನೋಡಬಹುದು! ಇದನ್ನು ಪ್ರಯತ್ನಿಸಿ, ನಿಮ್ಮ ಮೊತ್ತದ ಕೆಳಗಿನ ಬೂದು/ಕಪ್ಪು ವೆಚ್ಚಗಳ ಬಟನ್ ಅನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="expenses_piechart">ಖರ್ಚುಗಳ ಪೈಚಾರ್ಟ್</string>
-    <string name="review_ivy_wallet">Fern ವಾಲೆಟ್ ಅನ್ನು ವಿಮರ್ಶಿಸಿ</string>
+    <string name="review_fern_wallet">Fern ವಾಲೆಟ್ ಅನ್ನು ವಿಮರ್ಶಿಸಿ</string>
     <string name="help_us_grow">ನಮಗೆ ಬೆಳೆಯಲು ಸಹಾಯ ಮಾಡಿ ಇದರಿಂದ ನಾವು ಅಭಿವೃದ್ಧಿಯಲ್ಲಿ ಹೆಚ್ಚು ಹೂಡಿಕೆ ಮಾಡಬಹುದು ಮತ್ತು ನಿಮಗಾಗಿ ಅಪ್ಲಿಕೇಶನ್ ಅನ್ನು ಉತ್ತಮಗೊಳಿಸಬಹುದು. Fern ವಾಲೆಟ್ ಅನ್ನು ಹಂಚಿಕೊಳ್ಳುವ ಮೂಲಕ ನೀವು ಇಬ್ಬರು ಡೆವಲಪರ್‌ಗಳನ್ನು ಸಂತೋಷಪಡಿಸುತ್ತೀರಿ ಮತ್ತು ಅವರ ಹಣಕಾಸಿನ ಮೇಲೆ ಹಿಡಿತ ಸಾಧಿಸಲು ಸ್ನೇಹಿತರಿಗೆ ಸಹಾಯ ಮಾಡುತ್ತೀರಿ.</string>
     <string name="share_with_friends">ಸ್ನೇಹಿತರೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಿ</string>
     <string name="make_a_report_description">ನಿಮ್ಮ ಆದಾಯ ಮತ್ತು ಖರ್ಚಿನ ಬಗ್ಗೆ ಆಳವಾದ ಒಳನೋಟಗಳನ್ನು ಪಡೆಯಲು ನೀವು ವರದಿಗಳನ್ನು ರಚಿಸಬಹುದು. ನಿಮ್ಮ ಹಣಕಾಸಿನ ಮೇಲೆ ಉತ್ತಮ ವೀಕ್ಷಣೆಯನ್ನು ಪಡೆಯಲು ಪ್ರಕಾರ, ಸಮಯದ ಅವಧಿ, ವರ್ಗ, ಖಾತೆಗಳು, ಮೊತ್ತ, ಕೀವರ್ಡ್‌ಗಳು ಮತ್ತು ಹೆಚ್ಚಿನವುಗಳ ಮೂಲಕ ನಿಮ್ಮ ವಹಿವಾಟುಗಳನ್ನು ಫಿಲ್ಟರ್ ಮಾಡಿ.</string>
     <string name="make_a_report">ಒಂದು ವರದಿಯನ್ನು ಮಾಡಿ</string>
     <string name="we_need_your_help">ನಮಗೆ ನಿಮ್ಮ ಸಹಾಯ ಬೇಕು!</string>
-    <string name="ivy_wallet_is_opensource">Fern ವ್ಯಾಲೆಟ್ ಮುಕ್ತ ಸಂಪನ್ಮೂಲ ಆಗಿದೆ!</string>
+    <string name="fern_wallet_is_opensource">Fern ವ್ಯಾಲೆಟ್ ಮುಕ್ತ ಸಂಪನ್ಮೂಲ ಆಗಿದೆ!</string>
     <string name="contribute">ಕೊಡುಗೆ ನೀಡಿ</string>
     <string name="adjust_balance">ಮೊತ್ತವನ್ನು ಹೊಂದಿಸಿ</string>
     <string name="authentication_required">ದೃಢೀಕರಣದ ಅಗತ್ಯವಿದೆ</string>

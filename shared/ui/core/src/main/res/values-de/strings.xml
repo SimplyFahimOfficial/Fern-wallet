@@ -96,7 +96,7 @@
     <string name="hi_name">Hi %1$s</string>
     <string name="cashflow">Cashflow: %1$s%2$s %3$s</string>
     <string name="search_transactions">Transaktionen suchen</string>
-    <string name="ivy_wallet_open_source">Fern Wallet ist Open-Source</string>
+    <string name="fern_wallet_open_source">Fern Wallet ist Open-Source</string>
     <string name="savings_goal">Sparziel</string>
     <string name="quick_access">Schnellzugriff</string>
     <string name="settings">Einstellungen</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">Dunkler-Modus</string>
     <string name="auto_mode">Auto-Modus</string>
     <string name="planned_payments">Geplante\nZahlungen</string>
-    <string name="share_ivy">Fern teilen</string>
+    <string name="share_fern">Fern teilen</string>
     <string name="reports">Berichte</string>
     <string name="loans">Darlehen</string>
     <string name="set_currency">Währung festlegen</string>
@@ -244,7 +244,7 @@
     <string name="hide_income_description">Klicke auf die ausgeblendete Einnahme, um den Wert für 5s anzuzeigen</string>
     <string name="other">Ander</string>
     <string name="rate_us_on_google_play">Bewerte uns auf Google Play</string>
-    <string name="share_ivy_wallet">Fern Wallet teilen</string>
+    <string name="share_fern_wallet">Fern Wallet teilen</string>
     <string name="product">Produkt</string>
     <string name="danger_zone">Danger-Zone</string>
     <string name="delete_all_user_data">Alle Benutzerdaten löschen</string>
@@ -380,13 +380,13 @@
     <string name="set_a_budget_description">Fern Wallet hilft dir nicht nur, deine Ausgaben passiv zu verfolgen, sondern auch proaktiv deine finanzielle Zukunft zu gestalten, indem du Budgets festlegst und dich an sie hältst.</string>
     <string name="expenses_piechart_description">Du kannst deine Ausgabenstruktur nach Kategorien sehen! Probiere es aus: Tippe auf die graue/schwarze Schaltfläche Ausgaben direkt unter deiner Bilanz.</string>
     <string name="expenses_piechart">Ausgaben Kreisdiagramm</string>
-    <string name="review_ivy_wallet">Fern Wallet bewerten</string>
+    <string name="review_fern_wallet">Fern Wallet bewerten</string>
     <string name="help_us_grow">Hilf uns zu wachsen, damit wir mehr in die Entwicklung investieren und die App für dich besser machen können. Wenn du Fern Wallet teilst, machst du zwei Entwickler glücklich und hilfst einem*r Freund*in, seine*ihre Finanzen in den Griff zu bekommen.</string>
     <string name="share_with_friends">Mit Freund*innen teilen</string>
     <string name="make_a_report_description">Du kannst Berichte erstellen, um tiefe Einblicke in deine Einnahmen und Ausgaben zu erhalten. Filtere deine Transaktionen nach Art, Zeitraum, Kategorie, Konten, Betrag, Schlüsselwörtern und mehr, um einen besseren Überblick über deine Finanzen zu erhalten.</string>
     <string name="make_a_report">Einen Bericht erstellen</string>
     <string name="we_need_your_help">Wir brauchen deine Hilfe!</string>
-    <string name="ivy_wallet_is_opensource">Fern Wallet ist Open-Source!</string>
+    <string name="fern_wallet_is_opensource">Fern Wallet ist Open-Source!</string>
     <string name="contribute">Beitragen</string>
     <string name="adjust_balance">Bilanz anpassen</string>
     <string name="authentication_required">Authentifizierung erforderlich</string>

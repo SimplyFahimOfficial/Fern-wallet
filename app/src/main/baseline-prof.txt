@@ -7,32 +7,32 @@
 # added, replace this file with its output.
 
 # Startup: activity, theme, navigation host
-HSPLcom/ivy/wallet/RootActivity;->**(**)**
-HSPLcom/ivy/wallet/RootViewModel;->**(**)**
-HSPLcom/ivy/IvyNavGraphKt;->**(**)**
-HSPLcom/ivy/navigation/**;->**(**)**
-HSPLcom/ivy/design/l0_system/**;->**(**)**
-HSPLcom/ivy/design/api/**;->**(**)**
-HSPLcom/ivy/design/system/**;->**(**)**
-HSPLcom/ivy/legacy/IvyWalletCtx;->**(**)**
+HSPLcom/fernwallet/wallet/RootActivity;->**(**)**
+HSPLcom/fernwallet/wallet/RootViewModel;->**(**)**
+HSPLcom/fernwallet/FernNavGraphKt;->**(**)**
+HSPLcom/fernwallet/navigation/**;->**(**)**
+HSPLcom/fernwallet/design/l0_system/**;->**(**)**
+HSPLcom/fernwallet/design/api/**;->**(**)**
+HSPLcom/fernwallet/design/system/**;->**(**)**
+HSPLcom/fernwallet/legacy/FernWalletCtx;->**(**)**
 
 # Home tab, header, list rows, bottom bar and Quick access
-HSPLcom/ivy/main/**;->**(**)**
-HSPLcom/ivy/home/**;->**(**)**
-HSPLcom/ivy/legacy/ui/component/transaction/**;->**(**)**
-HSPLcom/ivy/wallet/ui/theme/components/**;->**(**)**
-HSPLcom/ivy/wallet/ui/theme/wallet/**;->**(**)**
-HSPLcom/ivy/legacy/utils/**;->**(**)**
+HSPLcom/fernwallet/main/**;->**(**)**
+HSPLcom/fernwallet/home/**;->**(**)**
+HSPLcom/fernwallet/legacy/ui/component/transaction/**;->**(**)**
+HSPLcom/fernwallet/wallet/ui/theme/components/**;->**(**)**
+HSPLcom/fernwallet/wallet/ui/theme/wallet/**;->**(**)**
+HSPLcom/fernwallet/legacy/utils/**;->**(**)**
 
 # Data loaded for Home
-HSPLcom/ivy/data/repository/**;->**(**)**
-HSPLcom/ivy/wallet/domain/action/**;->**(**)**
+HSPLcom/fernwallet/data/repository/**;->**(**)**
+HSPLcom/fernwallet/wallet/domain/action/**;->**(**)**
 
 # Add/Edit transaction (the container transform target)
-HSPLcom/ivy/transaction/**;->**(**)**
-HSPLcom/ivy/wallet/ui/edit/**;->**(**)**
+HSPLcom/fernwallet/transaction/**;->**(**)**
+HSPLcom/fernwallet/wallet/ui/edit/**;->**(**)**
 
-Lcom/ivy/home/**;
-Lcom/ivy/main/**;
-Lcom/ivy/legacy/ui/component/transaction/**;
-Lcom/ivy/transaction/**;
+Lcom/fernwallet/home/**;
+Lcom/fernwallet/main/**;
+Lcom/fernwallet/legacy/ui/component/transaction/**;
+Lcom/fernwallet/transaction/**;

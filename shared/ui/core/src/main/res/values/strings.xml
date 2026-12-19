@@ -97,7 +97,7 @@
     <string name="hi_name">Hi %1$s</string>
     <string name="cashflow">Cashflow: %1$s%2$s %3$s</string>
     <string name="search_transactions">Search transactions...</string>
-    <string name="ivy_wallet_open_source">Fern Wallet is open-source</string>
+    <string name="fern_wallet_open_source">Fern Wallet is open-source</string>
     <string name="savings_goal">Savings goal</string>
     <string name="quick_access">Quick access</string>
     <string name="settings">Settings</string>
@@ -106,7 +106,7 @@
     <string name="amoled_mode">AMOLED Dark mode</string>
     <string name="auto_mode">Auto mode</string>
     <string name="planned_payments">Planned\nPayments</string>
-    <string name="share_ivy">Share Fern</string>
+    <string name="share_fern">Share Fern</string>
     <string name="reports">Reports</string>
     <string name="loans">Loans</string>
     <string name="set_currency">Set currency</string>
@@ -172,14 +172,14 @@
     <string name="google_signing_in_success">Success!</string>
     <string name="login_with_google">Sign in with Google</string>
     <string name="offline_account">Offline account</string>
-    <string name="sync_data_ivy_cloud">SYNC YOUR DATA IN THE CLOUD</string>
+    <string name="sync_data_fern_cloud">SYNC YOUR DATA IN THE CLOUD</string>
     <string name="data_integrity_protection_warning">Data integrity and protection are not guaranteed!</string>
     <string name="or_enter_with_offline_account">OR ENTER WITH OFFLINE ACCOUNT</string>
     <string name="offline_warning">Your data will be saved only on your device and won\'t sync with the cloud. Uninstalling the app or changing devices may result in data loss. You can enable sync later if needed.</string>
     <string name="terms_conditions"><![CDATA[Terms & Conditions]]></string>
     <string name="by_signing_in">By signing in, you accept our %1$s and %2$s.</string>
     <string name="import_csv_file">Import CSV file</string>
-    <string name="from_ivy_or_another_app">from Fern Wallet, Ivy Wallet or another app</string>
+    <string name="from_fern_or_another_app">from Fern Wallet or another app</string>
     <string name="importing_another_time_warning">Importing a backup file from another app may take up to 5 minutes. You can always import your data later if you wish.</string>
     <string name="import_backup_file">Import backup file</string>
     <string name="start_fresh">Start fresh</string>
@@ -252,6 +252,7 @@
     <string name="import_csv_which_first">Which is first in the format?</string>
     <string name="import_csv_date_first">Date/Day (1,2,3...31)</string>
     <string name="import_csv_month_first">Month (1,2..12 / Jan, Feb..Dec)</string>
+    <string name="import_fern_export_description">Settings &gt; Backup &amp; data &gt; Backup data (do NOT use \"Export to CSV\"!)\nBackup files from older versions are read too.</string>
     <string name="import_upload_backup_step">Upload Backup (ZIP/CSV/JSON) file</string>
     <string name="import_upload_backup_button">Upload Backup file</string>
     <string name="piechart_empty_title">Nothing to chart</string>
@@ -299,7 +300,7 @@
     <string name="hide_income_description">Tap on the hidden income to reveal it for 5s</string>
     <string name="other">Other</string>
     <string name="rate_us_on_google_play">Rate us on Google Play</string>
-    <string name="share_ivy_wallet">Share Fern Wallet</string>
+    <string name="share_fern_wallet">Share Fern Wallet</string>
     <string name="product">Product</string>
     <string name="danger_zone">Danger zone</string>
     <string name="delete_all_user_data">Delete all user data</string>
@@ -312,7 +313,7 @@
     <string name="exporting_data">Exporting Data</string>
     <string name="exporting_data_description">Please wait, exporting data</string>
     <string name="start_date_of_month">Choose the start date of the month</string>
-    <string name="ivy_telegram">Community</string>
+    <string name="fern_telegram">Community</string>
     <string name="help_center">Help center</string>
     <string name="roadmap">Roadmap</string>
     <string name="report_bug">Report a Bug</string>
@@ -438,17 +439,17 @@
     <string name="set_a_budget_description">Fern Wallet not only helps you passively track your spending, but also empowers you to actively manage your financial future by setting and sticking to budgets.</string>
     <string name="expenses_piechart_description">You can view your spending breakdown by category! Give it a try by tapping the gray/black Expenses button located just below your balance.</string>
     <string name="expenses_piechart">Expenses Pie Chart</string>
-    <string name="review_ivy_wallet">Leave a review</string>
-    <string name="review_ivy_wallet_description">Share your feedback with us! Help Fern Wallet improve by sharing feedback on GitHub. Compliments, suggestions, and constructive criticism are all welcome!</string>
+    <string name="review_fern_wallet">Leave a review</string>
+    <string name="review_fern_wallet_description">Share your feedback with us! Help Fern Wallet improve by sharing feedback on GitHub. Compliments, suggestions, and constructive criticism are all welcome!</string>
     <string name="help_us_grow">Help us grow! Your support allows us to invest more in development and improve the app for you. By sharing Fern Wallet, you not only bring joy to all contributors, but you also help a friend take control of their finances.</string>
     <string name="share_with_friends">Share with friends</string>
     <string name="make_a_report_description">Generate detailed reports to gain valuable insights into your income and spending. Filter your transactions by type, time period, category, accounts, amount, keywords, and more to better manage your finances.</string>
     <string name="make_a_report">Generate a report</string>
-    <string name="make_ivy_wallet_better_description">Do you want to help improve Fern Wallet? Share your feedback on GitHub!\nYour feedback is the key to implementing the features you need.</string>
+    <string name="make_fern_wallet_better_description">Do you want to help improve Fern Wallet? Share your feedback on GitHub!\nYour feedback is the key to implementing the features you need.</string>
     <string name="we_need_your_help">We need your help!</string>
     <string name="we_need_your_help_description">We need your support to continue improving the app. Please share Fern Wallet with your friends and family. Your contributions will help us continue our mission.</string>
-    <string name="ivy_wallet_is_opensource">Fern Wallet is open-source</string>
-    <string name="ivy_wallet_is_opensource_description">GPL-3.0 licensed, based on Ivy Wallet. View the source and contribute on GitHub.</string>
+    <string name="fern_wallet_is_opensource">Fern Wallet is open-source</string>
+    <string name="fern_wallet_is_opensource_description">GPL-3.0 licensed. View the source and contribute on GitHub.</string>
     <string name="contribute">Contribute</string>
     <string name="adjust_balance">Adjust balance</string>
     <string name="authentication_required">Authentication required</string>
@@ -521,7 +522,7 @@
     <string name="contributions_number">%1$s contributions</string>
     <string name="you_can_see_a_piechart">Tap the appropriate card above to view a pie chart of your income and expenses!</string>
     <string name="it_looks_like_that_you_are_enjoying">It looks like you\'re enjoying Fern Wallet! Share ideas and report issues on GitHub to help make the app better.</string>
-    <string name="ivy_community">Fern Wallet on GitHub</string>
+    <string name="fern_community">Fern Wallet on GitHub</string>
     <string name="join_now">Join now</string>
     <string name="it_looks_like_that_you_are_enjoying_telegram">It looks like you\'re enjoying Fern Wallet! Share ideas and report issues on GitHub to help make the app better.</string>
     <string name="please_type_category_name">Please type \"%1$s\" in order to delete your category.</string>
@@ -602,7 +603,7 @@
     <string name="support_save_qr">Save QR</string>
     <string name="support_qr_saved">QR code saved</string>
     <string name="support_qr_save_failed">Couldn\'t save the QR code</string>
-    <string name="support_project_info">Fern Wallet is a free, open-source money manager with no ads or trackers. It is licensed under GPL-3.0 and is based on Ivy Wallet.</string>
+    <string name="support_project_info">Fern Wallet is a free, open-source money manager with no ads or trackers. It is licensed under GPL-3.0.</string>
     <!-- Credit cards -->
     <string name="cc_credit_card">Credit card</string>
     <string name="cc_credit_cards">Credit cards</string>
@@ -794,7 +795,7 @@
         <item quantity="other">This also deletes its %d transactions and statement notes. Payments you made from other accounts stay in those accounts. Consider closing the card instead to keep its history.</item>
     </plurals>
     <!-- Backup import -->
-    <string name="backup_error_not_a_backup">This file isn\'t a Fern Wallet or Ivy Wallet backup. Choose the .zip file made with Settings → Backup data. Nothing was imported.</string>
+    <string name="backup_error_not_a_backup">This file isn\'t a Fern Wallet backup. Choose the .zip file made with Settings → Backup data. Nothing was imported.</string>
     <string name="backup_error_corrupted">The backup file is damaged and can\'t be read. Nothing was imported.</string>
     <string name="backup_error_too_large">The backup is too large to import on this device. Nothing was imported.</string>
     <string name="backup_error_newer_version">This backup was made by a newer version of Fern Wallet. Update the app, then import it again. Nothing was imported.</string>
@@ -885,7 +886,7 @@
     <string name="appearance_preview_salary">Salary</string>
     <string name="appearance_preview_rent">Rent, due soon</string>
     <string name="appearance_preset_fern">Fern</string>
-    <string name="appearance_preset_ivy">Ivy Classic</string>
+    <string name="appearance_preset_violet">Violet</string>
     <string name="appearance_preset_midnight">Midnight</string>
     <string name="appearance_preset_ember">Ember</string>
     <string name="appearance_preset_system">System colours</string>
@@ -1127,8 +1128,8 @@
     <string name="backup_password_show">Show password</string>
     <string name="backup_password_hide">Hide password</string>
     <string name="backup_export_previous_format">Use the previous format</string>
-    <string name="backup_export_previous_format_description">For restoring in an older version of Fern or Ivy Wallet. Leaves out account images and some settings.</string>
-    <string name="backup_export_protected_previous_note">A file with a password can only be opened by a version of Fern that knows passwords, this one or a newer one, even in the previous format. Older versions and Ivy Wallet can\'t open it.</string>
+    <string name="backup_export_previous_format_description">For restoring in an older version of Fern. Leaves out account images and some settings.</string>
+    <string name="backup_export_protected_previous_note">A file with a password can only be opened by a version of Fern that knows passwords, this one or a newer one, even in the previous format. Older versions of Fern and apps that read the previous format can\'t open it.</string>
     <string name="backup_export_too_large">The backup is too large to save: it would be more than a restore can read, or this device doesn\'t have the memory for it. Nothing was saved.</string>
     <string name="backup_export_done_omitted">%1$d images were left out because the backup would otherwise be too large to restore.</string>
     <string name="backup_export_action">Choose where to save</string>

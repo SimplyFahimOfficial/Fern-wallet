@@ -217,7 +217,7 @@ See [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors). Checked on the
   (tried: a Play library as `fossImplementation` fails and names five artifacts; as `playImplementation` it passes).
 - **Flavors differ only by name today.** The classes, members and sizes of the two dex files are identical (one obfuscated
   identifier differs). The master plan's `SUP-02` wanted the Play review call behind the `play` flavor; the call was
-  unreachable (`rateUsCard()` was in no list, `reviewIvyWallet()` had no other caller) and was deleted with the libraries
+  unreachable (`rateUsCard()` was in no list, `reviewFernWallet()` had no other caller) and was deleted with the libraries
   only it used, so there is nothing to put behind the flavor.
 
 ## 3. Defects found and fixed in this PR

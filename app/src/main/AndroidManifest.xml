@@ -28,7 +28,7 @@
     </queries>
 
     <application
-        android:name="com.ivy.wallet.IvyAndroidApp"
+        android:name="com.fernwallet.wallet.FernAndroidApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
@@ -43,7 +43,7 @@
         tools:targetApi="33">
 
         <activity
-            android:name="com.ivy.wallet.RootActivity"
+            android:name="com.fernwallet.wallet.RootActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
@@ -58,7 +58,7 @@
         <!--
           Launcher entries, one per selectable app icon (Settings > App icon). Exactly one is
           enabled at a time; RootActivity toggles them with PackageManager. Names must match
-          com.ivy.domain.appicon.AppIcon.
+          com.fernwallet.domain.appicon.AppIcon.
         -->
         <activity-alias
             android:name="com.ivy.wallet.LauncherDefault"
@@ -66,7 +66,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round"
-            android:targetActivity="com.ivy.wallet.RootActivity">
+            android:targetActivity="com.fernwallet.wallet.RootActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -82,7 +82,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_mono"
             android:roundIcon="@mipmap/ic_launcher_mono"
-            android:targetActivity="com.ivy.wallet.RootActivity">
+            android:targetActivity="com.fernwallet.wallet.RootActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -98,7 +98,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_graphite"
             android:roundIcon="@mipmap/ic_launcher_graphite"
-            android:targetActivity="com.ivy.wallet.RootActivity">
+            android:targetActivity="com.fernwallet.wallet.RootActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -114,7 +114,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_midnight"
             android:roundIcon="@mipmap/ic_launcher_midnight"
-            android:targetActivity="com.ivy.wallet.RootActivity">
+            android:targetActivity="com.fernwallet.wallet.RootActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -124,7 +124,7 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
         <!--
-          Only WorkManager's initializer is removed: IvyAndroidApp is the Configuration.Provider that
+          Only WorkManager's initializer is removed: FernAndroidApp is the Configuration.Provider that
           injects HiltWorkerFactory, and the default initializer would build WorkManager without it.
           The provider itself must stay: it runs ProfileInstallerInitializer, which installs the
           baseline profile on installs that don't come from Play (GitHub releases, sideloads).
@@ -154,7 +154,7 @@
         </provider>
 
         <receiver
-            android:name="com.ivy.widget.transaction.AddTransactionWidget"
+            android:name="com.fernwallet.widget.transaction.AddTransactionWidget"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -165,7 +165,7 @@
         </receiver>
 
         <receiver
-            android:name="com.ivy.widget.transaction.AddTransactionWidgetCompact"
+            android:name="com.fernwallet.widget.transaction.AddTransactionWidgetCompact"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -173,6 +173,45 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/add_transaction_widget_compact_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.fernwallet.widget.balance.WalletBalanceWidgetReceiver"
+            android:enabled="@bool/glance_appwidget_available"
+            android:exported="true"
+            android:label="@string/wallet_balance"
+            tools:ignore="instantiatable">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wallet_balance_widget_info" />
+        </receiver>
+
+        <!-- Provider names of builds from before the package rename, kept so placed widgets and the tile survive
+             the update (see com.ivy.* shims). Hidden from the widget picker; the tile is declared only under its
+             legacy name, so there is no duplicate in the tile editor. -->
+        <receiver
+            android:name="com.ivy.widget.transaction.AddTransactionWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/legacy_add_transaction_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.ivy.widget.transaction.AddTransactionWidgetCompact"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/legacy_add_transaction_widget_compact_info" />
         </receiver>
 
         <receiver
@@ -186,7 +225,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/wallet_balance_widget_info" />
+                android:resource="@xml/legacy_wallet_balance_widget_info" />
         </receiver>
 
         <service

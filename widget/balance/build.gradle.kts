@@ -1,9 +1,9 @@
 plugins {
-    id("ivy.widget")
+    id("fern.widget")
 }
 
 android {
-    namespace = "com.ivy.widget.balance"
+    namespace = "com.fernwallet.widget.balance"
 }
 
 dependencies {
