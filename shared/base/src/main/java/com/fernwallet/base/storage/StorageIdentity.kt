@@ -2,6 +2,7 @@ package com.fernwallet.base.storage
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.annotation.VisibleForTesting
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -17,9 +18,10 @@ data class StorageNames(val database: String, val dataStore: String, val sharedP
  * Nothing is copied: each store is moved with one atomic rename in its own directory, which needs no free space and
  * leaves either the old or the new name. A store that can't be moved safely (an unreadable database, a WAL that can't
  * be emptied, a full disk, a Fern-named file of unknown origin already there) stays under its legacy name and is
- * opened there, as before; the next start tries again. So no start sees an empty wallet while the old files hold one.
- * A `.moved` marker next to each store records that its Fern name is the wallet, so legacy files an older build
- * creates later (installed over this one) are left alone instead of replacing it.
+ * opened there, as before; a database that keeps failing is retried at most once a day after three tries. So no start
+ * sees an empty wallet while the old files hold one. A `.moved` marker next to each store records that its Fern name
+ * is the wallet, so legacy files an older build creates later (installed over this one) are left alone instead of
+ * replacing it. Migration never deletes a wallet; "Delete all data" removes the unused identity ([WalletStorage]).
  */
 object StorageIdentity {
     /** The upstream names, kept only to find and move an older install's files. */
@@ -36,6 +38,12 @@ object StorageIdentity {
 
     @Volatile
     private var resolved: StorageNames? = null
+
+    /** Forgets the names resolved in this process, so tests can start from the files they lay out. */
+    @VisibleForTesting
+    fun resetForTests() {
+        synchronized(this) { resolved = null }
+    }
 
     /** The names to open the wallet's storage with. Moves legacy-named files first, once per process. */
     fun names(context: Context): StorageNames = resolved ?: synchronized(this) {
@@ -60,6 +68,8 @@ class StorageDirs(val databases: File, val dataStore: File, val sharedPrefs: Fil
 class StorageMigration(
     private val dirs: StorageDirs,
     private val rename: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+    private val now: () -> Long = System::currentTimeMillis,
+    private val beforeOpeningDatabase: (File) -> Unit = {}, // called before every attempt; tests count and fail it
 ) {
     private val legacy = StorageIdentity.LEGACY
     private val fern = StorageIdentity.FERN
@@ -124,9 +134,16 @@ class StorageMigration(
         // A Fern-named WAL or journal without its database would be applied to the moved file: treat it as taken.
         val fernTaken = { to.exists() || sidecars(fern.database).any { it.exists() } }
         val moved = move(DATABASE, from::exists, fernTaken) {
-            val size = checkpointAndVerify(from)
-            renameOrThrow(from, to)
-            if (to.length() != size) throw IOException("Moved database has ${to.length()} bytes, expected $size")
+            if (backedOff()) return@move
+            try {
+                val size = checkpointAndVerify(from)
+                renameOrThrow(from, to)
+                if (to.length() != size) throw IOException("Moved database has ${to.length()} bytes, expected $size")
+                failures().delete()
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                recordFailure()
+                throw e
+            }
         }
         // The WAL is empty once the move happened; what is left of the old sidecars is cache, never data.
         if (moved && !from.exists()) {
@@ -136,12 +153,37 @@ class StorageMigration(
         return moved
     }
 
+    private fun failures(): File = db("${fern.database}$FAILED")
+
+    private fun failureCount(): Int = runCatching { failures().readText().trim().toInt() }.getOrDefault(0)
+
+    /**
+     * After [QUICK_RETRIES] failed attempts the database is left alone for [RETRY_AFTER_MILLIS], so a wallet that
+     * can't be moved (corrupt, always busy, no space) costs a stat call per start instead of an open and a checkpoint.
+     * The legacy file stays in use throughout, and a clock that went backwards just retries.
+     */
+    private fun backedOff(): Boolean {
+        val file = failures()
+        if (!file.exists() || failureCount() < QUICK_RETRIES) return false
+        val elapsed = now() - file.lastModified()
+        return elapsed in 0 until RETRY_AFTER_MILLIS
+    }
+
+    private fun recordFailure() {
+        runCatching {
+            val file = failures()
+            file.writeText((failureCount() + 1).toString())
+            file.setLastModified(now())
+        }.onFailure { Timber.w(it, "Couldn't record the failed storage move") }
+    }
+
     /**
      * Writes everything in the WAL into the database file, so the single file holds the whole wallet. Returns the
      * database's size. Throws, having changed nothing a normal start wouldn't, if it can't (an unreadable or corrupt
      * file, a checkpoint that didn't finish, a full disk).
      */
     private fun checkpointAndVerify(file: File): Long {
+        beforeOpeningDatabase(file)
         // The platform's default error handler deletes a database it finds corrupt; this one leaves it alone.
         val db = SQLiteDatabase.openDatabase(
             file.path,
@@ -195,5 +237,8 @@ class StorageMigration(
         const val DATASTORE = "datastore"
         const val PREFS = "shared preferences"
         val SIDECARS = listOf("-wal", "-shm", "-journal")
+        const val FAILED = ".move-failed"
+        const val QUICK_RETRIES = 3
+        const val RETRY_AFTER_MILLIS = 24L * 60 * 60 * 1000
     }
 }

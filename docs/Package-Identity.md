@@ -36,13 +36,33 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
   unfinished SharedPreferences write is resolved the way SharedPreferences does (the `.bak` wins).
 - **Never an empty wallet.** A store that can't be moved (unreadable database, blocked checkpoint, full or
   read-only storage, or a Fern-named file or WAL of unknown origin already there) keeps its legacy name and is
-  opened there, unchanged; the next start tries again (one open and checkpoint, no scan). Nothing is deleted except
-  the old database's `-shm` and empty `-wal`/`-journal` after the move. The platform's corrupt-database handler,
-  which deletes the file, is replaced during the checkpoint.
+  opened there, unchanged. The platform's corrupt-database handler, which deletes the file, is replaced during
+  the checkpoint.
+- **What a move removes.** Exactly three things, never a wallet: the old database's `-shm` and its empty
+  `-wal`/`-journal` after the database was renamed; an unfinished `ivy_wallet_prefs.xml` that is replaced by its
+  `.bak` (SharedPreferences' own recovery rule: the backup is the last complete write); and the migration's own
+  bookkeeping (the failure stamp below). A conflict, a failed move or a corrupt file removes nothing.
+- **Startup cost.** `StorageIdentity.names` runs on the main thread before Hilt builds anything that opens storage,
+  because every consumer needs the name. In the steady state (nothing left under a legacy name) it is a few `stat`
+  calls and opens no database. The one-time move is one open, one `wal_checkpoint(TRUNCATE)` (the WAL is bounded
+  by SQLite's auto-checkpoint, about 4 MB, unless a reader keeps it from being checkpointed, in which case the move
+  fails safely) and one rename. A move that fails is retried at the next three starts; after that the database
+  is left alone for 24 hours since the last failure (`fernwallet.db.move-failed` holds the count, its modification
+  time the last attempt), so a wallet that can't be moved costs a `stat` per start, not an open. The legacy file
+  stays in use throughout, a success removes the stamp, and a clock that went backwards just retries.
 - **Conflicts.** A `<fern name>.moved` marker next to each store records that its Fern files are the wallet. If
   legacy files appear later (an older build installed over this one, possible while every build has version code
   206), they are kept and not used. Without the marker, Fern-named files are of unknown origin: the legacy files
-  stay in use and neither is touched.
+  stay in use and neither is touched. Ordinary migration never deletes either wallet.
+- **Delete all data erases both.** `LogoutLogic` empties the wallet that is open through its database and stores, then
+  `WalletStorage.deleteInactive()` deletes the other identity's files: database, `-wal`, `-shm`, `-journal`,
+  DataStore with its `.tmp`, preferences with their `.bak`, and the `.moved` markers and failure stamp that belong
+  to files that are gone. A marker stays with the Fern wallet that is open. This happens after the rows were
+  erased and is part of the unfinished-wipe state: if a file can't be deleted, or the process dies first, the wipe
+  stays pending (the app shows only the wipe screen, imports and reminders refuse) and the next start finishes it.
+  "Deleted" is never reported while one of those files remains. An older build that is installed afterwards finds
+  no wallet and starts a new one; the next upgrade keeps the Fern wallet (its marker) and the next "Delete all
+  data" removes that one too.
 - **Unchanged:** database contents and schema history (`room_master_table`, migrations 105 to 134, the schema
   folder `shared/data/core/schemas/com.fernwallet.data.db.FernRoomDatabase/`), preference keys, the DataStore
   keys, Keystore aliases and wrapped backup passwords (stored inside these files), backup formats, WorkManager's
@@ -51,7 +71,10 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
   since; it is not moved, only deleted by "Delete all data" (`LogoutLogic`).
 - Tests: `StorageMigrationTest` (fresh install, older install with every table filled, a killed process's WAL,
   interrupted moves, repeated runs, `.bak`, both conflict cases, a stray Fern WAL, failed renames, a corrupt
-  database, and Room, DataStore and `SharedPrefs` opening the resolved names).
+  database, the retry backoff and the no-open steady state, and Room and `SharedPrefs` opening the resolved
+  names), `WalletStorageTest` (what is removed and kept for either identity, mixed stores, stuck files, downgrade
+  and upgrade after a deletion) and `DeleteAllStorageRoomTest` (the real wipe with both identities populated,
+  either in use, a deletion that fails, a wipe killed half-way, a restart, a downgrade after a deletion).
 
 ## What intentionally did not change (legacy identities)
 

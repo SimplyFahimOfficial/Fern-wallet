@@ -331,6 +331,84 @@ class StorageMigrationTest {
         db(fern.database).exists() shouldBe false
     }
 
+    // ---- startup cost: the database is opened only when there is something to move ----
+
+    @Test
+    fun `a start with nothing left to move opens no database, before and after a move`() {
+        var opened = 0
+        fun start() = StorageMigration(dirs, beforeOpeningDatabase = { opened++ }).run()
+
+        start() shouldBe fern // a fresh install
+        opened shouldBe 0
+
+        val wallet = olderInstall()
+        start() shouldBe fern
+        opened shouldBe 1
+        repeat(3) { start() shouldBe fern }
+
+        opened shouldBe 1 // the steady state is a few stat calls
+        snapshot(db(fern.database)) shouldBe wallet
+    }
+
+    @Test
+    fun `a database that keeps failing is tried at once three times, then at most once a day`() {
+        val garbage = ByteArray(8192) { (it * 31).toByte() }
+        db(legacy.database).writeBytes(garbage)
+        var opened = 0
+        var clock = T0
+        fun start() = StorageMigration(dirs, now = { clock }, beforeOpeningDatabase = { opened++ }).run()
+
+        repeat(3) {
+            start().database shouldBe legacy.database
+            clock += MINUTE
+        }
+        opened shouldBe 3
+
+        repeat(5) { start().database shouldBe legacy.database }
+        opened shouldBe 3 // backed off: no open, no checkpoint
+        clock += 23 * HOUR
+        start()
+        opened shouldBe 3
+        clock += 2 * HOUR // more than a day after the last failure
+        start().database shouldBe legacy.database
+        opened shouldBe 4
+        start()
+        opened shouldBe 4 // and backed off again
+        db(legacy.database).readBytes().toList() shouldBe garbage.toList()
+        db(fern.database).exists() shouldBe false
+    }
+
+    @Test
+    fun `a failure that clears is retried at the next start and leaves no bookkeeping behind`() {
+        val wallet = olderInstall()
+        var busy = true
+        val start = {
+            StorageMigration(dirs, beforeOpeningDatabase = { if (busy) throw java.io.IOException("busy") }).run()
+        }
+
+        start().database shouldBe legacy.database
+        File(dirs.databases, "${fern.database}.move-failed").exists() shouldBe true
+        busy = false
+
+        start().database shouldBe fern.database
+        File(dirs.databases, "${fern.database}.move-failed").exists() shouldBe false
+        snapshot(db(fern.database)) shouldBe wallet
+    }
+
+    @Test
+    fun `a clock that went backwards does not hold a retry back`() {
+        db(legacy.database).writeBytes(ByteArray(4096) { it.toByte() })
+        var opened = 0
+        var clock = T0
+        fun start() = StorageMigration(dirs, now = { clock }, beforeOpeningDatabase = { opened++ }).run()
+        repeat(3) { start() }
+
+        clock = T0 - 10 * HOUR
+        start()
+
+        opened shouldBe 4
+    }
+
     @Test
     fun `Room and SharedPrefs open the resolved names`() {
         // The test app has started already: a fresh install, so the Fern names.
@@ -354,5 +432,8 @@ class StorageMigrationTest {
 
     private companion object {
         const val ROWS = 3
+        const val T0 = 1_800_000_000_000L
+        const val MINUTE = 60_000L
+        const val HOUR = 60 * MINUTE
     }
 }

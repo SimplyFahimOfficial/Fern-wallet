@@ -21,14 +21,20 @@ category or account stores the name it was given (`docs/compat/icon-ids.txt`); o
   repository does. They were replaced instead of being relicensed; Git history still holds the old files.
 - **Sources** (one per file, listed below; regenerate with `scripts/icons/replace_picker_icons.py`, mapping in
   `scripts/icons/picker_icons.tsv`):
-  - 210 [Material Symbols](https://github.com/google/material-design-icons) Rounded, weight 500, outlined, from
+  - 209 [Material Symbols](https://github.com/google/material-design-icons) Rounded, weight 500, outlined, from
     commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, Apache License 2.0 (the style of the app chrome).
   - 5 [Simple Icons](https://simpleicons.org) 16.36.0 brand glyphs (CC0 1.0), by the `LOGO_LICENSES.md` rule: the
     entry has no `guidelines` or `license` field and its source is not a brand-guidelines page.
   - 35 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyphs,
     CC0 1.0 (the package's `LICENSE.md`), only for coins Simple Icons does not flag as restricted.
-  - 55 letter or ticker marks drawn from the app's own Open Sans Bold (Apache License 2.0, in the font's name
+  - 56 letter or ticker marks drawn from the app's own Open Sans Bold (Apache License 2.0, in the font's name
     table) where no glyph passes those rules. No third-party artwork is in them.
+- **No brand or coin uses a Material Symbol as its logo.** Material Symbols are Apache-2.0 pictograms, not logos
+  cleared under the rule above. `brands_android` briefly used the Material `android` robot; the robot is Google
+  trademark artwork with its own brand guidelines (Simple Icons records them), so it now shows the letter mark
+  `An` like every other brand without CC0 artwork. The one Material symbol among the brand rows,
+  `brands_triangle` (`change_history`), is a plain triangle, not a logo. A test fails if a brand or coin row uses
+  another one.
 - Brand and coin marks are trademarks of their owners and only identify what the user's category or account is
   about (nominative use), with no endorsement implied.
 - **Guarded by** `scripts/ci/tests/test_icon_ids.py` (every stored ID still resolves and is offered) and
@@ -258,7 +264,7 @@ Material Symbols from google/material-design-icons at `10ecc14790612ca8fd164e3f4
 | `ic_vue_weather_moon` | Material Symbols Rounded `bedtime`, wght 500 | Apache-2.0 |  |
 | `ic_vue_weather_sun` | Material Symbols Rounded `sunny`, wght 500 | Apache-2.0 |  |
 | `ic_vue_weather_wind` | Material Symbols Rounded `air`, wght 500 | Apache-2.0 |  |
-| `ic_vue_brands_android` | Material Symbols Rounded `android`, wght 500 | Apache-2.0 | Simple Icons `android`: guidelines |
+| `ic_vue_brands_android` | letter mark `An` (Open Sans Bold) | Apache-2.0 (font); drawn here | the Android robot is a Google trademark artwork under its own brand guidelines (Simple Icons records them) |
 | `ic_vue_brands_apple` | Simple Icons 16.36.0 `apple.svg` | CC0-1.0 (icon data); trademark of its owner |  |
 | `ic_vue_brands_be` | Simple Icons 16.36.0 `behance.svg` | CC0-1.0 (icon data); trademark of its owner |  |
 | `ic_vue_brands_blogger` | Simple Icons 16.36.0 `blogger.svg` | CC0-1.0 (icon data); trademark of its owner |  |

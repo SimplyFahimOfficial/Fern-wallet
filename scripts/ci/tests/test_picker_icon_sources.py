@@ -60,6 +60,11 @@ class PickerIconSourcesTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(hashlib.sha256((DRAWABLES / name).read_bytes()).hexdigest(), digest)
 
+    def test_no_brand_or_coin_uses_a_generic_symbol_as_its_logo(self):
+        # Material Symbols are Apache-2.0 pictograms, not cleared brand logos (the Android robot was one).
+        generic = [r[0] for r in rows() if r[0].startswith(("brands_", "crypto_")) and r[1] == "material"]
+        self.assertEqual(generic, ["brands_triangle"])  # a plain triangle
+
     def test_every_logo_was_checked_against_simple_icons(self):
         self.assertEqual([r[0] for r in rows() if r[1] in ("simpleicons", "cryptoicons") and r[3] == "-"], [])
 

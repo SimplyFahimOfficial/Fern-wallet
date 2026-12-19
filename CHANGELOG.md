@@ -8,10 +8,15 @@ Release notes for published builds are generated on the
 ### Storage identity and icon licensing (PR-16)
 - **The wallet's files move to Fern names on the first start after the update** (`fernwallet.db`,
   `fern_wallet_datastore_v1`, `fern_wallet_prefs`). Each file is renamed once, after the database's pending writes
-  are saved into it; nothing is copied, and only the old database's cache files are removed. If a file can't be
-  moved it stays where it is and is used there, so no update shows an empty wallet. Accounts, transactions,
+  are saved into it; nothing is copied, and only the old database's cache files (and an unfinished preferences write
+  that its backup replaces, as Android does) are removed. If a file can't be moved it stays where it is and is used
+  there, retried at the next three starts and then once a day, so no update shows an empty wallet. Accounts, transactions,
   settings, the app lock, backup passwords, widgets and scheduled backups are unchanged
   (`docs/Package-Identity.md`).
+- **"Delete all data" erases every copy of the wallet.** If an older build was installed over this one, or a move
+  could not finish, both the Fern-named and the legacy-named wallet can be on disk; the wipe now deletes the one the
+  app doesn't have open too (database and its log files, DataStore, preferences and their backups), and stays
+  unfinished, to be retried at the next start, while any of it remains.
 - **New icon artwork in the icon picker.** The 305 picker icons were Iconsax files whose terms don't allow
   redistribution in an open-source repository. They now show Material Symbols, Simple Icons and
   cryptocurrency-icons artwork, or the brand's or coin's initials where no freely licensed logo exists. Every

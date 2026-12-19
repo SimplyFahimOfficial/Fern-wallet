@@ -2,6 +2,8 @@
 # source: material = Material Symbols Rounded, weight 500, outlined, 24 px (Apache-2.0)
 #         simpleicons = Simple Icons glyph (CC0-1.0), only entries without guidelines/licence restrictions
 #         cryptoicons = spothq/cryptocurrency-icons "black" glyph (CC0-1.0)
+#         Material Symbols are generic pictograms. A brand or coin row (brands_*, crypto_*) may not use one, because
+#         that would be a brand logo outside the rule below; brands_triangle is a plain triangle, not a logo.
 #         lettermark = the brand's initials in an outlined rounded square, tickermark = a coin's ticker cut out
 #                      of a disc; both drawn from the app's own Open Sans Bold (Apache-2.0), no third-party artwork
 # A brand or coin logo is used only with CC0 artwork AND no restriction recorded for the brand in Simple Icons
@@ -216,7 +218,7 @@ weather_flash	material	thunderstorm
 weather_moon	material	bedtime
 weather_sun	material	sunny
 weather_wind	material	air
-brands_android	material	android	android
+brands_android	lettermark	An	android	the Android robot is a Google trademark artwork under its own brand guidelines (Simple Icons records them)
 brands_apple	simpleicons	apple	apple
 brands_be	simpleicons	behance	behance
 brands_blogger	simpleicons	blogger	blogger

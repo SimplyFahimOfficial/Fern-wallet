@@ -24,6 +24,8 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 
+BRAND_PREFIXES = ("brands_", "crypto_")
+GENERIC_SHAPES = {"brands_triangle"}  # a plain triangle, not a logo
 MATERIAL_COMMIT = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
 SIMPLE_ICONS_VERSION = "16.36.0"
 CRYPTO_ICONS_VERSION = "0.18.1"
@@ -151,6 +153,8 @@ def main() -> None:
         id_, source, name = cols[:3]
         check = cols[3] if len(cols) > 3 else "-"
         restriction = simple_icons_restriction(si.get(check)) if check != "-" else None
+        if source == "material" and id_.startswith(BRAND_PREFIXES) and id_ not in GENERIC_SHAPES:
+            raise SystemExit(f"{id_}: a brand or coin may not use a Material Symbol (a logo outside the rule)")
         if source in ("simpleicons", "cryptoicons") and check == "-":
             raise SystemExit(f"{id_}: a logo needs the brand's Simple Icons slug to check")
         if source in ("simpleicons", "cryptoicons") and restriction:
