@@ -10,7 +10,8 @@ Release notes for published builds are generated on the
   `fern_wallet_datastore_v1`, `fern_wallet_prefs`). Each file is renamed once, after the database's pending writes
   are saved into it; nothing is copied, and only the old database's cache files (and an unfinished preferences write
   that its backup replaces, as Android does) are removed. If a file can't be moved it stays where it is and is used
-  there, retried at the next three starts and then once a day, so no update shows an empty wallet. Accounts, transactions,
+  there, so no update shows an empty wallet; the files are tried again at every start, except a database that failed
+  three starts in a row, which is then tried at most once a day. Accounts, transactions,
   settings, the app lock, backup passwords, widgets and scheduled backups are unchanged
   (`docs/Package-Identity.md`).
 - **"Delete all data" erases every copy of the wallet.** If an older build was installed over this one, or a move

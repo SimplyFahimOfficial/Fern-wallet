@@ -46,9 +46,10 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
   because every consumer needs the name. In the steady state (nothing left under a legacy name) it is a few `stat`
   calls and opens no database. The one-time move is one open, one `wal_checkpoint(TRUNCATE)` (the WAL is bounded
   by SQLite's auto-checkpoint, about 4 MB, unless a reader keeps it from being checkpointed, in which case the move
-  fails safely) and one rename. A move that fails is retried at the next three starts; after that the database
-  is left alone for 24 hours since the last failure (`fernwallet.db.move-failed` holds the count, its modification
-  time the last attempt), so a wallet that can't be moved costs a `stat` per start, not an open. The legacy file
+  fails safely) and one rename. A database move that fails is tried again at each of the first three starts (the
+  first attempt counts); after the third failure the database is left alone for 24 hours since the last failure (`fernwallet.db.move-failed` holds the count, its modification
+  time the last attempt), so a wallet that can't be moved costs a `stat` per start, not an open. The DataStore and preferences are plain renames
+  and are tried at every start. The legacy file
   stays in use throughout, a success removes the stamp, and a clock that went backwards just retries.
 - **Conflicts.** A `<fern name>.moved` marker next to each store records that its Fern files are the wallet. If
   legacy files appear later (an older build installed over this one, possible while every build has version code
