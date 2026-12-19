@@ -1,20 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letter mark 'YT' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M17,20H7C4,20 2,18 2,15V9C2,6 4,4 7,4H17C20,4 22,6 22,9V15C22,18 20,20 17,20Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
   <path
-      android:pathData="M11.4001,9.5001L13.9001,11.0001C14.8001,11.6001 14.8001,12.5001 13.9001,13.1001L11.4001,14.6001C10.4001,15.2001 9.6001,14.7001 9.6001,13.6001V10.6001C9.6001,9.3001 10.4001,8.9001 11.4001,9.5001Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M369.3 455.9 426.2 343.5H488.6L398 510.2V616.5H340.5V512.1L250 343.5H312.7ZM628.2 616.5H570.4V391.7H496.2V343.5H702.3V391.7H628.2Z" />
 </vector>

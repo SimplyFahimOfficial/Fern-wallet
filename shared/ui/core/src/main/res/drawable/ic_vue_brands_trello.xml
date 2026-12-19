@@ -1,23 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letter mark 'Tr' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M15,22H9C4,22 2,20 2,15V9C2,4 4,2 9,2H15C20,2 22,4 22,9V15C22,20 20,22 15,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#000000"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
   <path
-      android:pathData="M9.5499,17.72H7.0999C6.4299,17.72 5.8799,17.17 5.8799,16.5V7.51C5.8799,6.84 6.4299,6.29 7.0999,6.29H9.5499C10.2199,6.29 10.7699,6.84 10.7699,7.51V16.49C10.7699,17.17 10.2199,17.72 9.5499,17.72Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#000000"/>
-  <path
-      android:pathData="M17.1397,13.63H14.1997C13.6597,13.63 13.2197,13.19 13.2197,12.65V7.27C13.2197,6.73 13.6597,6.29 14.1997,6.29H17.1397C17.6797,6.29 18.1197,6.73 18.1197,7.27V12.66C18.1297,13.19 17.6797,13.63 17.1397,13.63Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#000000"/>
+      android:fillColor="#FF000000"
+      android:pathData="M416.4 630H352.8V382.9H271.3V330H497.9V382.9H416.4ZM667.1 396.3Q679.9 396.3 688.3 398.1L683.6 456.8Q676 454.8 665.1 454.8Q635.1 454.8 618.4 470.2Q601.7 485.5 601.7 513.2V630H539.1V400.6H586.5L595.7 439.2H598.8Q609.5 419.9 627.6 408.1Q645.8 396.3 667.1 396.3Z" />
 </vector>

@@ -50,7 +50,7 @@ The plan fixes money and data first, then privacy and performance, then upgrades
 | History | 1,700 commits (upstream Ivy Wallet plus Fern work) |
 | App version | `2025.07.17` (206), inherited from Ivy; first Fern release is still "Unreleased" in `CHANGELOG.md` |
 | Application ID | `com.fernwallet.app` (Kotlin packages remain `com.fernwallet.*`) |
-| Database | Room, version 132, file `ivywallet.db` |
+| Database | Room, version 132, file `ivywallet.db` (`fernwallet.db` since PR-16) |
 | SDK levels | `minSdk` 28, `targetSdk` 36 (34 before PR-09), `compileSdk` 37.1 (since PR-08) |
 | Toolchain | Kotlin 2.4.21, AGP 9.5.0, Gradle 9.9.3, KSP 2.3.14, JVM target 17 |
 | UI | Compose 1.13.1, Material 3 1.5.0, Glance 1.2.0, Coil 2.7.0 (1.7.8, 1.2.1 and 1.1.0 before PR-08) |
@@ -610,7 +610,7 @@ Fern already follows the right model: respond on press, track the finger, haptic
 
 | Family | Count | Used for | Source and licence |
 |---|---|---|---|
-| `ic_vue_*` | 305 | Category and account icons the user can pick (groups: crypto 61, brands 36, main 34, money 29, and others) | Iconsax, credited in Attributions. Licence terms must be confirmed (`ICO-03`). |
+| `ic_vue_*` | 305 | Category and account icons the user can pick (groups: crypto 61, brands 36, main 34, money 29, and others) | Material Symbols, Simple Icons, cryptocurrency-icons and letter marks since PR-16 (`ICON_LICENSES.md`); Iconsax before. |
 | `ic_custom_*_s / _m / _l` | 238 (about 79 icons in 3 sizes) | Older Ivy category icons | Inherited from Ivy Wallet with the code |
 | Other `ic_*` | about 146 | App chrome: back, add, delete, calendar, filter, settings | Ivy Wallet, mixed styles |
 | `home_more_menu_*` | 11 | Hub tiles | Ivy Wallet |
@@ -649,8 +649,8 @@ Split icons by role, because the roles have different constraints:
 - **Complexity**: S after the check. **Gain**: up to about 160 fewer files.
 
 #### ICO-03 Confirm the Iconsax licence
-- **Priority / Category / Evidence**: P2 / Licensing / Open question
-- **Status**: **Documented in PR-10 Part A; the answer is still open.** `ICON_LICENSES.md` records where the 305 icons came from, the publisher's current terms (proprietary free licence: no loose-file redistribution, personal licence) and why that is not an obvious fit for a GPL-3.0 repository, plus two ways forward (ask the publisher, or replace them under the same resource names). The owner has to choose; nothing was removed. **Audit follow-up (Part A): investigated, still unresolved.** `ICON_LICENSES.md` now has the publisher's terms with dates (proprietary Free licence; redistribution of loose icon files forbidden; V1 downloads fall under it today), why a public GPL-3.0 source tree does not obviously fit, what is preserved (all 305 files and IDs; `test_icon_ids.py` fails if an ID loses its file or a file is not offered), and a migration that never touches stored IDs (ask first; replace artwork in place with Material Symbols or Simple Icons group by group; no data migration; keep unreplaced files rather than delete). Nothing was replaced.
+- **Priority / Category / Evidence**: P2 / Licensing / Resolved
+- **Status**: **Resolved in PR-16 by replacement.** The 305 `ic_vue_*` files keep their IDs and now hold Material Symbols, Simple Icons and cryptocurrency-icons artwork or letter marks; sources and licences per file are in `ICON_LICENSES.md` (generator `scripts/icons/replace_picker_icons.py`). No Iconsax artwork is left.
 - **Where**: `feature/attributions/.../AttributionsProvider.kt:16` credits Iconsax with a link; no licence text is in the repository.
 - **Action**: Record the licence under which the 305 `ic_vue_*` icons are distributed in a new `ICON_LICENSES.md`, next to `LOGO_LICENSES.md`. If the terms are not compatible with redistribution in a GPL-3.0 app, plan a like-for-like replacement that keeps the resource names. This plan does not assert a problem; it asserts that the answer is not written down.
 
@@ -1531,7 +1531,7 @@ Rule: prefer what the platform and AndroidX already provide. Every row is either
 | Material Symbols (Rounded) | Apache-2.0 | App chrome icons (`ICO-01`) |
 | Raleway, Open Sans (variable) | SIL OFL 1.1 | Existing typefaces; variable files for size |
 | Simple Icons | CC0 for icon data; marks remain trademarks | Existing rule in `LOGO_LICENSES.md`; no change |
-| Iconsax (`ic_vue_*`) | To be confirmed (`ICO-03`) | Existing category icons |
+| Former Iconsax IDs (`ic_vue_*`) | Apache-2.0 / CC0-1.0 per file (`ICON_LICENSES.md`) | Replaced in PR-16 (`ICO-03`) |
 
 ### 18.6 Design references (for inspiration, not copying)
 

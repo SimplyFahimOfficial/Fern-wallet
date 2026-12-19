@@ -1,19 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letter mark 'B' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M17,3H7C5.3,3 4,4.3 4,6V6.8C4,7.6 3.9,8.3 3.6,9.1C3.3,10.2 2.2,11 1,11V13C2.2,13 3.3,13.8 3.6,14.9C3.9,15.6 4,16.4 4,17.2V18C4,19.7 5.3,21 7,21H17C18.7,21 20,19.7 20,18V17.2C20,16.4 20.1,15.7 20.4,14.9C20.8,13.8 21.8,13 23,13V11C21.8,11 20.7,10.2 20.4,9.1C20.1,8.4 20,7.6 20,6.8V6C20,4.3 18.7,3 17,3Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"/>
+      android:fillColor="#FF000000"
+      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
   <path
-      android:pathData="M9.7998,12H12.6998C13.8998,12 14.7998,12.9 14.7998,14.1C14.7998,15.3 13.8998,16.2 12.6998,16.2H9.7998V7.8H12.6998C13.8998,7.8 14.7998,8.7001 14.7998,9.9001C14.7998,11.1 13.8998,12 12.6998,12H9.7998Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M376.6 330H469.9Q533.8 330 562.6 348.2Q591.4 366.3 591.4 405.9Q591.4 432.8 578.8 450Q566.2 467.3 545.3 470.8V472.8Q573.8 479.2 586.4 496.6Q599 514.1 599 543Q599 584 569.4 607Q539.7 630 488.8 630H376.6ZM440.2 448.8H477.1Q503 448.8 514.6 440.8Q526.2 432.8 526.2 414.3Q526.2 397.1 513.5 389.6Q500.9 382.1 473.6 382.1H440.2ZM440.2 499.3V577.5H481.6Q507.9 577.5 520.4 567.4Q532.9 557.4 532.9 536.6Q532.9 499.3 479.6 499.3Z" />
 </vector>

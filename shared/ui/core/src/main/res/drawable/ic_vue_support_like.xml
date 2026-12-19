@@ -1,18 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'thumb_up' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M7.48,18.35L10.58,20.75C10.98,21.15 11.88,21.35 12.48,21.35H16.28C17.48,21.35 18.78,20.45 19.08,19.25L21.48,11.95C21.98,10.55 21.08,9.35 19.58,9.35H15.58C14.98,9.35 14.48,8.85 14.58,8.15L15.08,4.95C15.28,4.05 14.68,3.05 13.78,2.75C12.98,2.45 11.98,2.85 11.58,3.45L7.48,9.55"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"/>
-  <path
-      android:pathData="M2.38,18.35V8.55C2.38,7.15 2.98,6.65 4.38,6.65H5.38C6.78,6.65 7.38,7.15 7.38,8.55V18.35C7.38,19.75 6.78,20.25 5.38,20.25H4.38C2.98,20.25 2.38,19.75 2.38,18.35Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M834.98-635.22q36.06 0 63.53 27.47t27.47 63.53v65.42q0 7.58-2 16.24-2 8.67-4.48 15.91L798.07-160.59q-10.2 22.87-34.19 38.67-23.99 15.79-49.86 15.79H272.59v-529.09l229-227.24q17.63-17.63 41.12-21.32 23.49-3.7 45.12 7.26 21.39 10.72 31.34 31.82 9.96 21.11 3.76 43.7l-41.65 165.78h253.7ZM360-593.09v395.96h354.02L834.5-478.8v-65.42H468.28l51.13-208.28L360-593.09ZM160-106.13q-37.78 0-64.39-26.61T69-197.13v-347.09q0-37.78 26.61-64.39T160-635.22h112.59v91H160v347.09h112.59v91H160Zm200-91v-395.96V-197.13Z" />
+  </group>
 </vector>

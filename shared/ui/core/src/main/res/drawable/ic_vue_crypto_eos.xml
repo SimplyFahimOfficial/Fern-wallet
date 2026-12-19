@@ -1,20 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cryptocurrency-icons 0.18.1 black/eos.svg, CC0-1.0; trademark of its owner -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M10.7998,3.4L7.1998,7.7C7.0998,7.9001 6.9998,8.2001 6.8998,8.4001L5.1998,17C5.0998,17.6 5.3998,18.3 5.8998,18.6L11.1998,21.6C11.5998,21.8 12.2998,21.8 12.6998,21.6L17.9998,18.6C18.4998,18.3 18.7998,17.6 18.6998,17L16.9998,8.4001C16.9998,8.2001 16.7998,7.9001 16.6998,7.7L13.0998,3.4C12.4998,2.6 11.4998,2.6 10.7998,3.4Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M16.8002,8.5L12.5002,20.7C12.3002,21.1 11.7002,21.1 11.6002,20.7L7.2002,8.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group
+      android:translateX="80"
+      android:translateY="80"
+      android:scaleX="25"
+      android:scaleY="25">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M16 32C7.163 32 0 24.837 0 16S7.163 0 16 0s16 7.163 16 16-7.163 16-16 16zm-5.428-20.453l-2.47 11.284a.322.322 0 00.155.363l7.573 4.745c.056.035.116.05.173.05a.317.317 0 00.174-.05l7.573-4.745a.322.322 0 00.154-.363l-2.47-11.284a.322.322 0 00-.058-.13l-5.11-6.982a.311.311 0 00-.263-.132.311.311 0 00-.262.132l-5.11 6.983a.322.322 0 00-.059.13zm-1.395 9.367l1.767-8.07 1.01 3.171-2.777 4.899zm-.216 1.68l3.257-5.748 1.83 5.747H8.96zm.565.64h4.726l1.178 3.699-5.904-3.7zm2.857-7.978l-1.143-3.588 4.44-6.065v3.836l-3.297 5.817zm3.62 11.369l-1.08-3.392h2.16l-1.08 3.392zm.574.308l1.178-3.7h4.726l-5.904 3.7zm4.486-14.089l1.766 8.07-2.776-4.899 1.01-3.17zm-1.44 2.412L16.327 9.44V5.603l4.44 6.065-1.144 3.588zm3.422 7.337H17.96l1.83-5.747 3.256 5.747zm-7.042-12.427l3.356 5.921-2.072 6.506H14.72l-2.072-6.506 3.355-5.921z" />
+  </group>
 </vector>

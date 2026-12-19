@@ -1,28 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letter mark 'Tw' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M4.5,2H21.5V14L16.5,19H11.5L9.5,22H6.5V19H2.5V5L4.5,2Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:fillType="evenOdd"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
   <path
-      android:pathData="M11,7H9V13H11V7Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M16,7H14V13H16V7Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M367.1 594.4H318.6V406H256.4V365.6H429.2V406H367.1ZM604.5 594.4 591 533.2 572.9 455.9H571.8L539.9 594.4H488.5L438.8 419.4H486.3L506.5 496.9Q511.4 517.7 516.4 554.3H517.3Q518 542.4 522.8 516.6L525.3 503.3L546.9 419.4H599.5L620 503.3Q620.6 506.8 622 513.5Q623.3 520.2 624.5 527.8Q625.8 535.4 626.8 542.7Q627.8 550 628 554.3H628.9Q630.3 543.1 633.9 523.4Q637.5 503.8 639.1 496.9L660.1 419.4H706.9L656.5 594.4Z" />
 </vector>

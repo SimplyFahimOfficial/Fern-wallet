@@ -1,6 +1,7 @@
 package com.fernwallet.data.db
 
 import android.content.Context
+import com.fernwallet.base.storage.StorageIdentity
 import androidx.room.*
 import androidx.room.migration.AutoMigrationSpec
 import com.fernwallet.data.db.dao.read.AccountDao
@@ -123,8 +124,6 @@ abstract class FernRoomDatabase : RoomDatabase() {
     abstract val writeCreditCardDao: WriteCreditCardDao
 
     companion object {
-        const val DB_NAME = "ivywallet.db"
-
         fun migrations() = arrayOf(
             Migration105to106_TrnRecurringRules(),
             Migration106to107_Wishlist(),
@@ -162,7 +161,7 @@ abstract class FernRoomDatabase : RoomDatabase() {
                 .databaseBuilder(
                     applicationContext,
                     FernRoomDatabase::class.java,
-                    DB_NAME
+                    StorageIdentity.names(applicationContext).database
                 )
                 .addMigrations(*migrations())
                 .build()

@@ -1,13 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'LINK' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M3,8.2V15.8C3,16.5 3.4,17.2 4,17.5L11,21.4C11.6,21.7 12.3,21.7 12.9,21.4L19.9,17.5C20.5,17.1 20.9,16.5 20.9,15.8V8.2C20.9,7.5 20.5,6.8 19.9,6.5L12.9,2.6C12.3,2.3 11.6,2.3 11,2.6L4,6.4C3.4,6.8 3,7.5 3,8.2Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM221.2 564.2V395.8H256.9V534.7H325.3V564.2ZM354.5 564.2V395.8H390.2V564.2ZM582.1 564.2H536.7L463.4 436.8H462.4Q464.6 470.6 464.6 485V564.2H432.6V395.8H477.7L550.9 521.9H551.7Q549.9 489.1 549.9 475.5V395.8H582.1ZM760 564.2H719.4L675.3 493.3L660.2 504.1V564.2H624.5V395.8H660.2V472.9L674.3 453L719.9 395.8H759.5L700.8 470.3Z" />
 </vector>

@@ -19,12 +19,42 @@ the `Fern` name was taken: the legacy `IvyTheme` and `IvyTypography` are `FernLe
 the private "Ivy" colour palette is `VioletLight` and `VioletDark`. The app module keeps `com.fernwallet.app` as its
 namespace, so `R` and `BuildConfig` are unchanged.
 
-## What intentionally did not change (legacy identities, migration is PR-16)
+## On-device storage (PR-16)
 
-- **On-device storage names** (`ivywallet.db`, `ivy_wallet_datastore_v1`, `ivy_wallet`, `ivy_wallet_prefs`).
-  These are private to each app install; renaming them would require migrations and would risk losing data.
-  No database migration or destructive fallback was added. The Room schema folder follows the database class
-  (`shared/data/core/schemas/com.fernwallet.data.db.FernRoomDatabase/`); its history was moved, not edited.
+| Store | Legacy name | Fern name |
+|---|---|---|
+| Room database (`databases/`) | `ivywallet.db` (+ `-wal`, `-shm`, `-journal`) | `fernwallet.db` |
+| Preferences DataStore (`files/datastore/`) | `ivy_wallet_datastore_v1.preferences_pb` | `fern_wallet_datastore_v1.preferences_pb` |
+| SharedPreferences (`shared_prefs/`) | `ivy_wallet_prefs.xml` (+ `.bak`) | `fern_wallet_prefs.xml` |
+
+`StorageIdentity` (`shared/base`) moves an older install's files on its first start, in `FernAndroidApp.onCreate`
+before anything opens them; the Room database, the DataStore and `SharedPrefs` take their names from it.
+
+- **Move, don't copy.** Each store is one atomic rename in its own directory: no extra space, no duplicate, and a
+  kill at any moment leaves either the old or the new name. Before the database moves, its WAL is checkpointed into
+  the file (`wal_checkpoint(TRUNCATE)`) and must be left empty, so the one file holds every committed write; an
+  unfinished SharedPreferences write is resolved the way SharedPreferences does (the `.bak` wins).
+- **Never an empty wallet.** A store that can't be moved (unreadable database, blocked checkpoint, full or
+  read-only storage, or a Fern-named file or WAL of unknown origin already there) keeps its legacy name and is
+  opened there, unchanged; the next start tries again (one open and checkpoint, no scan). Nothing is deleted except
+  the old database's `-shm` and empty `-wal`/`-journal` after the move. The platform's corrupt-database handler,
+  which deletes the file, is replaced during the checkpoint.
+- **Conflicts.** A `<fern name>.moved` marker next to each store records that its Fern files are the wallet. If
+  legacy files appear later (an older build installed over this one, possible while every build has version code
+  206), they are kept and not used. Without the marker, Fern-named files are of unknown origin: the legacy files
+  stay in use and neither is touched.
+- **Unchanged:** database contents and schema history (`room_master_table`, migrations 105 to 134, the schema
+  folder `shared/data/core/schemas/com.fernwallet.data.db.FernRoomDatabase/`), preference keys, the DataStore
+  keys, Keystore aliases and wrapped backup passwords (stored inside these files), backup formats, WorkManager's
+  and Glance's own files.
+- **Kept legacy:** `datastore/ivy_wallet.preferences_pb`, written by a store old versions had and nothing has read
+  since; it is not moved, only deleted by "Delete all data" (`LogoutLogic`).
+- Tests: `StorageMigrationTest` (fresh install, older install with every table filled, a killed process's WAL,
+  interrupted moves, repeated runs, `.bak`, both conflict cases, a stray Fern WAL, failed renames, a corrupt
+  database, and Room, DataStore and `SharedPrefs` opening the resolved names).
+
+## What intentionally did not change (legacy identities)
+
 - **Launcher-icon aliases** `com.ivy.wallet.Launcher{Default,Mono,Graphite,Midnight}` (`AppIcon`, the manifest and
   `.github/apk-policy.json`). Android stores the enabled icon per component name, so a new name would reset the icon
   a user picked.
@@ -49,8 +79,8 @@ the old `com.ivy` names stay where a renamed class would drop installed state:
 
 Shortcuts (`xml/shortcuts.xml`) and the app's pending intents name no old class (an action, or the current
 classes), so they need nothing. A notification posted before the update keeps an intent that Android cancels with
-the update; tapping it does nothing. Remove these shims, and rename the aliases, with the storage migration
-(PR-16) once no build from before the rename can be upgraded.
+the update; tapping it does nothing. The shims and aliases stay while builds from before the rename (including
+sideloaded ones) can still be upgraded; removing them would drop the user's widgets, tile, icon or scheduled jobs.
 
 ## Consequences of the new application ID
 

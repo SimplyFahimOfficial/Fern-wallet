@@ -1,20 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'DOT' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M5.4,13C4.8,12 4.5,10.8 4.5,9.5C4.5,5.4 7.9,2 12,2C16.1,2 19.5,5.4 19.5,9.5C19.5,13.6 16.1,17 12,17C12,17 9.3,17 8.3,19.2C8.1,19.7 8,20.3 8,21L10,7"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M14,21V21"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM380.6 478.2Q380.6 524.9 354 549.7Q327.5 574.5 277.3 574.5H223.8V385.5H283.1Q329.4 385.5 355 409.9Q380.6 434.4 380.6 478.2ZM339 479.2Q339 418.3 285.2 418.3H263.9V541.4H281.1Q339 541.4 339 479.2ZM591.3 479.7Q591.3 526.7 568 551.9Q544.8 577.1 501.3 577.1Q457.9 577.1 434.6 551.9Q411.4 526.7 411.4 479.5Q411.4 432.3 434.7 407.4Q458 382.5 501.6 382.5Q545.2 382.5 568.2 407.6Q591.3 432.7 591.3 479.7ZM453.4 479.7Q453.4 511.4 465.4 527.4Q477.4 543.5 501.3 543.5Q549.3 543.5 549.3 479.7Q549.3 415.9 501.6 415.9Q477.7 415.9 465.5 432Q453.4 448.1 453.4 479.7ZM703.4 574.5H663.3V418.9H612V385.5H754.7V418.9H703.4Z" />
 </vector>

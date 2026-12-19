@@ -1,21 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'HEX' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M17,3.3001H7L2,12L7,20.7001H17L22,12L17,3.3001Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"/>
-  <path
-      android:pathData="M10.9001,14H7.0001L5.1001,17.3L7.0001,20.7H10.9001L12.8001,17.3L10.9001,14Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"/>
-  <path
-      android:pathData="M14.2999,8H6.9999L3.3999,14.3L6.9999,20.7H14.2999L17.9999,14.3L14.2999,8Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM389.7 580.3H347.3V493.7H267.8V580.3H225.3V379.7H267.8V458.3H347.3V379.7H389.7ZM555.9 580.3H440.3V379.7H555.9V414.5H482.9V458.6H550.8V493.5H482.9V545.2H555.9ZM760 580.3H711.4L664.7 504.4L618.1 580.3H572.5L639.1 476.8L576.8 379.7H623.7L666.9 451.9L709.4 379.7H755.2L692.2 479.2Z" />
 </vector>

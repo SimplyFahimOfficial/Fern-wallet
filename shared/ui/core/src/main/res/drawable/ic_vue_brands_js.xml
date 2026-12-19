@@ -1,27 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letter mark 'JS' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M4.1001,2H19.9001C20.5001,2 21.0001,2.5 20.9001,3.1L19.1001,19.3C19.1001,19.7 18.8001,20 18.4001,20.2L12.3001,21.9C12.1001,22 11.9001,22 11.8001,21.9L5.7001,20.2C5.3001,20.1 5.0001,19.8 5.0001,19.3L3.1001,3.1C3.1001,2.5 3.5001,2 4.1001,2Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
   <path
-      android:pathData="M10.6,7V16L7.5,15.1"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M16.4999,7L13.3999,7.4V12.4L16.4999,11.9V15.1L12.8999,16"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M301.1 718.2Q279.5 718.2 263.5 713.7V660.8Q279.9 664.9 293.5 664.9Q314.4 664.9 323.4 651.9Q332.5 638.8 332.5 611.1V330H396.1V610.7Q396.1 663.2 372.1 690.7Q348.1 718.2 301.1 718.2ZM648.7 546.7Q648.7 587.3 619.4 610.7Q590.2 634.1 538.1 634.1Q490.1 634.1 453.1 616V556.9Q483.5 570.5 504.5 576Q525.6 581.6 543 581.6Q563.9 581.6 575.1 573.6Q586.3 565.6 586.3 549.8Q586.3 540.9 581.4 534.1Q576.4 527.2 566.9 520.8Q557.4 514.5 528 500.5Q500.5 487.6 486.8 475.7Q473 463.8 464.8 448Q456.6 432.2 456.6 411.1Q456.6 371.2 483.6 348.5Q510.6 325.7 558.2 325.7Q581.6 325.7 602.8 331.2Q624 336.8 647.2 346.8L626.7 396.3Q602.7 386.4 587 382.5Q571.3 378.6 556.1 378.6Q538.1 378.6 528.4 387Q518.8 395.5 518.8 409Q518.8 417.4 522.7 423.7Q526.6 429.9 535.1 435.8Q543.6 441.6 575.4 456.8Q617.5 476.9 633.1 497.1Q648.7 517.3 648.7 546.7Z" />
 </vector>

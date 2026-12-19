@@ -1,27 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'CEL' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M16.3001,15.3001C15.3001,16.6001 13.7001,17.5001 12.0001,17.5001C9.0001,17.5001 6.6001,15.1001 6.6001,12.1001C6.6001,9.1001 9.0001,6.6001 12.0001,6.6001C13.2001,6.6001 14.4001,7.0001 15.3001,7.7001"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M17.4,11.4C18.0627,11.4 18.6,10.8627 18.6,10.2C18.6,9.5373 18.0627,9 17.4,9C16.7372,9 16.2,9.5373 16.2,10.2C16.2,10.8627 16.7372,11.4 17.4,11.4Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,22C17.5228,22 22,17.5228 22,12C22,6.4771 17.5228,2 12,2C6.4771,2 2,6.4771 2,12C2,17.5228 6.4771,22 12,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM324.9 403.3Q297.8 403.3 282.9 423.8Q268 444.2 268 480.6Q268 556.5 324.9 556.5Q348.8 556.5 382.8 544.5V584.9Q354.9 596.5 320.4 596.5Q270.9 596.5 244.7 566.5Q218.5 536.5 218.5 480.3Q218.5 444.9 231.3 418.3Q244.2 391.7 268.4 377.5Q292.5 363.3 324.9 363.3Q358 363.3 391.3 379.3L375.8 418.4Q363.1 412.3 350.2 407.8Q337.3 403.3 324.9 403.3ZM561.7 593.4H431V366.6H561.7V406H479.1V455.8H556V495.2H479.1V553.7H561.7ZM609 593.4V366.6H657.1V553.7H749.1V593.4Z" />
 </vector>

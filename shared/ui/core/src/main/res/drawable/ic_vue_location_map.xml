@@ -1,39 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'map' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M22,9V15C22,17.5 21.5,19.25 20.38,20.38L14,14L21.73,6.27C21.91,7.06 22,7.96 22,9Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M21.73,6.27L6.27,21.73C3.26,21.04 2,18.96 2,15V9C2,4 4,2 9,2H15C18.96,2 21.04,3.26 21.73,6.27Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M20.38,20.38C19.25,21.5 17.5,22 15,22H9C7.96,22 7.06,21.91 6.27,21.73L14,14L20.38,20.38Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M6.24,7.98C6.92,5.05 11.32,5.05 12,7.98C12.39,9.7 11.31,11.16 10.36,12.06C9.67,12.72 8.58,12.72 7.88,12.06C6.93,11.16 5.84,9.7 6.24,7.98Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"/>
-  <path
-      android:pathData="M9.0946,8.7H9.1036"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M570.41-121.83 360-195.63l-186.48 72.48q-11.43 4.48-22.25 2.86-10.81-1.62-19.77-7.34-8.96-5.72-14.29-15.41-5.34-9.7-5.34-22.13V-730q0-15.63 9.05-27.78 9.06-12.15 24.45-17.87l185.04-62.52q6.96-2.24 14.3-3.48 7.33-1.24 15.29-1.24 7.96 0 15.29 1.12 7.34 1.12 14.3 3.6L600-764.37l186.48-72.48q11.43-4.48 22.25-2.86 10.81 1.62 19.77 7.34 8.96 5.72 14.29 15.41 5.34 9.7 5.34 22.13V-230q0 15.63-9.05 27.78-9.06 12.15-24.45 17.87l-185.04 62.52q-6.96 2.24-14.3 3.48-7.33 1.24-15.29 1.24-7.96 0-15.29-1.12-7.34-1.12-14.3-3.6ZM560-221.35v-461.3l-160-56v461.3l160 56Zm80 0 117.13-38.8V-727.7L640-682.65v461.3ZM202.87-232.3 320-277.35v-461.3l-117.13 38.8v467.55ZM640-682.65v461.3-461.3Zm-320-56v461.3-461.3Z" />
+  </group>
 </vector>

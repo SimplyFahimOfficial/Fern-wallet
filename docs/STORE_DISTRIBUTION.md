@@ -123,12 +123,9 @@ The code is ready for a F-Droid build recipe, the submission is not made. What t
 
 Still open, none of it done from this repository:
 
-1. **Icon licence (owner decision).** The 305 `ic_vue_*` icons are Iconsax V1 files under a proprietary licence that
-   forbids redistribution outside the publisher's site ([ICON_LICENSES.md](../ICON_LICENSES.md)). F-Droid reviews
-   assets, and the question applies to every channel. Nothing was removed because the icons are saved user data.
-2. A real `fdroid lint` and `fdroid build` run, and the F-Droid scanner (it was not run; it needs fdroidserver and a
+1. A real `fdroid lint` and `fdroid build` run, and the F-Droid scanner (it was not run; it needs fdroidserver and a
    published tag), then the merge request to `fdroiddata`. The recipe has no `Builds:` entry until a release tag exists.
-3. A first published release: the version in `gradle/libs.versions.toml` is still `2025.07.17` / `206`, the last
+2. A first published release: the version in `gradle/libs.versions.toml` is still `2025.07.17` / `206`, the last
    upstream value; `prepare_release.yml` sets the real one.
 
 Do not treat a successful GitHub APK build as F-Droid eligibility; F-Droid signs its own APKs and is not an upload target.

@@ -1,34 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'XLM' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M16.3998,5.0001C15.0998,4.2 13.5998,3.8001 11.9998,3.8001C7.3998,3.8001 3.7998,7.5001 3.7998,12C3.7998,12.8 3.8998,13.5 4.0998,14.2"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M7.6001,19C8.9001,19.8 10.4001,20.3 12.0001,20.3C16.6001,20.3 20.2001,16.6 20.2001,12.1C20.2001,11.3 20.1001,10.5 19.9001,9.7"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M2,16L22,5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M22,8.5L2,19.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM371.7 571.9H327.2L284.5 502.4L241.7 571.9H200L261 477.1L203.9 388.1H246.9L286.5 454.2L325.4 388.1H367.3L309.6 479.2ZM394.9 571.9V388.1H433.9V539.7H508.4V571.9ZM618.2 571.9 573.9 427.7H572.8Q575.2 471.7 575.2 486.4V571.9H540.4V388.1H593.4L636.9 528.7H637.7L683.8 388.1H736.9V571.9H700.5V484.9Q700.5 478.7 700.7 470.7Q700.9 462.6 702.4 427.9H701.3L653.9 571.9Z" />
 </vector>

@@ -1,20 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cryptocurrency-icons 0.18.1 black/dcr.svg, CC0-1.0; trademark of its owner -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M5.7,7.7L2,4H7L13,10H8.5C6.6,10 5,11.6 5,13.5C5,15.4 6.6,17 8.5,17H10L13,20H8.5C4.9,20 2,17.1 2,13.5C2,11 3.4,8.8 5.5,7.7H5.7Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M18.3,16.3L22,20H17L11,14H15.5C17.4,14 19,12.4 19,10.5C19,8.6 17.4,7 15.5,7H14L11,4H15.5C19.1,4 22,6.9 22,10.5C22,13 20.6,15.2 18.5,16.3H18.3Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group
+      android:translateX="80"
+      android:translateY="80"
+      android:scaleX="25"
+      android:scaleY="25">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M16 32C7.163 32 0 24.837 0 16S7.163 0 16 0s16 7.163 16 16-7.163 16-16 16zm-1.144-14.38l6.023 5.257h3.99l-3.484-3.042a5.632 5.632 0 003.38-6.29A5.602 5.602 0 0019.274 9h-4.419l3.014 2.629h1.406a2.987 2.987 0 012.978 2.995 2.987 2.987 0 01-2.978 2.995h-4.42zm2.157-3.36L10.993 9h-3.99l3.481 3.043a5.632 5.632 0 00-3.38 6.29 5.602 5.602 0 005.49 4.545h4.418L14 20.25h-1.407a2.987 2.987 0 01-2.978-2.995 2.987 2.987 0 012.978-2.995h4.42z" />
+  </group>
 </vector>

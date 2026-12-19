@@ -1,34 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'tag' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M10,3L8,21"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M16,3L14,21"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M3.5,9H21.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M2.5,15H20.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="m364.3-314.5-32.52 129.57q-3.48 14.67-15.15 23.98-11.67 9.32-27.35 9.32-21.63 0-35.3-17.15-13.68-17.15-7.96-37.79l27.05-107.93H169.8q-22.63 0-36.3-17.53-13.67-17.54-7.96-39.17 3.48-15.67 15.92-24.98 12.43-9.32 28.34-9.32h125.9l37.37-149H229.8q-22.63 0-36.3-17.53-13.67-17.54-7.96-39.17 3.48-15.67 15.92-24.98 12.43-9.32 28.34-9.32h125.9l32.52-129.57q3.48-14.67 15.15-23.86 11.67-9.2 27.35-9.2 21.63 0 35.3 17.15 13.68 17.15 7.96 37.78l-27.05 107.7H595.7l32.52-129.57q3.48-14.67 15.15-23.86 11.67-9.2 27.35-9.2 21.63 0 35.3 17.15 13.68 17.15 7.96 37.78l-27.05 107.7H790.2q22.63 0 36.3 17.53 13.67 17.54 7.96 39.17-3.48 15.67-15.92 24.98-12.43 9.32-28.34 9.32H664.3l-37.37 149H730.2q22.63 0 36.3 17.53 13.67 17.54 7.96 39.17-3.48 15.67-15.92 24.98-12.43 9.32-28.34 9.32H604.3l-32.52 129.57q-3.48 14.67-15.15 23.98-11.67 9.32-27.35 9.32-21.63 0-35.3-17.15-13.68-17.15-7.96-37.79l27.05-107.93H364.3Zm22.63-91H535.7l37.37-149H424.3l-37.37 149Z" />
+  </group>
 </vector>

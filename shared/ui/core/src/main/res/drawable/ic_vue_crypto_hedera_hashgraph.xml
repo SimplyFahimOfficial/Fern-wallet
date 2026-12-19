@@ -1,41 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'HBAR' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M8.2002,16.5V7.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M15.7998,16.5V7.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M8.2002,10.1001H15.8002"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M8.2002,13.8999H15.8002"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,22C17.5228,22 22,17.5228 22,12C22,6.4771 17.5228,2 12,2C6.4771,2 2,6.4771 2,12C2,17.5228 6.4771,22 12,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM335.6 551.7H305.3V489.8H248.5V551.7H218.1V408.3H248.5V464.5H305.3V408.3H335.6ZM371.8 408.3H416.4Q446.9 408.3 460.7 417Q474.5 425.6 474.5 444.6Q474.5 457.4 468.5 465.7Q462.4 473.9 452.4 475.6V476.6Q466.1 479.6 472.1 487.9Q478.1 496.3 478.1 510.1Q478.1 529.7 464 540.7Q449.8 551.7 425.5 551.7H371.8ZM402.2 465.1H419.9Q432.2 465.1 437.8 461.3Q443.3 457.4 443.3 448.6Q443.3 440.4 437.3 436.8Q431.2 433.2 418.2 433.2H402.2ZM402.2 489.2V526.6H422Q434.6 526.6 440.6 521.8Q446.5 517 446.5 507.1Q446.5 489.2 421 489.2ZM594.6 551.7 584.2 517.6H531.9L521.5 551.7H488.7L539.4 407.7H576.5L627.4 551.7ZM576.9 492.1Q562.5 445.7 560.7 439.6Q558.9 433.5 558.1 430Q554.9 442.5 539.6 492.1ZM675.8 472H685.6Q700.1 472 706.9 467.1Q713.8 462.3 713.8 452Q713.8 441.8 706.8 437.5Q699.8 433.2 685 433.2H675.8ZM675.8 496.7V551.7H645.4V408.3H687.2Q716.4 408.3 730.5 418.9Q744.5 429.6 744.5 451.3Q744.5 463.9 737.5 473.8Q730.6 483.6 717.8 489.2Q750.2 537.6 760 551.7H726.3L692 496.7Z" />
 </vector>

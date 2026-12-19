@@ -1,27 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'USDT' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M7.47,3.3501H16.53C17.59,3.3501 18.84,4.1201 19.31,5.0701L21.71,9.8901C22.29,11.0501 21.97,12.7001 21.02,13.5701L14.09,19.8601C12.94,20.9001 11.07,20.9001 9.92,19.8601L2.99,13.5701C2.03,12.7001 1.72,11.0501 2.3,9.8901L4.7,5.0701C5.16,4.1201 6.41,3.3501 7.47,3.3501Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,14.5V8.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M8,8.5H16"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM343.1 403.9V502.4Q343.1 519.3 335.5 532Q328 544.7 313.7 551.4Q299.4 558.2 280 558.2Q250.6 558.2 234.4 543.2Q218.1 528.1 218.1 502V403.9H250.3V497.1Q250.3 514.7 257.4 522.9Q264.5 531.1 280.8 531.1Q296.6 531.1 303.8 522.8Q310.9 514.6 310.9 496.9V403.9ZM470.2 513.8Q470.2 534.5 455.4 546.3Q440.5 558.2 414.1 558.2Q389.7 558.2 371 549V519Q386.4 525.9 397.1 528.7Q407.7 531.5 416.6 531.5Q427.2 531.5 432.9 527.5Q438.6 523.4 438.6 515.4Q438.6 510.9 436.1 507.4Q433.6 503.9 428.7 500.7Q423.9 497.5 409 490.4Q395 483.9 388.1 477.8Q381.1 471.8 376.9 463.8Q372.7 455.7 372.7 445Q372.7 424.8 386.4 413.3Q400.1 401.7 424.3 401.7Q436.2 401.7 446.9 404.5Q457.7 407.3 469.5 412.4L459.1 437.5Q446.9 432.5 438.9 430.5Q431 428.6 423.3 428.6Q414.1 428.6 409.2 432.8Q404.3 437.1 404.3 444Q404.3 448.2 406.3 451.4Q408.3 454.6 412.6 457.6Q416.9 460.5 433 468.2Q454.4 478.4 462.3 488.7Q470.2 499 470.2 513.8ZM624.1 478.5Q624.1 516.1 602.7 536.1Q581.3 556.1 540.9 556.1H497.8V403.9H545.6Q582.9 403.9 603.5 423.6Q624.1 443.2 624.1 478.5ZM590.6 479.4Q590.6 430.3 547.3 430.3H530.1V529.5H543.9Q590.6 529.5 590.6 479.4ZM714.4 556.1H682.1V430.7H640.8V403.9H755.7V430.7H714.4Z" />
 </vector>

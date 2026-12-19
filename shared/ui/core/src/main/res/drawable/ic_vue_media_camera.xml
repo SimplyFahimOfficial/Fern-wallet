@@ -1,27 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'videocam' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M12.53,20.4201H6.21C3.05,20.4201 2,18.3201 2,16.2101V7.7901C2,4.6301 3.05,3.5801 6.21,3.5801H12.53C15.69,3.5801 16.74,4.6301 16.74,7.7901V16.2101C16.74,19.3701 15.68,20.4201 12.53,20.4201Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M19.52,17.0999L16.74,15.1499V8.8399L19.52,6.8899C20.88,5.9399 22,6.5199 22,8.1899V15.8099C22,17.4799 20.88,18.0599 19.52,17.0999Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M11.5,11C12.3284,11 13,10.3284 13,9.5C13,8.6716 12.3284,8 11.5,8C10.6716,8 10,8.6716 10,9.5C10,10.3284 10.6716,11 11.5,11Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M162.87-151.87q-37.78 0-64.39-26.61t-26.61-64.39v-474.26q0-37.78 26.61-64.39t64.39-26.61h474.26q37.78 0 64.39 26.61t26.61 64.39V-540l121.22-121.22q11.19-11.19 24.99-5.48 13.79 5.72 13.79 21.4v330.6q0 15.68-13.79 21.4-13.8 5.71-24.99-5.48L728.13-420v177.13q0 37.78-26.61 64.39t-64.39 26.61H162.87Zm0-91h474.26v-474.26H162.87v474.26Zm0 0v-474.26 474.26Z" />
+  </group>
 </vector>

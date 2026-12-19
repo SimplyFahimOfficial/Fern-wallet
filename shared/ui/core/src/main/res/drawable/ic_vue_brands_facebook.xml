@@ -1,19 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letter mark 'f' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M14,9.3V12.2H16.6C16.8,12.2 16.9,12.4 16.9,12.6L16.5,14.5C16.5,14.6 16.3,14.7 16.2,14.7H14V22H11V14.8H9.3C9.1,14.8 9,14.7 9,14.5V12.6C9,12.4 9.1,12.3 9.3,12.3H11V9C11,7.3 12.3,6 14,6H16.7C16.9,6 17,6.1 17,6.3V8.7C17,8.9 16.9,9 16.7,9H14.3C14.1,9 14,9.1 14,9.3Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
   <path
-      android:pathData="M15,22H9C4,22 2,20 2,15V9C2,4 4,2 9,2H15C20,2 22,4 22,9V15C22,20 20,22 15,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:pathData="M558.3 447.6H504.1V630H441.5V447.6H407.1V417.4L441.5 400.6V383.8Q441.5 344.6 460.8 326.5Q480.1 308.5 522.6 308.5Q555 308.5 580.2 318.1L564.2 364.1Q545.4 358.1 529.4 358.1Q516 358.1 510.1 366Q504.1 373.9 504.1 386.2V400.6H558.3Z" />
 </vector>

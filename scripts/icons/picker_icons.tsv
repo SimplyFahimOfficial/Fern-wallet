@@ -1,0 +1,315 @@
+# Icon picker artwork (ICO-02). One row per stored ID; the ID never changes, only the artwork.
+# source: material = Material Symbols Rounded, weight 500, outlined, 24 px (Apache-2.0)
+#         simpleicons = Simple Icons glyph (CC0-1.0), only entries without guidelines/licence restrictions
+#         cryptoicons = spothq/cryptocurrency-icons "black" glyph (CC0-1.0)
+#         lettermark = the brand's initials in an outlined rounded square, tickermark = a coin's ticker cut out
+#                      of a disc; both drawn from the app's own Open Sans Bold (Apache-2.0), no third-party artwork
+# A brand or coin logo is used only with CC0 artwork AND no restriction recorded for the brand in Simple Icons
+# (no entry, or an entry without guidelines/licence and with a non-guidelines source: the LOGO_LICENSES.md rule);
+# otherwise its initials. Column 4: the brand's Simple Icons slug the generator checks ("-" only for non-brands).
+# id	source	name (symbol, slug, file or initials)	simple-icons check	optional reason for initials
+building_bank	material	account_balance
+building_building	material	apartment
+building_building1	material	domain
+building_buildings	material	location_city
+building_courthouse	material	balance
+building_hospital	material	local_hospital
+building_house	material	house
+chart_chart	material	bar_chart
+chart_diagram	material	show_chart
+chart_graph	material	signal_cellular_alt
+chart_status_up	material	analytics
+chart_trend_up	material	trending_up
+delivery_box	material	inventory_2
+delivery_box1	material	package_2
+delivery_package	material	deployed_code
+delivery_receive	material	move_to_inbox
+delivery_truck	material	local_shipping
+design_bezier	material	line_curve
+design_brush	material	brush
+design_color_swatch	material	palette
+design_magicpen	material	wand_stars
+design_roller	material	format_paint
+design_scissors	material	content_cut
+design_tool_pen	material	stylus_fountain_pen
+dev_arrow	material	arrow_split
+dev_code	material	code
+dev_data	material	database
+dev_hashtag	material	tag
+dev_hierarchy	material	family_history
+dev_relation	material	account_tree
+edu_award	material	military_tech
+edu_book	material	menu_book
+edu_bookmark	material	bookmark
+edu_briefcase	material	work
+edu_calculator	material	calculate
+edu_glass	material	science
+edu_graduate_cap	material	school
+edu_magazine	material	newspaper
+edu_note	material	sticky_note_2
+edu_omega	material	functions
+edu_pen	material	edit_square
+edu_planer	material	event_note
+edu_ruler_pen	material	design_services
+edu_telescope	material	planet
+edu_todo	material	checklist
+files_folder	material	folder
+files_folder_cloud	material	drive_folder_upload
+files_folder_favorite	material	folder_special
+location_discover	material	explore
+location_global	material	public
+location_global_edit	material	language
+location_global_search	material	travel_explore
+location_location	material	location_on
+location_map	material	map
+location_map1	material	pin_drop
+location_radar	material	radar
+location_routing	material	route
+main_archive	material	archive
+main_battery_charging	material	battery_charging_full
+main_battery_half	material	battery_4_bar
+main_broom	material	cleaning_services
+main_cake	material	cake
+main_calendar	material	calendar_month
+main_clock	material	schedule
+main_coffee	material	coffee
+main_crown	material	crown
+main_cup	material	trophy
+main_emoji_happy	material	sentiment_satisfied
+main_emoji_normal	material	sentiment_neutral
+main_emoji_sad	material	sentiment_dissatisfied
+main_flash	material	bolt
+main_gift	material	redeem
+main_glass	material	eyeglasses
+main_home	material	home
+main_home_safe	material	shield_with_house
+main_home_wifi	material	wifi_home
+main_judge	material	gavel
+main_lamp	material	light
+main_lamp_charge	material	emoji_objects
+main_lifebuoy	material	support
+main_milk	material	local_drink
+main_notification	material	notifications
+main_pet	material	pets
+main_reserve	material	room_service
+main_send	material	send
+main_share	material	share
+main_signpost	material	signpost
+main_sport	material	fitness_center
+main_timer	material	hourglass
+main_trash	material	delete
+main_tree	material	park
+media_camera	material	videocam
+media_film	material	theaters
+media_film_play	material	smart_display
+media_image	material	image
+media_microphone	material	mic
+media_mountains	material	landscape
+media_music	material	music_note
+media_photocamera	material	photo_camera
+media_play	material	play_circle
+media_scissors	material	movie_edit
+media_screenmirroring	material	screen_share
+media_setting	material	tune
+media_speaker	material	volume_up
+media_subtitle	material	subtitles
+media_voice	material	graphic_eq
+messages_device_msg	material	sms
+messages_direct	material	inbox
+messages_edit	material	edit
+messages_letter	material	mail
+messages_msg	material	chat_bubble
+messages_msg_favorite	material	reviews
+messages_msg_notification	material	mark_unread_chat_alt
+messages_msg_search	material	manage_search
+messages_msg_text	material	chat
+messages_msgs	material	forum
+money_archive	material	all_inbox
+money_bitcoin_refresh	material	currency_exchange
+money_buy_bitcoin	material	currency_bitcoin
+money_buy_crypto	material	token
+money_card	material	credit_card
+money_card_bitcoin	material	payment_card
+money_card_coin	material	credit_score
+money_card_receive	material	add_card
+money_card_send	material	contactless
+money_coins	material	toll
+money_discount	material	percent_discount
+money_dollar	material	attach_money
+money_math	material	exposure
+money_percentage	material	percent
+money_receipt_discount	material	request_quote
+money_receipt_empty	material	receipt
+money_receipt_items	material	receipt_long
+money_recive	material	paid
+money_security_card	material	shield_card
+money_send	material	send_money
+money_tag	material	sell
+money_ticket	material	confirmation_number
+money_ticket_discount	material	loyalty
+money_ticket_star	material	local_activity
+money_transfer	material	swap_horiz
+money_wallet	material	wallet
+money_wallet_cards	material	account_balance_wallet
+money_wallet_empty	material	money_off
+money_wallet_money	material	payments
+pc_bluetooth	material	bluetooth
+pc_charging	material	power
+pc_cpu	material	memory
+pc_game	material	sports_esports
+pc_gameboy	material	videogame_asset
+pc_headphone	material	headphones
+pc_monitor	material	monitor
+pc_phone	material	smartphone
+pc_phone_call	material	call
+pc_printer	material	print
+pc_setting	material	settings
+pc_speaker	material	speaker
+pc_watch	material	watch
+pc_wifi	material	wifi
+people_2persons	material	group
+people_people	material	groups
+people_person	material	person
+people_person_search	material	person_search
+people_person_tag	material	badge
+security_alarm	material	siren
+security_eye	material	visibility
+security_key	material	key
+security_lock	material	lock
+security_password	material	password
+security_radar	material	track_changes
+security_shield	material	shield
+security_shield_person	material	shield_person
+security_shield_security	material	verified_user
+shop_bag	material	shopping_bag
+shop_bag1	material	local_mall
+shop_barcode	material	barcode
+shop_cart	material	shopping_cart
+shop_shop	material	storefront
+support_dislike	material	thumb_down
+support_heart	material	favorite
+support_like	material	thumb_up
+support_like_dislike	material	thumbs_up_down
+support_medal	material	workspace_premium
+support_smileys	material	mood
+support_star	material	star
+transport_airplane	material	flight
+transport_bus	material	directions_bus
+transport_car	material	directions_car
+transport_car_wash	material	local_car_wash
+transport_gas	material	local_gas_station
+transport_ship	material	directions_boat
+transport_train	material	train
+type_link	material	link
+type_link2	material	link_2
+type_paperclip	material	attach_file
+type_text	material	text_fields
+type_textalign_center	material	format_align_center
+type_textalign_justifycenter	material	format_align_justify
+type_textalign_left	material	format_align_left
+type_textalign_right	material	format_align_right
+type_translate	material	translate
+weather_cloud	material	cloud
+weather_cold	material	ac_unit
+weather_drop	material	water_drop
+weather_flash	material	thunderstorm
+weather_moon	material	bedtime
+weather_sun	material	sunny
+weather_wind	material	air
+brands_android	material	android	android
+brands_apple	simpleicons	apple	apple
+brands_be	simpleicons	behance	behance
+brands_blogger	simpleicons	blogger	blogger
+brands_bootsrap	lettermark	B	bootstrap
+brands_dribbble	lettermark	Dr	dribbble
+brands_drive	lettermark	GD	googledrive
+brands_dropbox	lettermark	Db	dropbox
+brands_facebook	lettermark	f	facebook
+brands_figma	lettermark	Fi	figma
+brands_framer	simpleicons	framer	framer
+brands_google	lettermark	G	google
+brands_google_play	lettermark	GP	googleplay
+brands_html3	lettermark	C3	css
+brands_html5	lettermark	H5	html5
+brands_illustrator	lettermark	Ai	adobeillustrator
+brands_js	lettermark	JS	javascript
+brands_messenger	lettermark	M	messenger
+brands_ok	lettermark	OK	odnoklassniki
+brands_paypal	lettermark	PP	paypal
+brands_photoshop	lettermark	Ps	adobephotoshop
+brands_python	lettermark	Py	python
+brands_slack	lettermark	Sl	slack
+brands_snapchat	lettermark	Sc	snapchat
+brands_spotify	lettermark	Sp	spotify
+brands_trello	lettermark	Tr	trello
+brands_triangle	material	change_history	-
+brands_twitch	lettermark	Tw	twitch
+brands_ui8	lettermark	ui8	ui8
+brands_vuesax	lettermark	V	vuesax
+brands_whatsapp	lettermark	Wa	whatsapp
+brands_windows	lettermark	Wi	windows
+brands_xd	lettermark	Xd	adobexd
+brands_xiaomi	simpleicons	xiaomi	xiaomi
+brands_youtube	lettermark	YT	youtube
+brands_zoom	lettermark	Zm	zoom
+crypto_aave	cryptoicons	aave	aave
+crypto_ankr	cryptoicons	ankr	ankr
+crypto_augur	cryptoicons	rep	augur
+crypto_autonio	tickermark	NIOX	autonio
+crypto_avalanche	cryptoicons	avax	avalanche
+crypto_binance_coin	cryptoicons	bnb	binance
+crypto_binance_usd	tickermark	BUSD	binance
+crypto_bitcoin	cryptoicons	btc	bitcoin
+crypto_cardano	tickermark	ADA	cardano
+crypto_celo	tickermark	CELO	celo
+crypto_celsius_	tickermark	CEL	celsius
+crypto_chainlink	tickermark	LINK	chainlink
+crypto_civic	cryptoicons	cvc	civic
+crypto_dai	cryptoicons	dai	dai
+crypto_dash	tickermark	DASH	dash
+crypto_decred	cryptoicons	dcr	decred
+crypto_dent	cryptoicons	dent	dent
+crypto_educare	tickermark	EKT	educare
+crypto_emercoin	cryptoicons	emc	emercoin
+crypto_enjin_coin	cryptoicons	enj	enjin
+crypto_eos	cryptoicons	eos	eos
+crypto_ethereum	cryptoicons	eth	ethereum
+crypto_ethereum_classic	cryptoicons	etc	ethereumclassic
+crypto_ftx_token	tickermark	FTT	ftx
+crypto_graph	cryptoicons	grt	thegraph
+crypto_harmony	cryptoicons	one	harmony
+crypto_hedera_hashgraph	tickermark	HBAR	hedera
+crypto_hex	tickermark	HEX	hex
+crypto_huobi_token	tickermark	HT	huobi
+crypto_icon	cryptoicons	icx	icon
+crypto_iost	cryptoicons	iost	iost
+crypto_kyber_network	cryptoicons	knc	kybernetwork
+crypto_litecoin	tickermark	LTC	litecoin
+crypto_maker	cryptoicons	mkr	maker
+crypto_monero	tickermark	XMR	monero
+crypto_nebulas	cryptoicons	nas	nebulas
+crypto_nem	cryptoicons	xem	nem
+crypto_nexo	cryptoicons	nexo	nexo
+crypto_ocean_protocol	tickermark	OCEAN	oceanprotocol
+crypto_okb	tickermark	OKB	okx	the only CC0 glyph is the OKX wordmark, unreadable in a 24 dp coin
+crypto_ontology	cryptoicons	ont	ontology
+crypto_polkadot	tickermark	DOT	polkadot
+crypto_polygon	tickermark	POL	polygon
+crypto_polyswarm	tickermark	NCT	polyswarm
+crypto_quant	cryptoicons	qnt	quant
+crypto_siacoin	cryptoicons	sc	sia
+crypto_solana	tickermark	SOL	solana
+crypto_stacks	cryptoicons	stx	stacks
+crypto_stellar	tickermark	XLM	stellar
+crypto_tenx	cryptoicons	pay	tenx
+crypto_tether	tickermark	USDT	tether
+crypto_theta	cryptoicons	theta	theta
+crypto_thorchain	tickermark	RUNE	thorchain
+crypto_trontron	cryptoicons	trx	tron
+crypto_usd_coin	cryptoicons	usdc	usdcoin
+crypto_velas	tickermark	VLX	velas
+crypto_vibe	cryptoicons	vibe	vibe
+crypto_wanchain	cryptoicons	wan	wanchain
+crypto_wing	tickermark	WING	wing
+crypto_xrp	cryptoicons	xrp	xrp
+crypto_zel	tickermark	ZEL	flux
