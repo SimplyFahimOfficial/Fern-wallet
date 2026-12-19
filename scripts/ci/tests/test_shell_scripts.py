@@ -98,7 +98,7 @@ class WaitForDependencySnapshotTest(ShellScriptTestCase):
 class RunAndroidTestsTest(ShellScriptTestCase):
     def setUp(self):
         super().setUp()
-        self.fake("adb", 'case "$1" in shell) printf "package:com.ivy.data.test\\npackage:com.other\\n" ;; '
+        self.fake("adb", 'case "$1" in shell) printf "package:com.fernwallet.data.test\\npackage:com.other\\n" ;; '
                          'logcat) [ "$2" = -c ] || echo "$CRASH_LOG" ;; *) echo "$@" >> "$ADB_LOG" ;; esac\n')
         os.environ["CRASH_LOG"] = ""
         os.environ["ADB_LOG"] = os.path.join(self.tmp, "adb.log")
@@ -114,7 +114,7 @@ class RunAndroidTestsTest(ShellScriptTestCase):
         result = self.run_script("run_android_tests.sh", "logs/t.log", ":m:connectedDebugAndroidTest")
         self.assertEqual(result.returncode, 0, result.stdout)
         with open(os.environ["ADB_LOG"], encoding="utf-8") as f:
-            self.assertEqual(f.read().strip(), "uninstall com.ivy.data.test")
+            self.assertEqual(f.read().strip(), "uninstall com.fernwallet.data.test")
 
     def test_install_failure_fails_even_when_gradle_succeeds(self):
         self.gradlew("AndroidTestRunner failed on emulator-5554 Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]")
@@ -157,7 +157,7 @@ case "$1" in
   shell)
     case "$2 $3" in
       "pm list") echo "{listed}" ;;
-      "cmd package") echo "{self.PKG}/com.ivy.wallet.RootActivity" ;;
+      "cmd package") echo "{self.PKG}/com.fernwallet.wallet.RootActivity" ;;
       "am start") echo "Status: ok" ;;
       "getprop ro.build.version.sdk") echo "${{API:-36}}" ;;
       "settings get") echo "null" ;;
@@ -267,7 +267,7 @@ esac
 
     def test_an_anr_after_the_kill_fails(self):
         self.fake_adb(installed=False)
-        os.environ["STEP_LOG"] = f"E ActivityManager: ANR in {self.PKG} (com.ivy.wallet/.RootActivity)"
+        os.environ["STEP_LOG"] = f"E ActivityManager: ANR in {self.PKG} (com.fernwallet.wallet/.RootActivity)"
         result = self.run_smoke()
         self.assertEqual(result.returncode, 1)
         self.assertIn("ANR", result.stdout)

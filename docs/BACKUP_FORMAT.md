@@ -181,7 +181,7 @@ All numbers are big endian.
 A password is a `CharArray` and every holder wipes the array it owns. A dialog hands over a **copy** (`copyOf()`) and wipes its
 own as it leaves the screen, so the request no longer depends on the dialog's lifetime. `BackupRequest` owns its copy.
 Settings export wipes the copy when the file has been written, when it fails, **when the file picker is cancelled**
-(`IvyWalletCtx.onCreateFileCancelled`, called by `RootActivity` when no document is returned) and in `onCleared`.
+(`FernWalletCtx.onCreateFileCancelled`, called by `RootActivity` when no document is returned) and in `onCleared`.
 `AutoBackupViewModel.enableEncryption` owns its array and wipes it in a `finally`; both view-model launches start `ATOMIC`, so
 the body, and its wipe, run even when the screen is gone before it starts.
 

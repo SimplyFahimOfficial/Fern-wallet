@@ -96,7 +96,7 @@
     <string name="hi_name">Hai %1$s</string>
     <string name="cashflow">Cashflow: %1$s%2$s %3$s</string>
     <string name="search_transactions">Cari transaksi</string>
-    <string name="ivy_wallet_open_source">Fern Wallet adalah sumber terbuka</string>
+    <string name="fern_wallet_open_source">Fern Wallet adalah sumber terbuka</string>
     <string name="savings_goal">Tujuan tabungan</string>
     <string name="quick_access">Akses cepat</string>
     <string name="settings">Pengaturan</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">Mode Gelap</string>
     <string name="auto_mode">Mode Otomatis</string>
     <string name="planned_payments">Pembayaran\nTerencana</string>
-    <string name="share_ivy">Bagikan Fern</string>
+    <string name="share_fern">Bagikan Fern</string>
     <string name="reports">Laporan</string>
     <string name="loans">Pinjaman</string>
     <string name="set_currency">Atur mata uang</string>
@@ -245,7 +245,7 @@
     <string name="hide_income_description">Klik pada pendapatan yang tersembunyi untuk menampilkan saldo selama 5 detik</string>
     <string name="other">Lainnya</string>
     <string name="rate_us_on_google_play">Beri peringkat kepada kami di Google Play</string>
-    <string name="share_ivy_wallet">Bagikan Fern Wallet</string>
+    <string name="share_fern_wallet">Bagikan Fern Wallet</string>
     <string name="product">Produk</string>
     <string name="danger_zone">Zona Bahaya</string>
     <string name="delete_all_user_data">Hapus semua data pengguna</string>
@@ -382,13 +382,13 @@
     <string name="set_a_budget_description">Fern Wallet tidak hanya membantu Anda melacak pengeluaran secara pasif tetapi juga proaktif membuat masa depan keuangan Anda dengan menetapkan anggaran dan mematuhinya.</string>
     <string name="expenses_piechart_description">Anda dapat melihat struktur pengeluaran Anda berdasarkan kategori! Cobalah, ketuk tombol Pengeluaran abu-abu/hitam tepat di bawah saldo Anda.</string>
     <string name="expenses_piechart">Diagram Lingkaran Pengeluaran</string>
-    <string name="review_ivy_wallet">Ulasan Fern Wallet</string>
+    <string name="review_fern_wallet">Ulasan Fern Wallet</string>
     <string name="help_us_grow">Bantu kami berkembang sehingga kami dapat berinvestasi lebih banyak dalam pengembangan dan membuat aplikasi lebih baik untuk Anda. Dengan membagikan Fern Wallet, Anda akan membuat dua pengembang senang dan juga membantu teman untuk mengontrol keuangan mereka.</string>
     <string name="share_with_friends">Bagikan dengan teman</string>
     <string name="make_a_report_description">Anda dapat membuat laporan untuk mendapatkan wawasan mendalam tentang pendapatan dan pengeluaran Anda. Saring transaksi Anda berdasarkan jenis, periode waktu, kategori, akun, jumlah, kata kunci, dan lainnya untuk mendapatkan pandangan yang lebih baik tentang keuangan Anda.</string>
     <string name="make_a_report">Buat laporan</string>
     <string name="we_need_your_help">Kami butuh bantuan Anda!</string>
-    <string name="ivy_wallet_is_opensource">Fern Wallet adalah sumber terbuka!</string>
+    <string name="fern_wallet_is_opensource">Fern Wallet adalah sumber terbuka!</string>
     <string name="contribute">Berkontribusi</string>
     <string name="adjust_balance">Atur saldo</string>
     <string name="authentication_required">Autentikasi diperlukan</string>

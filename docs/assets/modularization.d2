@@ -1,11 +1,11 @@
-ivy-res: ":ivy-resources" {
+fern-res: ":fern-resources" {
   "Shared resources"
   "strings and drawables"
 }
-ivy-base: ":ivy-base" {
+fern-base: ":fern-base" {
   "Code shared everywhere"
 }
-ivy-data: ":ivy-data" {
+fern-data: ":fern-data" {
   "Data Layer" {
     style {
       fill: blue
@@ -14,7 +14,7 @@ ivy-data: ":ivy-data" {
   }
   "CRUD: Repositories & DataSources"
 }
-ivy-domain: ":ivy-domain" {
+fern-domain: ":fern-domain" {
   "Domain Layer" {
     style {
       fill: blue
@@ -23,15 +23,15 @@ ivy-domain: ":ivy-domain" {
   }
   "Business logic & rules"
 }
-ivy-common-ui: ":ivy-common-ui" {
+fern-common-ui: ":fern-common-ui" {
   "UI components bundled with domain logic"
 }
-ivy-nav: ":ivy-navigation" {
+fern-nav: ":fern-navigation" {
   "Screen destinations"
   "Navigation logic"
 }
-ivy-design: ":ivy-design" {
-  "Ivy's design system"
+fern-design: ":shared:ui:core" {
+  "Fern's design system"
 }
 screens: ":screen/feature" {
   "UI Layer" {
@@ -50,18 +50,18 @@ app: ":app" {
   "Wires the implementation of all screens"
 }
 
-ivy-data -> ivy-base
-ivy-domain -> ivy-data
-ivy-domain -> ivy-base
+fern-data -> fern-base
+fern-domain -> fern-data
+fern-domain -> fern-base
 
-ivy-design -> ivy-res
-ivy-nav -> ivy-domain
-ivy-nav -> ivy-design
+fern-design -> fern-res
+fern-nav -> fern-domain
+fern-nav -> fern-design
 
-ivy-common-ui -> ivy-nav
+fern-common-ui -> fern-nav
 
-screens -> ivy-common-ui
-screens -> ivy-nav
-screens -> ivy-res
+screens -> fern-common-ui
+screens -> fern-nav
+screens -> fern-res
 
 app -> screens

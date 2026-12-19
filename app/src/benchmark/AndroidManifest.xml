@@ -7,8 +7,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <provider
-            android:name="com.ivy.wallet.benchmark.BenchmarkSeedProvider"
-            android:authorities="com.ivy.benchmark.seed"
+            android:name="com.fernwallet.wallet.benchmark.BenchmarkSeedProvider"
+            android:authorities="com.fernwallet.benchmark.seed"
             android:exported="true" />
     </application>
 </manifest>

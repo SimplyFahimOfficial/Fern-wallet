@@ -54,12 +54,12 @@ jobs:
           [ -s "$STARTUP" ] || { echo "::error::No startup-prof.txt next to the profile: the startup collection did not run"; exit 1; }
           echo "$PROFILE: $RULES rules; $STARTUP: $(grep -c '^[HSP]*L' "$STARTUP" || true) rules"
           [ "$RULES" -ge 500 ] || { echo "::error::Only $RULES rules; the journeys probably did not run"; exit 1; }
-          for prefix in 'Lcom/ivy/wallet/RootActivity;' 'Lcom/ivy/home/' 'Lcom/ivy/accounts/' 'Lcom/ivy/transactions/' 'Lcom/ivy/search/' 'Lcom/ivy/transaction/'; do
+          for prefix in 'Lcom/fernwallet/wallet/RootActivity;' 'Lcom/fernwallet/home/' 'Lcom/fernwallet/accounts/' 'Lcom/fernwallet/transactions/' 'Lcom/fernwallet/search/' 'Lcom/fernwallet/transaction/'; do
             grep -q -- "$prefix" "$PROFILE" || { echo "::error::No rule for $prefix: its journey did not run"; exit 1; }
           done
-          grep -q -- 'Lcom/ivy/wallet/RootActivity;' "$STARTUP" || { echo "::error::The startup profile has no rule for RootActivity"; exit 1; }
+          grep -q -- 'Lcom/fernwallet/wallet/RootActivity;' "$STARTUP" || { echo "::error::The startup profile has no rule for RootActivity"; exit 1; }
           # Launch only: a rule from a later journey means the two collections were mixed up.
-          ! grep -q -- 'Lcom/ivy/search/' "$STARTUP" || { echo "::error::The startup profile contains search rules"; exit 1; }
+          ! grep -q -- 'Lcom/fernwallet/search/' "$STARTUP" || { echo "::error::The startup profile contains search rules"; exit 1; }
           {
             echo "### Baseline profile generated"
             echo

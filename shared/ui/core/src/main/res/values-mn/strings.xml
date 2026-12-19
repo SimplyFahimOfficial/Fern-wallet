@@ -96,7 +96,7 @@
     <string name="hi_name">Сайн уу, %1$s</string>
     <string name="cashflow">Урсгал: %1$s%2$s %3$s</string>
     <string name="search_transactions">Гүйлгээ хайх</string>
-    <string name="ivy_wallet_open_source">Fern Хэтэвч бол open-source апп</string>
+    <string name="fern_wallet_open_source">Fern Хэтэвч бол open-source апп</string>
     <string name="savings_goal">Хадгаламжийн зорилт</string>
     <string name="quick_access">Шуурхай цэс</string>
     <string name="settings">Тохиргоо</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">Харанхуй горим</string>
     <string name="auto_mode">Систем (auto)</string>
     <string name="planned_payments">Төлөвлөгөөт\nтөлбөрүүд</string>
-    <string name="share_ivy">Fern-г түгээх</string>
+    <string name="share_fern">Fern-г түгээх</string>
     <string name="reports">Тайлангууд</string>
     <string name="loans">Зээл</string>
     <string name="set_currency">Тэмдэгт тохируулах</string>
@@ -242,7 +242,7 @@
     <string name="hide_balance_description">Нуугдсан дүн дээр дарвал 5 секунд харагдана</string>
     <string name="other">Бусад</string>
     <string name="rate_us_on_google_play">Google Play дээр үнэлгээ өгөх</string>
-    <string name="share_ivy_wallet">Fern Хэтэвчийг түгээх</string>
+    <string name="share_fern_wallet">Fern Хэтэвчийг түгээх</string>
     <string name="product">Бүтээгдэхүүн</string>
     <string name="danger_zone">Аюултай бүс</string>
     <string name="delete_all_user_data">Бүх мэдээллийг устгах</string>
@@ -379,13 +379,13 @@
     <string name="set_a_budget_description">Fern Хэтэвч танд зөвхөн өөрийн санхүүгээ хянахад туслаад зогсохгүй, төсөв үүсгэж, түүнийгээ мөрдөхөд тусалдаг.</string>
     <string name="expenses_piechart_description">Зарлагуудаа ангиллаар нь задалж хараарай! Дансны үлдэгдлийн доор байгаа Зардлууд гэсэн саарал товчин дээр дараад туршаад үзээрэй.</string>
     <string name="expenses_piechart">Зарлагын PieChart</string>
-    <string name="review_ivy_wallet">Fern Хэтэвч-г үнэлэх</string>
+    <string name="review_fern_wallet">Fern Хэтэвч-г үнэлэх</string>
     <string name="help_us_grow">Биднийг дэмжиж аппаа илүү сайжруулахад туслаарай. Fern Хэтэвчийг найздаа түгээснээр та түүнд санхүүгээ хянахад туслахаас гадна хоёр хөгжүүлэгчийг их баярлуулна шүү.</string>
     <string name="share_with_friends">Найзууддаа түгээх</string>
     <string name="make_a_report_description">Та өөрийн орлого зарлагын талаар дэлгэрэнгүй тайлан үүсгэх боломжтой. Гүйлгээний төрөл, хугацаа, ангилал, данс, дүн, түлхүүр үгс зэргээг шүүж өөрийн санхүүгийн нарийвчилсан мэдээллийг аваарай.</string>
     <string name="make_a_report">Тайлан гаргах</string>
     <string name="we_need_your_help">Бидэнд тусламж хэрэгтэй байна!</string>
-    <string name="ivy_wallet_is_opensource">Fern Хэтэвч бол нээлттэй эхийн апп!</string>
+    <string name="fern_wallet_is_opensource">Fern Хэтэвч бол нээлттэй эхийн апп!</string>
     <string name="contribute">Хуруу нэмэх</string>
     <string name="adjust_balance">Үлдэгдэл өөрчлөх</string>
     <string name="authentication_required">Нэвтрэх шаардлагатай</string>

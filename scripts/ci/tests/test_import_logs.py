@@ -7,10 +7,10 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 FILES = [
-    "feature/import-data/src/main/java/com/ivy/importdata/csvimport/ImportViewModel.kt",
-    "feature/import-data/src/main/java/com/ivy/importdata/csv/CSVViewModel.kt",
-    "temp/legacy-code/src/main/java/com/ivy/legacy/domain/deprecated/logic/csv/CSVImporter.kt",
-    "feature/import-data/src/main/java/com/ivy/importdata/csv/domain/CSVImporterV2.kt",
+    "feature/import-data/src/main/java/com/fernwallet/importdata/csvimport/ImportViewModel.kt",
+    "feature/import-data/src/main/java/com/fernwallet/importdata/csv/CSVViewModel.kt",
+    "temp/legacy-code/src/main/java/com/fernwallet/legacy/domain/deprecated/logic/csv/CSVImporter.kt",
+    "feature/import-data/src/main/java/com/fernwallet/importdata/csv/domain/CSVImporterV2.kt",
 ]
 # Timber.e(e) / Timber.e(e, "...") hand the exception, and with it its message, to the tree.
 LOGS_AN_EXCEPTION = re.compile(r"\bTimber\.\w+\(\s*(?:e|ex|t|throwable)\b")

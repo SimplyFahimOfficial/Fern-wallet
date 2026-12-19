@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">@color/ivy</color>
+    <color name="colorPrimary">@color/fern</color>
     <color name="colorPrimaryDark">@color/black</color>
     <color name="colorAccent">@color/black</color>
 
@@ -13,7 +13,7 @@
     <color name="mediumWhite">#FFEFEEF0</color>
 
     <!-- Fern Wallet brand primary -->
-    <color name="ivy">#13876A</color>
+    <color name="fern">#13876A</color>
 
     <color name="green">#14CC9E</color>
 

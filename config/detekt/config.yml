@@ -581,7 +581,7 @@ style:
         value: 'TODO:'
     allowedPatterns: ''
   ForbiddenImport:
-    # MOT-02: animation specs come from IvyMotion (the motion package and code scheduled for deletion are exempt).
+    # MOT-02: animation specs come from FernMotion (the motion package and code scheduled for deletion are exempt).
     active: true
     excludes: ['**/design/system/motion/**', '**/temp/**', '**/test/**', '**/androidTest/**', '**/benchmark/**']
     imports: []

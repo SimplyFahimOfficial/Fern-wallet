@@ -100,7 +100,7 @@ lint/reports/
 
 # JS
 node_modules/*
-/ci-actions/compose-stability/ivy-compose-stability-report.txt
+/ci-actions/compose-stability/fern-compose-stability-report.txt
 
 # Kotlin Compiler
 .kotlin/sessions/*

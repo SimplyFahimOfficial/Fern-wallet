@@ -96,7 +96,7 @@
     <string name="hi_name">Привет, %1$s</string>
     <string name="cashflow">Денежный поток: %1$s%2$s %3$s</string>
     <string name="search_transactions">Поиск транзакций</string>
-    <string name="ivy_wallet_open_source">Fern Wallet — open-source проект</string>
+    <string name="fern_wallet_open_source">Fern Wallet — open-source проект</string>
     <string name="savings_goal">Цель накоплений</string>
     <string name="quick_access">Быстрый доступ</string>
     <string name="settings">Настройки</string>
@@ -104,7 +104,7 @@
     <string name="dark_mode">Тёмная\nтема</string>
     <string name="auto_mode">Системная\nтема</string>
     <string name="planned_payments">Запланированные платежи</string>
-    <string name="share_ivy">Поделись Fern</string>
+    <string name="share_fern">Поделись Fern</string>
     <string name="reports">Отчёты</string>
     <string name="loans">Кредиты</string>
     <string name="set_currency">Установите валюту</string>
@@ -242,7 +242,7 @@
     <string name="hide_balance_description">Нажмите на скрытый баланс, чтобы показать его на 5 секунд</string>
     <string name="other">Другое</string>
     <string name="rate_us_on_google_play">Оцените нас в Google Play</string>
-    <string name="share_ivy_wallet">Поделитесь Fern Wallet</string>
+    <string name="share_fern_wallet">Поделитесь Fern Wallet</string>
     <string name="product">Продукт</string>
     <string name="danger_zone">Опасная зона</string>
     <string name="delete_all_user_data">Удалить все данные пользователя</string>
@@ -379,13 +379,13 @@
     <string name="set_a_budget_description">Fern Wallet помогает не только пассивно отслеживать ваш бюджет, но и проактивно создавать ваше финансовое будущее, задавая бюджеты и придерживаясь его.</string>
     <string name="expenses_piechart_description">Вы можете видеть структуру ваших расходов по категориям! Попробуйте, нажмите на серую/чёрную кнопку \"Расходы\" прямо под вашим балансом.</string>
     <string name="expenses_piechart">Круговая диаграмма Расходов</string>
-    <string name="review_ivy_wallet">Оцените Fern Wallet</string>
+    <string name="review_fern_wallet">Оцените Fern Wallet</string>
     <string name="help_us_grow">Помогите нам расти, чтобы мы могли больше вкладываться в разработку и делать приложение лучше для вас. Если вы поделитесь Fern Wallet, вы обрадуете двух разработчиков и поможете друзьям взять под контроль их финансы.</string>
     <string name="share_with_friends">Поделитесь с друзьями</string>
     <string name="make_a_report_description">Вы можете генерировать отчёты, чтобы получить глубокое понимание ваших доходов и трат. Фильтруйте ваши транзакции по типу, периоду времени, категории, учётным записям, количеству, ключевым словам и многому другому, чтобы получить более репрезентативную картину ваших финансов.</string>
     <string name="make_a_report">Сделайте отчёт</string>
     <string name="we_need_your_help">Нам нужна ваша помощь!</string>
-    <string name="ivy_wallet_is_opensource">Fern Wallet - это open-source проект!</string>
+    <string name="fern_wallet_is_opensource">Fern Wallet - это open-source проект!</string>
     <string name="contribute">Внести свой вклад</string>
     <string name="adjust_balance">Скорректировать баланс</string>
     <string name="authentication_required">Аутентификация не удалась</string>
