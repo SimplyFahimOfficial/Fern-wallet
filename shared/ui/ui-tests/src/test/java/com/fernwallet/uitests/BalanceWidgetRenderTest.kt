@@ -17,13 +17,18 @@ import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.compose
+import androidx.glance.appwidget.state.getAppWidgetState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.fernwallet.ui.R
 import com.fernwallet.widget.balance.PrefsKey
 import com.fernwallet.widget.balance.WalletBalanceWidget
 import com.fernwallet.widget.balance.balanceWidgetIds
+import com.fernwallet.widget.balance.publishHidden
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -97,5 +102,24 @@ class BalanceWidgetRenderTest {
         shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(legacyId, info)
 
         runBlocking { balanceWidgetIds(context) } shouldContain GlanceAppWidgetManager(context).getGlanceIdBy(legacyId)
+    }
+
+    @Test
+    fun `hiding the balance reaches a widget placed by a build before the package rename`() {
+        val legacyId = AppWidgetHost(context, 1).allocateAppWidgetId()
+        val info = AppWidgetProviderInfo().apply {
+            provider = ComponentName(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java)
+        }
+        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(legacyId, info)
+        WorkManagerTestInitHelper.initializeTestWorkManager(context) // Glance's session runs as unique work
+        val widget = WalletBalanceWidget(getAppStarter = { error("not clicked") }, hidesAmounts = flowOf(true))
+        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(legacyId)
+
+        runBlocking {
+            publishHidden(context, widget)
+
+            val state = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)
+            state[booleanPreferencesKey(PrefsKey.APP_LOCKED)] shouldBe true
+        }
     }
 }

@@ -31,14 +31,19 @@ import com.fernwallet.wallet.domain.deprecated.logic.notification.TransactionRem
 import com.fernwallet.widget.balance.WalletBalanceWidgetWorker
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.assertions.withClue
-import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.mockk
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 /**
@@ -66,14 +71,39 @@ class LegacyWorkerNamesTest {
         "com.ivy.widget.balance.WalletBalanceWidgetWorker" to WalletBalanceWidgetWorker::class.java,
     )
 
+    /** Records which class each requested worker name was built as, so a test sees the worker really was invoked. */
+    private class RecordingFactory(private val delegate: WorkerFactory) : WorkerFactory() {
+        val built = CopyOnWriteArrayList<Pair<String, ListenableWorker?>>()
+
+        override fun createWorker(
+            appContext: Context,
+            workerClassName: String,
+            p: WorkerParameters,
+        ): ListenableWorker? =
+            delegate.createWorker(appContext, workerClassName, p).also { built += workerClassName to it }
+
+        fun builtFor(name: String): ListenableWorker? = built.single { it.first == name }.second
+    }
+
+    private lateinit var factory: RecordingFactory
+
     private fun initWorkManager(upgraded: Boolean) {
-        val config = if (upgraded) {
-            Configuration.Builder(app.workManagerConfiguration)
-        } else {
-            // What the app would use without the compatibility mapping.
-            Configuration.Builder().setWorkerFactory(app.workerFactory)
+        // Upgraded: the app's own factory, with the legacy mapping. Not upgraded: without it.
+        factory = RecordingFactory(if (upgraded) app.workManagerConfiguration.workerFactory else app.workerFactory)
+        val config = Configuration.Builder().setWorkerFactory(factory).setExecutor(SynchronousExecutor()).build()
+        WorkManagerTestInitHelper.initializeTestWorkManager(app, config)
+    }
+
+    /**
+     * Waits for the job's outcome (workers run on their own coroutine dispatcher, so the state is RUNNING for a
+     * while): finished, or back to ENQUEUED after a run asked for a retry. Never returns an unstarted or running job.
+     */
+    private fun outcome(id: UUID): WorkInfo = runBlocking {
+        withTimeout(OUTCOME_TIMEOUT_MILLIS) {
+            work.getWorkInfoByIdFlow(id).filterNotNull().first {
+                it.state.isFinished || (it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0)
+            }
         }
-        WorkManagerTestInitHelper.initializeTestWorkManager(app, config.setExecutor(SynchronousExecutor()).build())
     }
 
     /** A request exactly as an old build persisted it: current constraints and timing, old class name. */
@@ -84,7 +114,13 @@ class LegacyWorkerNamesTest {
         OneTimeWorkRequest.Builder(worker).build().storedAs(oldName)
 
     private fun periodic(oldName: String, worker: Class<out ListenableWorker>, constraints: Constraints) =
-        PeriodicWorkRequest.Builder(worker, 12, TimeUnit.HOURS).setConstraints(constraints).build().storedAs(oldName)
+        PeriodicWorkRequest.Builder(worker, 12, TimeUnit.HOURS)
+            .setInitialDelay(12, TimeUnit.HOURS) // as the schedulers do: never started by the test
+            .setConstraints(constraints).build().storedAs(oldName)
+
+    private companion object {
+        const val OUTCOME_TIMEOUT_MILLIS = 60_000L // a hang guard, not a delay: the wait ends at the outcome
+    }
 
     private fun infos(name: String): List<WorkInfo> = work.getWorkInfosForUniqueWork(name).get()
 
@@ -123,9 +159,12 @@ class LegacyWorkerNamesTest {
             val request = oneTime(old, worker)
             work.enqueueUniqueWork("legacy-$i", ExistingWorkPolicy.KEEP, request).result.get()
 
-            // Built and run: some workers ask for a retry under Robolectric (no Glance host, no data), none fail.
-            val ran = listOf(WorkInfo.State.SUCCEEDED, WorkInfo.State.ENQUEUED)
-            withClue(old) { infos("legacy-$i").single().state shouldBeIn ran }
+            val info = outcome(request.id)
+
+            withClue(old) {
+                factory.builtFor(old)!!.javaClass shouldBe worker // invoked as the current class
+                info.state shouldBe WorkInfo.State.SUCCEEDED
+            }
         }
     }
 
@@ -133,9 +172,13 @@ class LegacyWorkerNamesTest {
     fun `without the mapping the same stored jobs fail, which is what this guards against`() {
         initWorkManager(upgraded = false)
         legacy.entries.forEachIndexed { i, (old, worker) ->
-            work.enqueueUniqueWork("legacy-$i", ExistingWorkPolicy.KEEP, oneTime(old, worker)).result.get()
+            val request = oneTime(old, worker)
+            work.enqueueUniqueWork("legacy-$i", ExistingWorkPolicy.KEEP, request).result.get()
 
-            infos("legacy-$i").single().state shouldBe WorkInfo.State.FAILED
+            withClue(old) {
+                outcome(request.id).state shouldBe WorkInfo.State.FAILED
+                factory.builtFor(old) shouldBe null // nothing could build it
+            }
         }
     }
 
@@ -192,11 +235,12 @@ class LegacyWorkerNamesTest {
         initWorkManager(upgraded = true)
         val stored = oneTime("com.ivy.widget.balance.WalletBalanceWidgetWorker", WalletBalanceWidgetWorker::class.java)
         work.enqueueUniqueWork("wallet_balance_widget_update", ExistingWorkPolicy.KEEP, stored).result.get()
+        outcome(stored.id).state shouldBe WorkInfo.State.SUCCEEDED
 
         WalletBalanceWidgetWorker.enqueue(app)
 
-        val after = infos("wallet_balance_widget_update").single()
-        after.id shouldNotBe stored.id
-        after.state shouldNotBe WorkInfo.State.FAILED
+        val replacement = infos("wallet_balance_widget_update").single()
+        replacement.id shouldNotBe stored.id
+        outcome(replacement.id).state shouldBe WorkInfo.State.SUCCEEDED
     }
 }

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-@Deprecated("legacy - use FernDataStore (com.fernwallet.data.datastore) instead")
+@Deprecated("legacy - use Context.dataStore from com.fernwallet.data.datastore instead")
 @Singleton
 class FernDataStore @Inject constructor(
     @ApplicationContext private val appContext: Context

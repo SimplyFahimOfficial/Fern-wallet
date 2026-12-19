@@ -1,9 +1,6 @@
 package com.fernwallet.base.legacy
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import androidx.annotation.StringRes
 
 @Deprecated("Legacy. Will be removed.")
@@ -20,17 +17,5 @@ fun stringRes(
 
 @Deprecated("Legacy. Will be removed.")
 fun refreshWidget(widgetReceiver: Class<*>) {
-    val updateIntent = Intent(appContext, widgetReceiver)
-    updateIntent.action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-
-    val widgetManager = AppWidgetManager.getInstance(appContext)
-    val ids = widgetManager.getAppWidgetIds(
-        ComponentName(
-            appContext,
-            widgetReceiver
-        )
-    )
-    updateIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-
-    appContext.sendBroadcast(updateIntent)
+    sendWidgetUpdates(appContext, widgetReceiver)
 }

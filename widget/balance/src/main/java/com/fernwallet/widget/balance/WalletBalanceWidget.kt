@@ -133,8 +133,6 @@ open class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
     companion object {
         fun updateBroadcast(context: Context) {
             WidgetBase.updateBroadcast(context, WalletBalanceWidgetReceiver::class.java)
-            // Widgets placed by builds from before the package rename.
-            WidgetBase.updateBroadcast(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java)
         }
     }
 
@@ -320,7 +318,7 @@ suspend fun balanceWidgetIds(context: Context): List<GlanceId> {
 }
 
 /** Shows "Balance hidden" on every balance widget, with no amounts stored. */
-private suspend fun publishHidden(context: Context, widget: GlanceAppWidget) {
+suspend fun publishHidden(context: Context, widget: GlanceAppWidget) {
     balanceWidgetIds(context).forEach {
         updateAppWidgetState(context, PreferencesGlanceStateDefinition, it) { pref ->
             pref.toMutablePreferences().apply {

@@ -252,6 +252,7 @@
     <string name="import_csv_which_first">Which is first in the format?</string>
     <string name="import_csv_date_first">Date/Day (1,2,3...31)</string>
     <string name="import_csv_month_first">Month (1,2..12 / Jan, Feb..Dec)</string>
+    <string name="import_fern_export_description">Settings &gt; Backup &amp; data &gt; Backup data (do NOT use \"Export to CSV\"!)\nBackup files from older versions are read too.</string>
     <string name="import_upload_backup_step">Upload Backup (ZIP/CSV/JSON) file</string>
     <string name="import_upload_backup_button">Upload Backup file</string>
     <string name="piechart_empty_title">Nothing to chart</string>

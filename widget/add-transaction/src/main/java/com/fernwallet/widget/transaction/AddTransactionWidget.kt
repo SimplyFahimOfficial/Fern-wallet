@@ -9,7 +9,6 @@ open class AddTransactionWidget : AddTransactionWidgetBase(AddTransactionLayout.
     companion object {
         fun updateBroadcast(context: Context) {
             WidgetBase.updateBroadcast(context, AddTransactionWidget::class.java)
-            WidgetBase.updateBroadcast(context, com.ivy.widget.transaction.AddTransactionWidget::class.java)
         }
     }
 }
