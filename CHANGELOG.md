@@ -8,9 +8,10 @@ Release notes for published builds are generated on the
 ### Storage identity and icon licensing (PR-16)
 - **The wallet's files move to Fern names on the first start after the update** (`fernwallet.db`,
   `fern_wallet_datastore_v1`, `fern_wallet_prefs`). Each file is renamed once, after the database's pending writes
-  are saved into it; nothing is copied or deleted. If a file can't be moved it stays where it is and is used there,
-  so no update shows an empty wallet. Accounts, transactions, settings, the app lock, backup passwords, widgets and
-  scheduled backups are unchanged (`docs/Package-Identity.md`).
+  are saved into it; nothing is copied, and only the old database's cache files are removed. If a file can't be
+  moved it stays where it is and is used there, so no update shows an empty wallet. Accounts, transactions,
+  settings, the app lock, backup passwords, widgets and scheduled backups are unchanged
+  (`docs/Package-Identity.md`).
 - **New icon artwork in the icon picker.** The 305 picker icons were Iconsax files whose terms don't allow
   redistribution in an open-source repository. They now show Material Symbols, Simple Icons and
   cryptocurrency-icons artwork, or the brand's or coin's initials where no freely licensed logo exists. Every

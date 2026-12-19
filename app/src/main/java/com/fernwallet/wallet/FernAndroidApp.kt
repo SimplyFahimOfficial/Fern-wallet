@@ -54,14 +54,13 @@ class FernAndroidApp : Application(), Configuration.Provider {
             .build()
 
     override fun onCreate() {
+        if (BuildConfig.DEBUG) {
+            Timber.plant(DebugTree()) // first, so the storage move below is logged
+        }
         // Before Hilt builds anything that opens storage: moves an older install's files to the Fern names.
         StorageIdentity.names(this)
         super.onCreate()
         appContext = this
-
-        if (BuildConfig.DEBUG) {
-            Timber.plant(DebugTree())
-        }
 
         // PERF-05: Room reports a write once it's committed, whichever code path made it (loans, card
         // payments, imports, planned payments...), so the balance widget no longer depends on each

@@ -3,6 +3,7 @@ ICO-02: the icon picker's artwork comes only from the licensed sources in script
 per stored ID. A file that was hand-edited, copied from elsewhere, or still holds Iconsax line art fails here.
 """
 import csv
+import hashlib
 import pathlib
 import re
 import unittest
@@ -12,6 +13,7 @@ DRAWABLES = ROOT / "shared/ui/core/src/main/res/drawable"
 TSV = ROOT / "scripts/icons/picker_icons.tsv"
 LICENSES = (ROOT / "ICON_LICENSES.md").read_text(encoding="utf-8")
 PINNED = ROOT / "docs/compat/icon-ids.txt"
+MANIFEST = ROOT / "scripts/icons/picker_icons.sha256"
 
 NOTES = {
     "material": "Material Symbols Rounded '{name}' (weight 500), Apache-2.0",
@@ -48,6 +50,18 @@ class PickerIconSourcesTest(unittest.TestCase):
                 self.assertNotIn("strokeColor", text)
                 self.assertNotIn("292D32", text.upper())
                 self.assertEqual(re.findall(r'android:fillColor="([^"]+)"', text), ["#FF000000"] * text.count("<path"))
+
+    def test_every_file_is_byte_for_byte_what_the_generator_wrote(self):
+        # A hand edit (or other artwork pasted under the same header) changes the hash. Regenerate instead.
+        expected = dict(reversed(line.split("  ")) for line in MANIFEST.read_text(encoding="utf-8").splitlines()
+                        if line and not line.startswith("#"))
+        self.assertEqual(set(expected), {f"ic_vue_{r[0]}.xml" for r in rows()})
+        for name, digest in expected.items():
+            with self.subTest(name):
+                self.assertEqual(hashlib.sha256((DRAWABLES / name).read_bytes()).hexdigest(), digest)
+
+    def test_every_logo_was_checked_against_simple_icons(self):
+        self.assertEqual([r[0] for r in rows() if r[1] in ("simpleicons", "cryptoicons") and r[3] == "-"], [])
 
     def test_every_file_is_listed_with_its_licence(self):
         for id_, *_ in rows():

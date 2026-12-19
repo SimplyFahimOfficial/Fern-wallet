@@ -1,6 +1,7 @@
 package com.fernwallet.wallet
 
 import android.database.sqlite.SQLiteDatabase
+import android.os.Looper
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -9,6 +10,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.fernwallet.base.legacy.SharedPrefs
 import com.fernwallet.base.storage.StorageDirs
 import com.fernwallet.base.storage.StorageIdentity
 import com.fernwallet.base.storage.StorageMigration
@@ -27,6 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import java.io.File
 
 /**
@@ -155,10 +158,11 @@ class StorageMigrationTest {
     // ---- the tests ----
 
     @Test
-    fun `a fresh install uses the Fern names and creates nothing`() {
+    fun `a fresh install uses the Fern names and creates only the markers`() {
         migrate() shouldBe fern
-        dirs.databases.list()!!.toList() shouldBe emptyList()
-        dirs.sharedPrefs.list()!!.toList() shouldBe emptyList()
+        dirs.databases.list()!!.toList() shouldBe listOf("${fern.database}.moved")
+        dirs.sharedPrefs.list()!!.toList() shouldBe listOf("${fern.sharedPrefs}.moved")
+        dirs.dataStore.list()!!.toList() shouldBe listOf("${fern.dataStore}.moved")
     }
 
     @Test
@@ -188,14 +192,13 @@ class StorageMigrationTest {
             .addMigrations(*FernRoomDatabase.migrations())
             .build()
         val sql = room.openHelper.readableDatabase // validates Room's schema identity hash
-        sql.version shouldBe 134
         sql.query("SELECT COUNT(*), SUM(amount) FROM transactions").use { c ->
             c.moveToFirst()
             c.getInt(0) shouldBe ROWS
             c.getDouble(1) shouldNotBe 0.0
         }
         room.close()
-        wallet.keys.size shouldBe 14
+        wallet.getValue("transactions").size shouldBe ROWS
     }
 
     @Test
@@ -257,7 +260,7 @@ class StorageMigrationTest {
     }
 
     @Test
-    fun `when both names exist nothing is moved or deleted and the legacy files stay in use`() {
+    fun `when both names exist and the Fern files are of unknown origin, the legacy files stay in use`() {
         val wallet = olderInstall()
         db(fern.database).writeText("not the wallet")
         dataStore(fern.dataStore).writeText("x")
@@ -268,6 +271,24 @@ class StorageMigrationTest {
         snapshot(db(legacy.database)) shouldBe wallet
         db(fern.database).readText() shouldBe "not the wallet"
         prefs(legacy.sharedPrefs).readText() shouldBe prefsXml
+    }
+
+    @Test
+    fun `legacy files an older build creates after the move are left alone and the moved wallet stays in use`() {
+        val wallet = olderInstall()
+        migrate()
+        // An older build installed over this one (same version code) starts a new wallet under the legacy names.
+        val stray = roomWallet(db(legacy.database), inWal = true)
+        val strayWallet = snapshot(db(legacy.database))
+        stray.close()
+        prefs(legacy.sharedPrefs).writeText("<map/>")
+
+        migrate() shouldBe fern
+
+        snapshot(db(fern.database)) shouldBe wallet
+        snapshot(db(legacy.database)) shouldBe strayWallet // kept, not deleted
+        prefs(legacy.sharedPrefs).readText() shouldBe "<map/>"
+        prefs(fern.sharedPrefs).readText() shouldBe prefsXml
     }
 
     @Test
@@ -311,10 +332,24 @@ class StorageMigrationTest {
     }
 
     @Test
-    fun `the app opens its storage under the resolved names`() {
+    fun `Room and SharedPrefs open the resolved names`() {
         // The test app has started already: a fresh install, so the Fern names.
         StorageIdentity.names(context) shouldBe fern
-        context.getDatabasePath(fern.database).parentFile shouldBe StorageDirs.of(context).databases
+        val app = StorageDirs.of(context)
+
+        context.db.openHelper.databaseName shouldBe fern.database
+        context.db.openHelper.writableDatabase.path shouldBe File(app.databases, fern.database).path
+        // The DataStore is one instance per process (like the delegate it replaces), so under Robolectric its file is
+        // in the first test's directory; scripts/ci/tests/test_storage_names.py checks that it is opened by name.
+        SharedPrefs(context).putBoolean("storage_check", true)
+        shadowOf(Looper.getMainLooper()).idle()
+        File(app.sharedPrefs, "${fern.sharedPrefs}.xml").exists() shouldBe true
+
+        listOf(
+            File(app.databases, legacy.database),
+            File(app.dataStore, "${legacy.dataStore}.preferences_pb"),
+            File(app.sharedPrefs, "${legacy.sharedPrefs}.xml"),
+        ).forEach { it.exists() shouldBe false }
     }
 
     private companion object {

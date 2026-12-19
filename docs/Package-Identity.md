@@ -32,12 +32,17 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
 
 - **Move, don't copy.** Each store is one atomic rename in its own directory: no extra space, no duplicate, and a
   kill at any moment leaves either the old or the new name. Before the database moves, its WAL is checkpointed into
-  the file (`wal_checkpoint(TRUNCATE)`) and `quick_check` must pass; an unfinished SharedPreferences write is
-  resolved the way SharedPreferences does (the `.bak` wins).
-- **Never an empty wallet.** A store that can't be moved (corrupt database, blocked checkpoint, full or read-only
-  storage, or a Fern-named file or WAL already there) keeps its legacy name and is opened there, unchanged; the
-  next start tries again. Nothing is deleted except the old database's `-shm` and empty `-wal`/`-journal` after
-  the move. The platform's corrupt-database handler, which deletes the file, is replaced while checking it.
+  the file (`wal_checkpoint(TRUNCATE)`) and must be left empty, so the one file holds every committed write; an
+  unfinished SharedPreferences write is resolved the way SharedPreferences does (the `.bak` wins).
+- **Never an empty wallet.** A store that can't be moved (unreadable database, blocked checkpoint, full or
+  read-only storage, or a Fern-named file or WAL of unknown origin already there) keeps its legacy name and is
+  opened there, unchanged; the next start tries again (one open and checkpoint, no scan). Nothing is deleted except
+  the old database's `-shm` and empty `-wal`/`-journal` after the move. The platform's corrupt-database handler,
+  which deletes the file, is replaced during the checkpoint.
+- **Conflicts.** A `<fern name>.moved` marker next to each store records that its Fern files are the wallet. If
+  legacy files appear later (an older build installed over this one, possible while every build has version code
+  206), they are kept and not used. Without the marker, Fern-named files are of unknown origin: the legacy files
+  stay in use and neither is touched.
 - **Unchanged:** database contents and schema history (`room_master_table`, migrations 105 to 134, the schema
   folder `shared/data/core/schemas/com.fernwallet.data.db.FernRoomDatabase/`), preference keys, the DataStore
   keys, Keystore aliases and wrapped backup passwords (stored inside these files), backup formats, WorkManager's
@@ -45,7 +50,8 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
 - **Kept legacy:** `datastore/ivy_wallet.preferences_pb`, written by a store old versions had and nothing has read
   since; it is not moved, only deleted by "Delete all data" (`LogoutLogic`).
 - Tests: `StorageMigrationTest` (fresh install, older install with every table filled, a killed process's WAL,
-  interrupted moves, repeated runs, `.bak`, conflicts, failed renames, a corrupt database).
+  interrupted moves, repeated runs, `.bak`, both conflict cases, a stray Fern WAL, failed renames, a corrupt
+  database, and Room, DataStore and `SharedPrefs` opening the resolved names).
 
 ## What intentionally did not change (legacy identities)
 

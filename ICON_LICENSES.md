@@ -32,8 +32,8 @@ category or account stores the name it was given (`docs/compat/icon-ids.txt`); o
 - Brand and coin marks are trademarks of their owners and only identify what the user's category or account is
   about (nominative use), with no endorsement implied.
 - **Guarded by** `scripts/ci/tests/test_icon_ids.py` (every stored ID still resolves and is offered) and
-  `scripts/ci/tests/test_picker_icon_sources.py` (every file is generated from a listed source and none is
-  Iconsax artwork).
+  `scripts/ci/tests/test_picker_icon_sources.py` (every file is generated from a listed source, matches the hash
+  in `scripts/icons/picker_icons.sha256`, and every logo was checked against Simple Icons).
 
 ## Other icons
 

@@ -168,4 +168,4 @@ Automated checks don't establish legal compliance. The owner should review:
 2. Whether GDPR, India's DPDP Act 2023 or other laws apply to your distribution, and whether you need a contact
    address that isn't a public issue tracker.
 3. Data-safety forms if you publish to Google Play (no network access, on-device storage, no data collection).
-5. Repository settings in [CI_CD.md → Repository settings](CI_CD.md#repository-settings-manual).
+4. Repository settings in [CI_CD.md → Repository settings](CI_CD.md#repository-settings-manual).
