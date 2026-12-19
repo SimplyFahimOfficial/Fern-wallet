@@ -1,34 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'power' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M10.5,16H13.5C16,16 17.5,14.2 17.5,12V6.91C17.5,5.86 16.64,5 15.59,5H8.4201C7.3701,5 6.5101,5.86 6.5101,6.91V12C6.5001,14.2 8,16 10.5,16Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M9.5,2V5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M14.5,2V5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,22V16"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M460-202.87h40v-75.2L637.13-415.2v-181.93H322.87v181.93L460-278.07v75.2Zm-91 45.5v-82.15L258.22-350.3q-12.68-12.68-19.51-29.21-6.84-16.53-6.84-34.69v-182.93q0-37.78 26.61-64.51 26.61-26.73 64.39-26.73h37.85l-45.5 45.26v-159.52q0-19.15 13.17-32.33 13.18-13.17 32.33-13.17t32.32 13.17q13.18 13.18 13.18 32.33v114.5h147.56v-114.5q0-19.15 13.18-32.33 13.17-13.17 32.32-13.17t32.33 13.17q13.17 13.18 13.17 32.33v159.52l-45.5-45.26h37.85q37.78 0 64.39 26.73t26.61 64.51v182.93q0 18.16-6.84 34.69-6.83 16.53-19.51 29.21L591-239.52v82.15q0 19.15-13.17 32.33-13.18 13.17-32.33 13.17h-131q-19.15 0-32.33-13.17Q369-138.22 369-157.37ZM480-400Z" />
+  </group>
 </vector>

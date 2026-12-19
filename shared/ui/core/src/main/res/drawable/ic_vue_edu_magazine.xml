@@ -1,34 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'newspaper' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M22,16.7399V4.6699C22,3.4699 21.02,2.5799 19.83,2.6799H19.77C17.67,2.8599 14.48,3.9299 12.7,5.0499L12.53,5.1599C12.24,5.3399 11.76,5.3399 11.47,5.1599L11.22,5.0099C9.44,3.8999 6.26,2.8399 4.16,2.6699C2.97,2.5699 2,3.4699 2,4.6599V16.7399C2,17.6999 2.78,18.5999 3.74,18.7199L4.03,18.7599C6.2,19.0499 9.55,20.1499 11.47,21.1999L11.51,21.2199C11.78,21.3699 12.21,21.3699 12.47,21.2199C14.39,20.1599 17.75,19.0499 19.93,18.7599L20.26,18.7199C21.22,18.5999 22,17.6999 22,16.7399Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,5.49V20.49"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M7.75,8.49H5.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M8.5,11.49H5.5"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M165.5-110.91q-37.54 0-64.27-26.73-26.73-26.73-26.73-64.27v-622.46q0-7.96 6.84-10.81 6.83-2.86 12.55 2.61l49.28 48.81 51.05-51.81q6.71-6.71 15.91-6.71t15.91 6.71l51.81 51.81 51.8-51.81q6.72-6.71 15.92-6.71 9.19 0 15.91 6.71l50.8 51.57 51.81-51.33q6.71-6.95 15.91-6.95t15.91 6.95L547.72-784l50.8-51.57q6.72-6.71 15.91-6.71 9.2 0 15.92 6.71l51.8 51.81 51.81-51.81q6.71-6.71 15.91-6.71t15.91 6.71l51.05 51.81 49.28-48.81q5.72-5.47 12.55-2.61 6.84 2.85 6.84 10.81v622.46q0 37.54-26.73 64.27-26.73 26.73-64.27 26.73h-629Zm0-91h270.91v-240H165.5v240Zm358.09 0H794.5v-76.18H523.59v76.18Zm0-163.59H794.5v-76.41H523.59v76.41ZM165.5-529.09h629v-112.82h-629v112.82Z" />
+  </group>
 </vector>

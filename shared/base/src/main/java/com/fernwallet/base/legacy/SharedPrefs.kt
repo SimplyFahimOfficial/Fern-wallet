@@ -1,6 +1,7 @@
 package com.fernwallet.base.legacy
 
 import android.content.Context
+import com.fernwallet.base.storage.StorageIdentity
 import android.content.SharedPreferences
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -14,8 +15,6 @@ class SharedPrefs @Inject constructor(
     appContext: Context
 ) {
     companion object {
-        private const val PREFS_FILENAME = "ivy_wallet_prefs"
-
         const val ONBOARDING_COMPLETED = "onboarding_completed"
 
         // -------------------------------------- UX ------------------------------------------------
@@ -55,7 +54,10 @@ class SharedPrefs @Inject constructor(
         const val DATA_BACKUP_COMPLETED = "data_backup_completed"
     }
 
-    private val preferences = appContext.getSharedPreferences(PREFS_FILENAME, Context.MODE_PRIVATE)
+    private val preferences = appContext.getSharedPreferences(
+        StorageIdentity.names(appContext).sharedPrefs,
+        Context.MODE_PRIVATE
+    )
 
     /** Every change, as its key, for settings that must apply at once (the lock and privacy flags). */
     fun changes(): Flow<String?> = callbackFlow {

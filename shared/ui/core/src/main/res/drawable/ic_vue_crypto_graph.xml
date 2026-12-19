@@ -1,32 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cryptocurrency-icons 0.18.1 black/grt.svg, CC0-1.0; trademark of its owner -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M11.2999,14C13.1777,14 14.6999,12.4777 14.6999,10.6C14.6999,8.7222 13.1777,7.2 11.2999,7.2C9.4221,7.2 7.8999,8.7222 7.8999,10.6C7.8999,12.4777 9.4221,14 11.2999,14Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"/>
-  <path
-      android:pathData="M15.1001,14.8L12.1001,17.8"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,22C17.5228,22 22,17.5228 22,12C22,6.4771 17.5228,2 12,2C6.4771,2 2,6.4771 2,12C2,17.5228 6.4771,22 12,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M16.5,7.3125V7.3125"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group
+      android:translateX="80"
+      android:translateY="80"
+      android:scaleX="25"
+      android:scaleY="25">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M16 0c8.837 0 16 7.163 16 16s-7.163 16-16 16S0 24.837 0 16 7.163 0 16 0zm4.707 19.543a1 1 0 00-1.414 0l-4 4a1 1 0 101.414 1.414l4-4a1 1 0 000-1.414zM15 7.25a6 6 0 100 12 6 6 0 000-12zm0 2a4 4 0 110 8 4 4 0 010-8zm7-2a1 1 0 100 2 1 1 0 000-2z" />
+  </group>
 </vector>

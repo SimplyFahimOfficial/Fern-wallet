@@ -1,34 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cryptocurrency-icons 0.18.1 black/iost.svg, CC0-1.0; trademark of its owner -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M11,2.6L4.5,6.4001C3.9,6.8 3.5,7.4001 3.5,8.1V15.8C3.5,16.5 3.9,17.2 4.5,17.5L11,21.3C11.6,21.7 12.4,21.7 13,21.3L19.5,17.5C20.1,17.1 20.5,16.5 20.5,15.8V8.1C20.5,7.4001 20.1,6.7 19.5,6.4001L13,2.6C12.4,2.2001 11.6,2.2001 11,2.6Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M17,9L12,6L7,9L17,15L12,18L7,15"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M11.5,10L9.5,12"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M14.5,12L12.5,14"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group
+      android:translateX="80"
+      android:translateY="80"
+      android:scaleX="25"
+      android:scaleY="25">
+    <path
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd"
+        android:pathData="M16 32C7.163 32 0 24.837 0 16S7.163 0 16 0s16 7.163 16 16-7.163 16-16 16zm8.5-21L16 6l-8.5 5v10l8.5 5 8.5-5zm-8.768 5.407l-1.031-.606-.623.368-1.476-.863.628-.37-3.33-1.959 6.271-3.688 5.917 3.438-1.586.938-4.327-2.53-3.131 1.842 1.754 1.032.897-.53 1.476.863-.902.533 1.03.606.736-.434 1.476.862-.74.437 3.673 2.162-6.27 3.687-6.525-3.79.027-1.843 6.495 3.787 3.13-1.841-2.098-1.235-.785.463-1.476-.862z" />
+  </group>
 </vector>

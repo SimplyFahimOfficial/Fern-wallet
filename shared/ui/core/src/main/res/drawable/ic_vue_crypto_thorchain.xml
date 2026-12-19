@@ -1,11 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'RUNE' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M12.7,11.7L16.8,15.8C17.3,16.4 17.1,17.3 16.4,17.6L6.1,21.9C5,22.4 4.1,21 4.9,20.2L12.7,11.7ZM12.7,11.7L8.6,7.5999C8.1,7.0999 8.3,6.0999 9,5.8L17.9,2.1C19,1.6999 19.9,2.9 19.2,3.7999L12.7,11.7Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM248.4 472H258.2Q272.6 472 279.5 467.2Q286.4 462.4 286.4 452.1Q286.4 441.9 279.4 437.5Q272.4 433.2 257.6 433.2H248.4ZM248.4 496.7V551.7H218V408.3H259.8Q289 408.3 303 419Q317.1 429.6 317.1 451.3Q317.1 463.9 310.1 473.8Q303.1 483.6 290.4 489.2Q322.7 537.5 332.5 551.7H298.8L264.6 496.7ZM467.3 408.3V501.1Q467.3 517 460.1 528.9Q453 540.9 439.6 547.3Q426.2 553.6 407.8 553.6Q380.2 553.6 364.9 539.5Q349.6 525.3 349.6 500.7V408.3H379.9V496.1Q379.9 512.6 386.6 520.4Q393.2 528.1 408.6 528.1Q423.5 528.1 430.2 520.3Q437 512.5 437 495.9V408.3ZM629.5 551.7H590.9L528.5 443.2H527.6Q529.5 472 529.5 484.2V551.7H502.4V408.3H540.7L602.9 515.7H603.6Q602.2 487.7 602.2 476.2V408.3H629.5ZM748.1 551.7H665.6V408.3H748.1V433.2H696V464.7H744.5V489.6H696V526.6H748.1Z" />
 </vector>

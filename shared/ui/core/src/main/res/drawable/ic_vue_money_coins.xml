@@ -1,27 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'toll' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M18.5,12.6499V16.3499C18.5,19.4699 15.59,21.9999 12,21.9999C8.41,21.9999 5.5,19.4699 5.5,16.3499V12.6499C5.5,15.7699 8.41,17.9999 12,17.9999C15.59,17.9999 18.5,15.7699 18.5,12.6499Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M18.5,7.65C18.5,8.56 18.25,9.4 17.81,10.12C16.74,11.88 14.54,13 12,13C9.46,13 7.26,11.88 6.19,10.12C5.75,9.4 5.5,8.56 5.5,7.65C5.5,6.09 6.23,4.68 7.4,3.66C8.58,2.63 10.2,2 12,2C13.8,2 15.42,2.63 16.6,3.65C17.77,4.68 18.5,6.09 18.5,7.65Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M18.5,7.65V12.65C18.5,15.77 15.59,18 12,18C8.41,18 5.5,15.77 5.5,12.65V7.65C5.5,4.53 8.41,2 12,2C13.8,2 15.42,2.63 16.6,3.65C17.77,4.68 18.5,6.09 18.5,7.65Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M599.28-151.87q-137.11 0-232.62-95.51-95.51-95.51-95.51-232.62t95.51-232.62q95.51-95.51 232.62-95.51t232.62 95.51q95.51 95.51 95.51 232.62T831.9-247.38q-95.51 95.51-232.62 95.51ZM206.11-190q-78.98-40.43-126.25-118.32Q32.59-386.2 32.59-480q0-93.8 47.39-171.68 47.39-77.89 125.89-117.84 24.11-13.83 44.69-1.01 20.59 12.81 20.59 41.44 0 10.48-6.5 21.3-6.5 10.81-16.74 17.01-57.98 30.43-91.15 86.9-33.17 56.47-33.17 123.88t33.17 123.88q33.17 56.47 91.15 86.9 10.24 6.2 16.74 16.51 6.5 10.32 6.5 21.8 0 28.11-20.35 41.42-20.34 13.32-44.69-.51Zm393.17-290Zm0 237.13q98.81 0 167.97-69.16Q836.41-381.2 836.41-480t-69.16-167.97q-69.16-69.16-167.97-69.16-98.8 0-167.96 69.16Q362.15-578.8 362.15-480t69.17 167.97q69.16 69.16 167.96 69.16Z" />
+  </group>
 </vector>

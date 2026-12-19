@@ -1,41 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'reviews' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M22,8V13C22,17 20,19 16,19H15.5C15.19,19 14.89,19.15 14.7,19.4L13.2,21.4C12.54,22.28 11.46,22.28 10.8,21.4L9.3,19.4C9.14,19.18 8.77,19 8.5,19H8C4,19 2,18 2,13V8C2,4 4,2 8,2H12"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M15.2,4.6201C14.87,3.6301 15.26,2.4101 16.34,2.0701C16.9,1.9001 17.6,2.0401 18,2.5701C18.38,2.0201 19.1,1.9001 19.66,2.0701C20.74,2.4001 21.13,3.6301 20.8,4.6201C20.29,6.1901 18.5,7.0001 18,7.0001C17.5,7.0001 15.73,6.2001 15.2,4.6201Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M15.9965,11H16.0054"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M11.9955,11H12.0045"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M7.9945,11H8.0035"
-      android:strokeLineJoin="round"
-      android:strokeWidth="2"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="m480-458.61 70.5 42.65q12.67 7.96 25.11-.74 12.43-8.69 8.96-23.37L566-520.61l62.98-54.69q11.43-10.2 6.84-24.37-4.6-14.18-20.28-15.42l-82.47-6.49-32.44-76.05q-5.73-13.91-20.64-13.91-14.9 0-20.62 13.91l-32.44 76.05-82.47 6.49q-15.68 1.24-20.28 15.42-4.59 14.17 6.84 24.37L394-520.61l-18.57 80.54q-3.47 14.68 8.96 23.37 12.44 8.7 25.11.74l70.5-42.65ZM231.87-231.87l-82.44 82.44q-21.63 21.63-49.59 9.77-27.97-11.86-27.97-42.36v-615.11q0-37.78 26.61-64.39t64.39-26.61h634.26q37.78 0 64.39 26.61t26.61 64.39v474.26q0 37.78-26.61 64.39t-64.39 26.61H231.87Zm-34-91h599.26v-474.26H162.87v508.5l35-34.24Zm-35 0v-474.26 474.26Z" />
+  </group>
 </vector>

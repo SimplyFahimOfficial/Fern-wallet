@@ -1,20 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'XMR' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M12,22C17.5228,22 22,17.5228 22,12C22,6.4771 17.5228,2 12,2C6.4771,2 2,6.4771 2,12C2,17.5228 6.4771,22 12,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M3.1001,15H7.0001V9L12.0001,15L17.0001,9V15H20.9001"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM364.5 568.1H321.9L280.9 501.4L240 568.1H200L258.4 477.2L203.7 391.9H244.9L282.9 455.3L320.1 391.9H360.3L305 479.3ZM461.3 568.1 418.9 429.9H417.8Q420.1 472 420.1 486.1V568.1H386.7V391.9H437.5L479.2 526.6H479.9L524.1 391.9H575V568.1H540.2V484.7Q540.2 478.8 540.3 471.1Q540.5 463.4 542 430.1H540.9L495.5 568.1ZM656.6 470.1H668.7Q686.4 470.1 694.8 464.2Q703.3 458.3 703.3 445.7Q703.3 433.1 694.7 427.8Q686 422.5 668 422.5H656.6ZM656.6 500.5V568.1H619.3V391.9H670.6Q706.5 391.9 723.7 405Q741 418.1 741 444.7Q741 460.2 732.4 472.4Q723.9 484.5 708.2 491.3Q748 550.7 760 568.1H718.6L676.5 500.5Z" />
 </vector>

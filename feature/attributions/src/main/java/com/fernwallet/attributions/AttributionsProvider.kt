@@ -20,7 +20,6 @@ class AttributionsProvider @Inject constructor() {
         ),
 
         AttributionItem.Divider(sectionName = "Icons"),
-        AttributionItem.Attribution(name = "iconsax", link = "https://iconsax.io"),
         AttributionItem.Attribution(
             name = "Material Symbols Google",
             link = "https://fonts.google.com/icons"
@@ -30,8 +29,12 @@ class AttributionsProvider @Inject constructor() {
             link = "https://github.com/krystonschwarze/coolicons"
         ),
         AttributionItem.Attribution(
-            name = "Simple Icons (CC0-1.0): Telegram mark",
+            name = "Simple Icons (CC0-1.0): Telegram mark and brand icons",
             link = "https://simpleicons.org"
+        ),
+        AttributionItem.Attribution(
+            name = "cryptocurrency-icons (CC0-1.0): coin icons",
+            link = "https://github.com/spothq/cryptocurrency-icons"
         ),
 
         AttributionItem.Divider(sectionName = "Fonts"),

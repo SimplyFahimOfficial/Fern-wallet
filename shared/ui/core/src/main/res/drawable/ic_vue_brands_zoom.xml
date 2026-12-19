@@ -1,25 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Letter mark 'Zm' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M6,9.7001V12.5C6,14 7.3,15.3 8.8,15.3H12.5C13,15.3 13.4,14.9 13.4,14.4V11.6C13.4,10.1 12.2,8.8 10.6,8.8H6.9C6.4,8.8 6,9.2001 6,9.7001Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:fillType="evenOdd"
-      android:strokeColor="#17191C"/>
+      android:fillColor="#FF000000"
+      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
   <path
-      android:pathData="M18,9.2V14.8L15.2,12.9V11.1L18,9.2Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:fillType="evenOdd"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,22C17.5228,22 22,17.5228 22,12C22,6.4771 17.5228,2 12,2C6.4771,2 2,6.4771 2,12C2,17.5228 6.4771,22 12,22Z"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"/>
+      android:fillColor="#FF000000"
+      android:pathData="M413.6 585.2H257.1V556.3L357.9 411.7H259.8V374.8H410.9V403.6L310.1 548.3H413.6ZM587.7 585.2H543.8V491.2Q543.8 473.8 538 465.1Q532.2 456.4 519.6 456.4Q502.8 456.4 495.2 468.8Q487.6 481.2 487.6 509.5V585.2H443.7V424.3H477.2L483.1 444.9H485.5Q492 433.8 504.2 427.6Q516.5 421.3 532.3 421.3Q568.4 421.3 581.2 444.9H585.1Q591.6 433.7 604.2 427.5Q616.8 421.3 632.6 421.3Q659.9 421.3 674 435.3Q688 449.4 688 480.3V585.2H644V491.2Q644 473.8 638.1 465.1Q632.3 456.4 619.8 456.4Q603.7 456.4 595.7 467.9Q587.7 479.4 587.7 504.5Z" />
 </vector>

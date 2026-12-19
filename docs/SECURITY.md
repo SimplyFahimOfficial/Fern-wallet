@@ -107,7 +107,8 @@ no leaks, and with the ten lines (five per commit) removed it reports exactly th
 - **Licenses**: Fern Wallet is GPL-3.0. Dependency review reports licenses of new dependencies but can't enforce an
   allowlist (Android/Play SDK licenses aren't SPDX). Check new dependencies by hand. The Google
   Play libraries (review, Play Services tasks) were removed in PR-13 and the `foss` flavor fails its build if one
-  returns; the open licence item is the Iconsax icon set ([ICON_LICENSES.md](../ICON_LICENSES.md)).
+  returns. Bundled artwork and its licences are listed in [ICON_LICENSES.md](../ICON_LICENSES.md) and
+  [LOGO_LICENSES.md](../LOGO_LICENSES.md).
 
 ## Android application security review
 
@@ -166,6 +167,5 @@ Automated checks don't establish legal compliance. The owner should review:
    when permissions change, and fails any build that requests `INTERNET`, so Fern can't make network calls).
 2. Whether GDPR, India's DPDP Act 2023 or other laws apply to your distribution, and whether you need a contact
    address that isn't a public issue tracker.
-3. The Iconsax icon licence, which is the remaining non-free-asset question for every distribution channel.
-4. Data-safety forms if you publish to Google Play (no network access, on-device storage, no data collection).
+3. Data-safety forms if you publish to Google Play (no network access, on-device storage, no data collection).
 5. Repository settings in [CI_CD.md → Repository settings](CI_CD.md#repository-settings-manual).

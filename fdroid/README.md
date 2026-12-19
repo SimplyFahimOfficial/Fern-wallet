@@ -28,7 +28,7 @@ import. Publishing the Fern-signed APK through F-Droid instead needs reproducibl
 | No network permission | done, enforced by `scripts/ci/check_apk_policy.py` |
 | Build recipe | draft: `fdroid/com.fernwallet.app.yml` (no `Builds:` entry before the first release tag) |
 | `fdroid lint` / `fdroid build` / scanner | **not run** |
-| Asset licences | **open**: Iconsax V1 icons, see `ICON_LICENSES.md` |
+| Asset licences | done: the Iconsax icons were replaced (PR-16), see `ICON_LICENSES.md` |
 | First published release | **open** |
 
 Build locally the way F-Droid does: `./gradlew :app:assembleFossRelease` with no `SIGNING_*` set gives

@@ -1,34 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'money_off' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M18.04,13.55C17.62,13.96 17.38,14.55 17.44,15.18C17.53,16.26 18.52,17.05 19.6,17.05H21.5V18.24C21.5,20.31 19.81,22 17.74,22H6.26C4.19,22 2.5,20.31 2.5,18.24V11.51C2.5,9.44 4.19,7.75 6.26,7.75H17.74C19.81,7.75 21.5,9.44 21.5,11.51V12.95H19.48C18.92,12.95 18.41,13.17 18.04,13.55Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M2.5,12.4101V7.8401C2.5,6.6501 3.23,5.5901 4.34,5.1701L12.28,2.1701C13.52,1.7001 14.85,2.6201 14.85,3.9501V7.7501"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M22.5588,13.9702V16.0302C22.5588,16.5802 22.1188,17.0302 21.5588,17.0502H19.5988C18.5188,17.0502 17.5288,16.2602 17.4388,15.1802C17.3788,14.5502 17.6188,13.9602 18.0388,13.5502C18.4088,13.1702 18.9188,12.9502 19.4788,12.9502H21.5588C22.1188,12.9702 22.5588,13.4202 22.5588,13.9702Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M7,12H14"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M436.41-763.41v-40.42q0-18.43 12.58-31.01 12.58-12.57 31.01-12.57t31.01 12.57q12.58 12.58 12.58 31.01v38.9q29.04 5.04 54.34 19.94 25.31 14.9 45.31 36.47 13.15 14.72 12.25 33.49-.9 18.77-15.62 31.92-14.72 13.15-33.49 12.25-18.77-.9-31.92-15.62-13.76-15.56-32.57-24.11-18.8-8.54-40.37-8.54-16.26 0-32.14 2.28-15.88 2.28-26.36-.85-14.56-.41-23.97-10.83-9.4-10.43-8.98-24.99-4.37-12.65 1.15-24.57 5.52-11.91 18.89-17.48 6.56-3.04 13.15-4.68 6.59-1.64 13.15-3.16ZM762.09-80.89 610.63-232.35q-15 14.52-40.52 23.78-25.52 9.27-46.52 11.5v40.9q0 18.43-12.58 31.01-12.58 12.57-31.01 12.57t-31.01-12.57q-12.58-12.58-12.58-31.01v-42.9q-41.61-9.8-74.73-35.06-33.11-25.26-54.31-62.54-9.67-17.2-5.75-36.23 3.92-19.03 20.88-28.47 18.43-10.15 37.8-4.63 19.37 5.52 30.29 23.2 15 26.08 39.78 43.01 24.78 16.92 57.63 16.92 16.09 0 29.65-3.9 13.57-3.9 26.37-11.95L80.89-762.09q-11.72-11.71-11.72-29.19t11.72-29.2q11.72-11.72 29.32-11.72 17.59 0 29.31 11.72l681.2 681.2q11.71 11.71 11.6 29.19-.12 17.48-11.84 29.2-11.72 11.72-29.2 11.72-17.48 0-29.19-11.72Z" />
+  </group>
 </vector>

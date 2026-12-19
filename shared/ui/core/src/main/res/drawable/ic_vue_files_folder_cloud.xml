@@ -1,20 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'drive_folder_upload' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M9,22H7C3,22 2,21 2,17V7C2,3 3,2 7,2H8.5C10,2 10.33,2.44 10.9,3.2L12.4,5.2C12.78,5.7 13,6 14,6H17C21,6 22,7 22,11V13"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M13.7601,18.32C11.4101,18.49 11.4101,21.89 13.7601,22.06H19.3201C19.9901,22.06 20.6501,21.81 21.1401,21.36C22.7901,19.92 21.91,17.04 19.74,16.77C18.96,12.08 12.1801,13.86 13.7801,18.33"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M162.87-151.87q-37.78 0-64.39-26.61t-26.61-64.39v-474.26q0-37.78 26.61-64.39t64.39-26.61h196q18.21 0 34.71 6.84 16.51 6.83 29.18 19.51L480-724.54h317.13q37.78 0 64.39 26.61 26.61 26.6 26.61 64.39v390.67q0 37.78-26.61 64.39t-64.39 26.61H162.87Zm0-91h634.26v-390.67H442.46l-83.59-83.59h-196v474.26Zm0 0v-474.26 474.26ZM480-278.57q18.2 0 30.65-12.45 12.46-12.46 12.46-30.65V-431.5l27.39 27.39q11.72 11.72 29.43 11.72 17.72 0 30.16-12.44 11.95-11.95 11.95-30.15 0-18.19-11.95-30.15l-98.02-98.02q-13.77-13.68-32.11-13.68-18.35 0-32.03 13.68l-98.02 98.02q-11.95 11.96-11.95 30.15 0 18.2 12.67 30.87 11.72 11.72 29.44 11.72 17.71 0 29.43-11.72l27.39-27.39v109.83q0 18.19 12.46 30.65 12.45 12.45 30.65 12.45Z" />
+  </group>
 </vector>

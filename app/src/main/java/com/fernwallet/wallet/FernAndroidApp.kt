@@ -6,6 +6,7 @@ import androidx.work.Configuration
 import com.fernwallet.app.BuildConfig
 import com.fernwallet.base.di.AppCoroutineScope
 import com.fernwallet.base.legacy.appContext
+import com.fernwallet.base.storage.StorageIdentity
 import com.fernwallet.data.backup.auto.AutoBackupScheduler
 import com.fernwallet.data.db.FernRoomDatabase
 import com.fernwallet.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
@@ -53,6 +54,8 @@ class FernAndroidApp : Application(), Configuration.Provider {
             .build()
 
     override fun onCreate() {
+        // Before Hilt builds anything that opens storage: moves an older install's files to the Fern names.
+        StorageIdentity.names(this)
         super.onCreate()
         appContext = this
 

@@ -1,20 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'VLX' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M2,3H22"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M3.9999,6.3999H19.9999C20.8999,6.3999 21.3999,7.3999 20.8999,8.0999L12.8999,20.4999C12.4999,21.1999 11.4999,21.1999 10.9999,20.4999L2.9999,8.0999C2.5999,7.2999 3.1999,6.3999 3.9999,6.3999Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM347.9 373.8H393.4L321.2 586.2H272.1L200 373.8H245.5L285.4 500.2Q288.8 511.4 292.3 526.3Q295.9 541.2 296.8 547Q298.4 533.6 307.7 500.2ZM420.1 586.2V373.8H465.2V549H551.3V586.2ZM760 586.2H708.6L659.2 505.9L609.8 586.2H561.5L632 476.7L566 373.8H615.7L661.5 450.2L706.4 373.8H754.9L688.2 479.1Z" />
 </vector>

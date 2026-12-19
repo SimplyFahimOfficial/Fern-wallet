@@ -1,48 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'support' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M11.97,22C17.4928,22 21.97,17.5228 21.97,12C21.97,6.4771 17.4928,2 11.97,2C6.4472,2 1.97,6.4771 1.97,12C1.97,17.5228 6.4472,22 11.97,22Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,16.5C14.4853,16.5 16.5,14.4853 16.5,12C16.5,9.5147 14.4853,7.5 12,7.5C9.5147,7.5 7.5,9.5147 7.5,12C7.5,14.4853 9.5147,16.5 12,16.5Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M4.9,4.9299L8.44,8.4599"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M4.9,19.07L8.44,15.54"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M19.05,19.07L15.51,15.54"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M19.05,4.9299L15.51,8.4599"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M480.24-71.87q-84.67 0-159.11-32.1-74.43-32.1-129.63-87.29-55.2-55.2-87.29-129.63-32.1-74.44-32.1-159.11 0-84.67 32.1-159.11 32.09-74.43 87.29-129.63 55.2-55.19 129.63-87.29 74.44-32.1 159.11-32.1 84.67 0 158.99 32.1 74.31 32.1 129.51 87.29 55.19 55.2 87.29 129.63 32.1 74.44 32.1 159.11 0 84.67-32.1 159.11-32.1 74.43-87.29 129.63-55.2 55.19-129.51 87.29-74.32 32.1-158.99 32.1ZM365.2-184.63l45.6-104.74q-42.47-15.24-73.45-47.1-30.98-31.86-47.98-74.1L184.15-367.2q23.24 63.53 70.76 111.17 47.52 47.64 110.29 71.4Zm-75.83-364.8q16.28-42.72 47.5-74.34 31.22-31.62 73.93-47.1l-44.08-104.98q-63.52 24-111.05 71.76-47.52 47.76-71.52 111.29l105.22 43.37ZM480-368.13q46.65 0 79.26-32.61 32.61-32.61 32.61-79.26 0-46.65-32.61-79.26-32.61-32.61-79.26-32.61-46.65 0-79.26 32.61-32.61 32.61-32.61 79.26 0 46.65 32.61 79.26 32.61 32.61 79.26 32.61Zm114.8 183.5q62.77-23.76 110.03-70.9t71.02-109.9l-105.22-45.14q-15 42.48-46.48 73.22-31.48 30.74-72.95 47.98l43.6 104.74Zm75.83-366.57 105.22-43.6q-23.76-62.77-71.14-109.91-47.38-47.14-109.91-71.14l-43.6 106.98q41.71 15 72.07 45.98 30.36 30.98 47.36 71.69Z" />
+  </group>
 </vector>

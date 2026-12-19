@@ -10,63 +10,30 @@ This file records facts and open questions. It is not legal advice.
 - Used as vector drawables (`ic_chrome_*` in `shared/ui/core/src/main/res/drawable`). See the ICO-01 notes in
   `docs/FERN_WALLET_MASTER_PLAN.md` for the list.
 
-## Iconsax (the `ic_vue_*` drawables)
+## Icon picker artwork (the `ic_vue_*` drawables)
 
-**Status: unresolved. Nothing was removed or changed for licensing reasons, and nothing may be until the owner decides.**
+**Status: resolved (ICO-02).** No Iconsax artwork is left in the app. The 305 files keep their names, because a
+category or account stores the name it was given (`docs/compat/icon-ids.txt`); only the vector data changed.
 
-### What they are
-- 305 vector drawables named `ic_vue_*` in `shared/ui/core/src/main/res/drawable`, added in the Ivy Wallet history
-  (commit `a041a135e`, 2024-04-05) and credited on the Attributions screen as "iconsax". They are the first
-  Iconsax release ("V1", the vuesax set of about 6,000 icons); the repository does not record where the files were
-  downloaded or which licence text applied then.
-- Only 12 were app chrome (replaced in PR-10 by Material Symbols). The other **293 are the icon picker's artwork**:
-  `ChooseIconModal` lists all 305 by name, and a category or account stores the chosen name. They are user data.
-  By group: crypto 61, brands 36, main 34, money 29, media 15, education 15, pc 14, messages 10, text 9, security 9,
-  location 9, weather 7, transport 7, support 7, design 7, building 7, dev 6, shop 5, people 5, delivery 5,
-  charts 5, files 3.
-
-### What the publisher's terms say (read 2026-12-13)
-Sources: [licence summary](https://docs.iconsax.io/license-and-terms/license) and the
-[usage manifesto](https://docs.iconsax.io/license-and-terms/usage-manifesto) (last updated 2025-05-10).
-- The icons are under Iconsax's own proprietary "Free" licence (the 6,000 V1 icons are free there). Personal and
-  commercial use is allowed when the icons are *integrated into a final product*; attribution is not required;
-  modification is allowed; the licence is for one individual and is not transferable.
-- **Redistribution is forbidden**: offering or sharing icon files outside iconsax.io (loose SVGs, packs, font files),
-  including standalone files to end users, is called an "absolute red line"; resale and sublicensing are forbidden;
-  source-code integration is allowed "only as part of the code, with no loose files".
-- V1 history: the V1 `.zip` is retired; downloads of the V1 icons from iconsax.io now fall under the V2 licence;
-  the publisher says it will not chase static V1 libraries that were already published, and says that is *not* a
-  general permission to redistribute. Terms "apply going forward"; past use stays under the terms it was made under.
-- Older third-party listings call the same set MIT-licensed
-  ([example](https://www.iconduck.com/sets/iconsax-icon-set/styles/bulk)). That was not confirmed with the
-  publisher and conflicts with the publisher's current wording.
-
-### Why it is not settled
-Fern Wallet is GPL-3.0 and its public source contains the 305 files as separate drawables, which a reader can copy
-out. GPL-3.0 lets every recipient redistribute, and the publisher's terms forbid redistributing loose icon files and
-sublicensing. Whether a source repository of an app counts as "integrated as part of the code", and whether the
-terms in force when the files were first obtained were more permissive, cannot be decided from the repository or
-from this document. This is not legal advice and it does not assert a violation.
-
-### What is preserved today
-- All 305 files keep their names and artwork. A CI test (`scripts/ci/tests/test_icon_ids.py`) fails if the picker
-  offers an ID without a file, or a file exists that the picker does not offer, so no later change can drop an ID
-  a user may have stored.
-- Stored IDs (and backups, which store the same names) are never rewritten.
-
-### Safe migration strategy, if the answer is "no" (or the owner prefers not to depend on it)
-1. **Ask first.** Write to the publisher for permission to distribute the 305 files inside a GPL-3.0 app repository;
-   file the answer here. Until it arrives, change nothing.
-2. **Replace artwork in place, never IDs.** Keep every file name and every picker ID. Swap only the vector data,
-   one group per commit, in this order of preference: Material Symbols Rounded (Apache-2.0) for the general
-   groups (about 208 icons), Simple Icons (CC0, as `LOGO_LICENSES.md` already does) for brands and crypto coins
-   (97), a letter mark where no licensed artwork exists. Record each file's source and licence in this file.
-3. **No data migration is needed**, because nothing stored changes. A user's category keeps its icon *name*; it
-   just draws different (licensed) artwork. Tell users in the changelog, since the picker looks different.
-4. **Guard it**: the CI ID test stays; add a Paparazzi golden of the picker per group and review each; keep
-   `Icon` tint and size rules so layouts do not move.
-5. **If time runs out before every icon is replaced**, ship the replaced groups and keep the rest, rather than
-   deleting files (a missing file would break stored icons).
+- **History.** The files were Iconsax V1 icons ("vuesax"), added in the Ivy Wallet history (commit `a041a135e`).
+  Iconsax's current terms forbid redistributing loose icon files and sublicensing
+  ([licence](https://docs.iconsax.io/license-and-terms/license), read 2026-12-13), which a GPL-3.0 source
+  repository does. They were replaced instead of being relicensed; Git history still holds the old files.
+- **Sources** (one per file, listed below; regenerate with `scripts/icons/replace_picker_icons.py`, mapping in
+  `scripts/icons/picker_icons.tsv`):
+  - 210 [Material Symbols](https://github.com/google/material-design-icons) Rounded, weight 500, outlined, from
+    commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, Apache License 2.0 (the style of the app chrome).
+  - 5 [Simple Icons](https://simpleicons.org) 16.36.0 brand glyphs (CC0 1.0), by the `LOGO_LICENSES.md` rule: the
+    entry has no `guidelines` or `license` field and its source is not a brand-guidelines page.
+  - 35 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyphs,
+    CC0 1.0 (the package's `LICENSE.md`), only for coins Simple Icons does not flag as restricted.
+  - 55 letter or ticker marks drawn from the app's own Open Sans Bold (Apache License 2.0, in the font's name
+    table) where no glyph passes those rules. No third-party artwork is in them.
+- Brand and coin marks are trademarks of their owners and only identify what the user's category or account is
+  about (nominative use), with no endorsement implied.
+- **Guarded by** `scripts/ci/tests/test_icon_ids.py` (every stored ID still resolves and is offered) and
+  `scripts/ci/tests/test_picker_icon_sources.py` (every file is generated from a listed source and none is
+  Iconsax artwork).
 
 ## Other icons
 
@@ -77,3 +44,315 @@ from this document. This is not legal advice and it does not assert a violation.
 | Category, onboarding and logo artwork | category picker, onboarding | inherited from the Ivy Wallet project (GPL-3.0); provenance of individual files not audited |
 
 Categories use their own artwork and are never replaced by chrome icons.
+
+<!-- picker-icons:begin (generated by scripts/icons/replace_picker_icons.py) -->
+Material Symbols from google/material-design-icons at `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`.
+
+| ID | Artwork | Licence | Why initials |
+|---|---|---|---|
+| `ic_vue_building_bank` | Material Symbols Rounded `account_balance`, wght 500 | Apache-2.0 |  |
+| `ic_vue_building_building` | Material Symbols Rounded `apartment`, wght 500 | Apache-2.0 |  |
+| `ic_vue_building_building1` | Material Symbols Rounded `domain`, wght 500 | Apache-2.0 |  |
+| `ic_vue_building_buildings` | Material Symbols Rounded `location_city`, wght 500 | Apache-2.0 |  |
+| `ic_vue_building_courthouse` | Material Symbols Rounded `balance`, wght 500 | Apache-2.0 |  |
+| `ic_vue_building_hospital` | Material Symbols Rounded `local_hospital`, wght 500 | Apache-2.0 |  |
+| `ic_vue_building_house` | Material Symbols Rounded `house`, wght 500 | Apache-2.0 |  |
+| `ic_vue_chart_chart` | Material Symbols Rounded `bar_chart`, wght 500 | Apache-2.0 |  |
+| `ic_vue_chart_diagram` | Material Symbols Rounded `show_chart`, wght 500 | Apache-2.0 |  |
+| `ic_vue_chart_graph` | Material Symbols Rounded `signal_cellular_alt`, wght 500 | Apache-2.0 |  |
+| `ic_vue_chart_status_up` | Material Symbols Rounded `analytics`, wght 500 | Apache-2.0 |  |
+| `ic_vue_chart_trend_up` | Material Symbols Rounded `trending_up`, wght 500 | Apache-2.0 |  |
+| `ic_vue_delivery_box` | Material Symbols Rounded `inventory_2`, wght 500 | Apache-2.0 |  |
+| `ic_vue_delivery_box1` | Material Symbols Rounded `package_2`, wght 500 | Apache-2.0 |  |
+| `ic_vue_delivery_package` | Material Symbols Rounded `deployed_code`, wght 500 | Apache-2.0 |  |
+| `ic_vue_delivery_receive` | Material Symbols Rounded `move_to_inbox`, wght 500 | Apache-2.0 |  |
+| `ic_vue_delivery_truck` | Material Symbols Rounded `local_shipping`, wght 500 | Apache-2.0 |  |
+| `ic_vue_design_bezier` | Material Symbols Rounded `line_curve`, wght 500 | Apache-2.0 |  |
+| `ic_vue_design_brush` | Material Symbols Rounded `brush`, wght 500 | Apache-2.0 |  |
+| `ic_vue_design_color_swatch` | Material Symbols Rounded `palette`, wght 500 | Apache-2.0 |  |
+| `ic_vue_design_magicpen` | Material Symbols Rounded `wand_stars`, wght 500 | Apache-2.0 |  |
+| `ic_vue_design_roller` | Material Symbols Rounded `format_paint`, wght 500 | Apache-2.0 |  |
+| `ic_vue_design_scissors` | Material Symbols Rounded `content_cut`, wght 500 | Apache-2.0 |  |
+| `ic_vue_design_tool_pen` | Material Symbols Rounded `stylus_fountain_pen`, wght 500 | Apache-2.0 |  |
+| `ic_vue_dev_arrow` | Material Symbols Rounded `arrow_split`, wght 500 | Apache-2.0 |  |
+| `ic_vue_dev_code` | Material Symbols Rounded `code`, wght 500 | Apache-2.0 |  |
+| `ic_vue_dev_data` | Material Symbols Rounded `database`, wght 500 | Apache-2.0 |  |
+| `ic_vue_dev_hashtag` | Material Symbols Rounded `tag`, wght 500 | Apache-2.0 |  |
+| `ic_vue_dev_hierarchy` | Material Symbols Rounded `family_history`, wght 500 | Apache-2.0 |  |
+| `ic_vue_dev_relation` | Material Symbols Rounded `account_tree`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_award` | Material Symbols Rounded `military_tech`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_book` | Material Symbols Rounded `menu_book`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_bookmark` | Material Symbols Rounded `bookmark`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_briefcase` | Material Symbols Rounded `work`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_calculator` | Material Symbols Rounded `calculate`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_glass` | Material Symbols Rounded `science`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_graduate_cap` | Material Symbols Rounded `school`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_magazine` | Material Symbols Rounded `newspaper`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_note` | Material Symbols Rounded `sticky_note_2`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_omega` | Material Symbols Rounded `functions`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_pen` | Material Symbols Rounded `edit_square`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_planer` | Material Symbols Rounded `event_note`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_ruler_pen` | Material Symbols Rounded `design_services`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_telescope` | Material Symbols Rounded `planet`, wght 500 | Apache-2.0 |  |
+| `ic_vue_edu_todo` | Material Symbols Rounded `checklist`, wght 500 | Apache-2.0 |  |
+| `ic_vue_files_folder` | Material Symbols Rounded `folder`, wght 500 | Apache-2.0 |  |
+| `ic_vue_files_folder_cloud` | Material Symbols Rounded `drive_folder_upload`, wght 500 | Apache-2.0 |  |
+| `ic_vue_files_folder_favorite` | Material Symbols Rounded `folder_special`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_discover` | Material Symbols Rounded `explore`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_global` | Material Symbols Rounded `public`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_global_edit` | Material Symbols Rounded `language`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_global_search` | Material Symbols Rounded `travel_explore`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_location` | Material Symbols Rounded `location_on`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_map` | Material Symbols Rounded `map`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_map1` | Material Symbols Rounded `pin_drop`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_radar` | Material Symbols Rounded `radar`, wght 500 | Apache-2.0 |  |
+| `ic_vue_location_routing` | Material Symbols Rounded `route`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_archive` | Material Symbols Rounded `archive`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_battery_charging` | Material Symbols Rounded `battery_charging_full`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_battery_half` | Material Symbols Rounded `battery_4_bar`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_broom` | Material Symbols Rounded `cleaning_services`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_cake` | Material Symbols Rounded `cake`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_calendar` | Material Symbols Rounded `calendar_month`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_clock` | Material Symbols Rounded `schedule`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_coffee` | Material Symbols Rounded `coffee`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_crown` | Material Symbols Rounded `crown`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_cup` | Material Symbols Rounded `trophy`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_emoji_happy` | Material Symbols Rounded `sentiment_satisfied`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_emoji_normal` | Material Symbols Rounded `sentiment_neutral`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_emoji_sad` | Material Symbols Rounded `sentiment_dissatisfied`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_flash` | Material Symbols Rounded `bolt`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_gift` | Material Symbols Rounded `redeem`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_glass` | Material Symbols Rounded `eyeglasses`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_home` | Material Symbols Rounded `home`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_home_safe` | Material Symbols Rounded `shield_with_house`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_home_wifi` | Material Symbols Rounded `wifi_home`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_judge` | Material Symbols Rounded `gavel`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_lamp` | Material Symbols Rounded `light`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_lamp_charge` | Material Symbols Rounded `emoji_objects`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_lifebuoy` | Material Symbols Rounded `support`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_milk` | Material Symbols Rounded `local_drink`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_notification` | Material Symbols Rounded `notifications`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_pet` | Material Symbols Rounded `pets`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_reserve` | Material Symbols Rounded `room_service`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_send` | Material Symbols Rounded `send`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_share` | Material Symbols Rounded `share`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_signpost` | Material Symbols Rounded `signpost`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_sport` | Material Symbols Rounded `fitness_center`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_timer` | Material Symbols Rounded `hourglass`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_trash` | Material Symbols Rounded `delete`, wght 500 | Apache-2.0 |  |
+| `ic_vue_main_tree` | Material Symbols Rounded `park`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_camera` | Material Symbols Rounded `videocam`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_film` | Material Symbols Rounded `theaters`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_film_play` | Material Symbols Rounded `smart_display`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_image` | Material Symbols Rounded `image`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_microphone` | Material Symbols Rounded `mic`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_mountains` | Material Symbols Rounded `landscape`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_music` | Material Symbols Rounded `music_note`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_photocamera` | Material Symbols Rounded `photo_camera`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_play` | Material Symbols Rounded `play_circle`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_scissors` | Material Symbols Rounded `movie_edit`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_screenmirroring` | Material Symbols Rounded `screen_share`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_setting` | Material Symbols Rounded `tune`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_speaker` | Material Symbols Rounded `volume_up`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_subtitle` | Material Symbols Rounded `subtitles`, wght 500 | Apache-2.0 |  |
+| `ic_vue_media_voice` | Material Symbols Rounded `graphic_eq`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_device_msg` | Material Symbols Rounded `sms`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_direct` | Material Symbols Rounded `inbox`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_edit` | Material Symbols Rounded `edit`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_letter` | Material Symbols Rounded `mail`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_msg` | Material Symbols Rounded `chat_bubble`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_msg_favorite` | Material Symbols Rounded `reviews`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_msg_notification` | Material Symbols Rounded `mark_unread_chat_alt`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_msg_search` | Material Symbols Rounded `manage_search`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_msg_text` | Material Symbols Rounded `chat`, wght 500 | Apache-2.0 |  |
+| `ic_vue_messages_msgs` | Material Symbols Rounded `forum`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_archive` | Material Symbols Rounded `all_inbox`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_bitcoin_refresh` | Material Symbols Rounded `currency_exchange`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_buy_bitcoin` | Material Symbols Rounded `currency_bitcoin`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_buy_crypto` | Material Symbols Rounded `token`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_card` | Material Symbols Rounded `credit_card`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_card_bitcoin` | Material Symbols Rounded `payment_card`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_card_coin` | Material Symbols Rounded `credit_score`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_card_receive` | Material Symbols Rounded `add_card`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_card_send` | Material Symbols Rounded `contactless`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_coins` | Material Symbols Rounded `toll`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_discount` | Material Symbols Rounded `percent_discount`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_dollar` | Material Symbols Rounded `attach_money`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_math` | Material Symbols Rounded `exposure`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_percentage` | Material Symbols Rounded `percent`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_receipt_discount` | Material Symbols Rounded `request_quote`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_receipt_empty` | Material Symbols Rounded `receipt`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_receipt_items` | Material Symbols Rounded `receipt_long`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_recive` | Material Symbols Rounded `paid`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_security_card` | Material Symbols Rounded `shield_card`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_send` | Material Symbols Rounded `send_money`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_tag` | Material Symbols Rounded `sell`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_ticket` | Material Symbols Rounded `confirmation_number`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_ticket_discount` | Material Symbols Rounded `loyalty`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_ticket_star` | Material Symbols Rounded `local_activity`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_transfer` | Material Symbols Rounded `swap_horiz`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_wallet` | Material Symbols Rounded `wallet`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_wallet_cards` | Material Symbols Rounded `account_balance_wallet`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_wallet_empty` | Material Symbols Rounded `money_off`, wght 500 | Apache-2.0 |  |
+| `ic_vue_money_wallet_money` | Material Symbols Rounded `payments`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_bluetooth` | Material Symbols Rounded `bluetooth`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_charging` | Material Symbols Rounded `power`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_cpu` | Material Symbols Rounded `memory`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_game` | Material Symbols Rounded `sports_esports`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_gameboy` | Material Symbols Rounded `videogame_asset`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_headphone` | Material Symbols Rounded `headphones`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_monitor` | Material Symbols Rounded `monitor`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_phone` | Material Symbols Rounded `smartphone`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_phone_call` | Material Symbols Rounded `call`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_printer` | Material Symbols Rounded `print`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_setting` | Material Symbols Rounded `settings`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_speaker` | Material Symbols Rounded `speaker`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_watch` | Material Symbols Rounded `watch`, wght 500 | Apache-2.0 |  |
+| `ic_vue_pc_wifi` | Material Symbols Rounded `wifi`, wght 500 | Apache-2.0 |  |
+| `ic_vue_people_2persons` | Material Symbols Rounded `group`, wght 500 | Apache-2.0 |  |
+| `ic_vue_people_people` | Material Symbols Rounded `groups`, wght 500 | Apache-2.0 |  |
+| `ic_vue_people_person` | Material Symbols Rounded `person`, wght 500 | Apache-2.0 |  |
+| `ic_vue_people_person_search` | Material Symbols Rounded `person_search`, wght 500 | Apache-2.0 |  |
+| `ic_vue_people_person_tag` | Material Symbols Rounded `badge`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_alarm` | Material Symbols Rounded `siren`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_eye` | Material Symbols Rounded `visibility`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_key` | Material Symbols Rounded `key`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_lock` | Material Symbols Rounded `lock`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_password` | Material Symbols Rounded `password`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_radar` | Material Symbols Rounded `track_changes`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_shield` | Material Symbols Rounded `shield`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_shield_person` | Material Symbols Rounded `shield_person`, wght 500 | Apache-2.0 |  |
+| `ic_vue_security_shield_security` | Material Symbols Rounded `verified_user`, wght 500 | Apache-2.0 |  |
+| `ic_vue_shop_bag` | Material Symbols Rounded `shopping_bag`, wght 500 | Apache-2.0 |  |
+| `ic_vue_shop_bag1` | Material Symbols Rounded `local_mall`, wght 500 | Apache-2.0 |  |
+| `ic_vue_shop_barcode` | Material Symbols Rounded `barcode`, wght 500 | Apache-2.0 |  |
+| `ic_vue_shop_cart` | Material Symbols Rounded `shopping_cart`, wght 500 | Apache-2.0 |  |
+| `ic_vue_shop_shop` | Material Symbols Rounded `storefront`, wght 500 | Apache-2.0 |  |
+| `ic_vue_support_dislike` | Material Symbols Rounded `thumb_down`, wght 500 | Apache-2.0 |  |
+| `ic_vue_support_heart` | Material Symbols Rounded `favorite`, wght 500 | Apache-2.0 |  |
+| `ic_vue_support_like` | Material Symbols Rounded `thumb_up`, wght 500 | Apache-2.0 |  |
+| `ic_vue_support_like_dislike` | Material Symbols Rounded `thumbs_up_down`, wght 500 | Apache-2.0 |  |
+| `ic_vue_support_medal` | Material Symbols Rounded `workspace_premium`, wght 500 | Apache-2.0 |  |
+| `ic_vue_support_smileys` | Material Symbols Rounded `mood`, wght 500 | Apache-2.0 |  |
+| `ic_vue_support_star` | Material Symbols Rounded `star`, wght 500 | Apache-2.0 |  |
+| `ic_vue_transport_airplane` | Material Symbols Rounded `flight`, wght 500 | Apache-2.0 |  |
+| `ic_vue_transport_bus` | Material Symbols Rounded `directions_bus`, wght 500 | Apache-2.0 |  |
+| `ic_vue_transport_car` | Material Symbols Rounded `directions_car`, wght 500 | Apache-2.0 |  |
+| `ic_vue_transport_car_wash` | Material Symbols Rounded `local_car_wash`, wght 500 | Apache-2.0 |  |
+| `ic_vue_transport_gas` | Material Symbols Rounded `local_gas_station`, wght 500 | Apache-2.0 |  |
+| `ic_vue_transport_ship` | Material Symbols Rounded `directions_boat`, wght 500 | Apache-2.0 |  |
+| `ic_vue_transport_train` | Material Symbols Rounded `train`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_link` | Material Symbols Rounded `link`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_link2` | Material Symbols Rounded `link_2`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_paperclip` | Material Symbols Rounded `attach_file`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_text` | Material Symbols Rounded `text_fields`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_textalign_center` | Material Symbols Rounded `format_align_center`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_textalign_justifycenter` | Material Symbols Rounded `format_align_justify`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_textalign_left` | Material Symbols Rounded `format_align_left`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_textalign_right` | Material Symbols Rounded `format_align_right`, wght 500 | Apache-2.0 |  |
+| `ic_vue_type_translate` | Material Symbols Rounded `translate`, wght 500 | Apache-2.0 |  |
+| `ic_vue_weather_cloud` | Material Symbols Rounded `cloud`, wght 500 | Apache-2.0 |  |
+| `ic_vue_weather_cold` | Material Symbols Rounded `ac_unit`, wght 500 | Apache-2.0 |  |
+| `ic_vue_weather_drop` | Material Symbols Rounded `water_drop`, wght 500 | Apache-2.0 |  |
+| `ic_vue_weather_flash` | Material Symbols Rounded `thunderstorm`, wght 500 | Apache-2.0 |  |
+| `ic_vue_weather_moon` | Material Symbols Rounded `bedtime`, wght 500 | Apache-2.0 |  |
+| `ic_vue_weather_sun` | Material Symbols Rounded `sunny`, wght 500 | Apache-2.0 |  |
+| `ic_vue_weather_wind` | Material Symbols Rounded `air`, wght 500 | Apache-2.0 |  |
+| `ic_vue_brands_android` | Material Symbols Rounded `android`, wght 500 | Apache-2.0 | Simple Icons `android`: guidelines |
+| `ic_vue_brands_apple` | Simple Icons 16.36.0 `apple.svg` | CC0-1.0 (icon data); trademark of its owner |  |
+| `ic_vue_brands_be` | Simple Icons 16.36.0 `behance.svg` | CC0-1.0 (icon data); trademark of its owner |  |
+| `ic_vue_brands_blogger` | Simple Icons 16.36.0 `blogger.svg` | CC0-1.0 (icon data); trademark of its owner |  |
+| `ic_vue_brands_bootsrap` | letter mark `B` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `bootstrap`: guidelines |
+| `ic_vue_brands_dribbble` | letter mark `Dr` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `dribbble`: brand-guidelines source |
+| `ic_vue_brands_drive` | letter mark `GD` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `googledrive`: brand-guidelines source |
+| `ic_vue_brands_dropbox` | letter mark `Db` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `dropbox`: brand-guidelines source |
+| `ic_vue_brands_facebook` | letter mark `f` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `facebook`: guidelines |
+| `ic_vue_brands_figma` | letter mark `Fi` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `figma`: guidelines |
+| `ic_vue_brands_framer` | Simple Icons 16.36.0 `framer.svg` | CC0-1.0 (icon data); trademark of its owner |  |
+| `ic_vue_brands_google` | letter mark `G` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `google`: guidelines |
+| `ic_vue_brands_google_play` | letter mark `GP` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `googleplay`: guidelines |
+| `ic_vue_brands_html3` | letter mark `C3` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `css`: guidelines |
+| `ic_vue_brands_html5` | letter mark `H5` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_illustrator` | letter mark `Ai` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_js` | letter mark `JS` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `javascript`: licence |
+| `ic_vue_brands_messenger` | letter mark `M` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `messenger`: guidelines |
+| `ic_vue_brands_ok` | letter mark `OK` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `odnoklassniki`: brand-guidelines source |
+| `ic_vue_brands_paypal` | letter mark `PP` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `paypal`: guidelines |
+| `ic_vue_brands_photoshop` | letter mark `Ps` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_python` | letter mark `Py` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `python`: guidelines |
+| `ic_vue_brands_slack` | letter mark `Sl` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_snapchat` | letter mark `Sc` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `snapchat`: guidelines |
+| `ic_vue_brands_spotify` | letter mark `Sp` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `spotify`: guidelines |
+| `ic_vue_brands_trello` | letter mark `Tr` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `trello`: guidelines |
+| `ic_vue_brands_triangle` | Material Symbols Rounded `change_history`, wght 500 | Apache-2.0 |  |
+| `ic_vue_brands_twitch` | letter mark `Tw` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `twitch`: guidelines |
+| `ic_vue_brands_ui8` | letter mark `ui8` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_vuesax` | letter mark `V` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_whatsapp` | letter mark `Wa` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `whatsapp`: guidelines |
+| `ic_vue_brands_windows` | letter mark `Wi` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_xd` | letter mark `Xd` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_brands_xiaomi` | Simple Icons 16.36.0 `xiaomi.svg` | CC0-1.0 (icon data); trademark of its owner |  |
+| `ic_vue_brands_youtube` | letter mark `YT` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `youtube`: guidelines |
+| `ic_vue_brands_zoom` | letter mark `Zm` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `zoom`: guidelines |
+| `ic_vue_crypto_aave` | cryptocurrency-icons 0.18.1 `svg/black/aave.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_ankr` | cryptocurrency-icons 0.18.1 `svg/black/ankr.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_augur` | cryptocurrency-icons 0.18.1 `svg/black/rep.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_autonio` | ticker mark `NIOX` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_avalanche` | cryptocurrency-icons 0.18.1 `svg/black/avax.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_binance_coin` | cryptocurrency-icons 0.18.1 `svg/black/bnb.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_binance_usd` | ticker mark `BUSD` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_bitcoin` | cryptocurrency-icons 0.18.1 `svg/black/btc.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_cardano` | ticker mark `ADA` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `cardano`: brand-guidelines source |
+| `ic_vue_crypto_celo` | ticker mark `CELO` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_celsius_` | ticker mark `CEL` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_chainlink` | ticker mark `LINK` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `chainlink`: brand-guidelines source |
+| `ic_vue_crypto_civic` | cryptocurrency-icons 0.18.1 `svg/black/cvc.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_dai` | cryptocurrency-icons 0.18.1 `svg/black/dai.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_dash` | ticker mark `DASH` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `dash`: guidelines |
+| `ic_vue_crypto_decred` | cryptocurrency-icons 0.18.1 `svg/black/dcr.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_dent` | cryptocurrency-icons 0.18.1 `svg/black/dent.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_educare` | ticker mark `EKT` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_emercoin` | cryptocurrency-icons 0.18.1 `svg/black/emc.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_enjin_coin` | cryptocurrency-icons 0.18.1 `svg/black/enj.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_eos` | cryptocurrency-icons 0.18.1 `svg/black/eos.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_ethereum` | cryptocurrency-icons 0.18.1 `svg/black/eth.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_ethereum_classic` | cryptocurrency-icons 0.18.1 `svg/black/etc.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_ftx_token` | ticker mark `FTT` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_graph` | cryptocurrency-icons 0.18.1 `svg/black/grt.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_harmony` | cryptocurrency-icons 0.18.1 `svg/black/one.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_hedera_hashgraph` | ticker mark `HBAR` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `hedera`: guidelines |
+| `ic_vue_crypto_hex` | ticker mark `HEX` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_huobi_token` | ticker mark `HT` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_icon` | cryptocurrency-icons 0.18.1 `svg/black/icx.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_iost` | cryptocurrency-icons 0.18.1 `svg/black/iost.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_kyber_network` | cryptocurrency-icons 0.18.1 `svg/black/knc.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_litecoin` | ticker mark `LTC` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `litecoin`: guidelines |
+| `ic_vue_crypto_maker` | cryptocurrency-icons 0.18.1 `svg/black/mkr.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_monero` | ticker mark `XMR` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `monero`: licence |
+| `ic_vue_crypto_nebulas` | cryptocurrency-icons 0.18.1 `svg/black/nas.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_nem` | cryptocurrency-icons 0.18.1 `svg/black/xem.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_nexo` | cryptocurrency-icons 0.18.1 `svg/black/nexo.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_ocean_protocol` | ticker mark `OCEAN` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_okb` | ticker mark `OKB` (Open Sans Bold) | Apache-2.0 (font); drawn here | the only CC0 glyph is the OKX wordmark, unreadable in a 24 dp coin |
+| `ic_vue_crypto_ontology` | cryptocurrency-icons 0.18.1 `svg/black/ont.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_polkadot` | ticker mark `DOT` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `polkadot`: guidelines |
+| `ic_vue_crypto_polygon` | ticker mark `POL` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `polygon`: guidelines |
+| `ic_vue_crypto_polyswarm` | ticker mark `NCT` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_quant` | cryptocurrency-icons 0.18.1 `svg/black/qnt.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_siacoin` | cryptocurrency-icons 0.18.1 `svg/black/sc.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_solana` | ticker mark `SOL` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `solana`: guidelines |
+| `ic_vue_crypto_stacks` | cryptocurrency-icons 0.18.1 `svg/black/stx.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_stellar` | ticker mark `XLM` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `stellar`: guidelines |
+| `ic_vue_crypto_tenx` | cryptocurrency-icons 0.18.1 `svg/black/pay.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_tether` | ticker mark `USDT` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `tether`: guidelines |
+| `ic_vue_crypto_theta` | cryptocurrency-icons 0.18.1 `svg/black/theta.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_thorchain` | ticker mark `RUNE` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_trontron` | cryptocurrency-icons 0.18.1 `svg/black/trx.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_usd_coin` | cryptocurrency-icons 0.18.1 `svg/black/usdc.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_velas` | ticker mark `VLX` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_vibe` | cryptocurrency-icons 0.18.1 `svg/black/vibe.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_wanchain` | cryptocurrency-icons 0.18.1 `svg/black/wan.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_wing` | ticker mark `WING` (Open Sans Bold) | Apache-2.0 (font); drawn here | no CC0 artwork |
+| `ic_vue_crypto_xrp` | cryptocurrency-icons 0.18.1 `svg/black/xrp.svg` | CC0-1.0; trademark of its owner |  |
+| `ic_vue_crypto_zel` | ticker mark `ZEL` (Open Sans Bold) | Apache-2.0 (font); drawn here | Simple Icons `flux`: guidelines |
+<!-- picker-icons:end -->

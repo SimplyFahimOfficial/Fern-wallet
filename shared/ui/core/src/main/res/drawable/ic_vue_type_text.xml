@@ -1,27 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded 'text_fields' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-  <path
-      android:pathData="M2.6699,7.17V5.35C2.6699,4.2 3.5999,3.28 4.7399,3.28H19.2599C20.4099,3.28 21.3299,4.21 21.3299,5.35V7.17"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M12,20.7201V4.1101"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M8.0601,20.72H15.9401"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#292D32"
-      android:strokeLineCap="round"/>
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M336.23-151.87q-26.62 0-45.25-18.46-18.63-18.45-18.63-45.13v-465.02H135.7q-26.6 0-45.21-18.63-18.62-18.63-18.62-45.25t18.62-45.19q18.61-18.58 45.21-18.58h400.95q26.6 0 45.21 18.63 18.62 18.63 18.62 45.25t-18.62 45.2q-18.61 18.57-45.21 18.57H399.76v464.78q0 26.6-18.46 45.21-18.45 18.62-45.07 18.62Zm368.13 0q-26.62 0-45.25-18.46-18.63-18.45-18.63-45.13v-257.37h-56.41q-26.6 0-45.21-18.63-18.62-18.63-18.62-45.25t18.46-45.07q18.45-18.46 45.13-18.46h240.71q26.68 0 45.13 18.46 18.46 18.45 18.46 45.07t-18.46 45.25q-18.45 18.63-45.13 18.63h-56.65v257.13q0 26.6-18.46 45.21-18.45 18.62-45.07 18.62Z" />
+  </group>
 </vector>

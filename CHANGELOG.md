@@ -5,6 +5,17 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Storage identity and icon licensing (PR-16)
+- **The wallet's files move to Fern names on the first start after the update** (`fernwallet.db`,
+  `fern_wallet_datastore_v1`, `fern_wallet_prefs`). Each file is renamed once, after the database's pending writes
+  are saved into it; nothing is copied or deleted. If a file can't be moved it stays where it is and is used there,
+  so no update shows an empty wallet. Accounts, transactions, settings, the app lock, backup passwords, widgets and
+  scheduled backups are unchanged (`docs/Package-Identity.md`).
+- **New icon artwork in the icon picker.** The 305 picker icons were Iconsax files whose terms don't allow
+  redistribution in an open-source repository. They now show Material Symbols, Simple Icons and
+  cryptocurrency-icons artwork, or the brand's or coin's initials where no freely licensed logo exists. Every
+  category and account keeps its icon: the stored names did not change (`ICON_LICENSES.md`).
+
 ### Rebranding of the source (no behaviour change)
 - All `com.ivy.*` packages are now `com.fernwallet.*`, `Ivy*` classes, resources, Gradle convention plugins and CI
   tools are `Fern*` / `fern.*`, and the "Ivy Classic" appearance preset is shown as "Violet". The application ID,

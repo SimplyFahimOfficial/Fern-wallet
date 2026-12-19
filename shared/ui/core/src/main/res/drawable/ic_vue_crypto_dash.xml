@@ -1,20 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ticker mark 'DASH' in Open Sans Bold (Apache-2.0); no third-party artwork -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="960"
+    android:viewportHeight="960">
   <path
-      android:pathData="M7.0999,3.5H15.9999C19.9999,3.5 21.9999,6 21.9999,9.5V12C21.9999,17 18.9999,20.5 13.4999,20.5H3.8999L4.9999,16.2H12.3999C15.9999,16.2 17.6999,14 17.6999,10.9V10.7C17.6999,8.9 16.8999,7.7 14.6999,7.7H6.0999L7.0999,3.5Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
-  <path
-      android:pathData="M11.5,10.5H4.3C3.4,10.5 2.6,11.1 2.4,12L2,13.5H9.2C10.1,13.5 10.9,12.9 11.1,12L11.5,10.5Z"
-      android:strokeLineJoin="round"
-      android:strokeWidth="1.5"
-      android:fillColor="#00000000"
-      android:strokeColor="#17191C"
-      android:strokeLineCap="round"/>
+      android:fillColor="#FF000000"
+      android:fillType="evenOdd"
+      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM339.1 478.6Q339.1 514.6 318.6 533.7Q298.2 552.8 259.5 552.8H218.3V407.2H264Q299.7 407.2 319.4 426Q339.1 444.9 339.1 478.6ZM307 479.4Q307 432.5 265.6 432.5H249.2V527.3H262.4Q307 527.3 307 479.4ZM458.4 552.8 447.8 518.1H394.8L384.2 552.8H351L402.3 406.6H440.1L491.7 552.8ZM440.5 492.2Q425.8 445.1 424 439Q422.1 432.8 421.4 429.2Q418.1 442 402.5 492.2ZM595.9 512.4Q595.9 532.1 581.7 543.4Q567.5 554.8 542.2 554.8Q518.9 554.8 501 546V517.3Q515.7 523.9 526 526.6Q536.2 529.3 544.6 529.3Q554.8 529.3 560.2 525.4Q565.6 521.5 565.6 513.9Q565.6 509.6 563.2 506.2Q560.9 502.9 556.2 499.8Q551.6 496.7 537.4 490Q524 483.7 517.3 477.9Q510.7 472.1 506.7 464.5Q502.7 456.8 502.7 446.5Q502.7 427.2 515.8 416.2Q528.9 405.1 552 405.1Q563.3 405.1 573.6 407.8Q584 410.5 595.2 415.4L585.2 439.4Q573.6 434.6 566 432.7Q558.4 430.8 551 430.8Q542.2 430.8 537.6 434.9Q532.9 439 532.9 445.5Q532.9 449.6 534.8 452.7Q536.7 455.7 540.8 458.5Q544.9 461.4 560.4 468.7Q580.8 478.5 588.3 488.3Q595.9 498.1 595.9 512.4ZM741.6 552.8H710.8V490H653.2V552.8H622.3V407.2H653.2V464.3H710.8V407.2H741.6Z" />
 </vector>
