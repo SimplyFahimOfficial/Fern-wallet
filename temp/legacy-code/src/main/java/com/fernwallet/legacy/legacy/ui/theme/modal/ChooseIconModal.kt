@@ -1,5 +1,6 @@
 package com.fernwallet.wallet.ui.theme.modal
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -167,7 +168,8 @@ fun IconPicker(
     modifier: Modifier = Modifier,
     browseState: LazyListState = rememberLazyListState(),
 ) {
-    val progress = rememberSearchProgress(expanded = searchOpen)
+    val progress = remember { Animatable(if (searchOpen) 1f else 0f) }
+    LaunchedEffect(searchOpen) { progress.animateSearch(searchOpen) }
     val actionsRowHeight = modalPreviewActionRowHeight()
     val results = remember(query) { ICON_INDEX.search(query) }
     val searching = searchOpen && normalizeSearch(query).isNotEmpty()

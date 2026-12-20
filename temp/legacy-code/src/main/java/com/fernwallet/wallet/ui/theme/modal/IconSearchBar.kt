@@ -70,14 +70,9 @@ fun searchPillClearance(actionsRowHeight: Dp, progress: Float): Dp {
  * position and the list's end padding, so they move together; with reduced motion it snaps. Read it in layout,
  * draw or a lambda, never in composition: it changes every frame.
  */
-@Composable
-fun rememberSearchProgress(expanded: Boolean): Animatable<Float, AnimationVector1D> {
-    val progress = remember { Animatable(if (expanded) 1f else 0f) }
-    LaunchedEffect(expanded) {
-        val spec = if (MotionPreferences.reduceMotion) snap<Float>() else FernMotion.Springs.surface<Float>()
-        progress.animateTo(if (expanded) 1f else 0f, spec)
-    }
-    return progress
+suspend fun Animatable<Float, AnimationVector1D>.animateSearch(expanded: Boolean) {
+    val spec = if (MotionPreferences.reduceMotion) snap<Float>() else FernMotion.Springs.surface<Float>()
+    animateTo(if (expanded) 1f else 0f, spec)
 }
 
 /**
