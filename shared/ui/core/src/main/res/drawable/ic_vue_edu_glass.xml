@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'science' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'flask', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M200-111.87q-56.02 0-79.79-50.16-23.78-50.17 11.57-92.99l220.09-267.85V-754.5h-32.59q-19.15 0-32.32-13.17-13.18-13.18-13.18-32.33t13.18-32.33q13.17-13.17 32.32-13.17h321.44q19.15 0 32.32 13.17 13.18 13.18 13.18 32.33t-13.18 32.33q-13.17 13.17-32.32 13.17h-32.59v231.63l220.09 267.85q35.35 42.82 11.57 92.99-23.77 50.16-79.79 50.16H200Zm6.22-91h547.56L517.13-490.8v-263.7h-74.26v263.7L206.22-202.87ZM480-478.8Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M9 3l6 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M10 9l4 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

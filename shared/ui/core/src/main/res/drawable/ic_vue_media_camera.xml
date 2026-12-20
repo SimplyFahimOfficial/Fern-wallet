@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'videocam' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'video', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M162.87-151.87q-37.78 0-64.39-26.61t-26.61-64.39v-474.26q0-37.78 26.61-64.39t64.39-26.61h474.26q37.78 0 64.39 26.61t26.61 64.39V-540l121.22-121.22q11.19-11.19 24.99-5.48 13.79 5.72 13.79 21.4v330.6q0 15.68-13.79 21.4-13.8 5.71-24.99-5.48L728.13-420v177.13q0 37.78-26.61 64.39t-64.39 26.61H162.87Zm0-91h474.26v-474.26H162.87v474.26Zm0 0v-474.26 474.26Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M3 8a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

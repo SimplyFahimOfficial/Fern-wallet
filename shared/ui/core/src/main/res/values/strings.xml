@@ -348,6 +348,8 @@
     <string name="confirm_budget_deletion_warning">Are you sure you want to delete the "%1$s" budget?</string>
     <string name="edit_savings_goal">Edit Savings goal</string>
     <string name="choose_icon">Select an icon</string>
+    <string name="search_icons">Search icons</string>
+    <string name="no_matching_icons">No matching icons</string>
     <string name="choose_month">Choose month</string>
     <string name="or_custom_range">or custom range</string>
     <string name="add_date">Add date</string>

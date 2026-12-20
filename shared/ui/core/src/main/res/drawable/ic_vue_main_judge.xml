@@ -1,13 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'gavel' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'gavel', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M190.43-189h407.42q17.72 0 29.69 11.98 11.98 11.98 11.98 29.69 0 17.72-11.98 29.82-11.97 12.1-29.69 12.1H190.2q-17.72 0-29.7-12.1t-11.98-29.82q0-17.71 12.1-29.69T190.43-189Zm125.9-175.07-105.35-105.1q-26.35-26.35-26.73-64.28-.38-37.92 25.97-64.27l28.76-29 235.65 233.65-29 29q-26.35 26.35-64.65 26.35-38.31 0-64.65-26.35ZM645.02-563.7 411.37-799.35l29-29q26.35-26.11 64.15-25.73 37.81.38 64.15 26.73L674.02-722q26.59 26.35 26.59 64.65 0 38.31-26.59 64.65l-29 29Zm147.15 381.44L294.35-680.09 358-743.98l497.83 498.07q12.67 12.67 12.67 31.82 0 19.16-12.67 31.83-12.68 12.67-31.83 12.67t-31.83-12.67Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M13 10l7.383 7.418c.823 .82 .823 2.148 0 2.967a2.11 2.11 0 0 1 -2.976 0l-7.407 -7.385"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M6 9l4 4"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M13 10l-4 -4"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M3 21h7"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M6.793 15.793l-3.586 -3.586a1 1 0 0 1 0 -1.414l2.293 -2.293l.5 .5l3 -3l-.5 -.5l2.293 -2.293a1 1 0 0 1 1.414 0l3.586 3.586a1 1 0 0 1 0 1.414l-2.293 2.293l-.5 -.5l-3 3l.5 .5l-2.293 2.293a1 1 0 0 1 -1.414 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

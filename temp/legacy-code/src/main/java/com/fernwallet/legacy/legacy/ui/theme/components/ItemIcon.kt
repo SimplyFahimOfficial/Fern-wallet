@@ -235,11 +235,16 @@ private fun resolveCustomIconId(
                 .trim()
                 .toLowerCaseLocal()
 
-            val itemId = context.resources.getIdentifier(
-                "ic_custom_${iconNameNormalized}_$size",
-                "drawable",
-                context.packageName
-            ).takeIf { it != 0 }
+            // A full drawable name has no ic_custom_ variant to try first (Paparazzi answers every lookup with an ID).
+            val itemId = if (iconNameNormalized.startsWith("ic_vue_")) {
+                null
+            } else {
+                context.resources.getIdentifier(
+                    "ic_custom_${iconNameNormalized}_$size",
+                    "drawable",
+                    context.packageName
+                ).takeIf { it != 0 }
+            }
 
             itemId?.let { nonNullId ->
                 IconInfo(

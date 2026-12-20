@@ -2,6 +2,7 @@ package com.fernwallet.wallet.ui.theme.modal
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,6 +61,7 @@ import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.motion.FernMotion
+import com.fernwallet.design.system.motion.MotionPreferences
 import com.fernwallet.design.utils.rememberInteractionSource
 import com.fernwallet.design.utils.thenIf
 import com.fernwallet.legacy.FernWalletPreview
@@ -113,6 +115,8 @@ fun BoxScope.FernModal(
     scrollState: ScrollState? = rememberScrollState(),
     shiftIfKeyboardShown: Boolean = true,
     includeActionsRowPadding: Boolean = true,
+    // False fades the close/primary row out, for a modal that needs the whole bottom edge (the icon picker's search).
+    showActions: Boolean = true,
     Content: @Composable ColumnScope.() -> Unit
 ) {
     val rootView = LocalView.current
@@ -213,17 +217,32 @@ fun BoxScope.FernModal(
             }
         }
 
-        ModalActionsRow(
-            sheet = sheet,
-            bottomInsets = ime.union(WindowInsets.navigationBars),
-            onClose = {
-                hideKeyboard(rootView)
-                dismiss()
-            },
-            SecondaryActions = SecondaryActions,
-            PrimaryAction = PrimaryAction
-        )
+        FadingActions(show = showActions) { fade ->
+            ModalActionsRow(
+                modifier = fade,
+                sheet = sheet,
+                bottomInsets = ime.union(WindowInsets.navigationBars),
+                onClose = {
+                    hideKeyboard(rootView)
+                    dismiss()
+                },
+                SecondaryActions = SecondaryActions,
+                PrimaryAction = PrimaryAction
+            )
+        }
     }
+}
+
+/** Keeps [content] in the tree while it fades; the alpha is read when drawing, so a fade never recomposes the modal. */
+@Composable
+private fun FadingActions(show: Boolean, content: @Composable (Modifier) -> Unit) {
+    val alpha = remember { Animatable(if (show) 1f else 0f) }
+    LaunchedEffect(show) {
+        val spec = if (MotionPreferences.reduceMotion) snap<Float>() else FernMotion.Springs.surface<Float>()
+        alpha.animateTo(if (show) 1f else 0f, spec)
+    }
+    val fading by remember { derivedStateOf { alpha.value > 0f } }
+    if (show || fading) content(Modifier.graphicsLayer { this.alpha = alpha.value })
 }
 
 private const val GrabberAlpha = 0.4f
@@ -372,13 +391,14 @@ private fun ModalActionsRow(
     bottomInsets: WindowInsets,
 
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
     SecondaryActions: (@Composable () -> Unit)? = null,
     PrimaryAction: @Composable () -> Unit
 ) {
     val fernContext = fernWalletCtx()
     val density = LocalDensity.current
     ActionsRow(
-        modifier = Modifier
+        modifier = modifier
             .onSizeChanged {
                 sheet.actionsRowHeightPx = it.height - bottomInsets.getBottom(density)
             }

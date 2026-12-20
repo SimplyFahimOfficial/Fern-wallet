@@ -1,13 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'badge' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'id-badge-2', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M240-237.13h240v-18q0-17-9.5-31.5t-26.5-22.5q-20-9-40.5-13.5t-43.5-4.5q-23 0-43.5 4.5t-40.5 13.5q-17 8-26.5 22.5t-9.5 31.5v18Zm350-60h100q13 0 21.5-8.5t8.5-21.5q0-13-8.5-21.5t-21.5-8.5H590q-13 0-21.5 8.5t-8.5 21.5q0 13 8.5 21.5t21.5 8.5Zm-230-60q25 0 42.5-17.5t17.5-42.5q0-25-17.5-42.5t-42.5-17.5q-25 0-42.5 17.5t-17.5 42.5q0 25 17.5 42.5t42.5 17.5Zm230-60h100q13 0 21.5-8.5t8.5-21.5q0-13-8.5-21.5t-21.5-8.5H590q-13 0-21.5 8.5t-8.5 21.5q0 13 8.5 21.5t21.5 8.5ZM162.87-71.87q-37.78 0-64.39-26.61t-26.61-64.39v-434.26q0-37.78 26.61-64.39t64.39-26.61h189v-114.26q0-36.35 24.7-61.04 24.69-24.7 61.04-24.7h84.78q36.35 0 61.04 24.7 24.7 24.69 24.7 61.04v114.26h189q37.78 0 64.39 26.61t26.61 64.39v434.26q0 37.78-26.61 64.39t-64.39 26.61H162.87Zm0-91h634.26v-434.26H607.65q-1.19 33.48-26.49 56.74-25.29 23.26-58.77 23.26h-84.78q-33.48 0-58.77-23.26-25.3-23.26-26.49-56.74H162.87v434.26Zm277.61-442.87h79.04v-193.78h-79.04v193.78ZM480-380Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M7 12h3v4h-3l0 -4"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M10 6h-6a1 1 0 0 0 -1 1v12a1 1 0 0 0 1 1h16a1 1 0 0 0 1 -1v-12a1 1 0 0 0 -1 -1h-6"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M10 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -3"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M14 16h2"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M14 12h4"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

@@ -11,7 +11,7 @@ import unittest
 import check_apk_policy
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-PICKER = ROOT / "temp/legacy-code/src/main/java/com/fernwallet/legacy/legacy/ui/theme/modal/ChooseIconModal.kt"
+PICKER = ROOT / "temp/legacy-code/src/main/java/com/fernwallet/wallet/ui/theme/modal/IconCatalog.kt"  # generated
 DRAWABLES = ROOT / "shared/ui/core/src/main/res/drawable"
 PINNED = ROOT / "docs/compat/icon-ids.txt"
 ITEM_ICON = ROOT / "temp/legacy-code/src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/ItemIcon.kt"

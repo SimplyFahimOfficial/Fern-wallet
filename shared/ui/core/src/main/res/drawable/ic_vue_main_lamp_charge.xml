@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'emoji_objects' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'bulb', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M480-71.87q-26.48 0-48.91-12.26-22.44-12.26-35.39-34.22-35.16-1.67-59.49-27.08-24.34-25.42-24.34-60.57v-137.93q-59.24-40.2-94.62-105.04Q181.87-513.8 181.87-590q0-124.11 87.01-211.12T480-888.13q124.11 0 211.12 87.01T778.13-590q0 77.96-35.38 141.91-35.38 63.96-94.62 104.16V-206q0 35.15-24.34 60.57-24.33 25.41-59.49 27.08-12.95 21.96-35.51 34.22Q506.24-71.87 480-71.87ZM402.87-206h154.26v-36H402.87v36Zm0-76h154.26v-38H402.87v38ZM392-402.87h56.09v-104.41l-66.52-66.52q-9.48-9.48-9.36-22.32.12-12.84 9.59-22.31 9.48-9.48 22.32-9.48t22.31 9.48l53.57 53.8 53.8-53.8q9.48-9.48 22.32-9.48t22.31 9.48q9.48 9.47 9.48 22.31 0 12.84-9.48 22.32l-66.52 66.52v104.41H568q53.28-26 86.21-75.78 32.92-49.78 32.92-111.35 0-86.8-60.16-146.97Q566.8-797.13 480-797.13t-146.97 60.16Q272.87-676.8 272.87-590q0 61.57 32.92 111.35 32.93 49.78 86.21 75.78Zm88-161.76Zm0-35.37Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M9.7 17l4.6 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

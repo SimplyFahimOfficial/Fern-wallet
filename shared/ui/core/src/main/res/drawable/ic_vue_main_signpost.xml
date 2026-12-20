@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'signpost' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'direction-sign', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M434.5-117.37v-108.76H274.91q-18.15 0-34.68-6.84-16.53-6.83-29.21-19.51l-67.09-67.08q-13.67-13.68-13.67-32.07t13.67-32.07l67.09-67.08q12.68-12.68 29.21-19.51 16.53-6.84 34.68-6.84H434.5v-80H197.37q-19.15 0-32.33-13.17-13.17-13.18-13.17-32.33v-160q0-19.15 13.17-32.33 13.18-13.17 32.33-13.17H434.5v-34.5q0-19.15 13.17-32.33 13.18-13.17 32.33-13.17t32.33 13.17q13.17 13.18 13.17 32.33v34.5h159.59q18.15 0 34.68 6.84 16.53 6.83 29.21 19.51l67.09 67.08q13.67 13.68 13.67 32.07t-13.67 32.06l-67.09 67.09q-12.68 12.68-29.21 19.51-16.53 6.84-34.68 6.84H525.5v80h237.13q19.15 0 32.33 13.17 13.17 13.18 13.17 32.33v160q0 19.15-13.17 32.33-13.18 13.17-32.33 13.17H525.5v108.76q0 19.15-13.17 32.33Q499.15-71.87 480-71.87t-32.33-13.17q-13.17-13.18-13.17-32.33ZM239.28-644.54h447.48l38.09-38.09-38.09-38.33H239.28v76.42Zm33.96 331.24h447.48v-76.42H273.24l-38.09 38.09 38.09 38.33Zm-33.96-331.24v-76.42 76.42ZM720.72-313.3v-76.42 76.42Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M3.32 12.774l7.906 7.905c.427 .428 1.12 .428 1.548 0l7.905 -7.905a1.095 1.095 0 0 0 0 -1.548l-7.905 -7.905a1.095 1.095 0 0 0 -1.548 0l-7.905 7.905a1.095 1.095 0 0 0 0 1.548"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M8 12h7.5"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M12 8.5l3.5 3.5l-3.5 3.5"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

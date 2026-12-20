@@ -1,7 +1,8 @@
 """
-ICO-02: the icon picker's artwork comes only from the licensed sources in scripts/icons/picker_icons.tsv, one row per
-stored ID, each with the verdict that lets it ship (or the reason a pictogram stands in for a logo). A hand-edited or
-pasted file, generated text, or a logo without its evidence fails here.
+ICO-02, ICO-04: the icon picker's artwork and catalogue come only from scripts/icons/picker_icons.tsv (and
+picker_fern_icons.tsv), one row per ID, each with the verdict that lets it ship (or the reason a pictogram stands in
+for a logo). A hand-edited or pasted file, generated text, a logo without its evidence, an icon without a category or
+a catalogue that drifted from the table fails here.
 """
 import csv
 import hashlib
@@ -12,37 +13,67 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DRAWABLES = ROOT / "shared/ui/core/src/main/res/drawable"
 TSV = ROOT / "scripts/icons/picker_icons.tsv"
+FERN_TSV = ROOT / "scripts/icons/picker_fern_icons.tsv"
 LICENSES = (ROOT / "ICON_LICENSES.md").read_text(encoding="utf-8")
 PINNED = ROOT / "docs/compat/icon-ids.txt"
 MANIFEST = ROOT / "scripts/icons/picker_icons.sha256"
+CATALOG = ROOT / "temp/legacy-code/src/main/java/com/fernwallet/wallet/ui/theme/modal/IconCatalog.kt"
 ATTRIBUTIONS = ROOT / "feature/attributions/src/main/java/com/fernwallet/attributions/AttributionsProvider.kt"
 
 NOTES = {
-    "material": "Material Symbols Rounded '{name}' (weight 500), Apache-2.0",
-    "simpleicons": "Simple Icons 16.36.0 '{name}', CC0-1.0",
-    "cryptoicons": "cryptocurrency-icons 0.18.1 black/{name}.svg, CC0-1.0",
+    "tabler": "Tabler Icons 3.60.0 '{name}', MIT",
+    "cryptoicons": "cryptocurrency-icons 0.18.1 black/{name}.svg, CC0-1.0; trademark of its owner",
 }
 VERDICTS = {"generic", "unrestricted", "licensed", "fallback"}
+# The picker's sections, in order: the product's own list of categories.
+CATEGORIES = [
+    ("banking", "Banking & Payments"), ("income", "Income & Expenses"), ("savings", "Savings & Investments"),
+    ("loans", "Loans & Insurance"), ("food", "Food & Groceries"), ("shopping", "Shopping"),
+    ("transport", "Transport & Vehicles"), ("travel", "Travel"), ("home", "Home & Utilities"),
+    ("health", "Health & Fitness"), ("education", "Education"), ("entertainment", "Entertainment & Gaming"),
+    ("subscriptions", "Subscriptions & Services"), ("business", "Business & Technology"),
+    ("family", "Family & Pets"), ("gifts", "Gifts & Donations"), ("brands", "Brands & Apps"),
+    ("crypto", "Cryptocurrency"), ("others", "Others"),
+]
+# A brand or coin on a plain pictogram or character: not an owner-supplied logo.
+GENERIC_BRAND_ROWS = {"brands_triangle", "crypto_bitcoin", "crypto_litecoin"}
+COLUMNS = ["id", "category", "source", "name", "slug", "verdict", "label", "aliases", "evidence"]
 
 
 class Row:
     def __init__(self, cols):
-        cols = cols + [""] * (6 - len(cols))
-        self.id, self.source, self.name, self.slug, self.verdict, self.evidence = cols[:6]
+        cols = cols + [""] * (len(COLUMNS) - len(cols))
+        for key, value in zip(COLUMNS, cols):
+            setattr(self, key, value)
 
     @property
     def brand(self):
         return self.id.startswith(("brands_", "crypto_"))
 
 
+def read(path):
+    with path.open(encoding="utf-8") as f:
+        return [r for r in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if r and not r[0].startswith("#")]
+
+
 def rows():
-    with TSV.open(encoding="utf-8") as f:
-        return [Row(r) for r in csv.reader(f, delimiter="\t") if r and not r[0].startswith("#")]
+    return [Row(r) for r in read(TSV)]
+
+
+def fern_rows():
+    return read(FERN_TSV)  # id, category, label, aliases
 
 
 def pinned_ids():
     return {line.strip() for line in PINNED.read_text(encoding="utf-8").splitlines()
             if line.strip().startswith("ic_vue_")}
+
+
+def catalog_entries():
+    """(id, category index, label, names, aliases) of every IconEntry in the generated Kotlin file."""
+    text = CATALOG.read_text(encoding="utf-8")
+    return [(i, int(c), label, n, a) for i, c, label, n, a in
+            re.findall(r'IconEntry\("([^"]*)", (\d+), "([^"]*)", "([^"]*)", "([^"]*)"\)', text)]
 
 
 class PickerIconSourcesTest(unittest.TestCase):
@@ -51,11 +82,25 @@ class PickerIconSourcesTest(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(set(ids), pinned_ids())
 
-    def test_every_row_has_a_known_source_and_verdict(self):
+    def test_every_row_has_a_known_source_verdict_and_category(self):
+        keys = [k for k, _ in CATEGORIES]
         for r in rows():
             with self.subTest(r.id):
                 self.assertIn(r.source, NOTES)  # no generated text: no letter or ticker marks
                 self.assertIn(r.verdict, VERDICTS)
+                self.assertIn(r.category, keys)
+                self.assertTrue(r.label.strip())
+
+    def test_no_two_rows_share_one_artwork(self):
+        artwork = [(r.source, r.name) for r in rows()]
+        self.assertEqual(sorted(a for a in set(artwork) if artwork.count(a) > 1), [])
+
+    def test_a_new_icon_is_named_for_its_tabler_icon(self):
+        for r in rows():
+            if r.id.startswith("tabler_"):
+                with self.subTest(r.id):
+                    self.assertEqual((r.source, r.verdict), ("tabler", "generic"))
+                    self.assertEqual(r.id, "tabler_" + r.name.replace("-", "_"))
 
     def test_every_file_is_the_generated_artwork_of_its_row(self):
         for r in rows():
@@ -63,11 +108,16 @@ class PickerIconSourcesTest(unittest.TestCase):
             with self.subTest(r.id):
                 self.assertIn(NOTES[r.source].format(name=r.name), text)
                 self.assertNotRegex(text, r"(?i)letter mark|ticker mark|open sans")
-                self.assertIn('android:viewportWidth="960"', text)
-                # Iconsax files were stroked line art in #292D32 on a 24 viewport.
-                self.assertNotIn("strokeColor", text)
-                self.assertNotIn("292D32", text.upper())
-                self.assertEqual(re.findall(r'android:fillColor="([^"]+)"', text), ["#FF000000"] * text.count("<path"))
+                self.assertIn('android:viewportWidth="24"', text)
+                self.assertNotIn("292D32", text.upper())  # the Iconsax line colour
+                if r.source == "tabler":
+                    # Tabler's own style: stroked outlines, width 2, round caps and joins.
+                    self.assertIn('android:strokeWidth="2"', text)
+                    self.assertIn('android:strokeLineCap="round"', text)
+                    self.assertIn('android:strokeLineJoin="round"', text)
+                else:
+                    self.assertNotIn("strokeColor", text)
+                    self.assertEqual(re.findall(r'android:fillColor="([^"]+)"', text), ["#FF000000"] * text.count("<path"))
 
     def test_every_file_is_byte_for_byte_what_the_generator_wrote(self):
         # A hand edit (or other artwork pasted under the same header) changes the hash. Regenerate instead.
@@ -78,36 +128,43 @@ class PickerIconSourcesTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(hashlib.sha256((DRAWABLES / name).read_bytes()).hexdigest(), digest)
 
-    def test_a_bundled_logo_has_the_verdict_and_evidence_that_lets_it_ship(self):
+    def test_a_bundled_coin_glyph_is_unrestricted_and_checked_against_simple_icons(self):
         for r in rows():
-            if r.source in ("simpleicons", "cryptoicons"):
+            if r.source == "cryptoicons":
                 with self.subTest(r.id):
-                    self.assertIn(r.verdict, {"unrestricted", "licensed"})
+                    self.assertEqual(r.verdict, "unrestricted")
                     self.assertNotEqual(r.slug, "-")
-                    if r.verdict != "unrestricted":
-                        self.assertRegex(r.evidence, r"https?://")
+            else:
+                self.assertNotEqual(r.verdict, "unrestricted", r.id)
 
-    def test_a_logo_whose_owner_forbids_recolouring_is_not_bundled(self):
-        # Every icon is tinted with a theme or category colour, so such a logo can't be shown as its owner asks.
+    def test_a_logo_whose_owner_forbids_recolouring_or_outlining_is_not_bundled(self):
+        # Every icon is tinted with a theme or category colour and drawn as an outline, so such a logo can't be
+        # shown as its owner asks.
         for r in rows():
-            if re.search(r"(?i)recolor", r.evidence):
+            if re.search(r"(?i)recolor|outline the logo|apply color", r.evidence):
                 with self.subTest(r.id):
-                    self.assertEqual((r.source, r.verdict), ("material", "fallback"))
+                    self.assertEqual(r.verdict, "fallback")
 
-    def test_a_brand_or_coin_on_a_material_symbol_is_a_fallback_or_the_licensed_robot(self):
-        on_material = {r.id: r.verdict for r in rows() if r.brand and r.source == "material"}
-        self.assertEqual(on_material.pop("brands_android"), "licensed")
-        self.assertEqual(on_material.pop("brands_triangle"), "generic")  # a plain triangle, not a logo
-        self.assertEqual(set(on_material.values()), {"fallback"})
+    def test_a_logo_that_needs_a_licence_grant_has_one(self):
+        for r in rows():
+            if r.brand and r.source == "tabler" and r.verdict not in ("fallback", "licensed"):
+                with self.subTest(r.id):
+                    self.assertIn(r.id, GENERIC_BRAND_ROWS)  # a plain triangle, a currency sign, a letter
+            if r.verdict == "licensed":
+                with self.subTest(r.id):
+                    self.assertTrue(r.brand)
+                    self.assertRegex(r.evidence, r"https?://")
 
-    def test_every_fallback_and_license_claim_states_its_reason(self):
+    def test_the_brand_logos_that_ship_are_exactly_the_four_whose_owners_license_them(self):
+        licensed = {r.id for r in rows() if r.verdict == "licensed"}
+        self.assertEqual(licensed, {"brands_android", "brands_html3", "brands_html5", "brands_js"})
+
+    def test_every_fallback_states_its_reason(self):
         for r in rows():
             if r.verdict == "fallback":
                 with self.subTest(r.id):
                     self.assertGreaterEqual(len(r.evidence), 20)
-            if r.verdict == "licensed":
-                with self.subTest(r.id):
-                    self.assertRegex(r.evidence, r"https?://")
+                    self.assertTrue(r.brand)
 
     def test_the_credits_the_licences_require_are_in_the_app_and_the_licence_file(self):
         # The licence file wraps lines and the Kotlin string is concatenated over lines: compare the text.
@@ -121,17 +178,68 @@ class PickerIconSourcesTest(unittest.TestCase):
         self.assertIn("W3C", attributions)
         self.assertIn("Christopher Williams", attributions)
         self.assertIn("Christopher Williams", licenses)
-        # MIT: the permission notice travels with the artwork.
-        self.assertIn("Permission is hereby granted, free of charge, to any person obtaining a copy", licenses)
+        # MIT: the permission notice travels with the artwork (the JavaScript logo and Tabler Icons).
+        for holder in ("Copyright (c) 2011 Christopher Williams", "Copyright (c) 2020-2026 Pawe\u0142 Kuna"):
+            self.assertIn(holder, licenses)
+        self.assertIn("Tabler Icons", attributions)
+        self.assertIn("Pawe\u0142 Kuna", attributions)
+        self.assertEqual(licenses.count("Permission is hereby granted, free of charge, to any person obtaining a copy"), 2)
         self.assertIn("The above copyright notice and this permission notice shall be included in all copies", licenses)
 
     def test_every_file_is_listed_with_its_licence_and_check(self):
         for r in rows():
-            self.assertRegex(LICENSES, rf"\| `ic_vue_{r.id}` \| .+ \| (Apache-2\.0|CC0-1\.0[^|]*) \| .+ \|")
+            self.assertRegex(LICENSES, rf"\| `ic_vue_{r.id}` \| .+ \| (MIT|CC0-1\.0[^|]*) \| .+ \|")
 
-    def test_no_material_symbol_is_used_twice(self):
-        names = [r.name for r in rows() if r.source == "material"]
-        self.assertEqual(sorted(n for n in set(names) if names.count(n) > 1), [])
+
+class PickerCatalogueTest(unittest.TestCase):
+    def test_the_picker_offers_the_categories_the_product_lists_in_that_order(self):
+        titles = re.findall(r'IconCategory\("([^"]+)"', CATALOG.read_text(encoding="utf-8"))
+        self.assertEqual(titles, [t for _, t in CATEGORIES])
+
+    def test_every_icon_is_in_the_catalogue_once_under_its_category(self):
+        keys = [k for k, _ in CATEGORIES]
+        expected = {f"ic_vue_{r.id}": keys.index(r.category) for r in rows()}
+        expected.update({f[0]: keys.index(f[1]) for f in fern_rows()})
+        found = [(i, c) for i, c, *_ in catalog_entries()]
+        self.assertEqual(len(found), len(set(i for i, _ in found)), "an ID is listed twice")
+        self.assertEqual(dict(found), expected)
+
+    def test_every_category_has_icons_and_none_is_a_dumping_ground(self):
+        count = {}
+        for _, c, *_ in catalog_entries():
+            count[c] = count.get(c, 0) + 1
+        self.assertEqual(sorted(count), list(range(len(CATEGORIES))))
+        # "Others" is for what fits nowhere else, not the biggest section.
+        self.assertLess(count[len(CATEGORIES) - 1], max(count.values()))
+
+    def test_the_fern_icons_of_the_first_section_still_resolve(self):
+        for id_, category, label, *_ in fern_rows():
+            with self.subTest(id_):
+                self.assertIn(category, [k for k, _ in CATEGORIES])
+                self.assertTrue((DRAWABLES / f"ic_custom_{id_}_s.xml").exists())
+
+    def test_search_text_is_normalized_and_names_every_icon(self):
+        for i, _, label, names, aliases in catalog_entries():
+            with self.subTest(i):
+                for text in (names, aliases):
+                    self.assertEqual(text, re.sub(r"[^a-z0-9]+", " ", text).strip())
+                self.assertTrue(names)
+                for word in re.sub(r"[^a-z0-9]+", " ", label.lower()).split():
+                    self.assertIn(word, names.split())
+
+    def test_search_text_carries_the_synonyms_users_type(self):
+        by_id = {i: (names + " " + aliases).split() for i, _, _, names, aliases in catalog_entries()}
+        for icon, words in {
+            "ic_vue_tabler_pizza": {"pizza", "food"},
+            "ic_vue_money_wallet": {"wallet", "money"},
+            "ic_vue_transport_gas": {"fuel", "petrol"},
+            "ic_vue_transport_car": {"car", "taxi", "vehicle"},
+            "ic_vue_crypto_bitcoin": {"btc", "bitcoin"},
+            "ic_vue_brands_spotify": {"spotify", "music"},
+            "restaurant": {"restaurant", "dining"},
+        }.items():
+            with self.subTest(icon):
+                self.assertTrue(words <= set(by_id[icon]), words - set(by_id[icon]))
 
 
 if __name__ == "__main__":

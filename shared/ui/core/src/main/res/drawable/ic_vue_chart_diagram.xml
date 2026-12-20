@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'show_chart' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'chart-line', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M106.17-246.17Q91.74-260.61 91.74-280t14.43-33.83L315.35-523q26.35-26.35 64.65-26.35 38.3 0 64.65 26.35l94.87 94.87 252.18-284.7q12.67-14.67 32.32-14.91 19.65-.24 33.57 13.44 12.67 12.43 13.41 30.32.74 17.89-11.7 31.57L604.37-364.72q-26.11 29.83-65.13 31.21-39.02 1.38-67.13-26.73L380-452.35 173.83-246.17q-14.44 14.43-33.83 14.43t-33.83-14.43Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M4 19l16 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M4 15l4 -6l4 2l4 -5l4 4"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

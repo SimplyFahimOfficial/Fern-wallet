@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'local_shipping' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'truck', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M241.91-152.59q-50.48 0-86.43-34.76-35.96-34.76-36.91-85.24H78.09q-19.16 0-32.33-13.17-13.17-13.17-13.17-32.33v-398.32q0-37.79 26.61-64.39 26.6-26.61 64.39-26.61h469q37.78 0 64.39 26.61 26.61 26.6 26.61 64.39V-651h72.11q21.57 0 40.87 9.58 19.3 9.57 31.97 26.72l89.68 119.63q4.48 5.72 6.83 12.55 2.36 6.83 2.36 14.8v149.63q0 19.16-13.17 32.33-13.17 13.17-32.33 13.17h-38.56q-.96 50.48-36.92 85.24-35.95 34.76-86.43 34.76-50.48 0-86.43-34.76-35.96-34.76-36.92-85.24H365.02q-.95 50.24-36.79 85.12-35.84 34.88-86.32 34.88Zm0-83.82q17 0 28.5-11.5t11.5-28.5q0-17-11.5-28.5t-28.5-11.5q-17 0-28.5 11.5t-11.5 28.5q0 17 11.5 28.5t28.5 11.5ZM123.59-363.59h33.19q17-16.32 38.29-26.37Q216.35-400 241.91-400q25.57 0 46.96 10.01 21.4 10.02 37.93 26.4h265.79v-352.82h-469v352.82ZM720-236.41q17 0 28.5-11.5t11.5-28.5q0-17-11.5-28.5t-28.5-11.5q-17 0-28.5 11.5t-11.5 28.5q0 17 11.5 28.5t28.5 11.5ZM683.59-440H845.7l-90-120h-72.11v120Zm-325.5-100Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M5 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

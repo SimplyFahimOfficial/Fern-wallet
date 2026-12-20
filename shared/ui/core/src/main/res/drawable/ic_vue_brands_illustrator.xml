@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'polyline' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'vector-spline', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M483.59-723.59h80v-80h-80v80ZM196.41-401.91h80v-80h-80v80ZM683.59-160h80v-80h-80v80Zm-160-603.59ZM236.41-441.91ZM723.59-200Zm-127.18 37.37v-15.22L322.87-314.5H200q-37.78 0-64.39-26.61T109-405.5v-72.59q0-37.78 26.61-64.39T200-569.09h95.59L396.41-685.2V-800q0-37.78 26.61-64.39T487.41-891H560q37.78 0 64.39 26.61T651-800v72.59q0 37.78-26.61 64.39T560-636.41h-90.33L363.59-514.09v121.94l240.45 119.61q10.16-24.44 32.69-39.66 22.53-15.21 50.68-15.21H760q37.78 0 64.39 26.61Q851-274.2 851-236.41v72.82q0 37.79-26.61 64.39Q797.78-72.59 760-72.59h-73.54q-37.31 0-63.68-26.37-26.37-26.37-26.37-63.67Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M17 4a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -2"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M3 18a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -2"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M17 5c-6.627 0 -12 5.373 -12 12"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

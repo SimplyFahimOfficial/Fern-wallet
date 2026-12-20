@@ -3,13 +3,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
   <group
-      android:translateX="80"
-      android:translateY="80"
-      android:scaleX="25"
-      android:scaleY="25">
+      android:translateX="2"
+      android:translateY="2"
+      android:scaleX="0.625"
+      android:scaleY="0.625">
     <path
         android:fillColor="#FF000000"
         android:pathData="M16 32C7.163 32 0 24.837 0 16S7.163 0 16 0s16 7.163 16 16-7.163 16-16 16zm9-7.783V15.61C25 10.854 21.06 7 16.2 7c-2.43 0-4.63.964-6.223 2.521zM7 7.783v8.608C7 21.146 10.94 25 15.8 25c2.43 0 4.63-.964 6.223-2.521z" />

@@ -25,6 +25,10 @@ class AttributionsProvider @Inject constructor() {
             link = "https://fonts.google.com/icons"
         ),
         AttributionItem.Attribution(
+            name = "Tabler Icons (MIT): icon picker, Copyright (c) 2020-2026 Paweł Kuna",
+            link = "https://github.com/tabler/tabler-icons/blob/main/LICENSE"
+        ),
+        AttributionItem.Attribution(
             name = "coolicons",
             link = "https://github.com/krystonschwarze/coolicons"
         ),

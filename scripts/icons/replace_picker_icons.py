@@ -1,89 +1,132 @@
 """
-Write the icon picker's ic_vue_* drawables from licensed sources (ICO-02), following picker_icons.tsv.
+Write the icon picker's ic_vue_* drawables and its search catalogue (ICO-02, ICO-04), following picker_icons.tsv.
 
-The IDs never change (a category or account stores the name, see docs/compat/icon-ids.txt); only the artwork does.
-Every row carries a verdict: what the artwork is and why it may be bundled (or why a pictogram stands in for a logo
-that may not be). The generator refuses a row whose verdict doesn't hold, and writes no text: no initials, no tickers.
+The IDs of the original 305 icons never change (a category or account stores the name, see
+docs/compat/icon-ids.txt); only their artwork does. Every row carries a verdict: what the artwork is and why it may
+be bundled (or why a pictogram stands in for a logo that may not be). The generator refuses a row whose verdict
+doesn't hold, and writes no text: no initials, no tickers.
 
 Usage:
-  python3 scripts/icons/replace_picker_icons.py MATERIAL_SVG_DIR SIMPLE_ICONS_PKG CRYPTOCURRENCY_ICONS_PKG
+  python3 scripts/icons/replace_picker_icons.py TABLER_PKG SIMPLE_ICONS_PKG CRYPTOCURRENCY_ICONS_PKG
 
-  MATERIAL_SVG_DIR         <name>.svg files from google/material-design-icons at MATERIAL_COMMIT:
-                           symbols/web/<name>/materialsymbolsrounded/<name>_wght500_24px.svg
-  SIMPLE_ICONS_PKG         unpacked npm simple-icons@SIMPLE_ICONS_VERSION (package/)
+  TABLER_PKG               unpacked npm @tabler/icons@TABLER_VERSION (package/)
+  SIMPLE_ICONS_PKG         unpacked npm simple-icons@SIMPLE_ICONS_VERSION (package/); only its data is read, to check
+                           that a coin glyph has no recorded guidelines or licence
   CRYPTOCURRENCY_ICONS_PKG unpacked npm cryptocurrency-icons@CRYPTO_ICONS_VERSION (package/)
 
-Nothing here is part of the app build. Writes the drawables, scripts/icons/picker_icons.sha256 and the provenance
-table in ICON_LICENSES.md. Running it twice gives the same files.
+Nothing here is part of the app build. Writes the drawables, scripts/icons/picker_icons.sha256, the provenance table
+in ICON_LICENSES.md and IconCatalog.kt (the categories and the precomputed search text the picker reads). Running it
+twice gives the same files.
 """
 import hashlib
 import json
 import os
 import re
 import sys
+import unicodedata
 
-BRAND_PREFIXES = ("brands_", "crypto_")
-GENERIC_BRAND_ROWS = {"brands_triangle"}  # a plain triangle, not a logo
-MATERIAL_COMMIT = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
+TABLER_VERSION = "3.60.0"
 SIMPLE_ICONS_VERSION = "16.36.0"
 CRYPTO_ICONS_VERSION = "0.18.1"
-SOURCES = {"material", "simpleicons", "cryptoicons"}
+SOURCES = {"tabler", "cryptoicons"}
 VERDICTS = {"generic", "unrestricted", "licensed", "fallback"}
+BRAND_PREFIXES = ("brands_", "crypto_")
+# Brand or coin rows that may be a plain pictogram or character: not an owner-supplied logo.
+GENERIC_BRAND_ROWS = {"brands_triangle", "crypto_bitcoin", "crypto_litecoin"}
+
+# key, title, search synonyms (a word that finds every icon of the category). Titles are the picker's section headers.
+CATEGORIES = [
+    ("banking", "Banking & Payments", "money bank banking cash payment payments card cards wallet pay currency"),
+    ("income", "Income & Expenses", "money income expense expenses salary earnings spending bills budget"),
+    ("savings", "Savings & Investments", "money savings save invest investment investments stocks growth portfolio"),
+    ("loans", "Loans & Insurance", "loan loans debt insurance credit mortgage interest"),
+    ("food", "Food & Groceries", "food eat eating meal meals grocery groceries restaurant drink drinks dining"),
+    ("shopping", "Shopping", "shop shopping buy store retail purchase clothes"),
+    ("transport", "Transport & Vehicles", "transport car vehicle vehicles commute fuel taxi travel"),
+    ("travel", "Travel", "travel trip holiday vacation flight hotel tourism"),
+    ("home", "Home & Utilities", "home house utility utilities bills electricity water gas rent repairs"),
+    ("health", "Health & Fitness", "health medical medicine fitness doctor sport sports gym wellness"),
+    ("education", "Education", "education school study learning course courses university"),
+    ("entertainment", "Entertainment & Gaming", "entertainment fun games gaming movies music hobby hobbies leisure"),
+    ("subscriptions", "Subscriptions & Services", "subscription subscriptions service services phone internet streaming"),
+    ("business", "Business & Technology", "business work office tech technology computer software"),
+    ("family", "Family & Pets", "family kids children child pet pets people"),
+    ("gifts", "Gifts & Donations", "gift gifts present donation donations charity celebration"),
+    ("brands", "Brands & Apps", "brand brands app apps logo company"),
+    ("crypto", "Cryptocurrency", "crypto cryptocurrency coin coins token blockchain bitcoin"),
+    ("others", "Others", "other misc miscellaneous"),
+]
+CATEGORY_KEYS = [c[0] for c in CATEGORIES]
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TSV = os.path.join(ROOT, "scripts/icons/picker_icons.tsv")
+FERN_TSV = os.path.join(ROOT, "scripts/icons/picker_fern_icons.tsv")
 OUT = os.path.join(ROOT, "shared/ui/core/src/main/res/drawable")
+CATALOG = os.path.join(
+    ROOT, "temp/legacy-code/src/main/java/com/fernwallet/wallet/ui/theme/modal/IconCatalog.kt")
 LICENSES = os.path.join(ROOT, "ICON_LICENSES.md")
 MANIFEST = os.path.join(ROOT, "scripts/icons/picker_icons.sha256")
 BEGIN = "<!-- picker-icons:begin (generated by scripts/icons/replace_picker_icons.py) -->"
 END = "<!-- picker-icons:end -->"
 
-# 960-unit viewport like the app's Material Symbols chrome icons; logos keep Material's 2 dp (80 unit) margin.
-VIEW, MARGIN = 960, 80
 HEADER = ('<?xml version="1.0" encoding="utf-8"?>\n<!-- {note} -->\n'
           '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
           '    android:width="24dp"\n    android:height="24dp"\n'
-          f'    android:viewportWidth="{VIEW}"\n    android:viewportHeight="{VIEW}">\n')
+          '    android:viewportWidth="24"\n    android:viewportHeight="24">\n')
 
 
-def path_xml(d: str, even_odd: bool = False, indent: str = "  ") -> str:
-    fill_type = f'\n{indent}    android:fillType="evenOdd"' if even_odd else ""
-    return (f'{indent}<path\n{indent}    android:fillColor="#FF000000"{fill_type}\n'
-            f'{indent}    android:pathData="{d}" />\n')
+def normalize(text: str) -> str:
+    """Lower case, no accents, words separated by one space. The picker normalizes the query the same way."""
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
 def vector(note: str, body: str) -> str:
     return HEADER.format(note=note) + body + "</vector>\n"
 
 
+def tabler_body(svg: str, name: str) -> str:
+    """Tabler outline icons are stroked paths on a 24 grid: keep them stroked (width 2, round caps and joins)."""
+    if 'viewBox="0 0 24 24"' not in svg or 'stroke-width="2"' not in svg or "opacity" in svg:
+        raise ValueError(f"{name}: not a plain Tabler outline icon (24 grid, stroke 2, no opacity)")
+    out = []
+    for attrs in re.findall(r"<path\b([^>]*?)/?>", svg):
+        d = re.search(r'\bd="([^"]+)"', attrs).group(1)
+        stroke = re.search(r'\bstroke="([^"]+)"', attrs)
+        fill = re.search(r'\bfill="([^"]+)"', attrs)
+        stroke_on = (stroke.group(1) if stroke else "currentColor") != "none"
+        fill_on = (fill.group(1) if fill else "none") != "none"
+        if not stroke_on and not fill_on:
+            continue  # the 24x24 bounding box every Tabler file starts with
+        lines = [f'      android:pathData="{d}"']
+        if fill_on:
+            lines.append('      android:fillColor="#FF000000"')
+        if stroke_on:
+            lines += ['      android:strokeColor="#FF000000"', '      android:strokeWidth="2"',
+                      '      android:strokeLineCap="round"', '      android:strokeLineJoin="round"']
+        out.append("  <path\n" + "\n".join(lines) + " />\n")
+    if not out:
+        raise ValueError(f"{name}: no drawable path")
+    return "".join(out)
+
+
 # Their first path is the whole mark; the others are translucent shading facets, which a tinted icon can't show.
 FIRST_PATH_ONLY = {"eth.svg", "etc.svg"}
 
 
-def svg_path(svg: str, file: str = "") -> tuple[str, bool]:
+def coin_body(svg: str, file: str) -> str:
+    """A cryptocurrency-icons glyph (one filled path in a 32 box) scaled into the 24 grid's 2-unit margin."""
     paths = re.findall(r"<path\b([^>]*)/?>", svg)
-    if file in FIRST_PATH_ONLY:
-        return re.search(r'\bd="([^"]+)"', paths[0]).group(1), 'fill-rule="evenodd"' in svg.split("<path", 1)[0]
-    if len(paths) != 1 or re.search(r"<(g|use|defs|mask|clipPath|circle|rect|polygon)\b", svg):
-        raise ValueError("expected exactly one plain <path>")
-    attrs = paths[0]
-    return re.search(r'\bd="([^"]+)"', attrs).group(1), 'fill-rule="evenodd"' in attrs
-
-
-def fitted(svg: str, box: float, file: str = "") -> str:
-    """A logo drawn in a box-sized square, scaled into the live area."""
-    d, even_odd = svg_path(svg, file)
-    scale = (VIEW - 2 * MARGIN) / box
-    return (f'  <group\n      android:translateX="{MARGIN}"\n      android:translateY="{MARGIN}"\n'
-            f'      android:scaleX="{scale:g}"\n      android:scaleY="{scale:g}">\n'
-            + path_xml(d, even_odd, "    ") + "  </group>\n")
-
-
-def material(svg: str) -> str:
-    if 'viewBox="0 -960 960 960"' not in svg:
-        raise ValueError("not a current Material Symbols file (viewBox 0 -960 960 960)")
-    d, even_odd = svg_path(svg)
-    return '  <group android:translateY="960">\n' + path_xml(d, even_odd, "    ") + "  </group>\n"
+    if file not in FIRST_PATH_ONLY and (
+            len(paths) != 1 or re.search(r"<(g|use|defs|mask|clipPath|circle|rect|polygon)\b", svg)):
+        raise ValueError(f"{file}: expected exactly one plain <path>")
+    d = re.search(r'\bd="([^"]+)"', paths[0]).group(1)
+    even_odd = 'fill-rule="evenodd"' in (paths[0] if file not in FIRST_PATH_ONLY else svg.split("<path", 1)[0])
+    fill_type = '\n        android:fillType="evenOdd"' if even_odd else ""
+    return ('  <group\n      android:translateX="2"\n      android:translateY="2"\n'
+            '      android:scaleX="0.625"\n      android:scaleY="0.625">\n'
+            f'    <path\n        android:fillColor="#FF000000"{fill_type}\n        android:pathData="{d}" />\n'
+            "  </group>\n")
 
 
 def simple_icons_restriction(entry: dict | None) -> str | None:
@@ -100,76 +143,157 @@ def simple_icons_restriction(entry: dict | None) -> str | None:
     return None
 
 
-def check_row(id_: str, source: str, slug: str, verdict: str, evidence: str, si: dict) -> None:
-    """The licensing rules a row has to satisfy before any artwork is written."""
+def check_row(row: dict, si: dict) -> None:
+    """The licensing and catalogue rules a row has to satisfy before any artwork is written."""
+    id_, source, verdict, evidence = row["id"], row["source"], row["verdict"], row["evidence"]
     if source not in SOURCES:
         raise SystemExit(f"{id_}: unknown source {source} (no generated text: only {sorted(SOURCES)})")
     if verdict not in VERDICTS:
         raise SystemExit(f"{id_}: unknown verdict {verdict}")
+    if row["category"] not in CATEGORY_KEYS:
+        raise SystemExit(f"{id_}: unknown category {row['category']}")
+    if not row["label"]:
+        raise SystemExit(f"{id_}: a row needs the label TalkBack reads")
     brand = id_.startswith(BRAND_PREFIXES)
-    logo = source in ("simpleicons", "cryptoicons")
-    if logo and verdict in ("generic", "fallback"):
-        raise SystemExit(f"{id_}: a {verdict} row must not bundle a logo")
-    if not logo and verdict == "unrestricted":
-        raise SystemExit(f"{id_}: {verdict} applies to a bundled logo, not to {source}")
-    if brand and source == "material" and verdict not in ("fallback", "licensed") and id_ not in GENERIC_BRAND_ROWS:
-        raise SystemExit(f"{id_}: a brand or coin may use a Material Symbol only as a fallback or if licensed")
+    coin_glyph = source == "cryptoicons"
+    if coin_glyph and verdict != "unrestricted":
+        raise SystemExit(f"{id_}: a coin glyph is a logo; only an unrestricted one may be bundled, not {verdict}")
+    if not coin_glyph and verdict == "unrestricted":
+        raise SystemExit(f"{id_}: unrestricted applies to a bundled coin glyph, not to {source}")
+    if brand and source == "tabler" and verdict == "generic" and id_ not in GENERIC_BRAND_ROWS:
+        raise SystemExit(f"{id_}: a brand or coin on a Tabler pictogram is a fallback (or licensed), not generic")
+    if not brand and verdict != "generic":
+        raise SystemExit(f"{id_}: only a brand or coin row carries a {verdict} verdict")
     if verdict == "licensed" and not re.search(r"https?://", evidence):
         raise SystemExit(f"{id_}: a licensed verdict needs the page or licence it rests on")
     if verdict == "fallback" and len(evidence) < 20:
         raise SystemExit(f"{id_}: a fallback needs its reason (the terms that forbid the logo, or why none was usable)")
     if verdict == "unrestricted":
-        if slug == "-":
+        if row["slug"] == "-":
             raise SystemExit(f"{id_}: an unrestricted logo needs the brand's Simple Icons slug to check")
-        restriction = simple_icons_restriction(si.get(slug))
+        restriction = simple_icons_restriction(si.get(row["slug"]))
         if restriction:
-            raise SystemExit(f"{id_}: {slug} is restricted in Simple Icons ({restriction}); it is not unrestricted")
+            raise SystemExit(f"{id_}: {row['slug']} is restricted in Simple Icons ({restriction}); not unrestricted")
+    if id_.startswith("tabler_") and id_ != "tabler_" + row["name"].replace("-", "_"):
+        raise SystemExit(f"{id_}: a new icon's ID is tabler_<its Tabler name>")
+
+
+def read_rows(path: str, columns: list[str]) -> list[dict]:
+    rows = []
+    for line in open(path, encoding="utf-8"):
+        if line.strip() and not line.startswith("#"):
+            rows.append(dict(zip(columns, line.rstrip("\n").split("\t") + [""] * len(columns))))
+    return rows
+
+
+def terms(*parts: str) -> str:
+    """Normalized words of all parts, each once, in order."""
+    seen, out = set(), []
+    for word in normalize(" ".join(parts)).split():
+        if word not in seen:
+            seen.add(word)
+            out.append(word)
+    return " ".join(out)
+
+
+def kotlin_string(text: str) -> str:
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"'
+
+
+def catalog_kotlin(entries: list[tuple]) -> str:
+    cats = ",\n".join(f"    IconCategory({kotlin_string(t)}, {kotlin_string(terms(t, s))})" for _, t, s in CATEGORIES)
+    lines = ",\n".join(
+        f"    IconEntry({kotlin_string(i)}, {c}, {kotlin_string(label)}, {kotlin_string(n)}, {kotlin_string(a)})"
+        for i, c, label, n, a in entries)
+    return f'''// Generated by scripts/icons/replace_picker_icons.py from picker_icons.tsv and picker_fern_icons.tsv. Do not edit.
+package com.fernwallet.wallet.ui.theme.modal
+
+/** A picker section: [title] is the header, [terms] the normalized words that find every icon in it. */
+class IconCategory(val title: String, val terms: String)
+
+/**
+ * One picker icon. [names] (its label, file name and the words of its original ID) and [aliases] (synonyms, brand and
+ * coin names, tags) are already normalized (lower case, no accents), so a search only compares.
+ */
+class IconEntry(val id: String, val category: Int, val label: String, val names: String, val aliases: String)
+
+val ICON_CATEGORIES: List<IconCategory> = listOf(
+{cats},
+)
+
+/** In picker order: category by category, the Fern icons first. */
+val ICON_CATALOG: List<IconEntry> = listOf(
+{lines},
+)
+'''
 
 
 def main() -> None:
-    ms_dir, si_pkg, ci_pkg = sys.argv[1:4]
-    si_version = json.load(open(os.path.join(si_pkg, "package.json")))["version"]
-    ci_version = json.load(open(os.path.join(ci_pkg, "package.json")))["version"]
-    assert si_version == SIMPLE_ICONS_VERSION and ci_version == CRYPTO_ICONS_VERSION, (si_version, ci_version)
+    tabler_pkg, si_pkg, ci_pkg = sys.argv[1:4]
+    versions = [json.load(open(os.path.join(p, "package.json")))["version"] for p in (tabler_pkg, si_pkg, ci_pkg)]
+    assert versions == [TABLER_VERSION, SIMPLE_ICONS_VERSION, CRYPTO_ICONS_VERSION], versions
+    tags = json.load(open(os.path.join(tabler_pkg, "icons.json")))
     si = {e["slug"]: e for e in json.load(open(os.path.join(si_pkg, "data/simple-icons.json")))}
-    table, hashes = [], []
-    for line in open(TSV, encoding="utf-8"):
-        if not line.strip() or line.startswith("#"):
-            continue
-        id_, source, name, slug, verdict, evidence = (line.rstrip("\n").split("\t") + [""] * 6)[:6]
-        check_row(id_, source, slug, verdict, evidence, si)
-        if source == "material":
-            body = material(open(os.path.join(ms_dir, f"{name}.svg"), encoding="utf-8").read())
-            note = f"Material Symbols Rounded '{name}' (weight 500), Apache-2.0"
-            origin = f"Material Symbols Rounded `{name}`, wght 500"
-            licence = "Apache-2.0"
-        elif source == "simpleicons":
-            body = fitted(open(os.path.join(si_pkg, "icons", f"{name}.svg"), encoding="utf-8").read(), 24)
-            licence = {"unrestricted": "CC0-1.0 (icon data)", "licensed": "CC0-1.0 (icon data) over the owner's licence"
-                       }[verdict]
-            note = f"Simple Icons {si_version} '{name}', {licence}; trademark of its owner"
-            origin = f"Simple Icons {si_version} `{name}.svg`"
+    rows = read_rows(TSV, ["id", "category", "source", "name", "slug", "verdict", "label", "aliases", "evidence"])
+    fern = read_rows(FERN_TSV, ["id", "category", "label", "aliases"])
+    ids = [r["id"] for r in rows] + [r["id"] for r in fern]
+    if len(set(ids)) != len(ids):
+        raise SystemExit("an ID is listed twice")
+    artwork = [(r["source"], r["name"]) for r in rows]
+    if len(set(artwork)) != len(artwork):
+        raise SystemExit("two rows share one artwork: " + str(sorted(a for a in artwork if artwork.count(a) > 1)))
+
+    table, hashes, by_category = [], [], {k: [] for k in CATEGORY_KEYS}
+    for f in fern:
+        if f["category"] not in CATEGORY_KEYS:
+            raise SystemExit(f"{f['id']}: unknown category {f['category']}")
+        by_category[f["category"]].append(
+            (f["id"], 0, f["label"], terms(f["label"], f["id"]), terms(f["aliases"])))
+    for row in rows:
+        check_row(row, si)
+        id_, name, verdict = row["id"], row["name"], row["verdict"]
+        if row["source"] == "tabler":
+            if name not in tags:
+                raise SystemExit(f"{id_}: no Tabler icon {name}")
+            svg = open(os.path.join(tabler_pkg, "icons/outline", f"{name}.svg"), encoding="utf-8").read()
+            body = tabler_body(svg, name)
+            licence = "MIT"
+            note = f"Tabler Icons {TABLER_VERSION} '{name}', MIT"
+            origin = f"Tabler Icons {TABLER_VERSION} `{name}`"
+            extra = [str(t) for t in tags[name].get("tags", [])]
         else:
             file = f"{name}.svg"
-            body = fitted(open(os.path.join(ci_pkg, "svg/black", file), encoding="utf-8").read(), 32, file)
+            body = coin_body(open(os.path.join(ci_pkg, "svg/black", file), encoding="utf-8").read(), file)
             licence = "CC0-1.0"
-            note = f"cryptocurrency-icons {ci_version} black/{name}.svg, CC0-1.0; trademark of its owner"
-            origin = f"cryptocurrency-icons {ci_version} `svg/black/{name}.svg`"
+            note = f"cryptocurrency-icons {CRYPTO_ICONS_VERSION} black/{name}.svg, CC0-1.0; trademark of its owner"
+            origin = f"cryptocurrency-icons {CRYPTO_ICONS_VERSION} `svg/black/{name}.svg`"
+            extra = []
         xml = vector(note, body)
         with open(os.path.join(OUT, f"ic_vue_{id_}.xml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(xml)
         hashes.append(f"{hashlib.sha256(xml.encode()).hexdigest()}  ic_vue_{id_}.xml")
         check = {
             "generic": "not a logo",
-            "unrestricted": f"Simple Icons `{slug}`: no guidelines or licence recorded",
-            "licensed": f"licensed: {evidence}",
-            "fallback": f"fallback, no logo bundled: {evidence}",
+            "unrestricted": f"Simple Icons `{row['slug']}`: no guidelines or licence recorded",
+            "licensed": f"licensed: {row['evidence']}",
+            "fallback": f"fallback, no logo bundled: {row['evidence']}",
         }[verdict]
         table.append(f"| `ic_vue_{id_}` | {origin} | {licence} | {check} |")
+        # Words of the stored ID (the original Iconsax name) stay searchable: a user knows "money wallet".
+        id_words = "" if id_.startswith("tabler_") else id_
+        names = terms(row["label"], name.replace("-", " "), id_words)
+        aliases = terms(row["aliases"], " ".join(extra))
+        aliases = " ".join(w for w in aliases.split() if w not in names.split())
+        by_category[row["category"]].append((f"ic_vue_{id_}", 0, row["label"], names, aliases))
 
-    rows = "\n".join(table)
-    block = (f"{BEGIN}\nMaterial Symbols from google/material-design-icons at `{MATERIAL_COMMIT}`.\n\n"
-             "| ID | Artwork | Licence | Trademark and redistribution check |\n|---|---|---|---|\n" + rows + f"\n{END}")
+    entries = []
+    for index, key in enumerate(CATEGORY_KEYS):
+        entries += [(i, index, label, n, a) for i, _, label, n, a in by_category[key]]
+    with open(CATALOG, "w", encoding="utf-8", newline="\n") as f:
+        f.write(catalog_kotlin(entries))
+
+    block = (f"{BEGIN}\n| ID | Artwork | Licence | Trademark and redistribution check |\n|---|---|---|---|\n"
+             + "\n".join(table) + f"\n{END}")
     text = open(LICENSES, encoding="utf-8").read()
     text = re.sub(re.escape(BEGIN) + ".*?" + re.escape(END), lambda _: block, text, flags=re.S) \
         if BEGIN in text else text.rstrip("\n") + "\n\n" + block + "\n"
@@ -177,7 +301,7 @@ def main() -> None:
     with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
         f.write("# sha256 of each generated ic_vue_* drawable; checked by test_picker_icon_sources.py.\n")
         f.write("\n".join(hashes) + "\n")
-    print(f"{len(table)} drawables written")
+    print(f"{len(table)} drawables and {len(entries)} catalogue entries written")
 
 
 if __name__ == "__main__":

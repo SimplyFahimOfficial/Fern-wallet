@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'shield_card' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'shield-dollar', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M529.57-60.87q-37.79 0-64.4-26.61-26.6-26.61-26.6-64.39v-194.26q0-37.78 26.6-64.39 26.61-26.61 64.4-26.61h309q37.78 0 64.39 26.61t26.61 64.39v194.26q0 37.78-26.61 64.39t-64.39 26.61h-309Zm-2.4-88.61h313.79v-75.22H527.17v75.22Zm0-159.04h313.79v-40H527.17v40ZM480-516.67ZM294.72-177.52q-68.05-66.72-105.45-155.22-37.4-88.5-37.4-183.26v-186.85q0-28.58 16.41-51.45 16.42-22.87 42.76-33.07l248.57-93.28q9.43-3.48 20.39-3.48t20.39 3.48l248.57 93.28q26.34 10.2 42.76 33.07 16.41 22.87 16.41 51.45v140.22q0 19.15-13.17 32.33-13.18 13.17-32.33 13.17T730.3-530.3q-13.17-13.18-13.17-32.33v-140.22L480-791.65l-237.13 88.92V-516q0 79.33 31.3 150.79 31.31 71.47 84.4 122.99 13.43 12.92 13.57 32.07.14 19.15-12.77 32.58-12.91 13.44-32.07 13.2-19.15-.24-32.58-13.15Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M13.018 20.687c-.333 .119 -.673 .223 -1.018 .313a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3c.433 1.472 .575 2.998 .436 4.495"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h-2.5"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M19 21v1m0 -8v1"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

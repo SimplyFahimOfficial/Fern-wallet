@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'room_service' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'hotel-service', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M117.37-180.87q-19.15 0-32.33-13.17-13.17-13.18-13.17-32.33t13.17-32.33q13.18-13.17 32.33-13.17h725.26q19.15 0 32.33 13.17 13.17 13.18 13.17 32.33t-13.17 32.33q-13.18 13.17-32.33 13.17H117.37Zm-5.5-131V-360q0-128.72 78.26-228.39 78.26-99.68 201.74-127.83v-8.08q0-36.35 25.89-62.24 25.89-25.9 62.24-25.9t62.24 25.9q25.89 25.89 25.89 62.24v8.08q124.48 28.15 202.24 127.83 77.76 99.67 77.76 228.39v48.13H111.87Zm93.72-91h548.82q-14.71-102.09-92.64-168.17-77.92-66.09-181.77-66.09-103.85 0-181.39 66.09-77.54 66.08-93.02 168.17Zm274.41 0Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M8.5 10a1.5 1.5 0 0 1 -1.5 -1.5a5.5 5.5 0 0 1 11 0v10.5a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2c0 -1.38 .71 -2.444 1.88 -3.175l4.424 -2.765c1.055 -.66 1.696 -1.316 1.696 -2.56a2.5 2.5 0 1 0 -5 0a1.5 1.5 0 0 1 -1.5 1.5"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

@@ -1,13 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'military_tech' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'certificate', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="m480-167.07-77.59 58.64q-13.43 10.19-27.11.61-13.67-9.57-8.19-25.48l30.19-96.55-76.58-54.63q-13.68-9.43-8.2-25.23 5.48-15.79 21.63-15.79h93.78l28-91.38-140.8-83.42q-19.25-11.79-29.94-31.07-10.69-19.28-10.69-43.72v-228.5q0-37.78 26.61-64.39t64.39-26.61h229q37.78 0 64.39 26.61t26.61 64.39v228.5q0 24.44-10.69 43.72-10.69 19.28-29.94 31.07l-140.8 83.42 28 91.38h93.78q16.15 0 21.63 15.79 5.48 15.8-8.2 25.23l-76.58 54.63 30.19 96.55q5.48 15.91-8.19 25.48-13.68 9.58-27.11-.61L480-167.07ZM361.91-807.41v231.61L440-529v-278.41h-78.09Zm236.18 0H520V-529l78.09-46.8v-231.61ZM480-656.33Zm-40-12Zm80 0Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M12 15a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M13 17.5v4.5l2 -1.5l2 1.5v-4.5"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M10 19h-5a2 2 0 0 1 -2 -2v-10c0 -1.1 .9 -2 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -1 1.73"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M6 9l12 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M6 12l3 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M6 15l2 0"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

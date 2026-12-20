@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'bookmark' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'bookmark', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="m480-231.15-161.07 68.89q-45.5 19.15-86.28-7.6-40.78-26.74-40.78-75.68v-511.59q0-37.78 26.61-64.39t64.39-26.61h394.26q37.78 0 64.39 26.61t26.61 64.39v511.59q0 48.94-40.78 75.68-40.78 26.75-86.28 7.6L480-231.15Zm0-99.72 197.13 84.57v-510.83H282.87v510.83L480-330.87Zm0-426.26H282.87h394.26H480Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>

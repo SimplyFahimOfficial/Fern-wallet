@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Material Symbols Rounded 'equal' (weight 500), Apache-2.0 -->
+<!-- Tabler Icons 3.60.0 'equal', MIT -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M217.37-274.5q-27.29 0-46.4-19.1-19.1-19.11-19.1-46.4t19.1-46.4q19.11-19.1 46.4-19.1h525.26q27.29 0 46.4 19.1 19.1 19.11 19.1 46.4t-19.1 46.4q-19.11 19.1-46.4 19.1H217.37Zm0-280q-27.29 0-46.4-19.1-19.1-19.11-19.1-46.4t19.1-46.4q19.11-19.1 46.4-19.1h525.26q27.29 0 46.4 19.1 19.1 19.11 19.1 46.4t-19.1 46.4q-19.11 19.1-46.4 19.1H217.37Z" />
-  </group>
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M5 10h14"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
+  <path
+      android:pathData="M5 14h14"
+      android:strokeColor="#FF000000"
+      android:strokeWidth="2"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round" />
 </vector>
