@@ -1,317 +1,325 @@
 # Icon picker artwork (ICO-02). One row per stored ID; the ID never changes, only the artwork.
-# source: material = Material Symbols Rounded, weight 500, outlined, 24 px (Apache-2.0)
-#         simpleicons = Simple Icons glyph (CC0-1.0), only entries without guidelines/licence restrictions
-#         cryptoicons = spothq/cryptocurrency-icons "black" glyph (CC0-1.0)
-#         Material Symbols are generic pictograms. A brand or coin row (brands_*, crypto_*) may not use one, because
-#         that would be a brand logo outside the rule below; brands_triangle is a plain triangle, not a logo.
-#         lettermark = the brand's initials in an outlined rounded square, tickermark = a coin's ticker cut out
-#                      of a disc; both drawn from the app's own Open Sans Bold (Apache-2.0), no third-party artwork
-# A brand or coin logo is used only with CC0 artwork AND no restriction recorded for the brand in Simple Icons
-# (no entry, or an entry without guidelines/licence and with a non-guidelines source: the LOGO_LICENSES.md rule);
-# otherwise its initials. Column 4: the brand's Simple Icons slug the generator checks ("-" only for non-brands).
-# id	source	name (symbol, slug, file or initials)	simple-icons check	optional reason for initials
-building_bank	material	account_balance
-building_building	material	apartment
-building_building1	material	domain
-building_buildings	material	location_city
-building_courthouse	material	balance
-building_hospital	material	local_hospital
-building_house	material	house
-chart_chart	material	bar_chart
-chart_diagram	material	show_chart
-chart_graph	material	signal_cellular_alt
-chart_status_up	material	analytics
-chart_trend_up	material	trending_up
-delivery_box	material	inventory_2
-delivery_box1	material	package_2
-delivery_package	material	deployed_code
-delivery_receive	material	move_to_inbox
-delivery_truck	material	local_shipping
-design_bezier	material	line_curve
-design_brush	material	brush
-design_color_swatch	material	palette
-design_magicpen	material	wand_stars
-design_roller	material	format_paint
-design_scissors	material	content_cut
-design_tool_pen	material	stylus_fountain_pen
-dev_arrow	material	arrow_split
-dev_code	material	code
-dev_data	material	database
-dev_hashtag	material	tag
-dev_hierarchy	material	family_history
-dev_relation	material	account_tree
-edu_award	material	military_tech
-edu_book	material	menu_book
-edu_bookmark	material	bookmark
-edu_briefcase	material	work
-edu_calculator	material	calculate
-edu_glass	material	science
-edu_graduate_cap	material	school
-edu_magazine	material	newspaper
-edu_note	material	sticky_note_2
-edu_omega	material	functions
-edu_pen	material	edit_square
-edu_planer	material	event_note
-edu_ruler_pen	material	design_services
-edu_telescope	material	planet
-edu_todo	material	checklist
-files_folder	material	folder
-files_folder_cloud	material	drive_folder_upload
-files_folder_favorite	material	folder_special
-location_discover	material	explore
-location_global	material	public
-location_global_edit	material	language
-location_global_search	material	travel_explore
-location_location	material	location_on
-location_map	material	map
-location_map1	material	pin_drop
-location_radar	material	radar
-location_routing	material	route
-main_archive	material	archive
-main_battery_charging	material	battery_charging_full
-main_battery_half	material	battery_4_bar
-main_broom	material	cleaning_services
-main_cake	material	cake
-main_calendar	material	calendar_month
-main_clock	material	schedule
-main_coffee	material	coffee
-main_crown	material	crown
-main_cup	material	trophy
-main_emoji_happy	material	sentiment_satisfied
-main_emoji_normal	material	sentiment_neutral
-main_emoji_sad	material	sentiment_dissatisfied
-main_flash	material	bolt
-main_gift	material	redeem
-main_glass	material	eyeglasses
-main_home	material	home
-main_home_safe	material	shield_with_house
-main_home_wifi	material	wifi_home
-main_judge	material	gavel
-main_lamp	material	light
-main_lamp_charge	material	emoji_objects
-main_lifebuoy	material	support
-main_milk	material	local_drink
-main_notification	material	notifications
-main_pet	material	pets
-main_reserve	material	room_service
-main_send	material	send
-main_share	material	share
-main_signpost	material	signpost
-main_sport	material	fitness_center
-main_timer	material	hourglass
-main_trash	material	delete
-main_tree	material	park
-media_camera	material	videocam
-media_film	material	theaters
-media_film_play	material	smart_display
-media_image	material	image
-media_microphone	material	mic
-media_mountains	material	landscape
-media_music	material	music_note
-media_photocamera	material	photo_camera
-media_play	material	play_circle
-media_scissors	material	movie_edit
-media_screenmirroring	material	screen_share
-media_setting	material	tune
-media_speaker	material	volume_up
-media_subtitle	material	subtitles
-media_voice	material	graphic_eq
-messages_device_msg	material	sms
-messages_direct	material	inbox
-messages_edit	material	edit
-messages_letter	material	mail
-messages_msg	material	chat_bubble
-messages_msg_favorite	material	reviews
-messages_msg_notification	material	mark_unread_chat_alt
-messages_msg_search	material	manage_search
-messages_msg_text	material	chat
-messages_msgs	material	forum
-money_archive	material	all_inbox
-money_bitcoin_refresh	material	currency_exchange
-money_buy_bitcoin	material	currency_bitcoin
-money_buy_crypto	material	token
-money_card	material	credit_card
-money_card_bitcoin	material	payment_card
-money_card_coin	material	credit_score
-money_card_receive	material	add_card
-money_card_send	material	contactless
-money_coins	material	toll
-money_discount	material	percent_discount
-money_dollar	material	attach_money
-money_math	material	exposure
-money_percentage	material	percent
-money_receipt_discount	material	request_quote
-money_receipt_empty	material	receipt
-money_receipt_items	material	receipt_long
-money_recive	material	paid
-money_security_card	material	shield_card
-money_send	material	send_money
-money_tag	material	sell
-money_ticket	material	confirmation_number
-money_ticket_discount	material	loyalty
-money_ticket_star	material	local_activity
-money_transfer	material	swap_horiz
-money_wallet	material	wallet
-money_wallet_cards	material	account_balance_wallet
-money_wallet_empty	material	money_off
-money_wallet_money	material	payments
-pc_bluetooth	material	bluetooth
-pc_charging	material	power
-pc_cpu	material	memory
-pc_game	material	sports_esports
-pc_gameboy	material	videogame_asset
-pc_headphone	material	headphones
-pc_monitor	material	monitor
-pc_phone	material	smartphone
-pc_phone_call	material	call
-pc_printer	material	print
-pc_setting	material	settings
-pc_speaker	material	speaker
-pc_watch	material	watch
-pc_wifi	material	wifi
-people_2persons	material	group
-people_people	material	groups
-people_person	material	person
-people_person_search	material	person_search
-people_person_tag	material	badge
-security_alarm	material	siren
-security_eye	material	visibility
-security_key	material	key
-security_lock	material	lock
-security_password	material	password
-security_radar	material	track_changes
-security_shield	material	shield
-security_shield_person	material	shield_person
-security_shield_security	material	verified_user
-shop_bag	material	shopping_bag
-shop_bag1	material	local_mall
-shop_barcode	material	barcode
-shop_cart	material	shopping_cart
-shop_shop	material	storefront
-support_dislike	material	thumb_down
-support_heart	material	favorite
-support_like	material	thumb_up
-support_like_dislike	material	thumbs_up_down
-support_medal	material	workspace_premium
-support_smileys	material	mood
-support_star	material	star
-transport_airplane	material	flight
-transport_bus	material	directions_bus
-transport_car	material	directions_car
-transport_car_wash	material	local_car_wash
-transport_gas	material	local_gas_station
-transport_ship	material	directions_boat
-transport_train	material	train
-type_link	material	link
-type_link2	material	link_2
-type_paperclip	material	attach_file
-type_text	material	text_fields
-type_textalign_center	material	format_align_center
-type_textalign_justifycenter	material	format_align_justify
-type_textalign_left	material	format_align_left
-type_textalign_right	material	format_align_right
-type_translate	material	translate
-weather_cloud	material	cloud
-weather_cold	material	ac_unit
-weather_drop	material	water_drop
-weather_flash	material	thunderstorm
-weather_moon	material	bedtime
-weather_sun	material	sunny
-weather_wind	material	air
-brands_android	lettermark	An	android	the Android robot is a Google trademark artwork under its own brand guidelines (Simple Icons records them)
-brands_apple	simpleicons	apple	apple
-brands_be	simpleicons	behance	behance
-brands_blogger	simpleicons	blogger	blogger
-brands_bootsrap	lettermark	B	bootstrap
-brands_dribbble	lettermark	Dr	dribbble
-brands_drive	lettermark	GD	googledrive
-brands_dropbox	lettermark	Db	dropbox
-brands_facebook	lettermark	f	facebook
-brands_figma	lettermark	Fi	figma
-brands_framer	simpleicons	framer	framer
-brands_google	lettermark	G	google
-brands_google_play	lettermark	GP	googleplay
-brands_html3	lettermark	C3	css
-brands_html5	lettermark	H5	html5
-brands_illustrator	lettermark	Ai	adobeillustrator
-brands_js	lettermark	JS	javascript
-brands_messenger	lettermark	M	messenger
-brands_ok	lettermark	OK	odnoklassniki
-brands_paypal	lettermark	PP	paypal
-brands_photoshop	lettermark	Ps	adobephotoshop
-brands_python	lettermark	Py	python
-brands_slack	lettermark	Sl	slack
-brands_snapchat	lettermark	Sc	snapchat
-brands_spotify	lettermark	Sp	spotify
-brands_trello	lettermark	Tr	trello
-brands_triangle	material	change_history	-
-brands_twitch	lettermark	Tw	twitch
-brands_ui8	lettermark	ui8	ui8
-brands_vuesax	lettermark	V	vuesax
-brands_whatsapp	lettermark	Wa	whatsapp
-brands_windows	lettermark	Wi	windows
-brands_xd	lettermark	Xd	adobexd
-brands_xiaomi	simpleicons	xiaomi	xiaomi
-brands_youtube	lettermark	YT	youtube
-brands_zoom	lettermark	Zm	zoom
-crypto_aave	cryptoicons	aave	aave
-crypto_ankr	cryptoicons	ankr	ankr
-crypto_augur	cryptoicons	rep	augur
-crypto_autonio	tickermark	NIOX	autonio
-crypto_avalanche	cryptoicons	avax	avalanche
-crypto_binance_coin	cryptoicons	bnb	binance
-crypto_binance_usd	tickermark	BUSD	binance
-crypto_bitcoin	cryptoicons	btc	bitcoin
-crypto_cardano	tickermark	ADA	cardano
-crypto_celo	tickermark	CELO	celo
-crypto_celsius_	tickermark	CEL	celsius
-crypto_chainlink	tickermark	LINK	chainlink
-crypto_civic	cryptoicons	cvc	civic
-crypto_dai	cryptoicons	dai	dai
-crypto_dash	tickermark	DASH	dash
-crypto_decred	cryptoicons	dcr	decred
-crypto_dent	cryptoicons	dent	dent
-crypto_educare	tickermark	EKT	educare
-crypto_emercoin	cryptoicons	emc	emercoin
-crypto_enjin_coin	cryptoicons	enj	enjin
-crypto_eos	cryptoicons	eos	eos
-crypto_ethereum	cryptoicons	eth	ethereum
-crypto_ethereum_classic	cryptoicons	etc	ethereumclassic
-crypto_ftx_token	tickermark	FTT	ftx
-crypto_graph	cryptoicons	grt	thegraph
-crypto_harmony	cryptoicons	one	harmony
-crypto_hedera_hashgraph	tickermark	HBAR	hedera
-crypto_hex	tickermark	HEX	hex
-crypto_huobi_token	tickermark	HT	huobi
-crypto_icon	cryptoicons	icx	icon
-crypto_iost	cryptoicons	iost	iost
-crypto_kyber_network	cryptoicons	knc	kybernetwork
-crypto_litecoin	tickermark	LTC	litecoin
-crypto_maker	cryptoicons	mkr	maker
-crypto_monero	tickermark	XMR	monero
-crypto_nebulas	cryptoicons	nas	nebulas
-crypto_nem	cryptoicons	xem	nem
-crypto_nexo	cryptoicons	nexo	nexo
-crypto_ocean_protocol	tickermark	OCEAN	oceanprotocol
-crypto_okb	tickermark	OKB	okx	the only CC0 glyph is the OKX wordmark, unreadable in a 24 dp coin
-crypto_ontology	cryptoicons	ont	ontology
-crypto_polkadot	tickermark	DOT	polkadot
-crypto_polygon	tickermark	POL	polygon
-crypto_polyswarm	tickermark	NCT	polyswarm
-crypto_quant	cryptoicons	qnt	quant
-crypto_siacoin	cryptoicons	sc	sia
-crypto_solana	tickermark	SOL	solana
-crypto_stacks	cryptoicons	stx	stacks
-crypto_stellar	tickermark	XLM	stellar
-crypto_tenx	cryptoicons	pay	tenx
-crypto_tether	tickermark	USDT	tether
-crypto_theta	cryptoicons	theta	theta
-crypto_thorchain	tickermark	RUNE	thorchain
-crypto_trontron	cryptoicons	trx	tron
-crypto_usd_coin	cryptoicons	usdc	usdcoin
-crypto_velas	tickermark	VLX	velas
-crypto_vibe	cryptoicons	vibe	vibe
-crypto_wanchain	cryptoicons	wan	wanchain
-crypto_wing	tickermark	WING	wing
-crypto_xrp	cryptoicons	xrp	xrp
-crypto_zel	tickermark	ZEL	flux
+#
+# source:   material     Material Symbols Rounded, weight 500, outlined, 24 px (Apache-2.0)
+#           simpleicons  a Simple Icons glyph (CC0-1.0 data) of a mark the owner has not restricted or has licensed
+#           cryptoicons  a spothq/cryptocurrency-icons "black" glyph (CC0-1.0)
+#           No text is generated: no initials and no ticker placeholders. A letter-based logo is allowed only when
+#           it is the owner's real logo (the JavaScript logo).
+# verdict:  generic       a pictogram that is not a logo
+#           unrestricted  Simple Icons records no guidelines and no licence for the brand, and its source is not a
+#                         brand-guidelines page (the LOGO_LICENSES.md rule); the generator checks it again
+#           licensed      the owner publishes the artwork under an open licence that allows modified redistribution
+#           permitted     the owner's published terms allow the unaltered shape on its own, in black or white
+#           fallback      the artwork is NOT bundled: the owner's terms require the unmodified official asset or
+#                         permission, or could not be retrieved, or no artwork exists in an allowed source; a
+#                         pictogram that means the same thing stands in
+# evidence: for licensed, permitted and fallback the page or licence the verdict rests on, and what it says.
+#           A brand or coin row (brands_*, crypto_*) may use a Material Symbol only as a fallback, or for the
+#           Android robot whose owner licenses it (CC BY 3.0), or for the plain triangle (generic).
+#
+# id	source	name (symbol, slug or file)	simple-icons slug checked	verdict	evidence
+building_bank	material	account_balance	-	generic	
+building_building	material	apartment	-	generic	
+building_building1	material	domain	-	generic	
+building_buildings	material	location_city	-	generic	
+building_courthouse	material	balance	-	generic	
+building_hospital	material	local_hospital	-	generic	
+building_house	material	house	-	generic	
+chart_chart	material	bar_chart	-	generic	
+chart_diagram	material	show_chart	-	generic	
+chart_graph	material	signal_cellular_alt	-	generic	
+chart_status_up	material	analytics	-	generic	
+chart_trend_up	material	trending_up	-	generic	
+delivery_box	material	inventory_2	-	generic	
+delivery_box1	material	package_2	-	generic	
+delivery_package	material	deployed_code	-	generic	
+delivery_receive	material	move_to_inbox	-	generic	
+delivery_truck	material	local_shipping	-	generic	
+design_bezier	material	line_curve	-	generic	
+design_brush	material	brush	-	generic	
+design_color_swatch	material	palette	-	generic	
+design_magicpen	material	wand_stars	-	generic	
+design_roller	material	format_paint	-	generic	
+design_scissors	material	content_cut	-	generic	
+design_tool_pen	material	stylus_fountain_pen	-	generic	
+dev_arrow	material	arrow_split	-	generic	
+dev_code	material	code	-	generic	
+dev_data	material	database	-	generic	
+dev_hashtag	material	tag	-	generic	
+dev_hierarchy	material	family_history	-	generic	
+dev_relation	material	account_tree	-	generic	
+edu_award	material	military_tech	-	generic	
+edu_book	material	menu_book	-	generic	
+edu_bookmark	material	bookmark	-	generic	
+edu_briefcase	material	work	-	generic	
+edu_calculator	material	calculate	-	generic	
+edu_glass	material	science	-	generic	
+edu_graduate_cap	material	school	-	generic	
+edu_magazine	material	newspaper	-	generic	
+edu_note	material	sticky_note_2	-	generic	
+edu_omega	material	functions	-	generic	
+edu_pen	material	edit_square	-	generic	
+edu_planer	material	event_note	-	generic	
+edu_ruler_pen	material	design_services	-	generic	
+edu_telescope	material	planet	-	generic	
+edu_todo	material	checklist	-	generic	
+files_folder	material	folder	-	generic	
+files_folder_cloud	material	drive_folder_upload	-	generic	
+files_folder_favorite	material	folder_special	-	generic	
+location_discover	material	explore	-	generic	
+location_global	material	public	-	generic	
+location_global_edit	material	language	-	generic	
+location_global_search	material	travel_explore	-	generic	
+location_location	material	location_on	-	generic	
+location_map	material	map	-	generic	
+location_map1	material	pin_drop	-	generic	
+location_radar	material	radar	-	generic	
+location_routing	material	route	-	generic	
+main_archive	material	archive	-	generic	
+main_battery_charging	material	battery_charging_full	-	generic	
+main_battery_half	material	battery_4_bar	-	generic	
+main_broom	material	cleaning_services	-	generic	
+main_cake	material	cake	-	generic	
+main_calendar	material	calendar_month	-	generic	
+main_clock	material	schedule	-	generic	
+main_coffee	material	coffee	-	generic	
+main_crown	material	crown	-	generic	
+main_cup	material	trophy	-	generic	
+main_emoji_happy	material	sentiment_satisfied	-	generic	
+main_emoji_normal	material	sentiment_neutral	-	generic	
+main_emoji_sad	material	sentiment_dissatisfied	-	generic	
+main_flash	material	bolt	-	generic	
+main_gift	material	redeem	-	generic	
+main_glass	material	eyeglasses	-	generic	
+main_home	material	home	-	generic	
+main_home_safe	material	shield_with_house	-	generic	
+main_home_wifi	material	wifi_home	-	generic	
+main_judge	material	gavel	-	generic	
+main_lamp	material	light	-	generic	
+main_lamp_charge	material	emoji_objects	-	generic	
+main_lifebuoy	material	support	-	generic	
+main_milk	material	local_drink	-	generic	
+main_notification	material	notifications	-	generic	
+main_pet	material	pets	-	generic	
+main_reserve	material	room_service	-	generic	
+main_send	material	send	-	generic	
+main_share	material	share	-	generic	
+main_signpost	material	signpost	-	generic	
+main_sport	material	fitness_center	-	generic	
+main_timer	material	hourglass	-	generic	
+main_trash	material	delete	-	generic	
+main_tree	material	park	-	generic	
+media_camera	material	videocam	-	generic	
+media_film	material	theaters	-	generic	
+media_film_play	material	smart_display	-	generic	
+media_image	material	image	-	generic	
+media_microphone	material	mic	-	generic	
+media_mountains	material	landscape	-	generic	
+media_music	material	music_note	-	generic	
+media_photocamera	material	photo_camera	-	generic	
+media_play	material	play_circle	-	generic	
+media_scissors	material	movie_edit	-	generic	
+media_screenmirroring	material	screen_share	-	generic	
+media_setting	material	tune	-	generic	
+media_speaker	material	volume_up	-	generic	
+media_subtitle	material	subtitles	-	generic	
+media_voice	material	graphic_eq	-	generic	
+messages_device_msg	material	sms	-	generic	
+messages_direct	material	inbox	-	generic	
+messages_edit	material	edit	-	generic	
+messages_letter	material	mail	-	generic	
+messages_msg	material	chat_bubble	-	generic	
+messages_msg_favorite	material	reviews	-	generic	
+messages_msg_notification	material	mark_unread_chat_alt	-	generic	
+messages_msg_search	material	manage_search	-	generic	
+messages_msg_text	material	chat	-	generic	
+messages_msgs	material	forum	-	generic	
+money_archive	material	all_inbox	-	generic	
+money_bitcoin_refresh	material	currency_exchange	-	generic	
+money_buy_bitcoin	material	currency_bitcoin	-	generic	
+money_buy_crypto	material	token	-	generic	
+money_card	material	credit_card	-	generic	
+money_card_bitcoin	material	payment_card	-	generic	
+money_card_coin	material	credit_score	-	generic	
+money_card_receive	material	add_card	-	generic	
+money_card_send	material	contactless	-	generic	
+money_coins	material	toll	-	generic	
+money_discount	material	percent_discount	-	generic	
+money_dollar	material	attach_money	-	generic	
+money_math	material	exposure	-	generic	
+money_percentage	material	percent	-	generic	
+money_receipt_discount	material	request_quote	-	generic	
+money_receipt_empty	material	receipt	-	generic	
+money_receipt_items	material	receipt_long	-	generic	
+money_recive	material	paid	-	generic	
+money_security_card	material	shield_card	-	generic	
+money_send	material	send_money	-	generic	
+money_tag	material	sell	-	generic	
+money_ticket	material	confirmation_number	-	generic	
+money_ticket_discount	material	loyalty	-	generic	
+money_ticket_star	material	local_activity	-	generic	
+money_transfer	material	swap_horiz	-	generic	
+money_wallet	material	wallet	-	generic	
+money_wallet_cards	material	account_balance_wallet	-	generic	
+money_wallet_empty	material	money_off	-	generic	
+money_wallet_money	material	payments	-	generic	
+pc_bluetooth	material	bluetooth	-	generic	
+pc_charging	material	power	-	generic	
+pc_cpu	material	memory	-	generic	
+pc_game	material	sports_esports	-	generic	
+pc_gameboy	material	videogame_asset	-	generic	
+pc_headphone	material	headphones	-	generic	
+pc_monitor	material	monitor	-	generic	
+pc_phone	material	smartphone	-	generic	
+pc_phone_call	material	call	-	generic	
+pc_printer	material	print	-	generic	
+pc_setting	material	settings	-	generic	
+pc_speaker	material	speaker	-	generic	
+pc_watch	material	watch	-	generic	
+pc_wifi	material	wifi	-	generic	
+people_2persons	material	group	-	generic	
+people_people	material	groups	-	generic	
+people_person	material	person	-	generic	
+people_person_search	material	person_search	-	generic	
+people_person_tag	material	badge	-	generic	
+security_alarm	material	siren	-	generic	
+security_eye	material	visibility	-	generic	
+security_key	material	key	-	generic	
+security_lock	material	lock	-	generic	
+security_password	material	password	-	generic	
+security_radar	material	track_changes	-	generic	
+security_shield	material	shield	-	generic	
+security_shield_person	material	shield_person	-	generic	
+security_shield_security	material	verified_user	-	generic	
+shop_bag	material	shopping_bag	-	generic	
+shop_bag1	material	local_mall	-	generic	
+shop_barcode	material	barcode	-	generic	
+shop_cart	material	shopping_cart	-	generic	
+shop_shop	material	storefront	-	generic	
+support_dislike	material	thumb_down	-	generic	
+support_heart	material	favorite	-	generic	
+support_like	material	thumb_up	-	generic	
+support_like_dislike	material	thumbs_up_down	-	generic	
+support_medal	material	workspace_premium	-	generic	
+support_smileys	material	mood	-	generic	
+support_star	material	star	-	generic	
+transport_airplane	material	flight	-	generic	
+transport_bus	material	directions_bus	-	generic	
+transport_car	material	directions_car	-	generic	
+transport_car_wash	material	local_car_wash	-	generic	
+transport_gas	material	local_gas_station	-	generic	
+transport_ship	material	directions_boat	-	generic	
+transport_train	material	train	-	generic	
+type_link	material	link	-	generic	
+type_link2	material	link_2	-	generic	
+type_paperclip	material	attach_file	-	generic	
+type_text	material	text_fields	-	generic	
+type_textalign_center	material	format_align_center	-	generic	
+type_textalign_justifycenter	material	format_align_justify	-	generic	
+type_textalign_left	material	format_align_left	-	generic	
+type_textalign_right	material	format_align_right	-	generic	
+type_translate	material	translate	-	generic	
+weather_cloud	material	cloud	-	generic	
+weather_cold	material	ac_unit	-	generic	
+weather_drop	material	water_drop	-	generic	
+weather_flash	material	thunderstorm	-	generic	
+weather_moon	material	bedtime	-	generic	
+weather_sun	material	sunny	-	generic	
+weather_wind	material	air	-	generic	
+brands_android	material	android	android	licensed	https://developer.android.com/distribute/marketing-tools/brand-guidelines (Android robot: "can be reproduced and/or modified" with the CC BY 3.0 attribution line, kept in ICON_LICENSES.md and the Attributions screen)
+brands_apple	simpleicons	apple	apple	unrestricted	
+brands_be	simpleicons	behance	behance	unrestricted	
+brands_blogger	simpleicons	blogger	blogger	unrestricted	
+brands_bootsrap	material	responsive_layout	bootstrap	fallback	https://getbootstrap.com/docs/5.3/about/brand/ ("Do not modify our logos in any way")
+brands_dribbble	material	sports_basketball	dribbble	fallback	https://dribbble.com/branding returned 404; no terms to check
+brands_drive	material	add_to_drive	googledrive	fallback	https://about.google/brand-resource-center/brand-elements/ (Google logos must not be modified; product icons need permission via the Partner Marketing Hub)
+brands_dropbox	material	inventory	dropbox	fallback	https://www.dropbox.com/branding ("don't edit, change, distort, recolor ... or otherwise modify" the logos; check in before use on products)
+brands_facebook	material	diversity_3	facebook	fallback	https://about.meta.com/brand/resources/facebook/logo ("The logo must be complete and unaltered"; the "f" alone is not allowed)
+brands_figma	material	shapes	figma	fallback	https://www.figma.com/using-the-figma-brand/ ("Don't modify our marks in any way")
+brands_framer	simpleicons	framer	framer	unrestricted	
+brands_google	material	search	google	fallback	https://about.google/brand-resource-center/brand-elements/ ("Don't ... modify the Google G in any way, including changing the color")
+brands_google_play	material	shop	googleplay	fallback	https://developer.android.com/distribute/marketing-tools/brand-guidelines ("Google Play" name and icon allowed only with devices licensed to access Google Play)
+brands_html3	simpleicons	css	css	licensed	https://github.com/CSS-Next/logo.css (CC0 1.0 logo; LICENSE file checked)
+brands_html5	simpleicons	html5	html5	licensed	https://www.w3.org/html/logo/ (CC BY 3.0, "free to use and reimagine"; credited in ICON_LICENSES.md and the Attributions screen)
+brands_illustrator	material	polyline	adobeillustrator	fallback	Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry
+brands_js	simpleicons	javascript	javascript	licensed	https://github.com/voodootikigod/logo.js (MIT, Copyright (c) 2011 Christopher Williams; LICENSE file checked, credited in the Attributions screen)
+brands_messenger	material	mark_chat_read	messenger	fallback	https://about.meta.com/brand/resources/facebook/messenger-icon (permission is needed to use the Messenger icon)
+brands_ok	material	diversity_1	odnoklassniki	fallback	https://insideok.ru/brandbook (only the provided versions of the sign and logo may be used)
+brands_paypal	material	price_check	paypal	fallback	https://newsroom.paypal-corp.com/media-resources returned 403; no terms to check
+brands_photoshop	material	photo_library	adobephotoshop	fallback	Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry
+brands_python	material	terminal	python	fallback	https://www.python.org/community/logos/ (logo use is invited to show suitability for or implementation in Python, not to label a category)
+brands_slack	material	workspaces	slack	fallback	https://slack.com/media-kit (use is conditional on guidelines Slack may change at will; the guideline text could not be retrieved)
+brands_snapchat	material	add_a_photo	snapchat	fallback	https://www.snapchat.com/brand-guidelines is JavaScript-only; no terms retrieved
+brands_spotify	material	library_music	spotify	fallback	https://developer.spotify.com/documentation/general/design-and-branding/ (the logo is for partner integrations, as the provided assets, uncropped)
+brands_trello	material	view_kanban	trello	fallback	https://atlassian.design/foundations/logos (use the official assets; never deconstruct them)
+brands_triangle	material	change_history	-	generic	
+brands_twitch	material	live_tv	twitch	fallback	https://brand.twitch.tv is JavaScript-only; no terms retrieved
+brands_ui8	material	stacks	-	fallback	no artwork under a retrievable licence (not in Simple Icons, Tabler, Font Awesome Free or Devicon)
+brands_vuesax	material	widgets	-	fallback	no artwork under a retrievable licence (not in Simple Icons, Tabler, Font Awesome Free or Devicon)
+brands_whatsapp	material	phone_in_talk	whatsapp	fallback	https://about.meta.com/brand/resources/whatsapp/whatsapp-brand (use only the logos on WhatsApp's brand site; do not change their colors)
+brands_windows	material	window	windows	fallback	https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks returned 403; no terms to check
+brands_xd	material	devices	adobexd	fallback	Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry
+brands_xiaomi	simpleicons	xiaomi	xiaomi	unrestricted	
+brands_youtube	material	video_library	youtube	fallback	https://www.youtube.com/howyoutubeworks/resources/brand-resources/ is JavaScript-only; no terms retrieved
+brands_zoom	material	video_call	zoom	fallback	https://brand.zoom.us/usage-legal/ is JavaScript-only; no terms retrieved
+crypto_aave	cryptoicons	aave	aave	unrestricted	
+crypto_ankr	cryptoicons	ankr	ankr	unrestricted	
+crypto_augur	cryptoicons	rep	augur	unrestricted	
+crypto_autonio	material	smart_toy	autonio	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_avalanche	cryptoicons	avax	avalanche	unrestricted	
+crypto_binance_coin	cryptoicons	bnb	binance	unrestricted	
+crypto_binance_usd	material	local_atm	binance	fallback	no BUSD artwork in cryptocurrency-icons; the Binance mark is already used by BNB
+crypto_bitcoin	cryptoicons	btc	bitcoin	unrestricted	
+crypto_cardano	cryptoicons	ada	cardano	permitted	https://cardano.org/brand-assets/ (the starburst "can be used as a standalone element", black and white variants offered, no recoloring outside brand colors); artwork: cryptocurrency-icons CC0 1.0
+crypto_celo	material	mobile_friendly	celo	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_celsius_	material	thermostat	celsius	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_chainlink	material	view_in_ar	chainlink	fallback	https://chain.link/brand-assets (use of the logos must follow the Chainlink Trademark Guidelines, not retrieved)
+crypto_civic	cryptoicons	cvc	civic	unrestricted	
+crypto_dai	cryptoicons	dai	dai	unrestricted	
+crypto_dash	material	speed	dash	fallback	https://www.dash.org/brand-guidelines/ (no logo-use terms in the retrievable text)
+crypto_decred	cryptoicons	dcr	decred	unrestricted	
+crypto_dent	cryptoicons	dent	dent	unrestricted	
+crypto_educare	material	cast_for_education	educare	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_emercoin	cryptoicons	emc	emercoin	unrestricted	
+crypto_enjin_coin	cryptoicons	enj	enjin	unrestricted	
+crypto_eos	cryptoicons	eos	eos	unrestricted	
+crypto_ethereum	cryptoicons	eth	ethereum	unrestricted	
+crypto_ethereum_classic	cryptoicons	etc	ethereumclassic	unrestricted	
+crypto_ftx_token	material	candlestick_chart	ftx	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_graph	cryptoicons	grt	thegraph	unrestricted	
+crypto_harmony	cryptoicons	one	harmony	unrestricted	
+crypto_hedera_hashgraph	material	device_hub	hedera	fallback	https://brand.hedera.com (the marks may be used only as the guidelines permit; anything else needs written permission)
+crypto_hex	material	hexagon	hex	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_huobi_token	material	sync_alt	huobi	fallback	no Huobi Token artwork in cryptocurrency-icons or Simple Icons
+crypto_icon	cryptoicons	icx	icon	unrestricted	
+crypto_iost	cryptoicons	iost	iost	unrestricted	
+crypto_kyber_network	cryptoicons	knc	kybernetwork	unrestricted	
+crypto_litecoin	material	diamond	litecoin	fallback	https://litecoin-foundation.org/litecoin-branding-guidelines/ returned 403; no terms to check
+crypto_maker	cryptoicons	mkr	maker	unrestricted	
+crypto_monero	material	visibility_off	monero	fallback	https://www.getmonero.org/press-kit/ (Simple Icons records CC BY-SA 4.0 for the logo; share-alike on a bundled drawable is not taken on)
+crypto_nebulas	cryptoicons	nas	nebulas	unrestricted	
+crypto_nem	cryptoicons	xem	nem	unrestricted	
+crypto_nexo	cryptoicons	nexo	nexo	unrestricted	
+crypto_ocean_protocol	material	water	oceanprotocol	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_okb	simpleicons	okx	okx	unrestricted	https://commons.wikimedia.org/wiki/File:OKX_logo.svg ({{pd-textlogo}}: public domain); Simple Icons records no guidelines or licence for it
+crypto_ontology	cryptoicons	ont	ontology	unrestricted	
+crypto_polkadot	material	scatter_plot	polkadot	fallback	https://polkadot.network/brand-assets/ (no logo-use terms in the retrievable text)
+crypto_polygon	material	pentagon	polygon	fallback	https://polygon.technology/brandguidelines ("our logo shouldn't be altered in any way")
+crypto_polyswarm	material	pest_control	polyswarm	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_quant	cryptoicons	qnt	quant	unrestricted	
+crypto_siacoin	cryptoicons	sc	sia	unrestricted	
+crypto_solana	material	reorder	solana	fallback	https://solana.com/branding returned 429; no terms to check
+crypto_stacks	cryptoicons	stx	stacks	unrestricted	
+crypto_stellar	material	stars	stellar	fallback	https://stellar.org/brand-resources is JavaScript-only; no terms retrieved
+crypto_tenx	cryptoicons	pay	tenx	unrestricted	
+crypto_tether	material	equal	tether	fallback	https://tether.to/branding/ is JavaScript-only; no terms retrieved
+crypto_theta	cryptoicons	theta	theta	unrestricted	
+crypto_thorchain	material	electric_bolt	thorchain	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_trontron	cryptoicons	trx	tron	unrestricted	
+crypto_usd_coin	cryptoicons	usdc	usdcoin	unrestricted	
+crypto_velas	material	sailing	velas	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_vibe	cryptoicons	vibe	vibe	unrestricted	
+crypto_wanchain	cryptoicons	wan	wanchain	unrestricted	
+crypto_wing	material	paragliding	wing	fallback	no artwork in cryptocurrency-icons or Simple Icons
+crypto_xrp	cryptoicons	xrp	xrp	unrestricted	
+crypto_zel	material	cloud_sync	zel	fallback	no ZelCash/Flux coin artwork in cryptocurrency-icons or Simple Icons (its "flux" entry is the CNCF GitOps project)

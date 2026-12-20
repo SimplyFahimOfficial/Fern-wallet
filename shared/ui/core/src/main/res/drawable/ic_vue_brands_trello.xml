@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Letter mark 'Tr' in Open Sans Bold (Apache-2.0); no third-party artwork -->
+<!-- Material Symbols Rounded 'view_kanban' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="960"
     android:viewportHeight="960">
-  <path
-      android:fillColor="#FF000000"
-      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
-  <path
-      android:fillColor="#FF000000"
-      android:pathData="M416.4 630H352.8V382.9H271.3V330H497.9V382.9H416.4ZM667.1 396.3Q679.9 396.3 688.3 398.1L683.6 456.8Q676 454.8 665.1 454.8Q635.1 454.8 618.4 470.2Q601.7 485.5 601.7 513.2V630H539.1V400.6H586.5L595.7 439.2H598.8Q609.5 419.9 627.6 408.1Q645.8 396.3 667.1 396.3Z" />
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M202.87-111.87q-37.78 0-64.39-26.61t-26.61-64.39v-554.26q0-37.78 26.61-64.39t64.39-26.61h554.26q37.78 0 64.39 26.61t26.61 64.39v554.26q0 37.78-26.61 64.39t-64.39 26.61H202.87Zm0-91h554.26v-554.26H202.87v554.26Zm0-554.26v554.26-554.26Zm118.56 78.56q-17 0-28.5 11.5t-11.5 28.5v317.14q0 17 11.5 28.5t28.5 11.5q17 0 28.5-11.5t11.5-28.5v-317.14q0-17-11.5-28.5t-28.5-11.5Zm317.14 0q-17 0-28.5 11.5t-11.5 28.5v237.14q0 17 11.5 28.5t28.5 11.5q17 0 28.5-11.5t11.5-28.5v-237.14q0-17-11.5-28.5t-28.5-11.5Zm-158.57 0q-17 0-28.5 11.5t-11.5 28.5v117.14q0 17 11.5 28.5t28.5 11.5q17 0 28.5-11.5t11.5-28.5v-117.14q0-17-11.5-28.5t-28.5-11.5Z" />
+  </group>
 </vector>

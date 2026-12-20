@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ticker mark 'HEX' in Open Sans Bold (Apache-2.0); no third-party artwork -->
+<!-- Material Symbols Rounded 'hexagon' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="960"
     android:viewportHeight="960">
-  <path
-      android:fillColor="#FF000000"
-      android:fillType="evenOdd"
-      android:pathData="M80.0,480.0A400,400 0 1 1 880.0,480.0A400,400 0 1 1 80.0,480.0ZM389.7 580.3H347.3V493.7H267.8V580.3H225.3V379.7H267.8V458.3H347.3V379.7H389.7ZM555.9 580.3H440.3V379.7H555.9V414.5H482.9V458.6H550.8V493.5H482.9V545.2H555.9ZM760 580.3H711.4L664.7 504.4L618.1 580.3H572.5L639.1 476.8L576.8 379.7H623.7L666.9 451.9L709.4 379.7H755.2L692.2 479.2Z" />
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M321.35-114.5q-24.87 0-45.5-12.05-20.63-12.06-33.07-33.45L83.89-434.5Q71.46-455.89 71.46-480t12.43-45.5L242.78-800q12.44-21.39 33.07-33.45 20.63-12.05 45.5-12.05h317.3q24.87 0 45.5 12.05 20.63 12.06 33.07 33.45l158.89 274.5q12.43 21.39 12.43 45.5t-12.43 45.5L717.22-160q-12.44 21.39-33.07 33.45-20.63 12.05-45.5 12.05h-317.3Zm-.24-91h317.78L796.54-480 638.89-754.5H321.11L162.46-480l158.65 274.5ZM480-480Z" />
+  </group>
 </vector>

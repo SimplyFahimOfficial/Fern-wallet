@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Letter mark 'Wi' in Open Sans Bold (Apache-2.0); no third-party artwork -->
+<!-- Material Symbols Rounded 'window' (weight 500), Apache-2.0 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="960"
     android:viewportHeight="960">
-  <path
-      android:fillColor="#FF000000"
-      android:pathData="M270,100H690A170,170 0 0 1 860,270V690A170,170 0 0 1 690,860H270A170,170 0 0 1 100,690V270A170,170 0 0 1 270,100ZM270,180A90,90 0 0 0 180,270V690A90,90 0 0 0 270,780H690A90,90 0 0 0 780,690V270A90,90 0 0 0 690,180Z" />
-  <path
-      android:fillColor="#FF000000"
-      android:pathData="M533.9 609.1H471.6L436.6 473.5Q434.7 466.2 430 443.5Q425.3 420.8 424.6 413.1Q423.6 422.6 419.3 443.7Q415.1 464.8 412.8 473.8L378 609.1H315.9L250 350.9H303.9L336.9 491.8Q345.5 530.9 349.4 559.5Q350.5 549.4 354.3 528.3Q358.1 507.2 361.4 495.5L399 350.9H450.8L488.4 495.5Q490.9 505.3 494.6 525.2Q498.3 545.2 500.2 559.5Q502 545.7 505.9 525.1Q509.8 504.5 512.9 491.8L545.8 350.9H599.6ZM625.6 360.6Q625.6 334.3 654.9 334.3Q684.2 334.3 684.2 360.6Q684.2 373.2 676.9 380.1Q669.6 387.1 654.9 387.1Q625.6 387.1 625.6 360.6ZM681.7 609.1H627.9V411.7H681.7Z" />
+  <group android:translateY="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M202.87-111.87q-37.78 0-64.39-26.61t-26.61-64.39v-554.26q0-37.78 26.61-64.39t64.39-26.61h554.26q37.78 0 64.39 26.61t26.61 64.39v554.26q0 37.78-26.61 64.39t-64.39 26.61H202.87ZM520-440v237.13h237.13V-440H520Zm0-80h237.13v-237.13H520V-520Zm-80 0v-237.13H202.87V-520H440Zm0 80H202.87v237.13H440V-440Z" />
+  </group>
 </vector>

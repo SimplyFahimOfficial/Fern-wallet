@@ -36,6 +36,19 @@ class AttributionsProvider @Inject constructor() {
             name = "cryptocurrency-icons (CC0-1.0): coin icons",
             link = "https://github.com/spothq/cryptocurrency-icons"
         ),
+        AttributionItem.Attribution(
+            name = "The Android robot is reproduced or modified from work created and shared by Google " +
+                "and used according to terms described in the Creative Commons 3.0 Attribution License.",
+            link = "https://creativecommons.org/licenses/by/3.0/"
+        ),
+        AttributionItem.Attribution(
+            name = "HTML5 logo by the W3C (CC BY 3.0)",
+            link = "https://www.w3.org/html/logo/"
+        ),
+        AttributionItem.Attribution(
+            name = "JavaScript logo (MIT), Copyright (c) 2011 Christopher Williams",
+            link = "https://github.com/voodootikigod/logo.js"
+        ),
 
         AttributionItem.Divider(sectionName = "Fonts"),
         AttributionItem.Attribution(
