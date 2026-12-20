@@ -21,7 +21,7 @@ Release notes for published builds are generated on the
 - **New icon artwork in the icon picker.** The 305 picker icons were Iconsax files whose terms don't allow
   redistribution in an open-source repository. They now show Material Symbols, Simple Icons and
   cryptocurrency-icons artwork. A brand or coin logo is bundled only where its owner licenses it or permits it
-  (Android, CSS, HTML5, JavaScript, Cardano, and the earlier OKX, Apple and others); where the owner requires the
+  (Android, CSS, HTML5 and JavaScript, plus OKX, Apple and the others bundled earlier); where the owner requires the
   unmodified official asset or permission, or its terms could not be read, a pictogram that means the same stands
   in (a kanban board for Trello, a basketball for Dribbble). No icon is a generated letter or ticker. Every
   category and account keeps its icon: the stored names did not change (`ICON_LICENSES.md`).

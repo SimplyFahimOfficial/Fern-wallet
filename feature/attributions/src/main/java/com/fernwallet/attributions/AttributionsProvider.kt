@@ -47,7 +47,7 @@ class AttributionsProvider @Inject constructor() {
         ),
         AttributionItem.Attribution(
             name = "JavaScript logo (MIT), Copyright (c) 2011 Christopher Williams",
-            link = "https://github.com/voodootikigod/logo.js"
+            link = "https://github.com/voodootikigod/logo.js/blob/master/LICENSE"
         ),
 
         AttributionItem.Divider(sectionName = "Fonts"),

@@ -22,19 +22,20 @@ category or account stores the name it was given (`docs/compat/icon-ids.txt`); o
 - **Sources** (one per file, listed below; regenerate with `scripts/icons/replace_picker_icons.py`, mapping and
   verdicts in `scripts/icons/picker_icons.tsv`). No file is generated text: there are no initials and no ticker
   placeholders.
-  - 260 [Material Symbols](https://github.com/google/material-design-icons) Rounded, weight 500, outlined, from
+  - 261 [Material Symbols](https://github.com/google/material-design-icons) Rounded, weight 500, outlined, from
     commit `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7`, Apache License 2.0 (the style of the app chrome): 209
-    pictograms, the Android robot, and 50 stand-ins for logos that may not be bundled (below).
+    pictograms, the Android robot, and 51 stand-ins for logos that may not be bundled (below).
   - 9 [Simple Icons](https://simpleicons.org) 16.36.0 glyphs (CC0 1.0 data): Apple, Behance, Blogger, Framer, Xiaomi
     and OKX (no guidelines or licence recorded for them), and the CSS, HTML5 and JavaScript logos, whose owners
     license the artwork.
-  - 36 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyphs, CC0
-    1.0 (the package's `LICENSE.md`): 35 coins Simple Icons records no restriction for, and Cardano.
+  - 35 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyphs, CC0
+    1.0 (the package's `LICENSE.md`), for coins Simple Icons records no restriction for.
 - **Per-asset check (replaces the old "CC0 only" rule).** A logo is bundled only when both parts hold:
   1. *redistribution*: the artwork is under a licence that allows modified redistribution in a GPL-3.0 project
      (CC0, MIT, CC BY, or the owner's own grant), checked against the licence file or the owner's page; and
-  2. *trademark*: the owner's published terms don't require the unmodified official asset or permission (a
-     redrawn or single-colour glyph would break that), or say the shape may be used on its own in black or white.
+  2. *trademark*: the owner's published terms don't require the unmodified official asset, recolouring limits or
+     permission. The picker tints every icon with a theme or category colour and a glyph may be redrawn, so a logo
+     whose owner allows only its official colours or files can't ship, even if the shape is offered on its own.
   Anything else is a *fallback*: a pictogram with the same meaning (a kanban board for Trello, a basketball for
   Dribbble) stands in, and the row says why. A page that could not be retrieved (403, 404, 429, JavaScript-only)
   counts as unverified, so its logo is not bundled. The verdict of every row is in the table below and in
@@ -42,9 +43,9 @@ category or account stores the name it was given (`docs/compat/icon-ids.txt`); o
 - **What was checked, 2026-12** (owner's pages read, quotes in the table):
   - *Licensed:* the Android robot ("can be reproduced and/or modified" with the line below), the HTML5 logo
     (CC BY 3.0), the CSS logo (CC0 1.0), the JavaScript logo (MIT).
-  - *Permitted:* the Cardano starburst ("can be used as a standalone element", black and white variants).
   - *Fallback because the terms forbid it:* Bootstrap, Dropbox, Facebook, Figma, Google, Google Drive, Google Play,
-    Messenger, Odnoklassniki, Polygon, WhatsApp (modification, recolouring or "official assets only"), Trello,
+    Messenger, Odnoklassniki, Polygon, WhatsApp (modification, recolouring or "official assets only"), Cardano ("do
+    not recolor the logo outside brand colors"), Trello,
     Spotify, Hedera, Chainlink, Python, Slack (use is conditional or for other purposes), Monero (CC BY-SA 4.0).
   - *Fallback because the terms could not be retrieved:* Adobe (Illustrator, Photoshop, XD), Dribbble, PayPal,
     Snapchat, Twitch, Windows, YouTube, Zoom, Dash, Litecoin, Polkadot, Solana, Stellar, Tether.
@@ -56,13 +57,39 @@ category or account stores the name it was given (`docs/compat/icon-ids.txt`); o
   - Android robot: "The Android robot is reproduced or modified from work created and shared by Google and used
     according to terms described in the Creative Commons 3.0 Attribution License." (CC BY 3.0, <https://creativecommons.org/licenses/by/3.0/>)
   - HTML5 logo: by the W3C, [CC BY 3.0](https://www.w3.org/html/logo/).
-  - JavaScript logo: MIT, Copyright (c) 2011 Christopher Williams (<https://github.com/voodootikigod/logo.js>).
+  - JavaScript logo (<https://github.com/voodootikigod/logo.js>): MIT, notice below.
   - CSS logo: CC0 1.0 (<https://github.com/CSS-Next/logo.css>), no credit required.
+
+  The JavaScript logo's licence, as published with it:
+
+  ```text
+  The MIT License (MIT)
+
+  Copyright (c) 2011 Christopher Williams <chris@iterativedesigns.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+  THE SOFTWARE.
+  ```
 - Brand and coin marks are trademarks of their owners and only identify what the user's category or account is
   about (nominative use), with no endorsement implied. A logo whose owner objects can be swapped by changing its
   row to a fallback and running the generator.
 - **Not re-audited here:** the other Simple Icons and cryptocurrency-icons glyphs (Apple, Behance, Blogger, Framer,
-  Xiaomi and 35 coins) were bundled under the earlier rule (no guideline or licence recorded in Simple Icons); the
+  Xiaomi, OKX and 35 coins) were bundled under the earlier rule (no guideline or licence recorded in Simple Icons); the
   generator still enforces it for every `unrestricted` row.
 - **Guarded by** `scripts/ci/tests/test_icon_ids.py` (every stored ID still resolves and is offered) and
   `scripts/ci/tests/test_picker_icon_sources.py` (one verdict and its evidence per row, no generated text, no brand
@@ -336,7 +363,7 @@ Material Symbols from google/material-design-icons at `10ecc14790612ca8fd164e3f4
 | `ic_vue_crypto_binance_coin` | cryptocurrency-icons 0.18.1 `svg/black/bnb.svg` | CC0-1.0 | Simple Icons `binance`: no guidelines or licence recorded |
 | `ic_vue_crypto_binance_usd` | Material Symbols Rounded `local_atm`, wght 500 | Apache-2.0 | fallback, no logo bundled: no BUSD artwork in cryptocurrency-icons; the Binance mark is already used by BNB |
 | `ic_vue_crypto_bitcoin` | cryptocurrency-icons 0.18.1 `svg/black/btc.svg` | CC0-1.0 | Simple Icons `bitcoin`: no guidelines or licence recorded |
-| `ic_vue_crypto_cardano` | cryptocurrency-icons 0.18.1 `svg/black/ada.svg` | CC0-1.0 | permitted: https://cardano.org/brand-assets/ (the starburst "can be used as a standalone element", black and white variants offered, no recoloring outside brand colors); artwork: cryptocurrency-icons CC0 1.0 |
+| `ic_vue_crypto_cardano` | Material Symbols Rounded `flare`, wght 500 | Apache-2.0 | fallback, no logo bundled: https://cardano.org/brand-assets/ ("Do not recolor the logo outside brand colors"; the picker tints every icon with the theme or category colour, so only the official black/white variants could ship) |
 | `ic_vue_crypto_celo` | Material Symbols Rounded `mobile_friendly`, wght 500 | Apache-2.0 | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
 | `ic_vue_crypto_celsius_` | Material Symbols Rounded `thermostat`, wght 500 | Apache-2.0 | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
 | `ic_vue_crypto_chainlink` | Material Symbols Rounded `view_in_ar`, wght 500 | Apache-2.0 | fallback, no logo bundled: https://chain.link/brand-assets (use of the logos must follow the Chainlink Trademark Guidelines, not retrieved) |

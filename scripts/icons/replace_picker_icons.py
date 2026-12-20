@@ -28,7 +28,7 @@ MATERIAL_COMMIT = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
 SIMPLE_ICONS_VERSION = "16.36.0"
 CRYPTO_ICONS_VERSION = "0.18.1"
 SOURCES = {"material", "simpleicons", "cryptoicons"}
-VERDICTS = {"generic", "unrestricted", "licensed", "permitted", "fallback"}
+VERDICTS = {"generic", "unrestricted", "licensed", "fallback"}
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 TSV = os.path.join(ROOT, "scripts/icons/picker_icons.tsv")
@@ -110,12 +110,12 @@ def check_row(id_: str, source: str, slug: str, verdict: str, evidence: str, si:
     logo = source in ("simpleicons", "cryptoicons")
     if logo and verdict in ("generic", "fallback"):
         raise SystemExit(f"{id_}: a {verdict} row must not bundle a logo")
-    if not logo and verdict in ("unrestricted", "permitted"):
+    if not logo and verdict == "unrestricted":
         raise SystemExit(f"{id_}: {verdict} applies to a bundled logo, not to {source}")
     if brand and source == "material" and verdict not in ("fallback", "licensed") and id_ not in GENERIC_BRAND_ROWS:
         raise SystemExit(f"{id_}: a brand or coin may use a Material Symbol only as a fallback or if licensed")
-    if verdict in ("licensed", "permitted") and not re.search(r"https?://", evidence):
-        raise SystemExit(f"{id_}: a {verdict} verdict needs the page or licence it rests on")
+    if verdict == "licensed" and not re.search(r"https?://", evidence):
+        raise SystemExit(f"{id_}: a licensed verdict needs the page or licence it rests on")
     if verdict == "fallback" and len(evidence) < 20:
         raise SystemExit(f"{id_}: a fallback needs its reason (the terms that forbid the logo, or why none was usable)")
     if verdict == "unrestricted":
@@ -163,7 +163,6 @@ def main() -> None:
             "generic": "not a logo",
             "unrestricted": f"Simple Icons `{slug}`: no guidelines or licence recorded",
             "licensed": f"licensed: {evidence}",
-            "permitted": f"permitted: {evidence}",
             "fallback": f"fallback, no logo bundled: {evidence}",
         }[verdict]
         table.append(f"| `ic_vue_{id_}` | {origin} | {licence} | {check} |")

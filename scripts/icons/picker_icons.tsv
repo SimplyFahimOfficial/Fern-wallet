@@ -9,11 +9,11 @@
 #           unrestricted  Simple Icons records no guidelines and no licence for the brand, and its source is not a
 #                         brand-guidelines page (the LOGO_LICENSES.md rule); the generator checks it again
 #           licensed      the owner publishes the artwork under an open licence that allows modified redistribution
-#           permitted     the owner's published terms allow the unaltered shape on its own, in black or white
-#           fallback      the artwork is NOT bundled: the owner's terms require the unmodified official asset or
-#                         permission, or could not be retrieved, or no artwork exists in an allowed source; a
-#                         pictogram that means the same thing stands in
-# evidence: for licensed, permitted and fallback the page or licence the verdict rests on, and what it says.
+#           fallback      the artwork is NOT bundled: the owner's terms require the unmodified official asset, forbid
+#                         recolouring (the app tints every icon with a theme or category colour), or need permission,
+#                         or could not be retrieved, or no artwork exists in an allowed source; a pictogram that
+#                         means the same thing stands in
+# evidence: for licensed and fallback the page or licence the verdict rests on, and what it says.
 #           A brand or coin row (brands_*, crypto_*) may use a Material Symbol only as a fallback, or for the
 #           Android robot whose owner licenses it (CC BY 3.0), or for the plain triangle (generic).
 #
@@ -270,7 +270,7 @@ crypto_avalanche	cryptoicons	avax	avalanche	unrestricted
 crypto_binance_coin	cryptoicons	bnb	binance	unrestricted	
 crypto_binance_usd	material	local_atm	binance	fallback	no BUSD artwork in cryptocurrency-icons; the Binance mark is already used by BNB
 crypto_bitcoin	cryptoicons	btc	bitcoin	unrestricted	
-crypto_cardano	cryptoicons	ada	cardano	permitted	https://cardano.org/brand-assets/ (the starburst "can be used as a standalone element", black and white variants offered, no recoloring outside brand colors); artwork: cryptocurrency-icons CC0 1.0
+crypto_cardano	material	flare	cardano	fallback	https://cardano.org/brand-assets/ ("Do not recolor the logo outside brand colors"; the picker tints every icon with the theme or category colour, so only the official black/white variants could ship)
 crypto_celo	material	mobile_friendly	celo	fallback	no artwork in cryptocurrency-icons or Simple Icons
 crypto_celsius_	material	thermostat	celsius	fallback	no artwork in cryptocurrency-icons or Simple Icons
 crypto_chainlink	material	view_in_ar	chainlink	fallback	https://chain.link/brand-assets (use of the logos must follow the Chainlink Trademark Guidelines, not retrieved)

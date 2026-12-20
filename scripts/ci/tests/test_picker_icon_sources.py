@@ -22,7 +22,7 @@ NOTES = {
     "simpleicons": "Simple Icons 16.36.0 '{name}', CC0-1.0",
     "cryptoicons": "cryptocurrency-icons 0.18.1 black/{name}.svg, CC0-1.0",
 }
-VERDICTS = {"generic", "unrestricted", "licensed", "permitted", "fallback"}
+VERDICTS = {"generic", "unrestricted", "licensed", "fallback"}
 
 
 class Row:
@@ -82,10 +82,17 @@ class PickerIconSourcesTest(unittest.TestCase):
         for r in rows():
             if r.source in ("simpleicons", "cryptoicons"):
                 with self.subTest(r.id):
-                    self.assertIn(r.verdict, {"unrestricted", "licensed", "permitted"})
+                    self.assertIn(r.verdict, {"unrestricted", "licensed"})
                     self.assertNotEqual(r.slug, "-")
                     if r.verdict != "unrestricted":
                         self.assertRegex(r.evidence, r"https?://")
+
+    def test_a_logo_whose_owner_forbids_recolouring_is_not_bundled(self):
+        # Every icon is tinted with a theme or category colour, so such a logo can't be shown as its owner asks.
+        for r in rows():
+            if re.search(r"(?i)recolor", r.evidence):
+                with self.subTest(r.id):
+                    self.assertEqual((r.source, r.verdict), ("material", "fallback"))
 
     def test_a_brand_or_coin_on_a_material_symbol_is_a_fallback_or_the_licensed_robot(self):
         on_material = {r.id: r.verdict for r in rows() if r.brand and r.source == "material"}
@@ -98,7 +105,7 @@ class PickerIconSourcesTest(unittest.TestCase):
             if r.verdict == "fallback":
                 with self.subTest(r.id):
                     self.assertGreaterEqual(len(r.evidence), 20)
-            if r.verdict in ("licensed", "permitted"):
+            if r.verdict == "licensed":
                 with self.subTest(r.id):
                     self.assertRegex(r.evidence, r"https?://")
 
@@ -114,6 +121,9 @@ class PickerIconSourcesTest(unittest.TestCase):
         self.assertIn("W3C", attributions)
         self.assertIn("Christopher Williams", attributions)
         self.assertIn("Christopher Williams", licenses)
+        # MIT: the permission notice travels with the artwork.
+        self.assertIn("Permission is hereby granted, free of charge, to any person obtaining a copy", licenses)
+        self.assertIn("The above copyright notice and this permission notice shall be included in all copies", licenses)
 
     def test_every_file_is_listed_with_its_licence_and_check(self):
         for r in rows():
