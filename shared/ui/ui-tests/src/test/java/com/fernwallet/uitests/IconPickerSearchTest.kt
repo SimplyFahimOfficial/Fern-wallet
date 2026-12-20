@@ -1,6 +1,7 @@
 package com.fernwallet.uitests
 
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -50,9 +52,12 @@ import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import java.util.UUID
 
 /**
@@ -231,22 +236,97 @@ class IconPickerSearchTest {
         rule.onNodeWithTag("icon_search_clear", useUnmergedTree = true).assertDoesNotExist()
     }
 
+    private fun keyboardShown() = shadowOf(rule.activity.getSystemService(InputMethodManager::class.java))
+        .isSoftInputVisible
+
     @Test
-    fun `an icon found by search is selected like one from the categories`() {
+    fun `picking a result closes the search, hides the keyboard and shows Save, without saving`() {
         setContent()
         openSearch()
         type("pizza")
+        rule.runOnIdle { keyboardShown() shouldBe true }
 
         rule.onNodeWithTag("ic_vue_tabler_pizza", useUnmergedTree = true).assertIsNotSelected().performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("ic_vue_tabler_pizza", useUnmergedTree = true).assertIsSelected()
 
-        pressBack() // the search bar closes, the sheet stays
+        rule.onNodeWithTag("icon_search_input", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("icon_search_results", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("icon_search_pill", useUnmergedTree = true).assertWidthIsEqualTo(48.dp)
+        rule.runOnIdle { keyboardShown() shouldBe false }
+        // The categories are back and the pick is marked there; Save is on screen at once, nothing was saved.
+        rule.onNode(hasScrollAction(), useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("ic_vue_tabler_pizza"))
+        rule.onNodeWithTag("ic_vue_tabler_pizza", useUnmergedTree = true).assertIsSelected()
+        rule.onNodeWithTag("choose_icon_save", useUnmergedTree = true).assertIsDisplayed()
+        chosen shouldBe "nothing chosen"
+        dismissed shouldBe 0
+
         rule.onNodeWithTag("choose_icon_save", useUnmergedTree = true).performClick()
         rule.waitForIdle()
-
         chosen shouldBe "ic_vue_tabler_pizza"
         dismissed shouldBe 1
+    }
+
+    @Test
+    fun `the next search starts empty and picking again replaces the choice`() {
+        setContent()
+        openSearch()
+        type("pizza")
+        rule.onNodeWithTag("ic_vue_tabler_pizza", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+
+        openSearch()
+        rule.onNodeWithTag("icon_search_input", useUnmergedTree = true).assert(inputIsEmpty())
+        rule.onNodeWithTag("icon_search_results", useUnmergedTree = true).assertDoesNotExist()
+        type("burger")
+        rule.onNodeWithTag("ic_vue_tabler_burger", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("choose_icon_save", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+        chosen shouldBe "ic_vue_tabler_burger"
+    }
+
+    @Test
+    fun `picking a result keeps the place the user had scrolled to`() {
+        setContent()
+        rule.onNode(hasScrollAction(), useUnmergedTree = true).performScrollToNode(hasText("Cryptocurrency"))
+        rule.waitForIdle()
+        openSearch()
+        type("pizza")
+
+        rule.onNodeWithTag("ic_vue_tabler_pizza", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Cryptocurrency", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("Banking & Payments", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("choose_icon_save", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `picking from the categories while the search is closed changes nothing else`() {
+        setContent()
+
+        rule.onNodeWithTag("cash", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("cash", useUnmergedTree = true).assertIsSelected()
+        rule.onNodeWithTag("choose_icon_save", useUnmergedTree = true).assertIsDisplayed()
+        chosen shouldBe "nothing chosen"
+    }
+
+    @Test
+    @Config(qualifiers = "ru")
+    fun `the search finds an icon by the word the app has for it in the user's language`() {
+        setContent()
+        val bank = rule.activity.getString(com.fernwallet.ui.R.string.bank)
+        bank shouldNotBe "Bank"
+        openSearch()
+
+        type(bank.uppercase())
+
+        rule.onNodeWithTag("bank", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("ic_vue_building_bank", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

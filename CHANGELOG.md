@@ -20,9 +20,9 @@ Release notes for published builds are generated on the
   unfinished, to be retried at the next start, while any of it remains.
 - **New icon artwork in the icon picker.** The 305 picker icons were Iconsax files whose terms don't allow
   redistribution in an open-source repository. They now show [Tabler Icons](https://tabler.io/icons) (MIT) outlines
-  (and 31 CC0 coin glyphs). A brand or coin logo is bundled only where its owner licenses it (Android, CSS, HTML5 and
-  JavaScript); where the owner requires the official asset, forbids recolouring or permission, or its terms could
-  not be read, a pictogram that says what the product does stands in (a kanban board for Trello, a basketball for
+  (and two coin logos). A brand or coin logo is bundled only where its owner licenses or expressly permits it (Android,
+  CSS, HTML5, JavaScript, Ethereum Classic and The Graph); a missing licence is not permission, so where the owner requires the official asset or permission, forbids
+  recolouring, or its terms could not be found or read, a pictogram that says what the product does stands in (a kanban board for Trello, a basketball for
   Dribbble). No icon is a generated letter or ticker. Every category and account keeps its icon: the stored names did
   not change (`ICON_LICENSES.md`, before and after in `docs/icon-picker/`).
 - **111 new picker icons in 19 categories, and a search.** Banking and payments, income and expenses, savings and
@@ -30,7 +30,9 @@ Release notes for published builds are generated on the
   subscriptions, business, family and pets, gifts, brands, cryptocurrency and others. The round search button at the
   bottom of the picker grows into a bar above the keyboard; it finds icons offline by name, category, brand or coin
   name and common synonyms ("food" finds pizza and burger, "money" finds wallet and cash), best match nearest the
-  bar. Back hides the keyboard, then closes the search and returns to where you were scrolled.
+  bar, in any script (a Russian or Hindi word finds the same icon as the English one where the app has a translation).
+  Picking a result closes the search, hides the keyboard and shows Save. Back hides the keyboard, then closes the search
+  and returns to where you were scrolled.
 
 ### Rebranding of the source (no behaviour change)
 - All `com.ivy.*` packages are now `com.fernwallet.*`, `Ivy*` classes, resources, Gradle convention plugins and CI

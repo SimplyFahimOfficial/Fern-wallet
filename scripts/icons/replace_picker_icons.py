@@ -7,11 +7,9 @@ be bundled (or why a pictogram stands in for a logo that may not be). The genera
 doesn't hold, and writes no text: no initials, no tickers.
 
 Usage:
-  python3 scripts/icons/replace_picker_icons.py TABLER_PKG SIMPLE_ICONS_PKG CRYPTOCURRENCY_ICONS_PKG
+  python3 scripts/icons/replace_picker_icons.py TABLER_PKG CRYPTOCURRENCY_ICONS_PKG
 
   TABLER_PKG               unpacked npm @tabler/icons@TABLER_VERSION (package/)
-  SIMPLE_ICONS_PKG         unpacked npm simple-icons@SIMPLE_ICONS_VERSION (package/); only its data is read, to check
-                           that a coin glyph has no recorded guidelines or licence
   CRYPTOCURRENCY_ICONS_PKG unpacked npm cryptocurrency-icons@CRYPTO_ICONS_VERSION (package/)
 
 Nothing here is part of the app build. Writes the drawables, scripts/icons/picker_icons.sha256, the provenance table
@@ -26,10 +24,12 @@ import sys
 import unicodedata
 
 TABLER_VERSION = "3.60.0"
-SIMPLE_ICONS_VERSION = "16.36.0"
 CRYPTO_ICONS_VERSION = "0.18.1"
 SOURCES = {"tabler", "cryptoicons"}
-VERDICTS = {"generic", "unrestricted", "licensed", "fallback"}
+VERDICTS = {"generic", "licensed", "fallback"}
+# What a licensed row's evidence must say: the owner grants the use. A logo is never bundled because nothing forbids it.
+GRANT = re.compile(r"CC0|Creative Commons|CC BY|\bMIT\b|free-to-use|reproduced and/or modified|public domain")
+ASSUMED_PERMISSION = re.compile(r"(?i)no (guidelines|restriction|licen[cs]e)s? (or [a-z ]+ )?(recorded|found|stated)")
 BRAND_PREFIXES = ("brands_", "crypto_")
 # Brand or coin rows that may be a plain pictogram or character: not an owner-supplied logo.
 GENERIC_BRAND_ROWS = {"brands_triangle", "crypto_bitcoin", "crypto_litecoin"}
@@ -75,10 +75,33 @@ HEADER = ('<?xml version="1.0" encoding="utf-8"?>\n<!-- {note} -->\n'
           '    android:viewportWidth="24"\n    android:viewportHeight="24">\n')
 
 
+# Latin letters that have no decomposition but are the same letter without the stroke or the ligature.
+LATIN_FOLDS = {"\u0142": "l", "\u00f8": "o", "\u0111": "d", "\u00f0": "d", "\u0131": "i", "\u00df": "ss",
+               "\u00e6": "ae", "\u0153": "oe", "\u00fe": "th"}
+
+
 def normalize(text: str) -> str:
-    """Lower case, no accents, words separated by one space. The picker normalizes the query the same way."""
-    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    """
+    Lower case, no accents on Latin letters, words separated by one space; other scripts are kept (with their own
+    marks). IconSearch.kt's normalizeSearch does exactly this to the user's query: change them together
+    (test_picker_icon_sources.py and IconSearchTest share their examples).
+    """
+    text = unicodedata.normalize("NFKD", text).lower()
+    text = "".join(LATIN_FOLDS.get(c, c) for c in text)
+    out, after_latin_letter = [], False
+    for c in text:
+        category = unicodedata.category(c)
+        if category == "Mn" and after_latin_letter:
+            continue  # an accent on a Latin letter
+        if category[0] == "M":
+            out.append(c)
+        elif category[0] in "LN":
+            out.append(c)
+            after_latin_letter = unicodedata.name(c, "").startswith("LATIN")
+        else:
+            out.append(" ")
+            after_latin_letter = False
+    return re.sub(" +", " ", unicodedata.normalize("NFC", "".join(out))).strip()
 
 
 def vector(note: str, body: str) -> str:
@@ -129,21 +152,7 @@ def coin_body(svg: str, file: str) -> str:
             "  </group>\n")
 
 
-def simple_icons_restriction(entry: dict | None) -> str | None:
-    """The LOGO_LICENSES.md rule: no guidelines, no own licence, source not a brand-guidelines page."""
-    if entry is None:
-        return None
-    if entry.get("guidelines"):
-        return "guidelines"
-    if entry.get("license"):
-        return "licence"
-    source = entry.get("source", "").lower()
-    if any(w in source for w in ("brand", "guideline", "press", "media-kit", "mediakit")):
-        return "brand-guidelines source"
-    return None
-
-
-def check_row(row: dict, si: dict) -> None:
+def check_row(row: dict) -> None:
     """The licensing and catalogue rules a row has to satisfy before any artwork is written."""
     id_, source, verdict, evidence = row["id"], row["source"], row["verdict"], row["evidence"]
     if source not in SOURCES:
@@ -156,24 +165,19 @@ def check_row(row: dict, si: dict) -> None:
         raise SystemExit(f"{id_}: a row needs the label TalkBack reads")
     brand = id_.startswith(BRAND_PREFIXES)
     coin_glyph = source == "cryptoicons"
-    if coin_glyph and verdict != "unrestricted":
-        raise SystemExit(f"{id_}: a coin glyph is a logo; only an unrestricted one may be bundled, not {verdict}")
-    if not coin_glyph and verdict == "unrestricted":
-        raise SystemExit(f"{id_}: unrestricted applies to a bundled coin glyph, not to {source}")
+    if coin_glyph and verdict != "licensed":
+        raise SystemExit(f"{id_}: a coin glyph is a logo; it is bundled only if its owner licenses it, not as {verdict}")
     if brand and source == "tabler" and verdict == "generic" and id_ not in GENERIC_BRAND_ROWS:
         raise SystemExit(f"{id_}: a brand or coin on a Tabler pictogram is a fallback (or licensed), not generic")
     if not brand and verdict != "generic":
         raise SystemExit(f"{id_}: only a brand or coin row carries a {verdict} verdict")
-    if verdict == "licensed" and not re.search(r"https?://", evidence):
-        raise SystemExit(f"{id_}: a licensed verdict needs the page or licence it rests on")
+    if verdict == "licensed":
+        if not re.search(r"https?://", evidence) or not GRANT.search(evidence):
+            raise SystemExit(f"{id_}: a licensed verdict needs the owner's page or licence and the grant it states")
+        if ASSUMED_PERMISSION.search(evidence):
+            raise SystemExit(f"{id_}: a missing licence or guideline is not permission")
     if verdict == "fallback" and len(evidence) < 20:
-        raise SystemExit(f"{id_}: a fallback needs its reason (the terms that forbid the logo, or why none was usable)")
-    if verdict == "unrestricted":
-        if row["slug"] == "-":
-            raise SystemExit(f"{id_}: an unrestricted logo needs the brand's Simple Icons slug to check")
-        restriction = simple_icons_restriction(si.get(row["slug"]))
-        if restriction:
-            raise SystemExit(f"{id_}: {row['slug']} is restricted in Simple Icons ({restriction}); not unrestricted")
+        raise SystemExit(f"{id_}: a fallback needs its reason (the terms that forbid the logo, or the page that was checked)")
     if id_.startswith("tabler_") and id_ != "tabler_" + row["name"].replace("-", "_"):
         raise SystemExit(f"{id_}: a new icon's ID is tabler_<its Tabler name>")
 
@@ -229,12 +233,11 @@ val ICON_CATALOG: List<IconEntry> = listOf(
 
 
 def main() -> None:
-    tabler_pkg, si_pkg, ci_pkg = sys.argv[1:4]
-    versions = [json.load(open(os.path.join(p, "package.json")))["version"] for p in (tabler_pkg, si_pkg, ci_pkg)]
-    assert versions == [TABLER_VERSION, SIMPLE_ICONS_VERSION, CRYPTO_ICONS_VERSION], versions
+    tabler_pkg, ci_pkg = sys.argv[1:3]
+    versions = [json.load(open(os.path.join(p, "package.json")))["version"] for p in (tabler_pkg, ci_pkg)]
+    assert versions == [TABLER_VERSION, CRYPTO_ICONS_VERSION], versions
     tags = json.load(open(os.path.join(tabler_pkg, "icons.json")))
-    si = {e["slug"]: e for e in json.load(open(os.path.join(si_pkg, "data/simple-icons.json")))}
-    rows = read_rows(TSV, ["id", "category", "source", "name", "slug", "verdict", "label", "aliases", "evidence"])
+    rows = read_rows(TSV, ["id", "category", "source", "name", "verdict", "label", "aliases", "evidence"])
     fern = read_rows(FERN_TSV, ["id", "category", "label", "aliases"])
     ids = [r["id"] for r in rows] + [r["id"] for r in fern]
     if len(set(ids)) != len(ids):
@@ -250,7 +253,7 @@ def main() -> None:
         by_category[f["category"]].append(
             (f["id"], 0, f["label"], terms(f["label"], f["id"]), terms(f["aliases"])))
     for row in rows:
-        check_row(row, si)
+        check_row(row)
         id_, name, verdict = row["id"], row["name"], row["verdict"]
         if row["source"] == "tabler":
             if name not in tags:
@@ -264,7 +267,7 @@ def main() -> None:
         else:
             file = f"{name}.svg"
             body = coin_body(open(os.path.join(ci_pkg, "svg/black", file), encoding="utf-8").read(), file)
-            licence = "CC0-1.0"
+            licence = "CC0-1.0 (file)"
             note = f"cryptocurrency-icons {CRYPTO_ICONS_VERSION} black/{name}.svg, CC0-1.0; trademark of its owner"
             origin = f"cryptocurrency-icons {CRYPTO_ICONS_VERSION} `svg/black/{name}.svg`"
             extra = []
@@ -274,7 +277,6 @@ def main() -> None:
         hashes.append(f"{hashlib.sha256(xml.encode()).hexdigest()}  ic_vue_{id_}.xml")
         check = {
             "generic": "not a logo",
-            "unrestricted": f"Simple Icons `{row['slug']}`: no guidelines or licence recorded",
             "licensed": f"licensed: {row['evidence']}",
             "fallback": f"fallback, no logo bundled: {row['evidence']}",
         }[verdict]

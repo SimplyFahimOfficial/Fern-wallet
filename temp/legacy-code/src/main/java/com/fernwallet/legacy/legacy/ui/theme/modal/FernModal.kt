@@ -238,7 +238,12 @@ fun BoxScope.FernModal(
 private fun FadingActions(show: Boolean, content: @Composable (Modifier) -> Unit) {
     val alpha = remember { Animatable(if (show) 1f else 0f) }
     LaunchedEffect(show) {
-        val spec = if (MotionPreferences.reduceMotion) snap<Float>() else FernMotion.Springs.surface<Float>()
+        // Coming back is quick (the user just picked something and wants Save), going away is the sheets' spring.
+        val spec = when {
+            MotionPreferences.reduceMotion -> snap<Float>()
+            show -> FernMotion.Springs.press<Float>()
+            else -> FernMotion.Springs.surface<Float>()
+        }
         alpha.animateTo(if (show) 1f else 0f, spec)
     }
     val fading by remember { derivedStateOf { alpha.value > 0f } }

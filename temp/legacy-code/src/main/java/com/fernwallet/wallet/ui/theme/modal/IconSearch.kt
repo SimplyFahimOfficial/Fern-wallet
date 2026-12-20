@@ -1,6 +1,7 @@
 package com.fernwallet.wallet.ui.theme.modal
 
 import java.text.Normalizer
+import java.util.Locale
 
 /**
  * Offline search over the icon picker's catalogue ([ICON_CATALOG]).
@@ -12,22 +13,36 @@ import java.text.Normalizer
  * partial match, a name above an alias and an alias above the category, so "car" finds the car before the car wash,
  * and "food" finds the food icons before everything the Food & Groceries category adds.
  */
-class IconIndex(entries: List<IconEntry>, categories: List<IconCategory>) {
+class IconIndex(
+    entries: List<IconEntry>,
+    categories: List<IconCategory>,
+    /** The icon's name in the user's language, where the app has one (see [localizedIconIndex]). */
+    localizedName: (IconEntry) -> String? = { null },
+    /** What the user's language calls a category, where the app has words for it. */
+    localizedCategory: (Int) -> String? = { null },
+) {
     private class Row(
         val entry: IconEntry,
         val label: String,
         val names: List<String>,
         val aliases: List<String>,
         val category: List<String>,
+        val localizedLabel: String,
     )
 
+    private val categoryWords = categories.indices.map { index ->
+        words(categories[index].terms + " " + normalizeSearch(localizedCategory(index).orEmpty()))
+    }
+
     private val rows = entries.map { entry ->
+        val localized = normalizeSearch(localizedName(entry).orEmpty())
         Row(
             entry = entry,
             label = normalizeSearch(entry.label),
-            names = entry.names.split(' '),
-            aliases = entry.aliases.split(' ').filter { it.isNotEmpty() },
-            category = categories[entry.category].terms.split(' '),
+            names = words(entry.names + " " + localized),
+            aliases = words(entry.aliases),
+            category = categoryWords[entry.category],
+            localizedLabel = localized,
         )
     }
 
@@ -57,8 +72,8 @@ class IconIndex(entries: List<IconEntry>, categories: List<IconCategory>) {
             total += best
         }
         return total + when {
-            row.label == query -> WHOLE_LABEL_BONUS
-            row.label.startsWith(query) -> LABEL_PREFIX_BONUS
+            row.label == query || row.localizedLabel == query -> WHOLE_LABEL_BONUS
+            row.label.startsWith(query) || row.localizedLabel.startsWith(query) -> LABEL_PREFIX_BONUS
             else -> 0
         }
     }
@@ -78,6 +93,8 @@ class IconIndex(entries: List<IconEntry>, categories: List<IconCategory>) {
         return best
     }
 
+    private fun words(text: String): List<String> = text.split(' ').filter { it.isNotEmpty() }
+
     private class Weights(val exact: Int, val prefix: Int, val partial: Int)
 
     private companion object {
@@ -90,17 +107,57 @@ class IconIndex(entries: List<IconEntry>, categories: List<IconCategory>) {
     }
 }
 
-/** The same normalization the generator applies: lower case, no accents, words separated by one space. */
-fun normalizeSearch(text: String): String =
-    Normalizer.normalize(text, Normalizer.Form.NFKD)
-        .replace(NON_ASCII, "") // accents are combining marks after NFKD; the generator drops them too
-        .lowercase()
-        .replace(NON_WORD, " ")
-        .trim()
-        .replace(SPACES, " ")
+/**
+ * The same normalization the generator applies: lower case, no accents on Latin letters, words separated by one space.
+ * Other scripts are kept as they are (Cyrillic, Greek, Arabic, Devanagari, Thai, Chinese, Japanese, Korean ...), with
+ * their own marks: a Devanagari vowel sign or an Arabic mark is part of the word, a Latin accent is not.
+ */
+fun normalizeSearch(text: String): String {
+    val decomposed = foldLatin(Normalizer.normalize(text, Normalizer.Form.NFKD).lowercase(Locale.ROOT))
+    val out = StringBuilder(decomposed.length)
+    var afterLatinLetter = false
+    var i = 0
+    while (i < decomposed.length) {
+        val cp = decomposed.codePointAt(i)
+        i += Character.charCount(cp)
+        val type = Character.getType(cp)
+        when {
+            // A mark right after a Latin letter is an accent: drop it, so "cafe" finds "café".
+            type == Character.NON_SPACING_MARK.toInt() && afterLatinLetter -> Unit
+            isMark(type) -> out.appendCodePoint(cp)
+            isLetterOrNumber(type) -> {
+                out.appendCodePoint(cp)
+                afterLatinLetter = Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN
+            }
+            else -> {
+                out.append(' ')
+                afterLatinLetter = false
+            }
+        }
+    }
+    return Normalizer.normalize(out, Normalizer.Form.NFC).trim().replace(SPACES, " ")
+}
 
-private val NON_ASCII = Regex("[^\\x00-\\x7F]")
-private val NON_WORD = Regex("[^a-z0-9]+")
+private fun isMark(type: Int): Boolean = type == Character.NON_SPACING_MARK.toInt() ||
+    type == Character.COMBINING_SPACING_MARK.toInt() ||
+    type == Character.ENCLOSING_MARK.toInt()
+
+private fun isLetterOrNumber(type: Int): Boolean = when (type.toByte()) {
+    Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER,
+    Character.MODIFIER_LETTER, Character.OTHER_LETTER,
+    Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true
+    else -> false
+}
+
+// Latin letters that have no decomposition but are the same letter without the stroke or the ligature.
+private val LATIN_FOLDS = mapOf(
+    '\u0142' to "l", '\u00f8' to "o", '\u0111' to "d", '\u00f0' to "d", '\u0131' to "i",
+    '\u00df' to "ss", '\u00e6' to "ae", '\u0153' to "oe", '\u00fe' to "th",
+)
+
+private fun foldLatin(text: String): String =
+    if (text.none { it in LATIN_FOLDS }) text else buildString { text.forEach { append(LATIN_FOLDS[it] ?: it) } }
+
 private val SPACES = Regex(" +")
 
 /** The catalogue's index, built on first use. */

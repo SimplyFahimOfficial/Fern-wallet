@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -99,14 +101,19 @@ fun BoxWithConstraintsScope.ChooseIconModal(
         }
     }
 
+    // Back and picking a result both end the search: the keyboard goes, the query is dropped and the categories
+    // (where the user left them) and the Save row are back.
+    val closeSearch = {
+        hideKeyboard(view)
+        query = ""
+        searchOpen = false
+    }
+
     // Registered after the modal's own back handling, so it runs first: the keyboard, then the search bar.
     AddModalBackHandling(modalId = searchBackId, visible = visible && searchOpen) {
         when (searchBackStep(keyboardVisible = ime.getBottom(density) > 0)) {
             SearchBackStep.HideKeyboard -> hideKeyboard(view)
-            SearchBackStep.Collapse -> {
-                query = ""
-                searchOpen = false
-            }
+            SearchBackStep.Collapse -> closeSearch()
         }
     }
 
@@ -139,6 +146,10 @@ fun BoxWithConstraintsScope.ChooseIconModal(
             onSearchOpen = { searchOpen = true },
             onQueryChange = { query = it },
             onIconSelected = { selectedIcon = it },
+            onResultSelected = {
+                selectedIcon = it
+                closeSearch()
+            },
         )
     }
 }
@@ -165,13 +176,17 @@ fun IconPicker(
     onSearchOpen: () -> Unit,
     onQueryChange: (String) -> Unit,
     onIconSelected: (String) -> Unit,
+    onResultSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
     browseState: LazyListState = rememberLazyListState(),
 ) {
     val progress = remember { Animatable(if (searchOpen) 1f else 0f) }
     LaunchedEffect(searchOpen) { progress.animateSearch(searchOpen) }
     val actionsRowHeight = modalPreviewActionRowHeight()
-    val results = remember(query) { ICON_INDEX.search(query) }
+    val context = LocalContext.current
+    val language = LocalConfiguration.current.locales.toLanguageTags()
+    val index = remember(language) { localizedIconIndex(context) }
+    val results = remember(query, index) { index.search(query) }
     val searching = searchOpen && normalizeSearch(query).isNotEmpty()
 
     // Stops above the navigation bar and the keyboard, read while laying out so the keyboard's own animation
@@ -187,7 +202,7 @@ fun IconPicker(
                 selectedIcon = selectedIcon,
                 color = color,
                 clearance = { searchPillClearance(actionsRowHeight, progress.value) },
-                onIconSelected = onIconSelected,
+                onIconSelected = onResultSelected,
             )
         } else {
             LazyColumn(

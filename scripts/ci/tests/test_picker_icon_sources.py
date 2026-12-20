@@ -6,6 +6,7 @@ a catalogue that drifted from the table fails here.
 """
 import csv
 import hashlib
+import importlib.util
 import pathlib
 import re
 import unittest
@@ -17,14 +18,17 @@ FERN_TSV = ROOT / "scripts/icons/picker_fern_icons.tsv"
 LICENSES = (ROOT / "ICON_LICENSES.md").read_text(encoding="utf-8")
 PINNED = ROOT / "docs/compat/icon-ids.txt"
 MANIFEST = ROOT / "scripts/icons/picker_icons.sha256"
+LABEL_STRINGS = ROOT / "temp/legacy-code/src/main/java/com/fernwallet/wallet/ui/theme/modal/IconLabelStrings.kt"
+STRINGS = ROOT / "shared/ui/core/src/main/res/values/strings.xml"
 CATALOG = ROOT / "temp/legacy-code/src/main/java/com/fernwallet/wallet/ui/theme/modal/IconCatalog.kt"
 ATTRIBUTIONS = ROOT / "feature/attributions/src/main/java/com/fernwallet/attributions/AttributionsProvider.kt"
+GENERATOR = ROOT / "scripts/icons/replace_picker_icons.py"
 
 NOTES = {
     "tabler": "Tabler Icons 3.60.0 '{name}', MIT",
     "cryptoicons": "cryptocurrency-icons 0.18.1 black/{name}.svg, CC0-1.0; trademark of its owner",
 }
-VERDICTS = {"generic", "unrestricted", "licensed", "fallback"}
+VERDICTS = {"generic", "licensed", "fallback"}
 # The picker's sections, in order: the product's own list of categories.
 CATEGORIES = [
     ("banking", "Banking & Payments"), ("income", "Income & Expenses"), ("savings", "Savings & Investments"),
@@ -37,7 +41,30 @@ CATEGORIES = [
 ]
 # A brand or coin on a plain pictogram or character: not an owner-supplied logo.
 GENERIC_BRAND_ROWS = {"brands_triangle", "crypto_bitcoin", "crypto_litecoin"}
-COLUMNS = ["id", "category", "source", "name", "slug", "verdict", "label", "aliases", "evidence"]
+COLUMNS = ["id", "category", "source", "name", "verdict", "label", "aliases", "evidence"]
+
+
+# Shared with IconSearchTest (Kotlin): the generator and the picker must normalize alike.
+NORMALIZATION_EXAMPLES = [
+    ("Caf\u00e9 \u2013 Bar & Grill", "cafe bar grill"),
+    ("\u0141\u00d3D\u0179", "lodz"),
+    ("Stra\u00dfe", "strasse"),
+    ("\uff26\uff4f\uff4f\uff44 \ufb01nance", "food finance"),
+    ("\u041c\u043e\u0441\u043a\u0432\u0430 \u0411\u0410\u041d\u041a", "\u043c\u043e\u0441\u043a\u0432\u0430 \u0431\u0430\u043d\u043a"),
+    ("\u0401\u043b\u043a\u0430", "\u0451\u043b\u043a\u0430"),
+    ("\u092c\u0948\u0902\u0915 \u0928\u0915\u0926", "\u092c\u0948\u0902\u0915 \u0928\u0915\u0926"),
+    ("\u0628\u0646\u0643\u064c", "\u0628\u0646\u0643\u064c"),
+    ("\u9280\u884c\u30fb\u73fe\u91d1", "\u9280\u884c \u73fe\u91d1"),
+    ("\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23", "\u0e18\u0e19\u0e32\u0e04\u0e32\u0e23"),
+    ("  UPI/QR  ", "upi qr"),
+]
+
+
+def load_generator():
+    spec = importlib.util.spec_from_file_location("replace_picker_icons", GENERATOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class Row:
@@ -128,14 +155,13 @@ class PickerIconSourcesTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(hashlib.sha256((DRAWABLES / name).read_bytes()).hexdigest(), digest)
 
-    def test_a_bundled_coin_glyph_is_unrestricted_and_checked_against_simple_icons(self):
+    def test_a_coin_glyph_is_bundled_only_where_the_owner_licenses_it(self):
+        coins = {r.id for r in rows() if r.source == "cryptoicons"}
+        self.assertEqual(coins, {"crypto_ethereum_classic", "crypto_graph"})
         for r in rows():
             if r.source == "cryptoicons":
                 with self.subTest(r.id):
-                    self.assertEqual(r.verdict, "unrestricted")
-                    self.assertNotEqual(r.slug, "-")
-            else:
-                self.assertNotEqual(r.verdict, "unrestricted", r.id)
+                    self.assertEqual(r.verdict, "licensed")
 
     def test_a_logo_whose_owner_forbids_recolouring_or_outlining_is_not_bundled(self):
         # Every icon is tinted with a theme or category colour and drawn as an outline, so such a logo can't be
@@ -155,9 +181,10 @@ class PickerIconSourcesTest(unittest.TestCase):
                     self.assertTrue(r.brand)
                     self.assertRegex(r.evidence, r"https?://")
 
-    def test_the_brand_logos_that_ship_are_exactly_the_four_whose_owners_license_them(self):
+    def test_the_logos_that_ship_are_exactly_those_whose_owners_license_them(self):
         licensed = {r.id for r in rows() if r.verdict == "licensed"}
-        self.assertEqual(licensed, {"brands_android", "brands_html3", "brands_html5", "brands_js"})
+        self.assertEqual(licensed, {"brands_android", "brands_html3", "brands_html5", "brands_js",
+                                    "crypto_ethereum_classic", "crypto_graph"})
 
     def test_every_fallback_states_its_reason(self):
         for r in rows():
@@ -165,6 +192,37 @@ class PickerIconSourcesTest(unittest.TestCase):
                 with self.subTest(r.id):
                     self.assertGreaterEqual(len(r.evidence), 20)
                     self.assertTrue(r.brand)
+
+    def test_a_licensed_logo_rests_on_a_grant_and_a_missing_licence_is_never_permission(self):
+        grant = load_generator().GRANT
+        for r in rows():
+            with self.subTest(r.id):
+                self.assertNotRegex(r.evidence, r"(?i)unrestricted|no restriction|nothing forbids")
+                if r.verdict == "licensed":
+                    self.assertRegex(r.evidence, r"https?://")
+                    self.assertRegex(r.evidence, grant)
+
+    def test_every_fallback_names_the_page_it_checked_or_says_why_there_is_none(self):
+        for r in rows():
+            if r.verdict == "fallback":
+                with self.subTest(r.id):
+                    self.assertRegex(r.evidence, r"https?://|\bno\b")
+
+    def test_the_generator_refuses_a_logo_without_a_grant(self):
+        generator = load_generator()
+        base = dict(id="crypto_x", category="crypto", source="cryptoicons", name="x", verdict="licensed", label="X",
+                    aliases="", evidence="https://example.org/brand has no restrictions recorded")
+        for change in (dict(verdict="unrestricted"), dict(), dict(source="tabler", verdict="generic", evidence=""),
+                       dict(evidence="no grant, https://example.org"), dict(verdict="fallback", evidence="x")):
+            with self.subTest(change), self.assertRaises(SystemExit):
+                generator.check_row({**base, **change})
+        generator.check_row({**base, "evidence": "https://example.org/license (CC BY 4.0)"})
+
+    def test_search_normalization_keeps_scripts_and_drops_latin_accents(self):
+        normalize = load_generator().normalize
+        for text, expected in NORMALIZATION_EXAMPLES:
+            with self.subTest(text):
+                self.assertEqual(normalize(text), expected)
 
     def test_the_credits_the_licences_require_are_in_the_app_and_the_licence_file(self):
         # The licence file wraps lines and the Kotlin string is concatenated over lines: compare the text.
@@ -181,6 +239,9 @@ class PickerIconSourcesTest(unittest.TestCase):
         # MIT: the permission notice travels with the artwork (the JavaScript logo and Tabler Icons).
         for holder in ("Copyright (c) 2011 Christopher Williams", "Copyright (c) 2020-2026 Pawe\u0142 Kuna"):
             self.assertIn(holder, licenses)
+        self.assertIn("Ethereum Classic logo (CC BY 4.0)", attributions)
+        self.assertIn("The Graph logo", attributions)
+        self.assertIn("Creative Commons Attribution 4.0", licenses)
         self.assertIn("Tabler Icons", attributions)
         self.assertIn("Pawe\u0142 Kuna", attributions)
         self.assertEqual(licenses.count("Permission is hereby granted, free of charge, to any person obtaining a copy"), 2)
@@ -226,6 +287,18 @@ class PickerCatalogueTest(unittest.TestCase):
                 self.assertTrue(names)
                 for word in re.sub(r"[^a-z0-9]+", " ", label.lower()).split():
                     self.assertIn(word, names.split())
+
+    def test_the_localized_labels_name_real_icons_and_real_strings(self):
+        text = LABEL_STRINGS.read_text(encoding="utf-8")
+        ids = {i for i, *_ in catalog_entries()}
+        strings = set(re.findall(r'<string name="([a-z_0-9]+)"', STRINGS.read_text(encoding="utf-8")))
+        keys = re.findall(r'^\s+"([a-z0-9_]+)" to R\.string\.', text, re.M)
+        self.assertGreater(len(keys), 20)
+        self.assertEqual(sorted(set(keys) - ids), [], "a localized label names an icon the picker does not have")
+        used = set(re.findall(r"R\.string\.([a-z_0-9]+)", text))
+        self.assertEqual(sorted(used - strings), [], "a localized label uses a string that does not exist")
+        for res in ("bank", "cash", "groceries", "transport"):
+            self.assertIn(res, used)
 
     def test_search_text_carries_the_synonyms_users_type(self):
         by_id = {i: (names + " " + aliases).split() for i, _, _, names, aliases in catalog_entries()}

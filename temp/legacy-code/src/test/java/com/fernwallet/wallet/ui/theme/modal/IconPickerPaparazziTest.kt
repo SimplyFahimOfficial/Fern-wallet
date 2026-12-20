@@ -36,6 +36,7 @@ class IconPickerPaparazziTest {
                 onSearchOpen = {},
                 onQueryChange = {},
                 onIconSelected = {},
+                onResultSelected = {},
             )
         }
     }

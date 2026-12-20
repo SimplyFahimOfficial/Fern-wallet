@@ -23,15 +23,13 @@ changed. 111 icons were added, named `ic_vue_tabler_<Tabler name>` and added to 
 - **Sources** (one per file, listed below; regenerate with `scripts/icons/replace_picker_icons.py`, mapping,
   categories, search words and verdicts in `scripts/icons/picker_icons.tsv`). No file is generated text: there are
   no initials and no ticker placeholders. 416 files in total:
-  - 385 [Tabler Icons](https://tabler.io/icons) 3.60.0 outline icons, MIT: 274 replace an original icon (the closest
+  - 414 [Tabler Icons](https://tabler.io/icons) 3.60.0 outline icons, MIT: 303 replace an original icon (the closest
     recognizable match, `docs/icon-picker/` shows each against the Iconsax original) and 111 are new. Tabler's own
     style is kept: strokes of width 2 with round caps and joins on a 24 grid, tinted like every picker icon.
-  - 31 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyphs, CC0
-    1.0 (the package's `LICENSE.md`), for coins Simple Icons records no restriction for (see the exceptions below).
-  - [Simple Icons](https://simpleicons.org) 16.36.0 is read (data only, no artwork) to re-check that a coin glyph has
-    no recorded guidelines or licence.
+  - 2 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyphs (the
+    package is CC0 1.0): Ethereum Classic and The Graph, whose owners license their logos (below).
   - Considered and not needed: Font Awesome Free 7.3.1 and Devicon 2.18.0 (their licences cover the drawings, not the
-    owners' trademark terms, which decide the logos below; Tabler has the pictograms and the four licensed logos).
+    owners' trademark terms, which decide the logos below; Tabler has the pictograms and the licensed logos).
 - **Per-asset check.** A logo is bundled only when both parts hold:
   1. *redistribution*: the artwork is under a licence that allows modified redistribution in a GPL-3.0 project
      (CC0, MIT, CC BY, or the owner's own grant), checked against the licence file or the owner's page; and
@@ -42,30 +40,36 @@ changed. 111 icons were added, named `ic_vue_tabler_<Tabler name>` and added to 
   basketball for Dribbble, a video call camera for Zoom) stands in, and the row says why. A page that could not be
   retrieved (403, 404, 429, JavaScript-only) counts as unverified, so its logo is not bundled. The verdict of every
   row is in the table below and in `picker_icons.tsv`. The search still finds a fallback by its product name.
-- **What was checked, 2026-12** (owner's pages read, quotes in the table):
-  - *Licensed (4):* the Android robot ("can be reproduced and/or modified" with the line below), the HTML5 logo
-    (CC BY 3.0), the CSS logo (CC0 1.0), the JavaScript logo (MIT). Tabler's `brand-android`, `brand-html5`,
-    `brand-css3` and `brand-javascript` are redrawings of them, which those licences allow, credited as required.
+- **What was checked, 2026-12** (owner's pages read, quotes in the table). *Nothing is bundled because nothing was
+  found to forbid it:* a missing licence, guideline or brand page is not permission, and the generator and
+  `test_picker_icon_sources.py` refuse a logo whose evidence is not a grant.
+  - *Licensed (6):* the Android robot ("can be reproduced and/or modified" with the line below), the HTML5 logo
+    (CC BY 3.0), the CSS logo (CC0 1.0), the JavaScript logo (MIT), the Ethereum Classic logo (CC BY 4.0, Media Kit
+    licence file) and The Graph logo ("free-to-use in community designs"). Tabler's `brand-android`, `brand-html5`,
+    `brand-css3` and `brand-javascript` are redrawings of the first four, which those licences allow; the two coin
+    glyphs are the cryptocurrency-icons single-colour versions, credited as changed. These licences grant the artwork;
+    the Ethereum Classic licence says it grants no trademark rights, and neither coin's owner asks for official files
+    or colours.
   - *Fallback because the terms forbid it:* Apple (the logo needs a written licence, "no image of an apple"),
-    Framer ("never outline the logo", "never apply color"), Bootstrap, Dropbox, Facebook, Figma, Google, Google
-    Drive, Google Play, Blogger, Messenger, Odnoklassniki, Polygon, WhatsApp, Snapchat (only the official ghost)
-    and Twitch (official assets only), Cardano ("do not recolor the logo outside brand colors"), Trello, Spotify,
-    Hedera, Chainlink, Python, Slack, Monero (CC BY-SA 4.0: share-alike on a bundled drawable is not taken on).
-  - *Fallback because the terms could not be retrieved:* Adobe (Behance, Illustrator, Photoshop, XD), Dribbble,
-    PayPal, Windows, YouTube, Zoom, Xiaomi, Dash, Solana, Stellar, Polkadot, Tether, OKB (its brand page returned
-    404, the Commons public-domain tag covers copyright only), and the exchange- or issuer-owned tokens Binance
-    Coin, USD Coin and Nexo.
+    Framer ("never outline the logo", "never apply color"), Augur ("don't recolor it", use the supplied files),
+    Sia (the foundation prohibits the logo in third-party projects), Avalanche (marks need written permission),
+    Python ("ask first" for a derived version), Bootstrap, Dropbox, Facebook, Figma, Google, Google Drive, Google
+    Play, Blogger, Messenger, Odnoklassniki, Polygon, WhatsApp, Snapchat (only the official ghost) and Twitch (official
+    assets only), Cardano ("do not recolor the logo outside brand colors"), Trello, Spotify, Hedera, Chainlink, Slack.
+  - *Fallback because no owner terms could be found or read* (each row names the page that was checked and what
+    happened: 403, 404, 429, JavaScript-only, a redirect or a page without logo terms): Adobe (Behance, Illustrator,
+    Photoshop, XD), Dribbble, PayPal, Windows, YouTube, Zoom, Xiaomi; Aave, Ankr, Civic, Dai and Maker, Dash, Decred
+    (public domain for copyright only), Dent, Emercoin, Enjin, EOS, Ethereum (the diamond glyph is offered for
+    download without terms), Harmony, ICON, IOST, Kyber, Nebulas, NEM, Ontology, Polkadot, Quant, Solana, Stacks,
+    Stellar, TenX, Tether, Theta, TRON, VIBE, Wanchain, XRP, OKB, Binance Coin, USD Coin, Nexo; Monero (the press kit
+    states no licence; the CC BY-SA 4.0 Simple Icons records for it could not be confirmed there).
   - *Fallback because no artwork exists* in an allowed source: UI8, Vuesax and 14 coins (Autonio, Binance USD,
     Celo, Celsius, Educare, FTX Token, HEX, Huobi Token, Ocean Protocol, PolySwarm, THORChain, Velas, Wing, Zel).
   - *A character, not a logo:* Bitcoin is the sign U+20BF, Litecoin the letter Ł, both as Tabler draws them; the
     Triangle is a plain triangle.
-- **Licensing exceptions (listed, not verified).** The 31 coin glyphs (Aave, Ankr, Augur, Avalanche, Civic, Dai,
-  Decred, Dent, Emercoin, Enjin Coin, EOS, Ethereum, Ethereum Classic, The Graph, Harmony, ICON, IOST, Kyber Network,
-  Maker, Nebulas, NEM, Ontology, Quant, Siacoin, Stacks, TenX, Theta, TRON, VIBE, Wanchain, XRP) are CC0 artwork of
-  project logos whose Simple Icons entry records no guidelines and no licence. The owners' own terms were not
-  retrieved one by one, so this is the weakest part of the check: they identify a coin the user holds (nominative use)
-  and each can be swapped by changing its row to `fallback` and running the generator. The first-section Fern icons
-  (`ic_custom_*`) are the project's own and were not touched.
+  - A fallback is a Tabler pictogram that says what the product does (a kanban board for Trello, a basketball for
+    Dribbble, a selfie camera for Snapchat). The search still finds it by the product's name. Swapping one for the
+    real logo needs only an owner's grant in the row's evidence and a generator run.
 - **Required credits** (also on the Attributions screen):
   - Tabler Icons: MIT, Copyright (c) 2020-2026 Paweł Kuna, notice below.
   - Android robot: "The Android robot is reproduced or modified from work created and shared by Google and used
@@ -73,6 +77,9 @@ changed. 111 icons were added, named `ic_vue_tabler_<Tabler name>` and added to 
   - HTML5 logo: by the W3C, [CC BY 3.0](https://www.w3.org/html/logo/).
   - JavaScript logo (<https://github.com/voodootikigod/logo.js>): MIT, notice below.
   - CSS logo: CC0 1.0 (<https://github.com/CSS-Next/logo.css>), no credit required.
+  - Ethereum Classic logo: Creative Commons Attribution 4.0 International
+    (<https://github.com/ethereumclassic/Media_Kit/blob/master/LICENSE.md>), changed to a single colour and scaled.
+  - The Graph logo: free to use in community designs (<https://thegraph.com/brand/>); no endorsement is implied.
 
   Tabler Icons' licence, as published with the package:
 
@@ -125,9 +132,7 @@ changed. 111 icons were added, named `ic_vue_tabler_<Tabler name>` and added to 
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
   THE SOFTWARE.
   ```
-- Brand and coin marks are trademarks of their owners and only identify what the user's category or account is
-  about (nominative use), with no endorsement implied. A logo whose owner objects can be swapped by changing its
-  row to a fallback and running the generator.
+- **Brand and coin marks** are trademarks of their owners and are shown only where the owner has allowed it (above).
 - **Categories and search.** The picker groups all 490 icons (the 416 above and the 74 first-section Fern icons) in
   the 19 categories of `picker_icons.tsv` and `picker_fern_icons.tsv`; each icon carries a label (what a screen
   reader says), aliases and, from Tabler, its tags. The generator writes them, normalized, to `IconCatalog.kt`,
@@ -444,9 +449,9 @@ Categories use their own artwork and are never replaced by chrome icons.
 | `ic_vue_brands_js` | Tabler Icons 3.60.0 `brand-javascript` | MIT | licensed: https://github.com/voodootikigod/logo.js (MIT, Copyright (c) 2011 Christopher Williams; LICENSE file checked, credited in ICON_LICENSES.md and the Attributions screen); drawn as Tabler `brand-javascript` |
 | `ic_vue_brands_messenger` | Tabler Icons 3.60.0 `message-circle-bolt` | MIT | fallback, no logo bundled: https://about.meta.com/brand/resources/facebook/messenger-icon (permission is needed to use the Messenger icon) |
 | `ic_vue_brands_ok` | Tabler Icons 3.60.0 `friends` | MIT | fallback, no logo bundled: https://insideok.ru/brandbook (only the provided versions of the sign and logo may be used) |
-| `ic_vue_brands_paypal` | Tabler Icons 3.60.0 `world-dollar` | MIT | fallback, no logo bundled: https://newsroom.paypal-corp.com/media-resources returned 403; no terms to check |
+| `ic_vue_brands_paypal` | Tabler Icons 3.60.0 `world-dollar` | MIT | fallback, no logo bundled: https://newsroom.paypal-corp.com/media-resources returned 403 (checked again); no terms to check |
 | `ic_vue_brands_photoshop` | Tabler Icons 3.60.0 `photo-edit` | MIT | fallback, no logo bundled: Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry |
-| `ic_vue_brands_python` | Tabler Icons 3.60.0 `terminal-2` | MIT | fallback, no logo bundled: https://www.python.org/community/logos/ (logo use is invited to show suitability for or implementation in Python, not to label a category) |
+| `ic_vue_brands_python` | Tabler Icons 3.60.0 `terminal-2` | MIT | fallback, no logo bundled: https://www.python.org/community/logos/ (the logo may be used "to indicate use of Python or suitability for Python", but "please ask first when using a derived version of the logo"; a tinted outline redrawing is one) |
 | `ic_vue_brands_slack` | Tabler Icons 3.60.0 `message-2` | MIT | fallback, no logo bundled: https://slack.com/media-kit (use is conditional on guidelines Slack may change at will; the guideline text could not be retrieved) |
 | `ic_vue_brands_snapchat` | Tabler Icons 3.60.0 `camera-selfie` | MIT | fallback, no logo bundled: https://www.snapchat.com/brand-guidelines ("Please only use the official Ghost logo"; a redrawn or tinted ghost is not that) |
 | `ic_vue_brands_spotify` | Tabler Icons 3.60.0 `playlist` | MIT | fallback, no logo bundled: https://developer.spotify.com/documentation/general/design-and-branding/ (the logo is for partner integrations, as the provided assets, uncropped) |
@@ -459,17 +464,17 @@ Categories use their own artwork and are never replaced by chrome icons.
 | `ic_vue_brands_windows` | Tabler Icons 3.60.0 `app-window` | MIT | fallback, no logo bundled: https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks returned 403; no terms to check |
 | `ic_vue_brands_xd` | Tabler Icons 3.60.0 `artboard` | MIT | fallback, no logo bundled: Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry |
 | `ic_vue_brands_xiaomi` | Tabler Icons 3.60.0 `device-mobile-star` | MIT | fallback, no logo bundled: no Xiaomi logo-use terms retrieved (https://www.xiaomi.com/global/terms-of-use redirects to mi.com) |
-| `ic_vue_brands_youtube` | Tabler Icons 3.60.0 `device-tv` | MIT | fallback, no logo bundled: https://www.youtube.com/howyoutubeworks/resources/brand-resources/ is JavaScript-only; no terms retrieved |
-| `ic_vue_brands_zoom` | Tabler Icons 3.60.0 `device-computer-camera` | MIT | fallback, no logo bundled: https://brand.zoom.us/usage-legal/ is JavaScript-only; no terms retrieved |
+| `ic_vue_brands_youtube` | Tabler Icons 3.60.0 `device-tv` | MIT | fallback, no logo bundled: https://brand.youtube/ has no logo usage terms in its page text; none found |
+| `ic_vue_brands_zoom` | Tabler Icons 3.60.0 `device-computer-camera` | MIT | fallback, no logo bundled: https://brand.zoom.us/ redirects to https://brand.zoom.com/, which was not read; no usage terms found |
 | `ic_vue_money_bitcoin_refresh` | Tabler Icons 3.60.0 `transaction-bitcoin` | MIT | not a logo |
 | `ic_vue_money_buy_bitcoin` | Tabler Icons 3.60.0 `coin-bitcoin` | MIT | not a logo |
 | `ic_vue_money_buy_crypto` | Tabler Icons 3.60.0 `circles` | MIT | not a logo |
 | `ic_vue_money_card_bitcoin` | Tabler Icons 3.60.0 `credit-card-pay` | MIT | not a logo |
-| `ic_vue_crypto_aave` | cryptocurrency-icons 0.18.1 `svg/black/aave.svg` | CC0-1.0 | Simple Icons `aave`: no guidelines or licence recorded |
-| `ic_vue_crypto_ankr` | cryptocurrency-icons 0.18.1 `svg/black/ankr.svg` | CC0-1.0 | Simple Icons `ankr`: no guidelines or licence recorded |
-| `ic_vue_crypto_augur` | cryptocurrency-icons 0.18.1 `svg/black/rep.svg` | CC0-1.0 | Simple Icons `augur`: no guidelines or licence recorded |
+| `ic_vue_crypto_aave` | Tabler Icons 3.60.0 `ghost` | MIT | fallback, no logo bundled: https://aave.com/brand is JavaScript-only and https://github.com/aave-dao/aave-brand-kit has no licence text to read; no usage terms found |
+| `ic_vue_crypto_ankr` | Tabler Icons 3.60.0 `server-bolt` | MIT | fallback, no logo bundled: https://www.ankr.com/brand-kit returned 403; no usage terms found |
+| `ic_vue_crypto_augur` | Tabler Icons 3.60.0 `crystal-ball` | MIT | fallback, no logo bundled: https://www.augur.net/brand ("Don't recolor it", "Use the supplied files as they are"; the $REP icon must not be cropped or swapped for the glyph) |
 | `ic_vue_crypto_autonio` | Tabler Icons 3.60.0 `robot` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_avalanche` | cryptocurrency-icons 0.18.1 `svg/black/avax.svg` | CC0-1.0 | Simple Icons `avalanche`: no guidelines or licence recorded |
+| `ic_vue_crypto_avalanche` | Tabler Icons 3.60.0 `snowman` | MIT | fallback, no logo bundled: Ava Labs Trademark Policy and Community Mark Guidelines (https://assets-global.website-files.com/602e8e4411398ca20cfcafd3/639a4e36dd90fdb09e2aff12_Ava%20Labs%20-%20Trademark%20Policy%20and%20Community%20Mark%20Guidelines.pdf): marks other than the listed community marks need express written permission |
 | `ic_vue_crypto_binance_coin` | Tabler Icons 3.60.0 `arrows-exchange-2` | MIT | fallback, no logo bundled: exchange-owned token logo; no Binance brand terms retrieved |
 | `ic_vue_crypto_binance_usd` | Tabler Icons 3.60.0 `cash-banknote` | MIT | fallback, no logo bundled: no BUSD artwork in cryptocurrency-icons; the Binance mark is already used by BNB |
 | `ic_vue_crypto_bitcoin` | Tabler Icons 3.60.0 `currency-bitcoin` | MIT | not a logo |
@@ -477,54 +482,54 @@ Categories use their own artwork and are never replaced by chrome icons.
 | `ic_vue_crypto_celo` | Tabler Icons 3.60.0 `device-mobile-dollar` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
 | `ic_vue_crypto_celsius_` | Tabler Icons 3.60.0 `temperature` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
 | `ic_vue_crypto_chainlink` | Tabler Icons 3.60.0 `topology-star-3` | MIT | fallback, no logo bundled: https://chain.link/brand-assets (use of the logos must follow the Chainlink Trademark Guidelines, not retrieved) |
-| `ic_vue_crypto_civic` | cryptocurrency-icons 0.18.1 `svg/black/cvc.svg` | CC0-1.0 | Simple Icons `civic`: no guidelines or licence recorded |
-| `ic_vue_crypto_dai` | cryptocurrency-icons 0.18.1 `svg/black/dai.svg` | CC0-1.0 | Simple Icons `dai`: no guidelines or licence recorded |
-| `ic_vue_crypto_dash` | Tabler Icons 3.60.0 `gauge` | MIT | fallback, no logo bundled: https://www.dash.org/brand-guidelines/ (no logo-use terms in the retrievable text) |
-| `ic_vue_crypto_decred` | cryptocurrency-icons 0.18.1 `svg/black/dcr.svg` | CC0-1.0 | Simple Icons `decred`: no guidelines or licence recorded |
-| `ic_vue_crypto_dent` | cryptocurrency-icons 0.18.1 `svg/black/dent.svg` | CC0-1.0 | Simple Icons `dent`: no guidelines or licence recorded |
+| `ic_vue_crypto_civic` | Tabler Icons 3.60.0 `id` | MIT | fallback, no logo bundled: https://www.civic.com/brand has no logo usage terms; none found |
+| `ic_vue_crypto_dai` | Tabler Icons 3.60.0 `equal-double` | MIT | fallback, no logo bundled: https://sky.money/brand returned 404; no Maker or Sky usage terms found |
+| `ic_vue_crypto_dash` | Tabler Icons 3.60.0 `gauge` | MIT | fallback, no logo bundled: https://www.dash.org/brand-guidelines/ has no logo usage terms in the page text; none found |
+| `ic_vue_crypto_decred` | Tabler Icons 3.60.0 `list-details` | MIT | fallback, no logo bundled: https://decred.org/brand/ has no usage terms; Wikimedia Commons tags the logo public domain for copyright only and notes other restrictions may apply |
+| `ic_vue_crypto_dent` | Tabler Icons 3.60.0 `antenna-bars-5` | MIT | fallback, no logo bundled: https://www.dentwireless.com/brand redirects to https://tunz.io/brand, which was not read; no usage terms found |
 | `ic_vue_crypto_educare` | Tabler Icons 3.60.0 `certificate-2` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_emercoin` | cryptocurrency-icons 0.18.1 `svg/black/emc.svg` | CC0-1.0 | Simple Icons `emercoin`: no guidelines or licence recorded |
-| `ic_vue_crypto_enjin_coin` | cryptocurrency-icons 0.18.1 `svg/black/enj.svg` | CC0-1.0 | Simple Icons `enjin`: no guidelines or licence recorded |
-| `ic_vue_crypto_eos` | cryptocurrency-icons 0.18.1 `svg/black/eos.svg` | CC0-1.0 | Simple Icons `eos`: no guidelines or licence recorded |
-| `ic_vue_crypto_ethereum` | cryptocurrency-icons 0.18.1 `svg/black/eth.svg` | CC0-1.0 | Simple Icons `ethereum`: no guidelines or licence recorded |
-| `ic_vue_crypto_ethereum_classic` | cryptocurrency-icons 0.18.1 `svg/black/etc.svg` | CC0-1.0 | Simple Icons `ethereumclassic`: no guidelines or licence recorded |
+| `ic_vue_crypto_emercoin` | Tabler Icons 3.60.0 `shield-lock` | MIT | fallback, no logo bundled: https://emercoin.com/en/brand returned 404; no usage terms found |
+| `ic_vue_crypto_enjin_coin` | Tabler Icons 3.60.0 `puzzle` | MIT | fallback, no logo bundled: https://enjin.io/brand-kit returned 403; no usage terms found |
+| `ic_vue_crypto_eos` | Tabler Icons 3.60.0 `cube` | MIT | fallback, no logo bundled: https://eosnetwork.com/brand/ redirects to the home page, which has no logo usage terms; none found |
+| `ic_vue_crypto_ethereum` | Tabler Icons 3.60.0 `diamonds` | MIT | fallback, no logo bundled: https://ethereum.org/en/assets/ offers the diamond glyph for download but states no licence or usage terms |
+| `ic_vue_crypto_ethereum_classic` | cryptocurrency-icons 0.18.1 `svg/black/etc.svg` | CC0-1.0 (file) | licensed: https://github.com/ethereumclassic/Media_Kit/blob/master/LICENSE.md (Creative Commons Attribution 4.0: adapting and sharing allowed with credit; credited in ICON_LICENSES.md and the Attributions screen, changed to a single colour; the licence grants no trademark rights and the glyph implies no endorsement) |
 | `ic_vue_crypto_ftx_token` | Tabler Icons 3.60.0 `chart-arrows` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_graph` | cryptocurrency-icons 0.18.1 `svg/black/grt.svg` | CC0-1.0 | Simple Icons `thegraph`: no guidelines or licence recorded |
-| `ic_vue_crypto_harmony` | cryptocurrency-icons 0.18.1 `svg/black/one.svg` | CC0-1.0 | Simple Icons `harmony`: no guidelines or licence recorded |
+| `ic_vue_crypto_graph` | cryptocurrency-icons 0.18.1 `svg/black/grt.svg` | CC0-1.0 (file) | licensed: https://thegraph.com/brand/ ("The below images are free-to-use in community designs", with no collaboration, partnership or endorsement implied) |
+| `ic_vue_crypto_harmony` | Tabler Icons 3.60.0 `yin-yang` | MIT | fallback, no logo bundled: https://www.harmony.one/brand has no usage terms; none found |
 | `ic_vue_crypto_hedera_hashgraph` | Tabler Icons 3.60.0 `topology-full` | MIT | fallback, no logo bundled: https://brand.hedera.com (the marks may be used only as the guidelines permit; anything else needs written permission) |
 | `ic_vue_crypto_hex` | Tabler Icons 3.60.0 `hexagon` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
 | `ic_vue_crypto_huobi_token` | Tabler Icons 3.60.0 `arrows-transfer-up` | MIT | fallback, no logo bundled: no Huobi Token artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_icon` | cryptocurrency-icons 0.18.1 `svg/black/icx.svg` | CC0-1.0 | Simple Icons `icon`: no guidelines or licence recorded |
-| `ic_vue_crypto_iost` | cryptocurrency-icons 0.18.1 `svg/black/iost.svg` | CC0-1.0 | Simple Icons `iost`: no guidelines or licence recorded |
-| `ic_vue_crypto_kyber_network` | cryptocurrency-icons 0.18.1 `svg/black/knc.svg` | CC0-1.0 | Simple Icons `kybernetwork`: no guidelines or licence recorded |
+| `ic_vue_crypto_icon` | Tabler Icons 3.60.0 `refresh-dot` | MIT | fallback, no logo bundled: https://icon.community/brand/ returned 404; no usage terms found |
+| `ic_vue_crypto_iost` | Tabler Icons 3.60.0 `topology-ring` | MIT | fallback, no logo bundled: https://iost.io/brand has no logo usage terms; none found |
+| `ic_vue_crypto_kyber_network` | Tabler Icons 3.60.0 `arrows-shuffle` | MIT | fallback, no logo bundled: https://kyber.network/brand returned 404; no usage terms found |
 | `ic_vue_crypto_litecoin` | Tabler Icons 3.60.0 `currency-litecoin` | MIT | not a logo |
-| `ic_vue_crypto_maker` | cryptocurrency-icons 0.18.1 `svg/black/mkr.svg` | CC0-1.0 | Simple Icons `maker`: no guidelines or licence recorded |
-| `ic_vue_crypto_monero` | Tabler Icons 3.60.0 `eye-off` | MIT | fallback, no logo bundled: https://www.getmonero.org/press-kit/ (Simple Icons records CC BY-SA 4.0 for the logo; share-alike on a bundled drawable is not taken on) |
-| `ic_vue_crypto_nebulas` | cryptocurrency-icons 0.18.1 `svg/black/nas.svg` | CC0-1.0 | Simple Icons `nebulas`: no guidelines or licence recorded |
-| `ic_vue_crypto_nem` | cryptocurrency-icons 0.18.1 `svg/black/xem.svg` | CC0-1.0 | Simple Icons `nem`: no guidelines or licence recorded |
+| `ic_vue_crypto_maker` | Tabler Icons 3.60.0 `hammer` | MIT | fallback, no logo bundled: https://sky.money/brand returned 404; no Maker or Sky usage terms found |
+| `ic_vue_crypto_monero` | Tabler Icons 3.60.0 `eye-off` | MIT | fallback, no logo bundled: https://www.getmonero.org/press-kit/ lists the logo files and states no licence; the CC BY-SA 4.0 that Simple Icons records for them could not be confirmed on that page, and share-alike on a bundled drawable is not taken on |
+| `ic_vue_crypto_nebulas` | Tabler Icons 3.60.0 `meteor` | MIT | fallback, no logo bundled: https://www.nebulas.io/brand.html returned 404; no usage terms found |
+| `ic_vue_crypto_nem` | Tabler Icons 3.60.0 `shield-half` | MIT | fallback, no logo bundled: https://nem.io/brand-kit/ redirects to https://docs.nem.io/pages/brand-kit/, which returned 404; no usage terms found |
 | `ic_vue_crypto_nexo` | Tabler Icons 3.60.0 `cash-banknote-plus` | MIT | fallback, no logo bundled: company-owned token logo; no Nexo brand terms retrieved |
 | `ic_vue_crypto_ocean_protocol` | Tabler Icons 3.60.0 `ripple` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
 | `ic_vue_crypto_okb` | Tabler Icons 3.60.0 `coin` | MIT | fallback, no logo bundled: https://commons.wikimedia.org/wiki/File:OKX_logo.svg tags the logo public domain ({{pd-textlogo}}), which covers copyright only; OKX brand guidelines (https://www.okx.com/en-us/learn/brand-guidelines) returned 404 |
-| `ic_vue_crypto_ontology` | cryptocurrency-icons 0.18.1 `svg/black/ont.svg` | CC0-1.0 | Simple Icons `ontology`: no guidelines or licence recorded |
-| `ic_vue_crypto_polkadot` | Tabler Icons 3.60.0 `circles-relation` | MIT | fallback, no logo bundled: https://polkadot.network/brand-assets/ (no logo-use terms in the retrievable text) |
+| `ic_vue_crypto_ontology` | Tabler Icons 3.60.0 `affiliate` | MIT | fallback, no logo bundled: https://ont.io/brand returned 404; no usage terms found |
+| `ic_vue_crypto_polkadot` | Tabler Icons 3.60.0 `circles-relation` | MIT | fallback, no logo bundled: https://polkadot.network/brand-assets/ redirects to https://polkadot.com/, which has no logo usage terms; none found |
 | `ic_vue_crypto_polygon` | Tabler Icons 3.60.0 `pentagon` | MIT | fallback, no logo bundled: https://polygon.technology/brandguidelines ("our logo shouldn't be altered in any way") |
 | `ic_vue_crypto_polyswarm` | Tabler Icons 3.60.0 `bug` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_quant` | cryptocurrency-icons 0.18.1 `svg/black/qnt.svg` | CC0-1.0 | Simple Icons `quant`: no guidelines or licence recorded |
-| `ic_vue_crypto_siacoin` | cryptocurrency-icons 0.18.1 `svg/black/sc.svg` | CC0-1.0 | Simple Icons `sia`: no guidelines or licence recorded |
+| `ic_vue_crypto_quant` | Tabler Icons 3.60.0 `math-function` | MIT | fallback, no logo bundled: https://quant.network/brand/ returned 404; no usage terms found |
+| `ic_vue_crypto_siacoin` | Tabler Icons 3.60.0 `cloud-lock` | MIT | fallback, no logo bundled: https://docs.sia.tech/miscellaneous/sia-brand-guidelines (the Sia Foundation owns the trademark and prohibits use of the Sia logo in third-party projects; do not copy, modify or style it) |
 | `ic_vue_crypto_solana` | Tabler Icons 3.60.0 `stack-3` | MIT | fallback, no logo bundled: https://solana.com/branding returned 429; no terms to check |
-| `ic_vue_crypto_stacks` | cryptocurrency-icons 0.18.1 `svg/black/stx.svg` | CC0-1.0 | Simple Icons `stacks`: no guidelines or licence recorded |
+| `ic_vue_crypto_stacks` | Tabler Icons 3.60.0 `stack-push` | MIT | fallback, no logo bundled: https://stx.is/brand redirects to a Figma file with no licence text; no usage terms found |
 | `ic_vue_crypto_stellar` | Tabler Icons 3.60.0 `sparkles` | MIT | fallback, no logo bundled: https://stellar.org/brand-resources is JavaScript-only; no terms retrieved |
-| `ic_vue_crypto_tenx` | cryptocurrency-icons 0.18.1 `svg/black/pay.svg` | CC0-1.0 | Simple Icons `tenx`: no guidelines or licence recorded |
+| `ic_vue_crypto_tenx` | Tabler Icons 3.60.0 `nfc` | MIT | fallback, no logo bundled: no brand or usage page found for TenX (the project has been renamed) |
 | `ic_vue_crypto_tether` | Tabler Icons 3.60.0 `equal` | MIT | fallback, no logo bundled: https://tether.to/branding/ is JavaScript-only; no terms retrieved |
-| `ic_vue_crypto_theta` | cryptocurrency-icons 0.18.1 `svg/black/theta.svg` | CC0-1.0 | Simple Icons `theta`: no guidelines or licence recorded |
+| `ic_vue_crypto_theta` | Tabler Icons 3.60.0 `live-photo` | MIT | fallback, no logo bundled: https://www.thetatoken.org/brand has no logo usage terms; none found |
 | `ic_vue_crypto_thorchain` | Tabler Icons 3.60.0 `sword` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_trontron` | cryptocurrency-icons 0.18.1 `svg/black/trx.svg` | CC0-1.0 | Simple Icons `tron`: no guidelines or licence recorded |
+| `ic_vue_crypto_trontron` | Tabler Icons 3.60.0 `triangle-square-circle` | MIT | fallback, no logo bundled: https://tron.network/brand returned 404; no usage terms found |
 | `ic_vue_crypto_usd_coin` | Tabler Icons 3.60.0 `database-dollar` | MIT | fallback, no logo bundled: issuer-owned stablecoin logo; no Circle brand terms retrieved |
 | `ic_vue_crypto_velas` | Tabler Icons 3.60.0 `sailboat` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_vibe` | cryptocurrency-icons 0.18.1 `svg/black/vibe.svg` | CC0-1.0 | Simple Icons `vibe`: no guidelines or licence recorded |
-| `ic_vue_crypto_wanchain` | cryptocurrency-icons 0.18.1 `svg/black/wan.svg` | CC0-1.0 | Simple Icons `wanchain`: no guidelines or licence recorded |
+| `ic_vue_crypto_vibe` | Tabler Icons 3.60.0 `augmented-reality` | MIT | fallback, no logo bundled: no brand or usage page found for VIBE |
+| `ic_vue_crypto_wanchain` | Tabler Icons 3.60.0 `plug-connected` | MIT | fallback, no logo bundled: https://www.wanchain.org/brand returned 404; no usage terms found |
 | `ic_vue_crypto_wing` | Tabler Icons 3.60.0 `feather` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_xrp` | cryptocurrency-icons 0.18.1 `svg/black/xrp.svg` | CC0-1.0 | Simple Icons `xrp`: no guidelines or licence recorded |
+| `ic_vue_crypto_xrp` | Tabler Icons 3.60.0 `arrows-cross` | MIT | fallback, no logo bundled: https://ripple.com/brand-assets/ returned 404; no usage terms found |
 | `ic_vue_crypto_zel` | Tabler Icons 3.60.0 `cloud-computing` | MIT | fallback, no logo bundled: no ZelCash/Flux coin artwork in cryptocurrency-icons or Simple Icons (its "flux" entry is the CNCF GitOps project) |
 | `ic_vue_design_bezier` | Tabler Icons 3.60.0 `vector-bezier` | MIT | not a logo |
 | `ic_vue_design_brush` | Tabler Icons 3.60.0 `brush` | MIT | not a logo |

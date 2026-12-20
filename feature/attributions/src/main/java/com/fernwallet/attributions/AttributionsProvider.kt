@@ -37,8 +37,16 @@ class AttributionsProvider @Inject constructor() {
             link = "https://simpleicons.org"
         ),
         AttributionItem.Attribution(
-            name = "cryptocurrency-icons (CC0-1.0): coin icons",
+            name = "cryptocurrency-icons (CC0-1.0): coin glyphs",
             link = "https://github.com/spothq/cryptocurrency-icons"
+        ),
+        AttributionItem.Attribution(
+            name = "Ethereum Classic logo (CC BY 4.0), changed to a single colour",
+            link = "https://github.com/ethereumclassic/Media_Kit/blob/master/LICENSE.md"
+        ),
+        AttributionItem.Attribution(
+            name = "The Graph logo, free to use in community designs",
+            link = "https://thegraph.com/brand/"
         ),
         AttributionItem.Attribution(
             name = "The Android robot is reproduced or modified from work created and shared by Google " +
