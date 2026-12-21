@@ -5,6 +5,52 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Storage identity and icon licensing (PR-16)
+- **The wallet's files move to Fern names on the first start after the update** (`fernwallet.db`,
+  `fern_wallet_datastore_v1`, `fern_wallet_prefs`). Each file is renamed once, after the database's pending writes
+  are saved into it; nothing is copied, and only the old database's cache files (and an unfinished preferences write
+  that its backup replaces, as Android does) are removed. If a file can't be moved it stays where it is and is used
+  there, so no update shows an empty wallet; the files are tried again at every start, except a database that failed
+  three starts in a row, which is then tried at most once a day. Accounts, transactions,
+  settings, the app lock, backup passwords, widgets and scheduled backups are unchanged
+  (`docs/Package-Identity.md`).
+- **"Delete all data" erases every copy of the wallet.** If an older build was installed over this one, or a move
+  could not finish, both the Fern-named and the legacy-named wallet can be on disk; the wipe now deletes the one the
+  app doesn't have open too (database and its log files, DataStore, preferences and their backups), and stays
+  unfinished, to be retried at the next start, while any of it remains.
+- **New icon artwork in the icon picker.** The 305 picker icons were Iconsax files whose terms don't allow
+  redistribution in an open-source repository. They now show [Tabler Icons](https://tabler.io/icons) (MIT) outlines
+  (and one coin logo). A brand or coin logo is bundled only where its owner licenses or expressly permits it (Android,
+  CSS, HTML5, JavaScript and Ethereum Classic); a missing licence is not permission, so where the owner requires the official asset or permission, forbids
+  recolouring, or its terms could not be found or read, a pictogram that says what the product does stands in (a kanban board for Trello, a basketball for
+  Dribbble). No icon is a generated letter or ticker. Every category and account keeps its icon: the stored names did
+  not change (`ICON_LICENSES.md`, before and after in `docs/icon-picker/`).
+- **111 new picker icons in 19 categories, and a search.** Banking and payments, income and expenses, savings and
+  investments, loans and insurance, food, shopping, transport, travel, home, health, education, entertainment,
+  subscriptions, business, family and pets, gifts, brands, cryptocurrency and others. The round search button at the
+  bottom of the picker grows into a bar above the keyboard; it finds icons offline by name, category, brand or coin
+  name and common synonyms ("food" finds pizza and burger, "money" finds wallet and cash), best match nearest the
+  bar, in any script (a Russian or Hindi word finds the same icon as the English one where the app has a translation).
+  Picking a result closes the search, hides the keyboard and shows Save. Back hides the keyboard, then closes the search
+  and returns to where you were scrolled. A new search always starts at its best matches.
+- **The search button works in the category, loan and account editors.** The picker was drawn under the editor that
+  opened it and forgot its state whenever that editor redrew, so the button and the bar did not respond there.
+- **Account and credit card editors redesigned.** The account editor has three boxes (icon, icon background, card
+  background) instead of a Background row and a colour strip; the credit card editor has a compact bank field with a
+  searchable list of 507 banks and financial services worldwide, a currency list instead of typed codes, "Credit limit"
+  (still optional), icon and card background boxes, and Cancel. The + on Accounts opens "Add account" and "Add credit
+  card". 59 card backgrounds in 15 categories are shared by both editors. The 32 brands that showed initials show a
+  pictogram of their kind. 16 entries have a bundled single-colour glyph; no owner-granted logo is bundled, and the audit of what was checked is in `LOGO_LICENSES.md`. A bank picked from the list is tied to the card catalogue by an explicit link, never by a shared abbreviation (Thailand's SCB is not Standard Chartered). New nullable column
+  `accounts.backgroundDesign` (database version 135); existing accounts, cards and backups are unchanged.
+- **One picker for icons and logos.** The account editor had an icon row and a separate logo sheet; it now has one
+  entry (the bubble next to the name) with the account's own image and initials first, then every category with its
+  icons and bank, wallet, card and crypto logos, all searchable together. Choosing an icon, a logo, the initials or an
+  image replaces the others; stored icons, logos and images are unchanged. The generic logos (wallet, bank, card ...)
+  are no longer listed twice, since the picker has those icons.
+- **Custom account images keep their shape.** An image picked for an account (also when restored from a backup) is no
+  longer cropped to a square: it keeps its proportions, colours and transparency (still at most 256 px, stored
+  privately, nothing uploaded). Images saved before stay as they were.
+
 ### Rebranding of the source (no behaviour change)
 - All `com.ivy.*` packages are now `com.fernwallet.*`, `Ivy*` classes, resources, Gradle convention plugins and CI
   tools are `Fern*` / `fern.*`, and the "Ivy Classic" appearance preset is shown as "Violet". The application ID,

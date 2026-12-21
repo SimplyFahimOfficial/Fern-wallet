@@ -49,6 +49,8 @@ import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.design.system.appearance.scrimAlphaForWhiteText
 import com.fernwallet.design.system.appearance.toHex
 import com.fernwallet.ui.R
+import com.fernwallet.ui.design.CardDesign
+import com.fernwallet.ui.design.CardDesignGallery
 
 /**
  * Picks an account card's background: None, Solid (the account colour), Gradient (a preset or
@@ -67,7 +69,11 @@ fun AccountBackgroundSheet(
     onPickImage: (() -> Unit)?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    // A credit card has no "account colour" or "none" background: it starts from a design.
+    plainStyles: Boolean = true,
 ) {
+    // Every control but the gallery makes a custom background, which replaces a design.
+    val custom: (AccountAppearance) -> Unit = { onChange(it.copy(backgroundDesign = null)) }
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
@@ -78,25 +84,40 @@ fun AccountBackgroundSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp)
+                .testTag("card_background_sheet")
         ) {
-            Text(text = stringResource(R.string.account_background), style = MaterialTheme.typography.titleLarge)
+            Text(text = stringResource(R.string.card_background), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))
             CardPreview(appearance, accountName, accountColor, surface)
             Spacer(Modifier.height(16.dp))
+            CardDesignGallery(
+                selectedId = appearance.backgroundDesign,
+                onSelect = { onChange(appearance.withDesign(it)) },
+            )
+            Spacer(Modifier.height(20.dp))
+            Text(text = stringResource(R.string.card_design_custom), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AccountBackgroundStyle.entries.forEach { style ->
-                    FilterChip(
-                        selected = appearance.backgroundStyle == style,
-                        onClick = { onChange(appearance.withStyle(style, accountColor)) },
-                        label = { Text(stringResource(style.label())) },
-                    )
-                }
+                AccountBackgroundStyle.entries
+                    .filter { style ->
+                        val plain = style == AccountBackgroundStyle.None || style == AccountBackgroundStyle.Solid
+                        (plainStyles || !plain) && (onPickImage != null || style != AccountBackgroundStyle.Image)
+                    }
+                    .forEach { style ->
+                        FilterChip(
+                            selected = appearance.backgroundDesign == null && appearance.backgroundStyle == style,
+                            onClick = { custom(appearance.withStyle(style, accountColor)) },
+                            label = { Text(stringResource(style.label())) },
+                        )
+                    }
             }
             Spacer(Modifier.height(16.dp))
-            when (appearance.backgroundStyle) {
-                AccountBackgroundStyle.Gradient -> GradientControls(appearance, onChange)
-                AccountBackgroundStyle.Image -> ImageControls(appearance, onChange, onPickImage)
-                AccountBackgroundStyle.None, AccountBackgroundStyle.Solid -> Unit
+            if (appearance.backgroundDesign == null) {
+                when (appearance.backgroundStyle) {
+                    AccountBackgroundStyle.Gradient -> GradientControls(appearance, custom)
+                    AccountBackgroundStyle.Image -> ImageControls(appearance, custom, onPickImage)
+                    AccountBackgroundStyle.None, AccountBackgroundStyle.Solid -> Unit
+                }
             }
         }
     }
@@ -223,6 +244,14 @@ private fun ImageControls(
         valueRange = minDim..MaxDim,
     )
 }
+
+/** The appearance with [design] as its background: its colours and angle in the gradient fields, its id beside them. */
+private fun AccountAppearance.withDesign(design: CardDesign): AccountAppearance = copy(
+    backgroundStyle = AccountBackgroundStyle.Gradient,
+    backgroundColors = design.argb.let { if (it.size >= 2) it else it + it },
+    gradientAngle = design.angle,
+    backgroundDesign = design.id,
+)
 
 private fun AccountAppearance.withStyle(style: AccountBackgroundStyle, accountColor: Color): AccountAppearance =
     copy(

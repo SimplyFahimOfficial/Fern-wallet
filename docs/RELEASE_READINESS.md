@@ -166,8 +166,8 @@ release. OkHttp is in the release dex (pulled in by Coil 2, **run**: 133 `okhttp
 
 **Verdict: CONDITIONALLY READY.** Apart from the shared-folder retention risk above, no known open defect loses or
 corrupts data on the paths checked. Before the first tag: the
-emulator jobs of CI, the device checklist of section 9, the Play signing-certificate check, and the owner's decision on
-the Iconsax icons (305 `ic_vue_*` files, [ICON_LICENSES.md](../ICON_LICENSES.md); blocks F-Droid review).
+emulator jobs of CI, the device checklist of section 9 and the Play signing-certificate check. (The Iconsax icons were
+replaced with licensed artwork in PR-16, [ICON_LICENSES.md](../ICON_LICENSES.md).)
 
 ## PR-13
 
@@ -424,7 +424,7 @@ Nothing below was possible here. Run it before the first tag:
 5. The macrobenchmarks and the baseline profile on the low-end reference device (`PERF-07`; budgets in 11.1).
 6. Play Console: the **App signing key certificate SHA-256 equals `RELEASE_CERT_SHA256`**; data-safety form (no network, no
    collection); internal testing track first.
-7. Owner decisions: the Iconsax licence (blocks F-Droid review and is open for every channel), the first version number
+7. Owner decisions: the first version number
    (`prepare_release.yml`), the release notes (say that a restore merges, and that a downgrade is not supported).
 8. `fdroid lint`, `fdroid build` and the F-Droid scanner after the first tag.
 

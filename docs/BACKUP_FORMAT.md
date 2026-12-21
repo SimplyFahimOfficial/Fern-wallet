@@ -313,7 +313,8 @@ when the user chose plain files), and a plain `.part` left by a process that was
 
 ### Delete all data
 
-Cancels the work (periodic and "Back up now"), gives back the folder grant, deletes the saved password and key, clears the settings. Backup files already in the
+Cancels the work (periodic and "Back up now"), gives back the folder grant, deletes the saved password and key, clears the settings, and
+deletes the other storage identity's wallet files if both exist (`docs/Package-Identity.md`). Backup files already in the
 folder (and exports saved elsewhere) are the user's and stay, as the confirmation says.
 
 ## 6. Threat model

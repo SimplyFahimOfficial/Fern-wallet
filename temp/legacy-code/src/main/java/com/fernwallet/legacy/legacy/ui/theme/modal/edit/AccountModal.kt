@@ -3,23 +3,17 @@ package com.fernwallet.wallet.ui.theme.modal.edit
 import androidx.compose.foundation.layout.size
 import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.legacy.ui.component.account.AccountBackgroundSheet
-import com.fernwallet.legacy.ui.component.account.accountBackground
-import com.fernwallet.legacy.ui.component.account.accountPaint
+import com.fernwallet.legacy.ui.component.account.IconBackgroundSheet
 import android.widget.Toast
 import com.fernwallet.legacy.ui.component.account.rememberImagePicker
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.semantics.Role
 import com.fernwallet.data.model.AccountAppearance
 import com.fernwallet.legacy.ui.component.account.LocalAccountMediaStore
 import com.fernwallet.ui.logo.AccountLogo
-import com.fernwallet.ui.logo.LogoChoice
-import com.fernwallet.ui.logo.LogoPickerSheet
-import com.fernwallet.ui.logo.Logos
 import com.fernwallet.ui.logo.hasAccountLogo
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +40,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
-import com.fernwallet.domain.legacy.ui.FernColorPicker
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.legacy.utils.isNotNullOrBlank
@@ -58,9 +51,19 @@ import com.fernwallet.ui.R
 import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.fernwallet.wallet.ui.theme.Gray
+import com.fernwallet.wallet.ui.theme.dynamicContrast
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.components.FernCheckboxWithText
-import com.fernwallet.wallet.ui.theme.modal.ChooseIconModal
+import com.fernwallet.wallet.ui.theme.modal.AppearanceBox
+import com.fernwallet.wallet.ui.theme.modal.AppearanceBoxRow
+import com.fernwallet.wallet.ui.theme.modal.CardBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.ColorBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.IconBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.IconLogoPickerModal
+import com.fernwallet.wallet.ui.theme.modal.LogoOptions
+import com.fernwallet.wallet.ui.theme.modal.PickerSelection
+import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
+import com.fernwallet.wallet.ui.theme.modal.with
 import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
 import com.fernwallet.wallet.ui.theme.modal.FernModal
 import com.fernwallet.wallet.ui.theme.modal.ModalAddSave
@@ -112,8 +115,10 @@ fun BoxWithConstraintsScope.AccountModal(
     }
     // Images imported while this modal is open; the ones not kept are deleted when it closes.
     val importedFiles = remember(modal) { mutableListOf<String>() }
-    var logoPickerVisible by remember(modal) { mutableStateOf(false) }
+    // The image imported in the picker, kept only if the user saves the picker with it chosen.
+    var pendingImage by remember(modal) { mutableStateOf(appearance.customLogoPath) }
     var backgroundSheetVisible by remember(modal) { mutableStateOf(false) }
+    var iconBackgroundSheetVisible by remember(modal) { mutableStateOf(false) }
 
     var amountModalVisible by remember { mutableStateOf(false) }
     var currencyModalVisible by remember { mutableStateOf(false) }
@@ -141,7 +146,7 @@ fun BoxWithConstraintsScope.AccountModal(
                     Toast.makeText(context, R.string.logo_upload_failed, Toast.LENGTH_SHORT).show()
                 } else {
                     importedFiles += path
-                    appearance = appearance.copy(customLogoPath = path)
+                    pendingImage = path
                 }
             }
         }
@@ -223,29 +228,53 @@ fun BoxWithConstraintsScope.AccountModal(
             setNameTextFieldValue = { nameTextFieldValue = it },
             showChooseIconModal = {
                 chooseIconModalVisible = true
-            }
+            },
+            mark = if (hasAccountLogo(appearance.logoKey, appearance.customLogoPath)) {
+                {
+                    AccountLogo(
+                        logoKey = appearance.logoKey,
+                        customLogoPath = appearance.customLogoPath,
+                        name = nameTextFieldValue.text,
+                        color = color,
+                        size = 48.dp,
+                        contentDescription = stringResource(R.string.account_logo_description, nameTextFieldValue.text),
+                    )
+                }
+            } else {
+                null
+            },
         )
 
         Spacer(Modifier.height(16.dp))
 
-        AccountLogoSelectorRow(
-            appearance = appearance,
-            name = nameTextFieldValue.text,
-            color = color,
-        ) { logoPickerVisible = true }
+        AppearanceBoxRow {
+            AppearanceBox(
+                label = stringResource(R.string.card_icon),
+                testTag = "account_modal_icon",
+                onClick = { chooseIconModalVisible = true },
+            ) {
+                IconBoxPreview(
+                    appearance = appearance,
+                    name = nameTextFieldValue.text,
+                    color = color,
+                    iconName = icon,
+                    tint = color.dynamicContrast(),
+                    defaultIcon = R.drawable.ic_custom_account_s,
+                )
+            }
+            AppearanceBox(
+                label = stringResource(R.string.icon_background),
+                testTag = "account_modal_icon_background",
+                onClick = { iconBackgroundSheetVisible = true },
+            ) { ColorBoxPreview(color) }
+            AppearanceBox(
+                label = stringResource(R.string.card_background),
+                testTag = "account_modal_background",
+                onClick = { backgroundSheetVisible = true },
+            ) { CardBoxPreview(appearance, color) }
+        }
 
-        Spacer(Modifier.height(8.dp))
-
-        AccountBackgroundSelectorRow(appearance = appearance, color = color) { backgroundSheetVisible = true }
-
-        Spacer(Modifier.height(24.dp))
-
-        FernColorPicker(
-            selectedColor = color,
-            onColorSelected = { color = it }
-        )
-
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         ModalAmountSection(
             Header = {
@@ -310,29 +339,6 @@ fun BoxWithConstraintsScope.AccountModal(
         }
     }
 
-    if (logoPickerVisible) {
-        LogoPickerSheet(
-            accountName = nameTextFieldValue.text,
-            accountColor = color,
-            selectedKey = appearance.logoKey,
-            hasCustomLogo = appearance.customLogoPath != null,
-            onChoice = { choice ->
-                logoPickerVisible = false
-                // A registry logo, initials or none replace an upload; Upload keeps the key for later.
-                fun pick(key: String?) {
-                    appearance = appearance.copy(logoKey = key, customLogoPath = null)
-                }
-                when (choice) {
-                    LogoChoice.Upload -> pickLogo?.invoke()
-                    LogoChoice.Initials -> pick(Logos.InitialsKey)
-                    LogoChoice.None -> pick(null)
-                    is LogoChoice.Registry -> pick(choice.key)
-                }
-            },
-            onDismiss = { logoPickerVisible = false },
-        )
-    }
-
     if (backgroundSheetVisible) {
         AccountBackgroundSheet(
             appearance = appearance,
@@ -342,6 +348,23 @@ fun BoxWithConstraintsScope.AccountModal(
             onChange = { appearance = it },
             onPickImage = pickBackground,
             onDismiss = { backgroundSheetVisible = false },
+        )
+    }
+
+    if (iconBackgroundSheetVisible) {
+        IconBackgroundSheet(
+            color = color,
+            onColorSelected = { picked ->
+                // The card follows the account colour until it has a background of its own; keep it as it is.
+                if (appearance.backgroundStyle == AccountBackgroundStyle.Solid && appearance.backgroundDesign == null) {
+                    appearance = appearance.copy(
+                        backgroundStyle = AccountBackgroundStyle.Gradient,
+                        backgroundColors = listOf(color.toArgb(), color.toArgb()),
+                    )
+                }
+                color = picked
+            },
+            onDismiss = { iconBackgroundSheetVisible = false },
         )
     }
 
@@ -360,13 +383,27 @@ fun BoxWithConstraintsScope.AccountModal(
 //        }
     }
 
-    ChooseIconModal(
+    // One picker for the account's icon, logo, initials and image; choosing one replaces the others.
+    val pickerId = remember(modal) { UUID.randomUUID() }
+    IconLogoPickerModal(
         visible = chooseIconModalVisible,
-        initialIcon = icon ?: "account",
+        initial = pickerSelectionOf(icon ?: "account", appearance),
         color = color,
-        dismiss = { chooseIconModalVisible = false }
-    ) {
-        icon = it
+        logos = LogoOptions(
+            accountName = nameTextFieldValue.text,
+            customImagePath = pendingImage,
+            fallback = pickerSelectionOf(icon ?: "account", appearance.copy(customLogoPath = null)),
+            onPickImage = pickLogo,
+            onRemoveImage = { pendingImage = null },
+        ),
+        dismiss = {
+            chooseIconModalVisible = false
+            pendingImage = appearance.customLogoPath
+        },
+        id = pickerId,
+    ) { chosen ->
+        if (chosen is PickerSelection.Icon) icon = chosen.id
+        if (chosen != null) appearance = appearance.with(chosen)
     }
 }
 
@@ -411,76 +448,6 @@ private fun save(
     }
 
     dismiss()
-}
-
-/** Shows the selected account logo and opens its picker. */
-@Composable
-private fun AccountLogoSelectorRow(
-    appearance: AccountAppearance,
-    name: String,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r4)
-            .background(UI.colors.medium, UI.shapes.r4)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp)
-            .testTag("account_modal_logo"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = stringResource(R.string.logo),
-            style = UI.typo.b2.style(fontWeight = FontWeight.Bold),
-        )
-        if (hasAccountLogo(appearance.logoKey, appearance.customLogoPath)) {
-            AccountLogo(
-                logoKey = appearance.logoKey,
-                customLogoPath = appearance.customLogoPath,
-                name = name,
-                color = color,
-                size = 32.dp,
-                contentDescription = stringResource(R.string.account_logo_description, name),
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.logo_none),
-                style = UI.typo.b2.style(color = Gray, fontWeight = FontWeight.SemiBold),
-            )
-        }
-    }
-}
-
-/** Shows the selected account background and opens its editor. */
-@Composable
-private fun AccountBackgroundSelectorRow(appearance: AccountAppearance, color: Color, onClick: () -> Unit) {
-    val surface = UI.colors.medium
-    val paint = remember(appearance, color, surface) { accountPaint(appearance, color, surface) }
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r4)
-            .background(surface, UI.shapes.r4)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp)
-            .testTag("account_modal_background"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = stringResource(R.string.account_background),
-            style = UI.typo.b2.style(fontWeight = FontWeight.Bold),
-        )
-        Box(
-            Modifier
-                .size(width = 56.dp, height = 32.dp)
-                .clip(UI.shapes.rFull)
-                .accountBackground(paint)
-        )
-    }
 }
 
 @Composable

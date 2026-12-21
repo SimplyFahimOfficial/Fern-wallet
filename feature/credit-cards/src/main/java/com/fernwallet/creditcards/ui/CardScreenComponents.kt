@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -262,6 +263,7 @@ fun FormField(
     singleLine: Boolean = true,
     enabled: Boolean = true,
     prefix: String? = null,
+    fieldTag: String? = null,
 ) {
     // Label sits above the field instead of floating in the outline notch: it stays
     // readable at large font scales and never collides with the border.
@@ -277,7 +279,8 @@ fun FormField(
         OutlinedTextField(
             modifier = Modifier
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .then(if (fieldTag != null) Modifier.testTag(fieldTag) else Modifier),
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,

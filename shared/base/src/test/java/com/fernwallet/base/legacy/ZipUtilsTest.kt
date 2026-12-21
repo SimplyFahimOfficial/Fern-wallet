@@ -40,8 +40,8 @@ class ZipUtilsTest {
 
     @Test
     fun `rejects an entry that climbs out of the destination`() {
-        val victim = File(workDir, "shared_prefs/ivy_wallet_prefs.xml")
-        val zip = zipOf(BACKUP_JSON to EMPTY_JSON, "../../shared_prefs/ivy_wallet_prefs.xml" to "<map/>")
+        val victim = File(workDir, "shared_prefs/fern_wallet_prefs.xml")
+        val zip = zipOf(BACKUP_JSON to EMPTY_JSON, "../../shared_prefs/fern_wallet_prefs.xml" to "<map/>")
 
         assertThrows(ZipException::class.java) {
             unzip(FileInputStream(zip), destination)

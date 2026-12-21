@@ -2,15 +2,15 @@ package com.fernwallet.ui.logo
 
 import com.fernwallet.ui.R
 
-// Generated from Simple Icons 16.36.0 by the logo import (see LOGO_LICENSES.md). Brands whose
-// glyph couldn't be used cleanly are initials on the brand colour.
+// Brand glyphs come from Simple Icons 16.36.0 (see LOGO_LICENSES.md). A brand whose glyph could not be used cleanly
+// shows its type's pictogram (a bank, a wallet, a card ...) on the brand colour; no initials are generated for it.
 internal val BrandLogos: List<LogoSpec> = listOf(
     LogoSpec(
         id = "sbi",
         name = "SBI",
         aliases = listOf("state bank of india", "yono"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF1A4C9C,
     ),
     LogoSpec(
@@ -42,7 +42,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Kotak Mahindra Bank",
         aliases = listOf("kotak", "811", "kotak 811"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFFED1C24,
     ),
     LogoSpec(
@@ -50,7 +50,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "IDFC FIRST Bank",
         aliases = listOf("idfc", "idfc first"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF9C1D26,
     ),
     LogoSpec(
@@ -58,7 +58,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "IndusInd Bank",
         aliases = listOf("indusind", "indie"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF8B1D41,
     ),
     LogoSpec(
@@ -66,7 +66,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Yes Bank",
         aliases = listOf("yes"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF00518F,
     ),
     LogoSpec(
@@ -74,7 +74,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Canara Bank",
         aliases = listOf("canara"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF0091D0,
     ),
     LogoSpec(
@@ -82,7 +82,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Punjab National Bank",
         aliases = listOf("pnb", "punjab national"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFFA20A3A,
     ),
     LogoSpec(
@@ -90,7 +90,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Bank of Baroda",
         aliases = listOf("bob", "baroda"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFFF26522,
     ),
     LogoSpec(
@@ -98,7 +98,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Union Bank of India",
         aliases = listOf("union bank", "ubi"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFFE31E24,
     ),
     LogoSpec(
@@ -106,7 +106,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Bank of India",
         aliases = listOf("boi"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFFF37021,
     ),
     LogoSpec(
@@ -114,7 +114,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "IDBI Bank",
         aliases = listOf("idbi"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF00836C,
     ),
     LogoSpec(
@@ -122,7 +122,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Federal Bank",
         aliases = listOf("federal"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF1D3E8C,
     ),
     LogoSpec(
@@ -130,7 +130,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "AU Small Finance Bank",
         aliases = listOf("au", "au sfb", "au bank"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF6D2077,
     ),
     LogoSpec(
@@ -138,7 +138,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "slice",
         aliases = listOf("slice sfb", "slice card"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_card),
         brandColor = 0xFF6B3FF2,
     ),
     LogoSpec(
@@ -146,7 +146,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Jupiter",
         aliases = listOf("jupiter money"),
         category = LogoCategory.Banks,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_card),
         brandColor = 0xFFF37336,
     ),
     LogoSpec(
@@ -162,7 +162,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "UPI",
         aliases = listOf("unified payments interface"),
         category = LogoCategory.Wallets,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF097939,
     ),
     LogoSpec(
@@ -170,7 +170,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "BHIM",
         aliases = listOf("bhim upi"),
         category = LogoCategory.Wallets,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF00A99D,
     ),
     LogoSpec(
@@ -202,7 +202,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Amazon Pay",
         aliases = listOf("amazon"),
         category = LogoCategory.Wallets,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFFFF9900,
     ),
     LogoSpec(
@@ -210,7 +210,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "CRED",
         aliases = listOf("cred upi"),
         category = LogoCategory.Wallets,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF1C1C1C,
     ),
     LogoSpec(
@@ -218,7 +218,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "MobiKwik",
         aliases = listOf("mobikwik wallet"),
         category = LogoCategory.Wallets,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF1D7FE1,
     ),
     LogoSpec(
@@ -226,7 +226,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Freecharge",
         aliases = listOf("free charge"),
         category = LogoCategory.Wallets,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFFEC6B1D,
     ),
     LogoSpec(
@@ -242,7 +242,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Groww",
         aliases = listOf("grow"),
         category = LogoCategory.Investing,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_investment),
         brandColor = 0xFF00D09C,
     ),
     LogoSpec(
@@ -250,7 +250,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Upstox",
         aliases = listOf("upstox pro"),
         category = LogoCategory.Investing,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_investment),
         brandColor = 0xFF5A2D82,
     ),
     LogoSpec(
@@ -266,7 +266,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Mastercard",
         aliases = listOf("master card"),
         category = LogoCategory.Cards,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_credit_card),
         brandColor = 0xFFEB001B,
     ),
     LogoSpec(
@@ -274,7 +274,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "RuPay",
         aliases = listOf("rupay card"),
         category = LogoCategory.Cards,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_credit_card),
         brandColor = 0xFF097A44,
     ),
     LogoSpec(
@@ -298,7 +298,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "PayPal",
         aliases = listOf("pay pal"),
         category = LogoCategory.Global,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF003087,
     ),
     LogoSpec(
@@ -306,7 +306,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Apple Pay",
         aliases = listOf("apple"),
         category = LogoCategory.Global,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF000000,
     ),
     LogoSpec(
@@ -314,7 +314,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Wise",
         aliases = listOf("transferwise"),
         category = LogoCategory.Global,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF9FE870,
     ),
     LogoSpec(
@@ -322,7 +322,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Revolut",
         aliases = listOf("revolut bank"),
         category = LogoCategory.Global,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF191C1F,
     ),
     LogoSpec(
@@ -346,7 +346,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Citi",
         aliases = listOf("citibank"),
         category = LogoCategory.Global,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFF003B70,
     ),
     LogoSpec(
@@ -354,7 +354,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "HSBC",
         aliases = listOf("hsbc bank"),
         category = LogoCategory.Global,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_bank),
         brandColor = 0xFFDB0011,
     ),
     LogoSpec(
@@ -370,7 +370,7 @@ internal val BrandLogos: List<LogoSpec> = listOf(
         name = "Venmo",
         aliases = listOf("venmo app"),
         category = LogoCategory.Global,
-        art = LogoArt.Initials,
+        art = LogoArt.Glyph(R.drawable.ic_logo_wallet),
         brandColor = 0xFF008CFF,
     ),
     LogoSpec(

@@ -44,6 +44,7 @@ class BackupV4UseCaseTest {
             customLogoPath = logo,
             backgroundImagePath = background,
             backgroundStyle = "Image",
+            backgroundDesign = "navy_navy",
             logoKey = "bank",
         )
         val plain = AccountEntity(name = "Cash", currency = "EUR", color = 2)
@@ -186,7 +187,7 @@ class BackupV4UseCaseTest {
         val bank = target.accounts.findAll().first { it.name == "Bank" }
 
         // Same accounts (the importer fills in the appearance defaults); the image paths are the new device's.
-        fun AccountEntity.identity() = listOf(id, name, currency, color, logoKey, backgroundStyle)
+        fun AccountEntity.identity() = listOf(id, name, currency, color, logoKey, backgroundStyle, backgroundDesign)
         target.accounts.findAll().map { it.identity() }.toSet() shouldBe
             source.accounts.findAll().map { it.identity() }.toSet()
         File(bank.customLogoPath!!).readBytes().contentEquals(logoBytes) shouldBe true

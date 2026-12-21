@@ -257,13 +257,15 @@ fun EditCreditCardUiTest(isDark: Boolean) {
                 today = CardSamples.today,
                 catalogueVerifiedOn = "2026-10-27",
                 saving = false,
+                importedImage = null,
+                imageImportFailed = false,
             ),
             onEvent = {}
         )
     }
 }
 
-/** For screenshot testing: bank search step. */
+/** For screenshot testing: no bank chosen yet (the field asks for one). */
 @Composable
 fun EditCreditCardBankSearchUiTest(isDark: Boolean) {
     FernWalletPreview(theme(isDark)) {
@@ -299,6 +301,8 @@ fun EditCreditCardBankSearchUiTest(isDark: Boolean) {
                 today = CardSamples.today,
                 catalogueVerifiedOn = "2026-10-27",
                 saving = false,
+                importedImage = null,
+                imageImportFailed = false,
             ),
             onEvent = {}
         )

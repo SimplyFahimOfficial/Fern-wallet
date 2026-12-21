@@ -1,6 +1,8 @@
 package com.fernwallet.creditcards.edit
 
 import android.os.Bundle
+import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.data.model.creditcard.CardAppearance
 import com.fernwallet.data.model.creditcard.CardNetwork
 import com.fernwallet.data.model.creditcard.CardStatus
@@ -30,6 +32,14 @@ fun CardForm.toBundle(): Bundle = Bundle().apply {
     putBoolean("openingIsCreditBalance", openingIsCreditBalance)
     putString("openingDate", openingDate.toString())
     putString("appearance", appearance.name)
+    putBoolean("artManual", artManual)
+    putString("icon", icon)
+    putString("logoKey", art.logoKey)
+    putString("customLogoPath", art.customLogoPath)
+    putString("backgroundStyle", art.backgroundStyle.name)
+    putIntArray("backgroundColors", art.backgroundColors.toIntArray())
+    putFloat("gradientAngle", art.gradientAngle)
+    putString("backgroundDesign", art.backgroundDesign)
     putBoolean("includeInBalance", includeInBalance)
     putBoolean("remindersEnabled", remindersEnabled)
     putInt("reminderDaysBefore", reminderDaysBefore)
@@ -65,6 +75,18 @@ fun cardFormFromBundle(bundle: Bundle?): CardForm? {
             ?: empty.openingDate,
         appearance = bundle.getString("appearance")?.let { name -> CardAppearance.entries.find { it.name == name } }
             ?: empty.appearance,
+        artManual = bundle.getBoolean("artManual"),
+        icon = bundle.getString("icon"),
+        art = AccountAppearance(
+            logoKey = bundle.getString("logoKey"),
+            customLogoPath = bundle.getString("customLogoPath"),
+            backgroundStyle = bundle.getString("backgroundStyle")
+                ?.let { name -> AccountBackgroundStyle.entries.find { it.name == name } }
+                ?: empty.art.backgroundStyle,
+            backgroundColors = bundle.getIntArray("backgroundColors")?.toList().orEmpty(),
+            gradientAngle = bundle.getFloat("gradientAngle", empty.art.gradientAngle),
+            backgroundDesign = bundle.getString("backgroundDesign"),
+        ),
         includeInBalance = bundle.getBoolean("includeInBalance", empty.includeInBalance),
         remindersEnabled = bundle.getBoolean("remindersEnabled", empty.remindersEnabled),
         reminderDaysBefore = bundle.getInt("reminderDaysBefore", empty.reminderDaysBefore),

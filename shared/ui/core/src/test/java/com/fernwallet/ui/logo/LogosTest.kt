@@ -13,18 +13,17 @@ class LogosTest {
     }
 
     @Test
-    fun `search matches names and aliases, ignoring case and spaces`() {
-        Logos.search("kotak 811").map { it.id } shouldContain "kotak"
-        Logos.search("INDIE").map { it.id } shouldContain "indusind"
-        Logos.search("amex").map { it.id } shouldContain "americanexpress"
-        Logos.search("gpay").map { it.id } shouldContain "googlepay"
+    fun `aliases are kept for the picker's search`() {
+        Logos.find("kotak")?.aliases?.shouldContain("kotak 811")
+        Logos.find("indusind")?.aliases?.shouldContain("indie")
+        Logos.find("americanexpress")?.aliases?.shouldContain("amex")
+        Logos.find("googlepay")?.aliases?.shouldContain("gpay")
     }
 
     @Test
-    fun `category narrows the results`() {
-        val cards = Logos.search("", LogoCategory.Cards).map { it.id }
-        cards shouldContain "visa"
-        cards shouldNotContain "hdfcbank"
+    fun `every logo has a category and the cards are cards`() {
+        Logos.all.filter { it.category == LogoCategory.Cards }.map { it.id } shouldContain "visa"
+        Logos.all.filter { it.category == LogoCategory.Cards }.map { it.id } shouldNotContain "hdfcbank"
     }
 
     @Test

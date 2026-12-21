@@ -33,7 +33,8 @@ tasks.withType<Detekt> {
     }
 
     include("**/*.kt", "**/*.kts")
-    exclude("**/resources/**", "**/build/**")
+    // IconCatalog.kt is written by scripts/icons/replace_picker_icons.py: a data table, not code to format by hand.
+    exclude("**/resources/**", "**/build/**", "**/IconCatalog.kt")
 
     parallel = true
 

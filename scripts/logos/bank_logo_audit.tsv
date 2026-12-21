@@ -1,0 +1,508 @@
+# id	name	country	artwork	verdict	checked	source
+sbi	SBI	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+hdfcbank	HDFC Bank	IN	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+icicibank	ICICI Bank	IN	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+axisbank	Axis Bank	IN	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+kotak	Kotak Mahindra Bank	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+idfcfirst	IDFC FIRST Bank	IN	pictogram	owner-page-unreachable	owner site refused or did not answer the scan; unverified	
+indusind	IndusInd Bank	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+yesbank	Yes Bank	IN	pictogram	owner-page-unreachable	owner site refused or did not answer the scan; unverified	
+canara	Canara Bank	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+pnb	Punjab National Bank	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+bankofbaroda	Bank of Baroda	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+unionbank	Union Bank of India	IN	pictogram	owner-page-unreachable	owner site refused or did not answer the scan; unverified	
+bankofindia	Bank of India	IN	pictogram	not-audited	no owner source was read for this entry	
+idbi	IDBI Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+federal	Federal Bank	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+aubank	AU Small Finance Bank	IN	pictogram	owner-page-unreachable	owner site refused or did not answer the scan; unverified	
+slice	slice	IN	pictogram	press-kit-no-grant	slice press page offers the logo to the press and states no terms for any other use	https://www.sliceit.com/press
+jupiter	Jupiter	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+fi	Fi	IN	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+upi	UPI	IN	pictogram	owner-forbids	NPCI BHIM UPI brand guidelines (2024-09-25): reproducing any part of the mnemonics or artwork needs written permission	https://www.bhimupi.org.in/files/bhim/BHIM-UPI-Guidelines.pdf
+bhim	BHIM	IN	pictogram	owner-forbids	NPCI BHIM UPI brand guidelines (2024-09-25): reproducing any part of the mnemonics or artwork needs written permission	https://www.bhimupi.org.in/files/bhim/BHIM-UPI-Guidelines.pdf
+googlepay	Google Pay		glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+phonepe	PhonePe	IN	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+paytm	Paytm	IN	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+amazonpay	Amazon Pay		pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+cred	CRED	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+mobikwik	MobiKwik	IN	pictogram	not-audited	no owner source was read for this entry	
+freecharge	Freecharge	IN	pictogram	not-audited	no owner source was read for this entry	
+zerodha	Zerodha	IN	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+groww	Groww	IN	pictogram	not-audited	no owner source was read for this entry	
+upstox	Upstox	IN	pictogram	not-audited	no owner source was read for this entry	
+visa	Visa		glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+mastercard	Mastercard		pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+rupay	RuPay	IN	pictogram	owner-forbids	NPCI RuPay brand mark guidelines (cites the same rule; PDF not retrievable here): same NPCI rule as UPI and BHIM; the RuPay PDF itself returned 403, so this row rests on NPCI's shared rule	https://www.nipl.com/uploads/Ru_Pay_Brand_Guidelines_2f748bc963.pdf
+americanexpress	American Express		glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+dinersclub	Diners Club		glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+paypal	PayPal		pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+applepay	Apple Pay		pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+wise	Wise		pictogram	owner-forbids	Wise Intellectual Property page: branding is Wise's exclusive property; any use not specifically permitted is prohibited, and nothing permits an app to show it	https://wise.com/help/articles/79CxCv9Qj1r7mDPJuIwUA3/wise-intellectual-property
+revolut	Revolut		pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+chase	Chase	US	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+bankofamerica	Bank of America	US	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+citi	Citi	US	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+hsbc	HSBC	GB	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+cashapp	Cash App	US	glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+venmo	Venmo	US	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+bitcoin	Bitcoin		glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+ethereum	Ethereum		glyph	glyph-existing	Simple Icons 16.36.0 lists no guidelines or licence for the brand; no owner grant verified; unchanged by this audit	LOGO_LICENSES.md
+rblbank	RBL Bank	IN	pictogram	press-kit-no-grant	RBL Bank media kit offers the logo to the press and states no terms for any other use	https://www.rblbank.com/media-kit
+indianbank	Indian Bank	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+onecard	OneCard	IN	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+bandhan	Bandhan Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+southindianbank	South Indian Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+karurvysya	Karur Vysya Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+cityunion	City Union Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+tmb	Tamilnad Mercantile Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+dcbbank	DCB Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+equitas	Equitas Small Finance Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+ujjivan	Ujjivan Small Finance Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+janasf	Jana Small Finance Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+bankofmaharashtra	Bank of Maharashtra	IN	pictogram	not-audited	no owner source was read for this entry	
+centralbank	Central Bank of India	IN	pictogram	not-audited	no owner source was read for this entry	
+iob	Indian Overseas Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+ucobank	UCO Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+psb	Punjab & Sind Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+jkbank	Jammu & Kashmir Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+saraswat	Saraswat Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+sbicard	SBI Card	IN	pictogram	not-audited	no owner source was read for this entry	
+airtelpayments	Airtel Payments Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+ippb	India Post Payments Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+paytmbank	Paytm Payments Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+niyo	Niyo	IN	pictogram	not-audited	no owner source was read for this entry	
+navi	Navi	IN	pictogram	not-audited	no owner source was read for this entry	
+bharatpe	BharatPe	IN	pictogram	not-audited	no owner source was read for this entry	
+tataneu	Tata Neu	IN	pictogram	not-audited	no owner source was read for this entry	
+supermoney	super.money	IN	pictogram	not-audited	no owner source was read for this entry	
+kreditbee	KreditBee	IN	pictogram	not-audited	no owner source was read for this entry	
+lazypay	LazyPay	IN	pictogram	not-audited	no owner source was read for this entry	
+simpl	Simpl	IN	pictogram	not-audited	no owner source was read for this entry	
+postpe	PostPe	IN	pictogram	not-audited	no owner source was read for this entry	
+unicards	Uni Cards	IN	pictogram	not-audited	no owner source was read for this entry	
+scapia	Scapia	IN	pictogram	not-audited	no owner source was read for this entry	
+olamoney	Ola Money	IN	pictogram	not-audited	no owner source was read for this entry	
+indmoney	INDmoney	IN	pictogram	not-audited	no owner source was read for this entry	
+angelone	Angel One	IN	pictogram	not-audited	no owner source was read for this entry	
+dhan	Dhan	IN	pictogram	not-audited	no owner source was read for this entry	
+paytmmoney	Paytm Money	IN	pictogram	not-audited	no owner source was read for this entry	
+icicidirect	ICICI Direct	IN	pictogram	not-audited	no owner source was read for this entry	
+kotaksecurities	Kotak Securities	IN	pictogram	not-audited	no owner source was read for this entry	
+fivepaisa	5paisa	IN	pictogram	not-audited	no owner source was read for this entry	
+smallcase	smallcase	IN	pictogram	not-audited	no owner source was read for this entry	
+coindcx	CoinDCX	IN	pictogram	not-audited	no owner source was read for this entry	
+wazirx	WazirX	IN	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+coinswitch	CoinSwitch	IN	pictogram	not-audited	no owner source was read for this entry	
+hsbcindia	HSBC India	IN	pictogram	not-audited	no owner source was read for this entry	
+citiindia	Citibank India	IN	pictogram	not-audited	no owner source was read for this entry	
+scbindia	Standard Chartered India	IN	pictogram	not-audited	no owner source was read for this entry	
+dbsindia	DBS Bank India	IN	pictogram	not-audited	no owner source was read for this entry	
+bobcard	BOBCARD	IN	pictogram	not-audited	no owner source was read for this entry	
+csbbank	CSB Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+dhanlaxmi	Dhanlaxmi Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+esaf	ESAF Small Finance Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+karnatakabank	Karnataka Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+nainital	Nainital Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+sbmindia	SBM Bank India	IN	pictogram	not-audited	no owner source was read for this entry	
+suryoday	Suryoday Small Finance Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+unitysfb	Unity Small Finance Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+utkarsh	Utkarsh Small Finance Bank	IN	pictogram	not-audited	no owner source was read for this entry	
+standardchartered	Standard Chartered	GB	pictogram	not-audited	no owner source was read for this entry	
+dbsbank	DBS Bank	SG	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+deutschebank	Deutsche Bank	DE	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+hdfcsecurities	HDFC Securities	IN	pictogram	not-audited	no owner source was read for this entry	
+bkash	bKash	BD	pictogram	not-audited	no owner source was read for this entry	
+nagad	Nagad	BD	pictogram	not-audited	no owner source was read for this entry	
+dutchbangla	Dutch-Bangla Bank	BD	pictogram	not-audited	no owner source was read for this entry	
+brac	BRAC Bank	BD	pictogram	not-audited	no owner source was read for this entry	
+islamibank	Islami Bank Bangladesh	BD	pictogram	not-audited	no owner source was read for this entry	
+hbl	Habib Bank Limited	PK	pictogram	not-audited	no owner source was read for this entry	
+ubl	United Bank Limited	PK	pictogram	not-audited	no owner source was read for this entry	
+meezan	Meezan Bank	PK	pictogram	not-audited	no owner source was read for this entry	
+allied	Allied Bank	PK	pictogram	not-audited	no owner source was read for this entry	
+mcb	MCB Bank	PK	pictogram	not-audited	no owner source was read for this entry	
+easypaisa	Easypaisa	PK	pictogram	not-audited	no owner source was read for this entry	
+jazzcash	JazzCash	PK	pictogram	not-audited	no owner source was read for this entry	
+sadapay	SadaPay	PK	pictogram	not-audited	no owner source was read for this entry	
+nayapay	NayaPay	PK	pictogram	not-audited	no owner source was read for this entry	
+commercialbanklk	Commercial Bank of Ceylon	LK	pictogram	not-audited	no owner source was read for this entry	
+peoplesbank	People's Bank	LK	pictogram	not-audited	no owner source was read for this entry	
+boclk	Bank of Ceylon	LK	pictogram	not-audited	no owner source was read for this entry	
+hnblk	Hatton National Bank	LK	pictogram	not-audited	no owner source was read for this entry	
+sampath	Sampath Bank	LK	pictogram	not-audited	no owner source was read for this entry	
+esewa	eSewa	NP	pictogram	not-audited	no owner source was read for this entry	
+khalti	Khalti	NP	pictogram	not-audited	no owner source was read for this entry	
+nabilbank	Nabil Bank	NP	pictogram	not-audited	no owner source was read for this entry	
+nicasia	NIC Asia Bank	NP	pictogram	not-audited	no owner source was read for this entry	
+wellsfargo	Wells Fargo	US	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+usbank	U.S. Bank	US	pictogram	not-audited	no owner source was read for this entry	
+pncbank	PNC Bank	US	pictogram	not-audited	no owner source was read for this entry	
+truist	Truist	US	pictogram	not-audited	no owner source was read for this entry	
+capitalone	Capital One	US	pictogram	not-audited	no owner source was read for this entry	
+discover	Discover	US	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+citizensbank	Citizens Bank	US	pictogram	not-audited	no owner source was read for this entry	
+tdbankus	TD Bank (US)	US	pictogram	not-audited	no owner source was read for this entry	
+fifththird	Fifth Third Bank	US	pictogram	not-audited	no owner source was read for this entry	
+keybank	KeyBank	US	pictogram	not-audited	no owner source was read for this entry	
+regions	Regions Bank	US	pictogram	not-audited	no owner source was read for this entry	
+huntington	Huntington Bank	US	pictogram	not-audited	no owner source was read for this entry	
+mtbank	M&T Bank	US	pictogram	not-audited	no owner source was read for this entry	
+ally	Ally Bank	US	pictogram	not-audited	no owner source was read for this entry	
+sofi	SoFi	US	pictogram	not-audited	no owner source was read for this entry	
+chime	Chime	US	pictogram	not-audited	no owner source was read for this entry	
+marcus	Marcus by Goldman Sachs	US	pictogram	not-audited	no owner source was read for this entry	
+synchrony	Synchrony	US	pictogram	not-audited	no owner source was read for this entry	
+barclaysus	Barclays US	US	pictogram	not-audited	no owner source was read for this entry	
+usaa	USAA	US	pictogram	not-audited	no owner source was read for this entry	
+navyfederal	Navy Federal Credit Union	US	pictogram	not-audited	no owner source was read for this entry	
+varo	Varo Bank	US	pictogram	not-audited	no owner source was read for this entry	
+currentbank	Current	US	pictogram	not-audited	no owner source was read for this entry	
+dave	Dave	US	pictogram	not-audited	no owner source was read for this entry	
+mercury	Mercury	US	pictogram	not-audited	no owner source was read for this entry	
+applecard	Apple Card	US	pictogram	not-audited	no owner source was read for this entry	
+zelle	Zelle	US	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+schwab	Charles Schwab	US	pictogram	not-audited	no owner source was read for this entry	
+fidelity	Fidelity	US	pictogram	not-audited	no owner source was read for this entry	
+vanguard	Vanguard	US	pictogram	not-audited	no owner source was read for this entry	
+robinhood	Robinhood	US	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+etrade	E*TRADE	US	pictogram	not-audited	no owner source was read for this entry	
+merrilledge	Merrill	US	pictogram	not-audited	no owner source was read for this entry	
+morganstanley	Morgan Stanley	US	pictogram	not-audited	no owner source was read for this entry	
+interactivebrokers	Interactive Brokers	US	pictogram	not-audited	no owner source was read for this entry	
+webull	Webull	US	pictogram	not-audited	no owner source was read for this entry	
+coinbase	Coinbase	US	pictogram	owner-forbids	Coinbase press page: the page's terms bar using Coinbase marks for personal or commercial use	https://www.coinbase.com/en-gb/press
+kraken	Kraken	US	pictogram	not-audited	no owner source was read for this entry	
+gemini	Gemini	US	pictogram	not-audited	no owner source was read for this entry	
+affirm	Affirm	US	pictogram	not-audited	no owner source was read for this entry	
+sezzle	Sezzle	US	pictogram	not-audited	no owner source was read for this entry	
+discovernetwork	Discover Network	US	pictogram	not-audited	no owner source was read for this entry	
+rbc	RBC Royal Bank	CA	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+td	TD Canada Trust	CA	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+bmo	BMO	CA	pictogram	not-audited	no owner source was read for this entry	
+scotiabank	Scotiabank	CA	pictogram	not-audited	no owner source was read for this entry	
+cibc	CIBC	CA	pictogram	not-audited	no owner source was read for this entry	
+nationalbankca	National Bank of Canada	CA	pictogram	not-audited	no owner source was read for this entry	
+desjardins	Desjardins	CA	pictogram	not-audited	no owner source was read for this entry	
+tangerine	Tangerine	CA	pictogram	not-audited	no owner source was read for this entry	
+simplii	Simplii Financial	CA	pictogram	not-audited	no owner source was read for this entry	
+eqbank	EQ Bank	CA	pictogram	not-audited	no owner source was read for this entry	
+koho	KOHO	CA	pictogram	not-audited	no owner source was read for this entry	
+neofinancial	Neo Financial	CA	pictogram	not-audited	no owner source was read for this entry	
+atbfinancial	ATB Financial	CA	pictogram	not-audited	no owner source was read for this entry	
+wealthsimple	Wealthsimple	CA	pictogram	not-audited	no owner source was read for this entry	
+interac	Interac	CA	pictogram	not-audited	no owner source was read for this entry	
+barclays	Barclays	GB	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+lloyds	Lloyds Bank	GB	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+natwest	NatWest	GB	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+santanderuk	Santander UK	GB	pictogram	not-audited	no owner source was read for this entry	
+halifax	Halifax	GB	pictogram	not-audited	no owner source was read for this entry	
+nationwide	Nationwide Building Society	GB	pictogram	not-audited	no owner source was read for this entry	
+tsb	TSB Bank	GB	pictogram	not-audited	no owner source was read for this entry	
+monzo	Monzo	GB	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+starling	Starling Bank	GB	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+firstdirect	First Direct	GB	pictogram	not-audited	no owner source was read for this entry	
+metrobank	Metro Bank	GB	pictogram	not-audited	no owner source was read for this entry	
+virginmoney	Virgin Money	GB	pictogram	not-audited	no owner source was read for this entry	
+mbna	MBNA	GB	pictogram	not-audited	no owner source was read for this entry	
+chasegb	Chase UK	GB	pictogram	not-audited	no owner source was read for this entry	
+kroo	Kroo	GB	pictogram	not-audited	no owner source was read for this entry	
+atombank	Atom bank	GB	pictogram	not-audited	no owner source was read for this entry	
+trading212	Trading 212	GB	pictogram	not-audited	no owner source was read for this entry	
+freetrade	Freetrade	GB	pictogram	not-audited	no owner source was read for this entry	
+hargreaves	Hargreaves Lansdown	GB	pictogram	not-audited	no owner source was read for this entry	
+clearpay	Clearpay	GB	pictogram	not-audited	no owner source was read for this entry	
+n26	N26	DE	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+commerzbank	Commerzbank	DE	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+dkb	DKB	DE	pictogram	not-audited	no owner source was read for this entry	
+sparkasse	Sparkasse	DE	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+volksbank	Volksbank Raiffeisenbank	DE	pictogram	not-audited	no owner source was read for this entry	
+ingdiba	ING Germany	DE	pictogram	not-audited	no owner source was read for this entry	
+comdirect	comdirect	DE	pictogram	not-audited	no owner source was read for this entry	
+postbank	Postbank	DE	pictogram	not-audited	no owner source was read for this entry	
+traderepublic	Trade Republic	DE	pictogram	not-audited	no owner source was read for this entry	
+scalable	Scalable Capital	DE	pictogram	not-audited	no owner source was read for this entry	
+giropay	giropay	DE	pictogram	not-audited	no owner source was read for this entry	
+girocard	girocard	DE	pictogram	not-audited	no owner source was read for this entry	
+bnpparibas	BNP Paribas	FR	pictogram	owner-page-unreachable	owner site refused or did not answer the scan; unverified	
+societegenerale	Societe Generale	FR	pictogram	not-audited	no owner source was read for this entry	
+creditagricole	Credit Agricole	FR	pictogram	not-audited	no owner source was read for this entry	
+lcl	LCL	FR	pictogram	not-audited	no owner source was read for this entry	
+bpce	Banque Populaire	FR	pictogram	not-audited	no owner source was read for this entry	
+caissedepargne	Caisse d'Epargne	FR	pictogram	not-audited	no owner source was read for this entry	
+labanquepostale	La Banque Postale	FR	pictogram	not-audited	no owner source was read for this entry	
+boursorama	Boursorama Banque	FR	pictogram	not-audited	no owner source was read for this entry	
+hellobank	Hello bank!	FR	pictogram	not-audited	no owner source was read for this entry	
+cartesbancaires	Cartes Bancaires	FR	pictogram	not-audited	no owner source was read for this entry	
+ing	ING	NL	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+abnamro	ABN AMRO	NL	pictogram	not-audited	no owner source was read for this entry	
+rabobank	Rabobank	NL	pictogram	not-audited	no owner source was read for this entry	
+bunq	bunq	NL	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+ideal	iDEAL	NL	pictogram	not-audited	no owner source was read for this entry	
+adyen	Adyen	NL	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+bancontact	Bancontact	BE	pictogram	not-audited	no owner source was read for this entry	
+kbc	KBC Bank	BE	pictogram	not-audited	no owner source was read for this entry	
+belfius	Belfius	BE	pictogram	not-audited	no owner source was read for this entry	
+unicredit	UniCredit	IT	pictogram	not-audited	no owner source was read for this entry	
+intesasanpaolo	Intesa Sanpaolo	IT	pictogram	not-audited	no owner source was read for this entry	
+bancoposta	Poste Italiane	IT	pictogram	not-audited	no owner source was read for this entry	
+fineco	Fineco	IT	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+mediolanum	Banca Mediolanum	IT	pictogram	not-audited	no owner source was read for this entry	
+satispay	Satispay	IT	pictogram	not-audited	no owner source was read for this entry	
+bbva	BBVA	ES	pictogram	not-audited	no owner source was read for this entry	
+caixabank	CaixaBank	ES	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+santander	Banco Santander	ES	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+sabadell	Banco Sabadell	ES	pictogram	not-audited	no owner source was read for this entry	
+bankinter	Bankinter	ES	pictogram	not-audited	no owner source was read for this entry	
+openbank	Openbank	ES	pictogram	not-audited	no owner source was read for this entry	
+bizum	Bizum	ES	pictogram	not-audited	no owner source was read for this entry	
+millennium	Millennium bcp	PT	pictogram	not-audited	no owner source was read for this entry	
+cgd	Caixa Geral de Depositos	PT	pictogram	not-audited	no owner source was read for this entry	
+novobanco	Novo Banco	PT	pictogram	not-audited	no owner source was read for this entry	
+mbway	MB WAY	PT	pictogram	not-audited	no owner source was read for this entry	
+ubs	UBS	CH	pictogram	owner-page-unreachable	owner site refused or did not answer the scan; unverified	
+creditsuisse	Credit Suisse	CH	pictogram	not-audited	no owner source was read for this entry	
+postfinance	PostFinance	CH	pictogram	not-audited	no owner source was read for this entry	
+raiffeisench	Raiffeisen Switzerland	CH	pictogram	not-audited	no owner source was read for this entry	
+zkb	Zurcher Kantonalbank	CH	pictogram	not-audited	no owner source was read for this entry	
+twint	TWINT	CH	pictogram	not-audited	no owner source was read for this entry	
+raiffeisen	Raiffeisen Bank	AT	pictogram	not-audited	no owner source was read for this entry	
+erstebank	Erste Bank	AT	pictogram	not-audited	no owner source was read for this entry	
+bankaustria	Bank Austria	AT	pictogram	not-audited	no owner source was read for this entry	
+nordea	Nordea	FI	pictogram	not-audited	no owner source was read for this entry	
+danskebank	Danske Bank	DK	pictogram	not-audited	no owner source was read for this entry	
+jyskebank	Jyske Bank	DK	pictogram	not-audited	no owner source was read for this entry	
+mobilepay	MobilePay	DK	pictogram	not-audited	no owner source was read for this entry	
+dankort	Dankort	DK	pictogram	not-audited	no owner source was read for this entry	
+swedbank	Swedbank	SE	pictogram	not-audited	no owner source was read for this entry	
+seb	SEB	SE	pictogram	not-audited	no owner source was read for this entry	
+handelsbanken	Handelsbanken	SE	pictogram	not-audited	no owner source was read for this entry	
+klarna	Klarna	SE	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+swish	Swish	SE	pictogram	not-audited	no owner source was read for this entry	
+dnb	DNB	NO	pictogram	not-audited	no owner source was read for this entry	
+vipps	Vipps	NO	pictogram	not-audited	no owner source was read for this entry	
+sbanken	Sbanken	NO	pictogram	not-audited	no owner source was read for this entry	
+pkobp	PKO Bank Polski	PL	pictogram	not-audited	no owner source was read for this entry	
+mbank	mBank	PL	pictogram	not-audited	no owner source was read for this entry	
+pekao	Bank Pekao	PL	pictogram	not-audited	no owner source was read for this entry	
+santanderpl	Santander Bank Polska	PL	pictogram	not-audited	no owner source was read for this entry	
+blik	BLIK	PL	pictogram	not-audited	no owner source was read for this entry	
+revolutbank	Revolut Bank	LT	pictogram	not-audited	no owner source was read for this entry	
+ceskasporitelna	Ceska sporitelna	CZ	pictogram	not-audited	no owner source was read for this entry	
+csob	CSOB	CZ	pictogram	not-audited	no owner source was read for this entry	
+komercni	Komercni banka	CZ	pictogram	not-audited	no owner source was read for this entry	
+otp	OTP Bank	HU	pictogram	not-audited	no owner source was read for this entry	
+kh	K&H Bank	HU	pictogram	not-audited	no owner source was read for this entry	
+nationalbankgr	National Bank of Greece	GR	pictogram	not-audited	no owner source was read for this entry	
+piraeus	Piraeus Bank	GR	pictogram	not-audited	no owner source was read for this entry	
+eurobank	Eurobank	GR	pictogram	not-audited	no owner source was read for this entry	
+alphabank	Alpha Bank	GR	pictogram	not-audited	no owner source was read for this entry	
+isbank	Isbank	TR	pictogram	not-audited	no owner source was read for this entry	
+garanti	Garanti BBVA	TR	pictogram	not-audited	no owner source was read for this entry	
+akbank	Akbank	TR	pictogram	not-audited	no owner source was read for this entry	
+ziraat	Ziraat Bankasi	TR	pictogram	not-audited	no owner source was read for this entry	
+yapikredi	Yapi Kredi	TR	pictogram	not-audited	no owner source was read for this entry	
+troy	Troy	TR	pictogram	not-audited	no owner source was read for this entry	
+sber	Sberbank	RU	pictogram	not-audited	no owner source was read for this entry	
+tbank	T-Bank	RU	pictogram	not-audited	no owner source was read for this entry	
+alfabank	Alfa-Bank	RU	pictogram	not-audited	no owner source was read for this entry	
+vtb	VTB	RU	pictogram	not-audited	no owner source was read for this entry	
+mir	Mir	RU	pictogram	not-audited	no owner source was read for this entry	
+monobank	monobank	UA	pictogram	not-audited	no owner source was read for this entry	
+privatbank	PrivatBank	UA	pictogram	not-audited	no owner source was read for this entry	
+emiratesnbd	Emirates NBD	AE	pictogram	not-audited	no owner source was read for this entry	
+adcb	ADCB	AE	pictogram	not-audited	no owner source was read for this entry	
+fab	First Abu Dhabi Bank	AE	pictogram	not-audited	no owner source was read for this entry	
+mashreq	Mashreq	AE	pictogram	not-audited	no owner source was read for this entry	
+dib	Dubai Islamic Bank	AE	pictogram	not-audited	no owner source was read for this entry	
+rakbank	RAKBANK	AE	pictogram	not-audited	no owner source was read for this entry	
+wio	Wio Bank	AE	pictogram	not-audited	no owner source was read for this entry	
+alrajhi	Al Rajhi Bank	SA	pictogram	not-audited	no owner source was read for this entry	
+snb	Saudi National Bank	SA	pictogram	not-audited	no owner source was read for this entry	
+riyadbank	Riyad Bank	SA	pictogram	not-audited	no owner source was read for this entry	
+alinma	Alinma Bank	SA	pictogram	not-audited	no owner source was read for this entry	
+stcpay	stc pay	SA	pictogram	not-audited	no owner source was read for this entry	
+mada	mada	SA	pictogram	not-audited	no owner source was read for this entry	
+qnb	QNB	QA	pictogram	not-audited	no owner source was read for this entry	
+kfh	Kuwait Finance House	KW	pictogram	not-audited	no owner source was read for this entry	
+nbk	National Bank of Kuwait	KW	pictogram	not-audited	no owner source was read for this entry	
+bankhapoalim	Bank Hapoalim	IL	pictogram	not-audited	no owner source was read for this entry	
+bankleumi	Bank Leumi	IL	pictogram	not-audited	no owner source was read for this entry	
+bit	Bit	IL	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+nbe	National Bank of Egypt	EG	pictogram	not-audited	no owner source was read for this entry	
+cib	CIB Egypt	EG	pictogram	not-audited	no owner source was read for this entry	
+banquemisr	Banque Misr	EG	pictogram	not-audited	no owner source was read for this entry	
+fawry	Fawry	EG	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+attijariwafa	Attijariwafa Bank	MA	pictogram	not-audited	no owner source was read for this entry	
+mpesa	M-Pesa	KE	pictogram	not-audited	no owner source was read for this entry	
+equitybank	Equity Bank	KE	pictogram	not-audited	no owner source was read for this entry	
+kcb	KCB Bank	KE	pictogram	not-audited	no owner source was read for this entry	
+coopbankke	Co-operative Bank of Kenya	KE	pictogram	not-audited	no owner source was read for this entry	
+standardbank	Standard Bank	ZA	pictogram	not-audited	no owner source was read for this entry	
+fnb	FNB	ZA	pictogram	not-audited	no owner source was read for this entry	
+absa	Absa	ZA	pictogram	not-audited	no owner source was read for this entry	
+nedbank	Nedbank	ZA	pictogram	not-audited	no owner source was read for this entry	
+capitec	Capitec Bank	ZA	pictogram	not-audited	no owner source was read for this entry	
+tymebank	TymeBank	ZA	pictogram	not-audited	no owner source was read for this entry	
+discoverybank	Discovery Bank	ZA	pictogram	not-audited	no owner source was read for this entry	
+gtbank	GTBank	NG	pictogram	not-audited	no owner source was read for this entry	
+zenith	Zenith Bank	NG	pictogram	not-audited	no owner source was read for this entry	
+accessbank	Access Bank	NG	pictogram	not-audited	no owner source was read for this entry	
+uba	UBA	NG	pictogram	not-audited	no owner source was read for this entry	
+firstbanknigeria	FirstBank Nigeria	NG	pictogram	not-audited	no owner source was read for this entry	
+opay	OPay	NG	pictogram	not-audited	no owner source was read for this entry	
+palmpay	PalmPay	NG	pictogram	not-audited	no owner source was read for this entry	
+kuda	Kuda	NG	pictogram	not-audited	no owner source was read for this entry	
+moniepoint	Moniepoint	NG	pictogram	not-audited	no owner source was read for this entry	
+flutterwave	Flutterwave	NG	pictogram	not-audited	no owner source was read for this entry	
+paystack	Paystack	NG	pictogram	not-audited	no owner source was read for this entry	
+mtnmomo	MTN MoMo	GH	pictogram	not-audited	no owner source was read for this entry	
+airtelmoney	Airtel Money	KE	pictogram	not-audited	no owner source was read for this entry	
+wave	Wave	SN	pictogram	not-audited	no owner source was read for this entry	
+orangemoney	Orange Money	CI	pictogram	not-audited	no owner source was read for this entry	
+cmb	China Merchants Bank	CN	pictogram	not-audited	no owner source was read for this entry	
+icbc	ICBC	CN	pictogram	not-audited	no owner source was read for this entry	
+ccb	China Construction Bank	CN	pictogram	not-audited	no owner source was read for this entry	
+abchina	Agricultural Bank of China	CN	pictogram	not-audited	no owner source was read for this entry	
+boc	Bank of China	CN	pictogram	not-audited	no owner source was read for this entry	
+bocom	Bank of Communications	CN	pictogram	not-audited	no owner source was read for this entry	
+pingan	Ping An Bank	CN	pictogram	not-audited	no owner source was read for this entry	
+alipay	Alipay	CN	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+wechatpay	WeChat Pay	CN	pictogram	not-audited	no owner source was read for this entry	
+unionpay	UnionPay	CN	pictogram	not-audited	no owner source was read for this entry	
+mufg	MUFG Bank	JP	pictogram	not-audited	no owner source was read for this entry	
+smbc	SMBC	JP	pictogram	not-audited	no owner source was read for this entry	
+mizuho	Mizuho Bank	JP	pictogram	not-audited	no owner source was read for this entry	
+rakutenbank	Rakuten Bank	JP	pictogram	not-audited	no owner source was read for this entry	
+paypay	PayPay	JP	pictogram	not-audited	no owner source was read for this entry	
+japanpostbank	Japan Post Bank	JP	pictogram	not-audited	no owner source was read for this entry	
+sonybank	Sony Bank	JP	pictogram	not-audited	no owner source was read for this entry	
+aeon	AEON Bank	JP	pictogram	not-audited	no owner source was read for this entry	
+jcb	JCB	JP	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+linepay	LINE Pay	JP	pictogram	not-audited	no owner source was read for this entry	
+kbkookmin	KB Kookmin Bank	KR	pictogram	not-audited	no owner source was read for this entry	
+shinhan	Shinhan Bank	KR	pictogram	not-audited	no owner source was read for this entry	
+woori	Woori Bank	KR	pictogram	not-audited	no owner source was read for this entry	
+hana	Hana Bank	KR	pictogram	not-audited	no owner source was read for this entry	
+kakaobank	KakaoBank	KR	pictogram	not-audited	no owner source was read for this entry	
+tossbank	Toss Bank	KR	pictogram	not-audited	no owner source was read for this entry	
+naverpay	Naver Pay	KR	pictogram	not-audited	no owner source was read for this entry	
+bccard	BC Card	KR	pictogram	not-audited	no owner source was read for this entry	
+ocbc	OCBC	SG	pictogram	not-audited	no owner source was read for this entry	
+uob	UOB	SG	pictogram	not-audited	no owner source was read for this entry	
+posb	POSB	SG	pictogram	not-audited	no owner source was read for this entry	
+grabpay	GrabPay	SG	pictogram	not-audited	no owner source was read for this entry	
+trustbank	Trust Bank	SG	pictogram	not-audited	no owner source was read for this entry	
+gxs	GXS Bank	SG	pictogram	not-audited	no owner source was read for this entry	
+maybank	Maybank	MY	pictogram	not-audited	no owner source was read for this entry	
+cimb	CIMB Bank	MY	pictogram	not-audited	no owner source was read for this entry	
+publicbank	Public Bank	MY	pictogram	not-audited	no owner source was read for this entry	
+rhb	RHB Bank	MY	pictogram	not-audited	no owner source was read for this entry	
+hongleong	Hong Leong Bank	MY	pictogram	not-audited	no owner source was read for this entry	
+tngewallet	Touch 'n Go eWallet	MY	pictogram	not-audited	no owner source was read for this entry	
+boost	Boost	MY	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+scb	SCB	TH	pictogram	not-audited	no owner source was read for this entry	
+kbank	Kasikornbank	TH	pictogram	not-audited	no owner source was read for this entry	
+bangkokbank	Bangkok Bank	TH	pictogram	not-audited	no owner source was read for this entry	
+krungthai	Krungthai Bank	TH	pictogram	not-audited	no owner source was read for this entry	
+ttb	ttb	TH	pictogram	not-audited	no owner source was read for this entry	
+promptpay	PromptPay	TH	pictogram	not-audited	no owner source was read for this entry	
+truemoney	TrueMoney	TH	pictogram	not-audited	no owner source was read for this entry	
+bca	BCA	ID	pictogram	not-audited	no owner source was read for this entry	
+mandiri	Bank Mandiri	ID	pictogram	not-audited	no owner source was read for this entry	
+bri	BRI	ID	pictogram	not-audited	no owner source was read for this entry	
+bni	BNI	ID	pictogram	not-audited	no owner source was read for this entry	
+cimbniaga	CIMB Niaga	ID	pictogram	not-audited	no owner source was read for this entry	
+gopay	GoPay	ID	pictogram	not-audited	no owner source was read for this entry	
+ovo	OVO	ID	pictogram	not-audited	no owner source was read for this entry	
+dana	DANA	ID	pictogram	not-audited	no owner source was read for this entry	
+shopeepay	ShopeePay	ID	pictogram	not-audited	no owner source was read for this entry	
+linkaja	LinkAja	ID	pictogram	not-audited	no owner source was read for this entry	
+kredivo	Kredivo	ID	pictogram	not-audited	no owner source was read for this entry	
+bdo	BDO Unibank	PH	pictogram	not-audited	no owner source was read for this entry	
+bpi	BPI	PH	pictogram	not-audited	no owner source was read for this entry	
+metrobankph	Metrobank	PH	pictogram	not-audited	no owner source was read for this entry	
+unionbankph	UnionBank Philippines	PH	pictogram	not-audited	no owner source was read for this entry	
+gcash	GCash	PH	pictogram	not-audited	no owner source was read for this entry	
+maya	Maya	PH	pictogram	not-audited	no owner source was read for this entry	
+vietcombank	Vietcombank	VN	pictogram	not-audited	no owner source was read for this entry	
+techcombank	Techcombank	VN	pictogram	not-audited	no owner source was read for this entry	
+bidv	BIDV	VN	pictogram	not-audited	no owner source was read for this entry	
+vietinbank	VietinBank	VN	pictogram	not-audited	no owner source was read for this entry	
+mbbank	MB Bank	VN	pictogram	not-audited	no owner source was read for this entry	
+momo	MoMo	VN	pictogram	not-audited	no owner source was read for this entry	
+zalopay	ZaloPay	VN	pictogram	not-audited	no owner source was read for this entry	
+hangseng	Hang Seng Bank	HK	pictogram	not-audited	no owner source was read for this entry	
+bochk	Bank of China (Hong Kong)	HK	pictogram	not-audited	no owner source was read for this entry	
+octopus	Octopus	HK	pictogram	not-audited	no owner source was read for this entry	
+payme	PayMe	HK	pictogram	not-audited	no owner source was read for this entry	
+zabank	ZA Bank	HK	pictogram	not-audited	no owner source was read for this entry	
+ctbc	CTBC Bank	TW	pictogram	not-audited	no owner source was read for this entry	
+cathay	Cathay United Bank	TW	pictogram	not-audited	no owner source was read for this entry	
+esunbank	E.SUN Bank	TW	pictogram	not-audited	no owner source was read for this entry	
+taishin	Taishin Bank	TW	pictogram	not-audited	no owner source was read for this entry	
+jkopay	JKOPAY	TW	pictogram	not-audited	no owner source was read for this entry	
+commbank	Commonwealth Bank	AU	pictogram	no-brand-page-found	owner homepage scanned: no brand or logo-use page linked	
+westpac	Westpac	AU	pictogram	not-audited	no owner source was read for this entry	
+anz	ANZ	AU	pictogram	not-audited	no owner source was read for this entry	
+nab	NAB	AU	pictogram	not-audited	no owner source was read for this entry	
+macquarie	Macquarie Bank	AU	pictogram	not-audited	no owner source was read for this entry	
+ingaustralia	ING Australia	AU	pictogram	not-audited	no owner source was read for this entry	
+up	Up	AU	pictogram	not-audited	no owner source was read for this entry	
+bendigo	Bendigo Bank	AU	pictogram	not-audited	no owner source was read for this entry	
+suncorp	Suncorp Bank	AU	pictogram	not-audited	no owner source was read for this entry	
+stgeorge	St.George Bank	AU	pictogram	not-audited	no owner source was read for this entry	
+bankwest	Bankwest	AU	pictogram	not-audited	no owner source was read for this entry	
+ubank	ubank	AU	pictogram	not-audited	no owner source was read for this entry	
+afterpay	Afterpay	AU	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+zip	Zip	AU	pictogram	not-audited	no owner source was read for this entry	
+humm	humm	AU	pictogram	not-audited	no owner source was read for this entry	
+eftpos	EFTPOS	AU	pictogram	not-audited	no owner source was read for this entry	
+asb	ASB Bank	NZ	pictogram	not-audited	no owner source was read for this entry	
+bnz	BNZ	NZ	pictogram	not-audited	no owner source was read for this entry	
+kiwibank	Kiwibank	NZ	pictogram	not-audited	no owner source was read for this entry	
+westpacnz	Westpac New Zealand	NZ	pictogram	not-audited	no owner source was read for this entry	
+anznz	ANZ New Zealand	NZ	pictogram	not-audited	no owner source was read for this entry	
+nubank	Nubank	BR	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+itau	Itau	BR	pictogram	owner-page-unreachable	owner site refused or did not answer the scan; unverified	
+bradesco	Bradesco	BR	pictogram	not-audited	no owner source was read for this entry	
+bancodobrasil	Banco do Brasil	BR	pictogram	not-audited	no owner source was read for this entry	
+caixa	Caixa Economica Federal	BR	pictogram	not-audited	no owner source was read for this entry	
+santanderbr	Santander Brasil	BR	pictogram	not-audited	no owner source was read for this entry	
+bancointer	Banco Inter	BR	pictogram	not-audited	no owner source was read for this entry	
+c6bank	C6 Bank	BR	pictogram	not-audited	no owner source was read for this entry	
+picpay	PicPay	BR	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+mercadopago	Mercado Pago	AR	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+pix	Pix	BR	pictogram	owner-forbids	Banco Central do Brasil, Manual de Uso da Marca Pix v1.6 (2025-05-14): the owner may license the mark to Pix participants only (temporary, non-exclusive, non-transferable); an app that is not a participant has no licence	https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Regulamento_Pix/I_manual_uso_marca_pix.pdf
+btgpactual	BTG Pactual	BR	pictogram	not-audited	no owner source was read for this entry	
+xpinvest	XP Investimentos	BR	pictogram	not-audited	no owner source was read for this entry	
+pagbank	PagBank	BR	pictogram	not-audited	no owner source was read for this entry	
+neon	Neon	BR	pictogram	simple-icons-no-grant	listed by Simple Icons (CC0 drawing); the owner's grant was not read	https://simpleicons.org
+elo	Elo	BR	pictogram	not-audited	no owner source was read for this entry	
+bbvamexico	BBVA Mexico	MX	pictogram	not-audited	no owner source was read for this entry	
+banorte	Banorte	MX	pictogram	not-audited	no owner source was read for this entry	
+banamex	Banamex	MX	pictogram	not-audited	no owner source was read for this entry	
+santandermexico	Santander Mexico	MX	pictogram	not-audited	no owner source was read for this entry	
+hsbcmexico	HSBC Mexico	MX	pictogram	not-audited	no owner source was read for this entry	
+scotiabankmx	Scotiabank Mexico	MX	pictogram	not-audited	no owner source was read for this entry	
+nubankmx	Nu Mexico	MX	pictogram	not-audited	no owner source was read for this entry	
+stori	Stori	MX	pictogram	not-audited	no owner source was read for this entry	
+klar	Klar	MX	pictogram	not-audited	no owner source was read for this entry	
+spei	SPEI	MX	pictogram	not-audited	no owner source was read for this entry	
+uala	Uala	AR	pictogram	not-audited	no owner source was read for this entry	
+galicia	Banco Galicia	AR	pictogram	not-audited	no owner source was read for this entry	
+bancomacro	Banco Macro	AR	pictogram	not-audited	no owner source was read for this entry	
+brubank	Brubank	AR	pictogram	not-audited	no owner source was read for this entry	
+belo	Belo	AR	pictogram	not-audited	no owner source was read for this entry	
+lemoncash	Lemon Cash	AR	pictogram	not-audited	no owner source was read for this entry	
+bancodechile	Banco de Chile	CL	pictogram	not-audited	no owner source was read for this entry	
+bancoestado	BancoEstado	CL	pictogram	not-audited	no owner source was read for this entry	
+bci	BCI	CL	pictogram	not-audited	no owner source was read for this entry	
+bancolombia	Bancolombia	CO	pictogram	not-audited	no owner source was read for this entry	
+davivienda	Davivienda	CO	pictogram	not-audited	no owner source was read for this entry	
+nequi	Nequi	CO	pictogram	not-audited	no owner source was read for this entry	
+daviplata	Daviplata	CO	pictogram	not-audited	no owner source was read for this entry	
+bcp	BCP	PE	pictogram	not-audited	no owner source was read for this entry	
+interbank	Interbank	PE	pictogram	not-audited	no owner source was read for this entry	
+bbvaperu	BBVA Peru	PE	pictogram	not-audited	no owner source was read for this entry	
+yape	Yape	PE	pictogram	not-audited	no owner source was read for this entry	
+plin	Plin	PE	pictogram	not-audited	no owner source was read for this entry	

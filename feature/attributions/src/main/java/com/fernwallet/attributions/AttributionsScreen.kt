@@ -127,7 +127,6 @@ private fun AttributionsSectionDivider(
 private fun AttributionsUIPreview(isDark: Boolean = false) {
     val attributionItems = persistentListOf<AttributionItem>(
         AttributionItem.Divider(sectionName = stringResource(R.string.icons)),
-        AttributionItem.Attribution(name = "iconsax", link = "https://iconsax.io"),
         AttributionItem.Attribution(
             name = "Material Symbols Google",
             link = "https://fonts.google.com/icons"

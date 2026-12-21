@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,11 +38,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.data.model.creditcard.CardAppearance
+import com.fernwallet.legacy.ui.component.account.accountBackground
+import com.fernwallet.legacy.ui.component.account.accountPaint
+import com.fernwallet.ui.logo.AccountLogo
+import com.fernwallet.ui.logo.hasAccountLogo
 import com.fernwallet.data.model.creditcard.CardNetwork
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.ui.R
+import com.fernwallet.wallet.ui.theme.components.ItemIconSDefaultIcon
 
 /** Colors of the generic Fern Wallet card designs (never an issuer's official artwork). */
 @Immutable
@@ -69,6 +77,10 @@ data class CardVisualData(
     val network: CardNetwork?,
     val lastFour: String?,
     val appearance: CardAppearance,
+    /** The card's icon and own background (a gallery design or custom gradient); default means [appearance] alone. */
+    val art: AccountAppearance = AccountAppearance.Default,
+    /** A standard picker icon the card was given, shown where it has no logo or image. */
+    val icon: String? = null,
     val closed: Boolean = false,
 )
 
@@ -83,6 +95,15 @@ fun CreditCardVisual(
     modifier: Modifier = Modifier,
 ) {
     val palette = data.appearance.palette()
+    // A design or gradient chosen for this card replaces its built-in look; its ink then follows its colours.
+    val ownLook = data.art.backgroundDesign != null || data.art.backgroundStyle == AccountBackgroundStyle.Gradient
+    val ownPaint = if (ownLook) {
+        remember(data.art, palette) { accountPaint(data.art, palette.end, Color.Transparent) }
+    } else {
+        null
+    }
+    val ink = ownPaint?.ink ?: Color.White
+    val onDark = ink == Color.White
     val description = buildString {
         append(data.nickname)
         data.issuerName?.let { append(", ").append(it) }
@@ -94,10 +115,10 @@ fun CreditCardVisual(
             .fillMaxWidth()
             .aspectRatio(CardAspectRatio)
             .clip(RoundedCornerShape(CardCornerRadius))
-            .cardSurface(palette)
+            .then(if (ownPaint != null) Modifier.accountBackground(ownPaint) else Modifier.cardSurface(palette))
             .clearAndSetSemantics { contentDescription = description }
     ) {
-        CardPattern(palette.accent)
+        if (ownPaint == null) CardPattern(palette.accent)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -105,19 +126,43 @@ fun CreditCardVisual(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IssuerMonogram(name = data.issuerName ?: data.nickname, size = 36.dp, onDark = true)
+                if (hasAccountLogo(data.art.logoKey, data.art.customLogoPath)) {
+                    AccountLogo(
+                        logoKey = data.art.logoKey,
+                        customLogoPath = data.art.customLogoPath,
+                        name = data.issuerName ?: data.nickname,
+                        color = palette.end,
+                        size = 36.dp,
+                    )
+                } else if (data.icon != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(36.dp / MonogramCornerDivisor))
+                            .background(ink.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ItemIconSDefaultIcon(
+                            iconName = data.icon,
+                            defaultIcon = R.drawable.ic_custom_account_s,
+                            tint = ink
+                        )
+                    }
+                } else {
+                    IssuerMonogram(name = data.issuerName ?: data.nickname, size = 36.dp, onDark = onDark, ink = ink)
+                }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = data.issuerName ?: data.nickname,
-                        style = UI.typo.b2.style(color = Color.White, fontWeight = FontWeight.Bold),
+                        style = UI.typo.b2.style(color = ink, fontWeight = FontWeight.Bold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     data.productName?.let {
                         Text(
                             text = it,
-                            style = UI.typo.c.style(color = Color.White.copy(alpha = 0.8f)),
+                            style = UI.typo.c.style(color = ink.copy(alpha = 0.8f)),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -127,7 +172,7 @@ fun CreditCardVisual(
             Column {
                 Text(
                     text = data.lastFour?.let { "••••  ••••  ••••  $it" } ?: "••••  ••••  ••••  ••••",
-                    style = UI.typo.nB1.style(color = Color.White, fontWeight = FontWeight.Bold)
+                    style = UI.typo.nB1.style(color = ink, fontWeight = FontWeight.Bold)
                         .copy(letterSpacing = 1.sp),
                 )
                 Spacer(Modifier.height(6.dp))
@@ -135,11 +180,13 @@ fun CreditCardVisual(
                     Text(
                         modifier = Modifier.weight(1f),
                         text = data.nickname,
-                        style = UI.typo.b2.style(color = Color.White, fontWeight = FontWeight.SemiBold),
+                        style = UI.typo.b2.style(color = ink, fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    data.network?.takeIf { it != CardNetwork.OTHER }?.let { NetworkLabel(it, onDark = true) }
+                    data.network?.takeIf { it != CardNetwork.OTHER }?.let {
+                        NetworkLabel(it, onDark = onDark, ink = ink)
+                    }
                 }
             }
         }
@@ -207,8 +254,8 @@ private fun BoxScope.ClosedOverlay() {
 
 /** Network name as plain text (not the trademark logo). */
 @Composable
-fun NetworkLabel(network: CardNetwork, onDark: Boolean, modifier: Modifier = Modifier) {
-    val color = if (onDark) Color.White else UI.colors.pureInverse
+fun NetworkLabel(network: CardNetwork, onDark: Boolean, modifier: Modifier = Modifier, ink: Color? = null) {
+    val color = ink ?: if (onDark) Color.White else UI.colors.pureInverse
     Text(
         modifier = modifier
             .border(1.dp, color.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
@@ -225,9 +272,11 @@ fun IssuerMonogram(
     size: Dp,
     onDark: Boolean,
     modifier: Modifier = Modifier,
+    /** The text colour of the card it is on, where that is not simply white; null follows [onDark]. */
+    ink: Color? = null,
 ) {
-    val bg = if (onDark) Color.White.copy(alpha = 0.18f) else UI.colors.medium
-    val fg = if (onDark) Color.White else UI.colors.pureInverse
+    val bg = ink?.copy(alpha = 0.16f) ?: if (onDark) Color.White.copy(alpha = 0.18f) else UI.colors.medium
+    val fg = ink ?: if (onDark) Color.White else UI.colors.pureInverse
     Box(
         modifier = modifier
             .size(size)

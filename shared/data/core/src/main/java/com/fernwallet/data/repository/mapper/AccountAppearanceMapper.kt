@@ -14,6 +14,7 @@ fun AccountEntity.appearance(): AccountAppearance = AccountAppearance(
     gradientAngle = backgroundAngle ?: AccountAppearance.DefaultGradientAngle,
     backgroundImagePath = backgroundImagePath,
     backgroundDim = (backgroundDim ?: AccountAppearance.DefaultBackgroundDim).coerceIn(0f, 1f),
+    backgroundDesign = backgroundDesign,
 )
 
 /** [appearance] in the entity's columns; the default writes nulls, as an untouched account has. */
@@ -27,6 +28,7 @@ fun AccountEntity.withAppearance(appearance: AccountAppearance): AccountEntity {
             backgroundAngle = null,
             backgroundImagePath = null,
             backgroundDim = null,
+            backgroundDesign = null,
         )
     }
     return copy(
@@ -37,6 +39,7 @@ fun AccountEntity.withAppearance(appearance: AccountAppearance): AccountEntity {
         backgroundAngle = appearance.gradientAngle,
         backgroundImagePath = appearance.backgroundImagePath,
         backgroundDim = appearance.backgroundDim,
+        backgroundDesign = appearance.backgroundDesign,
     )
 }
 

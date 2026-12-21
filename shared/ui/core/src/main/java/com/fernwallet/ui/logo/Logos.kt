@@ -3,6 +3,9 @@ package com.fernwallet.ui.logo
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 
+/** The ground of original-colour artwork: white, where logos are drawn to be seen. */
+const val OriginalBackdrop = 0xFFFFFFFFL
+
 enum class LogoCategory { Banks, Wallets, Investing, Cards, Global, Generic }
 
 /** What a logo is drawn with. */
@@ -11,7 +14,15 @@ sealed interface LogoArt {
     /** A single-colour glyph (vector drawable): a brand mark, or a generic icon on the account's colour. */
     data class Glyph(@DrawableRes val drawable: Int) : LogoArt
 
-    /** The brand's initials on its colour: used where no artwork could be licensed cleanly. */
+    /**
+     * The owner's own artwork in its own colours, never tinted, on [backdrop] (white unless the artwork needs another
+     * ground). Only for a logo whose owner permits that use: every one has a `licensed` row in
+     * `scripts/logos/bank_logo_audit.tsv`, and none is bundled yet (see LOGO_LICENSES.md).
+     */
+    @Suppress("DataClassDefaultValues") // white is the ground logos are drawn for; a logo that needs another says so
+    data class Original(@DrawableRes val drawable: Int, val backdrop: Long = OriginalBackdrop) : LogoArt
+
+    /** The account name's initials on its colour: the picker's own option, never generated for a brand. */
     data object Initials : LogoArt
 }
 
@@ -20,7 +31,7 @@ sealed interface LogoArt {
  * @param brandColor ARGB of the badge, or null to use the account's colour (generic icons).
  */
 @Immutable
-@Suppress("DataClassTypedIDs") // the id is a stable string key stored in the database
+@Suppress("DataClassTypedIDs", "DataClassDefaultValues") // the id is a stable string key stored in the database
 data class LogoSpec(
     val id: String,
     val name: String,
@@ -28,31 +39,21 @@ data class LogoSpec(
     val category: LogoCategory,
     val art: LogoArt,
     val brandColor: Long?,
+    /** ISO 3166 country of a bank or financial service; null for a global network or a generic icon. */
+    val country: String? = null,
+    val kind: BankKind? = null,
 )
 
 object Logos {
     /** Logo key meaning "the account name's initials on the account colour". */
     const val InitialsKey = "initials"
 
-    val all: List<LogoSpec> = BrandLogos + GenericLogos
+    /** The registry: the brand glyphs and generic icons, then the worldwide banks and financial services. */
+    val all: List<LogoSpec> = BrandLogos.map { it.withOrigin() } + GenericLogos + BankCatalog.specs
 
     private val byId = all.associateBy { it.id }
 
     fun find(id: String?): LogoSpec? = id?.let(byId::get)
-
-    /** Matches name, id or any alias, ignoring case and spaces; blank matches everything. */
-    fun search(query: String, category: LogoCategory? = null): List<LogoSpec> {
-        val needle = query.normalized()
-        return all.filter { spec ->
-            (category == null || spec.category == category) &&
-                (
-                    needle.isEmpty() ||
-                        (listOf(spec.name, spec.id) + spec.aliases).any { it.normalized().contains(needle) }
-                    )
-        }
-    }
-
-    private fun String.normalized(): String = lowercase().filter { it.isLetterOrDigit() }
 }
 
 /**

@@ -1,35 +1,63 @@
 package com.fernwallet.wallet.ui.theme.modal
 
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.animation.core.Animatable
+import com.fernwallet.wallet.ui.theme.components.FernIcon
+import com.fernwallet.ui.logo.Logos
+import com.fernwallet.ui.logo.AccountLogo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
@@ -37,21 +65,24 @@ import com.fernwallet.design.l1_buildingBlocks.DividerW
 import com.fernwallet.design.l1_buildingBlocks.FernText
 import com.fernwallet.design.l1_buildingBlocks.SpacerHor
 import com.fernwallet.design.l1_buildingBlocks.SpacerVer
+import com.fernwallet.design.utils.thenIf
 import com.fernwallet.legacy.FernWalletPreview
+import com.fernwallet.legacy.utils.bottomInsetPadding
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.legacy.utils.onScreenStart
-import com.fernwallet.design.utils.thenIf
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.components.ItemIconS
 import com.fernwallet.wallet.ui.theme.dynamicContrast
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 import java.util.UUID
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private const val ICON_PICKER_ICONS_PER_ROW = 5
 
+// The picker opens over category, loan and account editors, whose own close and save row is above a default sheet.
+private const val PickerModalLayer = DefaultModalLayer + 200f
+
+/** The icon picker of the category and loan editors: icons only, and the chosen icon's ID. */
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
@@ -60,213 +91,342 @@ fun BoxWithConstraintsScope.ChooseIconModal(
     initialIcon: String?,
     color: Color,
 
-    id: UUID = UUID.randomUUID(),
+    id: UUID? = null,
 
     dismiss: () -> Unit,
     onIconChosen: (String?) -> Unit
 ) {
-    var selectedIcon by remember(id) {
-        mutableStateOf(initialIcon)
+    IconLogoPickerModal(
+        visible = visible,
+        initial = initialIcon?.let { PickerSelection.Icon(it) },
+        color = color,
+        logos = null,
+        id = id,
+        dismiss = dismiss,
+    ) { chosen -> onIconChosen((chosen as? PickerSelection.Icon)?.id) }
+}
+
+/**
+ * The one picker for icons and logos: every icon in its category, the registry's logos where the editor can keep
+ * one ([logos]; the account editor), a custom image, and a search over all of it. Category and loan editors pass no
+ * [logos] and get the icons.
+ */
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
+@Suppress("ParameterNaming", "LongMethod", "LongParameterList", "ComposeModifierMissing")
+@Composable
+fun BoxWithConstraintsScope.IconLogoPickerModal(
+    visible: Boolean,
+    initial: PickerSelection?,
+    color: Color,
+    logos: LogoOptions?,
+    dismiss: () -> Unit,
+
+    id: UUID? = null,
+
+    onChosen: (PickerSelection?) -> Unit
+) {
+    // A caller that passes no ID would otherwise get a new one whenever it recomposes, and with it a picker that
+    // forgets its selection and closes its search the moment the editor underneath redraws.
+    val modalId = id ?: remember { UUID.randomUUID() }
+    val latestInitial by rememberUpdatedState(initial)
+    var selection by remember { mutableStateOf(initial) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val searchBackId = remember { UUID.randomUUID() }
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+
+    // Every opening starts from what the editor has; a closed picker also drops its search.
+    LaunchedEffect(visible) {
+        if (visible) selection = latestInitial
+        searchOpen = false
+        query = ""
+    }
+
+    // The editor imported an image (it becomes the choice) or the user removed it (back to what was there).
+    val customImage = logos?.customImagePath
+    val fallback = logos?.fallback
+    LaunchedEffect(customImage) {
+        if (customImage != null) {
+            selection = PickerSelection.CustomImage(customImage)
+        } else if (selection is PickerSelection.CustomImage) {
+            selection = fallback
+        }
+    }
+
+    // Back and picking a result both end the search: the keyboard goes, the query is dropped and the categories
+    // (where the user left them) and the Save row are back.
+    val closeSearch = {
+        hideKeyboard(view)
+        query = ""
+        searchOpen = false
+    }
+
+    // Registered after the modal's own back handling, so it runs first: the keyboard, then the search bar.
+    AddModalBackHandling(modalId = searchBackId, visible = visible && searchOpen) {
+        when (searchBackStep(keyboardVisible = ime.getBottom(density) > 0)) {
+            SearchBackStep.HideKeyboard -> hideKeyboard(view)
+            SearchBackStep.Collapse -> closeSearch()
+        }
     }
 
     FernModal(
-        id = id,
+        id = modalId,
         visible = visible,
         dismiss = dismiss,
         scrollState = null,
         includeActionsRowPadding = false,
+        shiftIfKeyboardShown = false, // the picker keeps its search bar above the keyboard itself
+        showActions = !searchOpen,
+        layer = PickerModalLayer,
         PrimaryAction = {
             ModalSave(
                 modifier = Modifier.testTag("choose_icon_save")
             ) {
-                onIconChosen(selectedIcon)
+                onChosen(selection)
                 dismiss()
             }
         }
     ) {
-        val view = LocalView.current
         onScreenStart {
             hideKeyboard(view)
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            item {
-                Spacer(Modifier.height(32.dp))
-
-                ModalTitle(text = stringResource(R.string.choose_icon))
-
-                Spacer(Modifier.height(4.dp))
-            }
-
-            icons(selectedIcon = selectedIcon, color = color) {
-                selectedIcon = it
-            }
-
-            item {
-                Spacer(Modifier.height(160.dp))
-            }
-        }
-    }
-}
-
-private fun LazyListScope.icons(
-    selectedIcon: String?,
-    color: Color,
-
-    onIconSelected: (String) -> Unit
-) {
-    val icons = fernIcons()
-
-    iconsR(
-        icons = icons,
-        iconsPerRow = ICON_PICKER_ICONS_PER_ROW,
-        selectedIcon = selectedIcon,
-        color = color,
-        onIconSelected = onIconSelected
-    )
-}
-
-private tailrec fun LazyListScope.iconsR(
-    icons: List<Any>,
-    rowAcc: List<String> = emptyList(),
-
-    iconsPerRow: Int,
-    selectedIcon: String?,
-    color: Color,
-
-    onIconSelected: (String) -> Unit
-) {
-    if (icons.isNotEmpty()) {
-        // recurse
-
-        when (val currentItem = icons.first()) {
-            is IconPickerSection -> {
-                addIconsRowIfNotEmpty(
-                    rowAcc = rowAcc,
-                    selectedIcon = selectedIcon,
-                    color = color,
-                    onIconSelected = onIconSelected
-                )
-
-                item {
-                    Section(title = currentItem.title)
-                }
-
-                // RECURSE
-                iconsR(
-                    icons = icons.drop(1),
-                    rowAcc = emptyList(),
-
-                    iconsPerRow = iconsPerRow,
-                    selectedIcon = selectedIcon,
-                    color = color,
-                    onIconSelected = onIconSelected
-
-                )
-            }
-            is String -> {
-                // icon
-
-                if (rowAcc.size == iconsPerRow) {
-                    // recurse and reset acc
-
-                    addIconsRowIfNotEmpty(
-                        rowAcc = rowAcc,
-                        selectedIcon = selectedIcon,
-                        color = color,
-                        onIconSelected = onIconSelected
-                    )
-
-                    // RECURSE
-                    iconsR(
-                        icons = icons.drop(1),
-                        rowAcc = emptyList(),
-
-                        iconsPerRow = iconsPerRow,
-                        selectedIcon = selectedIcon,
-                        color = color,
-                        onIconSelected = onIconSelected
-
-                    )
-                } else {
-                    // recurse by filling acc
-
-                    // RECURSE
-                    iconsR(
-                        icons = icons.drop(1),
-                        rowAcc = rowAcc + currentItem,
-
-                        iconsPerRow = iconsPerRow,
-                        selectedIcon = selectedIcon,
-                        color = color,
-                        onIconSelected = onIconSelected
-
-                    )
-                }
-            }
-        }
-    } else {
-        // end recursion
-        addIconsRowIfNotEmpty(
-            rowAcc = rowAcc,
-            selectedIcon = selectedIcon,
+        IconPicker(
+            selection = selection,
             color = color,
-            onIconSelected = onIconSelected
+            logos = logos,
+            searchOpen = searchOpen,
+            query = query,
+            onSearchOpen = { searchOpen = true },
+            onQueryChange = { query = it },
+            onSelected = { selection = it },
+            onResultSelected = {
+                selection = it
+                closeSearch()
+            },
         )
     }
 }
 
-private fun LazyListScope.addIconsRowIfNotEmpty(
-    rowAcc: List<String>,
+private fun pickerEntries(withLogos: Boolean): List<IconEntry> =
+    if (withLogos) ICON_CATALOG + LOGO_ENTRIES else ICON_CATALOG
 
-    selectedIcon: String?,
+/** The categories as rows of entries: icons first, then the logos of the category. */
+private fun browseSections(entries: List<IconEntry>): List<Pair<IconCategory, List<List<IconEntry>>>> =
+    ICON_CATEGORIES.mapIndexedNotNull { index, category ->
+        val inCategory = entries.filter { it.category == index && !it.isSearchOnly() }
+        if (inCategory.isEmpty()) null else category to inCategory.chunked(ICON_PICKER_ICONS_PER_ROW)
+    }
+
+private val ICON_SECTIONS by lazy { browseSections(pickerEntries(withLogos = false)) }
+private val ICON_AND_LOGO_SECTIONS by lazy { browseSections(pickerEntries(withLogos = true)) }
+
+/**
+ * The picker: the categories, or while the search bar is open and has a query the matching entries, with the search
+ * button or bar over the bottom edge. The scroll position of the categories lives in [browseState], so closing
+ * the search brings back the categories where they were; the results always start at the best match.
+ */
+@Composable
+fun IconPicker(
+    selection: PickerSelection?,
     color: Color,
-
-    onIconSelected: (String) -> Unit
+    searchOpen: Boolean,
+    query: String,
+    onSearchOpen: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onSelected: (PickerSelection) -> Unit,
+    onResultSelected: (PickerSelection) -> Unit,
+    modifier: Modifier = Modifier,
+    logos: LogoOptions? = null,
+    browseState: LazyListState = rememberLazyListState(),
 ) {
-    val rowAcc = rowAcc.toImmutableList()
+    val progress = remember { Animatable(if (searchOpen) 1f else 0f) }
+    LaunchedEffect(searchOpen) { progress.animateSearch(searchOpen) }
+    val actionsRowHeight = modalPreviewActionRowHeight()
+    val context = LocalContext.current
+    val language = LocalConfiguration.current.locales.toLanguageTags()
+    val withLogos = logos != null
+    val index = remember(language, withLogos) { localizedIconIndex(context, pickerEntries(withLogos)) }
+    val normalizedQuery = normalizeSearch(query)
+    val results = remember(normalizedQuery, index) { index.search(normalizedQuery) }
+    val searching = searchOpen && normalizedQuery.isNotEmpty()
+    val sections = if (withLogos) ICON_AND_LOGO_SECTIONS else ICON_SECTIONS
 
-    if (rowAcc.isNotEmpty()) {
-        item {
-            IconsRow(
-                icons = rowAcc,
-                selectedIcon = selectedIcon,
-                color = color
+    // Stops above the navigation bar and the keyboard, read while laying out so the keyboard's own animation
+    // moves the bar every frame without recomposing anything.
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .bottomInsetPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+    ) {
+        if (searching) {
+            SearchResults(
+                results = results,
+                resultsKey = normalizedQuery,
+                selection = selection,
+                color = color,
+                logos = logos,
+                clearance = { searchPillClearance(actionsRowHeight, progress.value) },
+                onSelected = onResultSelected,
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("picker_categories"),
+                state = browseState
             ) {
-                onIconSelected(it)
+                item {
+                    Spacer(Modifier.height(32.dp))
+
+                    ModalTitle(text = stringResource(R.string.choose_icon))
+
+                    Spacer(Modifier.height(4.dp))
+                }
+
+                if (logos != null) {
+                    item(key = "custom") {
+                        CustomImageSection(logos = logos, selection = selection, color = color, onSelected = onSelected)
+                    }
+                }
+
+                sections.forEachIndexed { sectionIndex, (category, rows) ->
+                    item(key = "section_$sectionIndex") {
+                        Section(title = category.title)
+                    }
+                    items(rows, key = { it.first().id }) { row ->
+                        EntriesRow(
+                            entries = row,
+                            selection = selection,
+                            color = color,
+                            logos = logos,
+                            onSelected = onSelected
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+                    }
+                }
+
+                item {
+                    EndClearance { searchPillClearance(actionsRowHeight, progress.value) }
+                }
             }
+        }
+
+        IconSearchPill(
+            modifier = Modifier.align(Alignment.BottomEnd),
+            expanded = searchOpen,
+            progress = progress,
+            query = query,
+            onQueryChange = onQueryChange,
+            onExpand = onSearchOpen,
+            actionsRowHeight = actionsRowHeight,
+        )
+    }
+}
+
+/** Matches best-first from the bottom up, so a short list stays next to the search bar. */
+@Composable
+private fun SearchResults(
+    results: List<IconEntry>,
+    resultsKey: String,
+    selection: PickerSelection?,
+    color: Color,
+    logos: LogoOptions?,
+    clearance: () -> Dp,
+    onSelected: (PickerSelection) -> Unit,
+) {
+    if (results.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Bottom,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                modifier = Modifier
+                    .testTag("icon_search_empty")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                text = stringResource(R.string.no_matching_icons),
+                style = UI.typo.b2.style(color = UI.colors.gray)
+            )
+            EndClearance(clearance)
+        }
+        return
+    }
+    // A new query is a new list: its best matches are at the bottom, next to the bar, wherever the last one was
+    // scrolled to.
+    val listState = remember(resultsKey) { LazyListState() }
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("icon_search_results"),
+        state = listState,
+        reverseLayout = true
+    ) {
+        item { EndClearance(clearance) }
+        items(results.chunked(ICON_PICKER_ICONS_PER_ROW), key = { it.first().id }) { row ->
+            EntriesRow(entries = row, selection = selection, color = color, logos = logos, onSelected = onSelected)
 
             Spacer(Modifier.height(16.dp))
         }
+        item { Spacer(Modifier.height(24.dp)) }
     }
+}
+
+/** Free space at the end of a list for the search pill; its height is read while laying out. */
+@Composable
+private fun EndClearance(height: () -> Dp) {
+    Spacer(
+        Modifier.layout { measurable, constraints ->
+            val px = height().roundToPx()
+            val placeable = measurable.measure(constraints.copy(minHeight = px, maxHeight = px))
+            layout(placeable.width, px) { placeable.place(0, 0) }
+        }
+    )
+}
+
+private fun IconEntry.selectionValue(): PickerSelection = logoKey()?.let { PickerSelection.Logo(it) }
+    ?: PickerSelection.Icon(id)
+
+private fun PickerSelection?.isEntry(entry: IconEntry): Boolean = when (this) {
+    is PickerSelection.Icon -> entry.logoKey() == null && id == entry.id
+    is PickerSelection.Logo -> entry.logoKey() == key
+    else -> false
 }
 
 @Composable
 @Suppress("ParameterNaming")
-private fun IconsRow(
-    icons: ImmutableList<String>,
-    selectedIcon: String?,
+private fun EntriesRow(
+    entries: List<IconEntry>,
+    selection: PickerSelection?,
     color: Color,
+    logos: LogoOptions?,
 
-    onIconSelected: (String) -> Unit
+    onSelected: (PickerSelection) -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(Modifier.width(24.dp))
 
-        for ((index, icon) in icons.withIndex()) {
-            Icon(
-                icon = icon,
-                selected = selectedIcon == icon,
-                color = color
-            ) {
-                onIconSelected(icon)
+        for ((index, entry) in entries.withIndex()) {
+            val selected = selection.isEntry(entry)
+            val logoKey = entry.logoKey()
+            if (logoKey != null) {
+                LogoCell(
+                    entry = entry,
+                    logoKey = logoKey,
+                    accountName = logos?.accountName.orEmpty(),
+                    selected = selected,
+                    color = color,
+                ) { onSelected(entry.selectionValue()) }
+            } else {
+                Icon(icon = entry, selected = selected, color = color) { onSelected(entry.selectionValue()) }
             }
 
-            if (index < icons.lastIndex && icons.size >= 5) {
+            if (index < entries.lastIndex && entries.size >= 5) {
                 Spacer(Modifier.weight(1f))
             } else {
                 Spacer(Modifier.width(20.dp))
@@ -279,7 +439,7 @@ private fun IconsRow(
 
 @Composable
 private fun Icon(
-    icon: String,
+    icon: IconEntry,
     selected: Boolean,
     color: Color,
 
@@ -293,12 +453,172 @@ private fun Icon(
                 background(color, CircleShape)
             }
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = icon.removePrefix("ic_vue_").replace('_', ' ') }
+            .semantics { contentDescription = icon.label }
             .padding(all = 8.dp)
-            .testTag(icon),
-        iconName = icon,
+            .testTag(icon.id),
+        iconName = icon.id,
         tint = if (selected) color.dynamicContrast() else UI.colors.mediumInverse
     )
+}
+
+/** A logo in the same 48 dp ring as an icon; the chosen one gets the colour as a thicker ring. */
+@Composable
+private fun LogoCell(
+    entry: IconEntry,
+    logoKey: String,
+    accountName: String,
+    selected: Boolean,
+    color: Color,
+
+    onClick: () -> Unit,
+) {
+    RingCell(
+        selected = selected,
+        color = color,
+        label = entry.label,
+        tag = entry.id,
+        onClick = onClick,
+    ) {
+        AccountLogo(logoKey = logoKey, customLogoPath = null, name = accountName, color = color, size = LOGO_SIZE)
+    }
+}
+
+private val RING_SIZE = 48.dp
+private val LOGO_SIZE = 38.dp
+
+@Composable
+private fun RingCell(
+    selected: Boolean,
+    color: Color,
+    label: String,
+    tag: String,
+    onClick: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(RING_SIZE)
+            .clip(CircleShape)
+            .border(if (selected) 3.dp else 2.dp, if (selected) color else UI.colors.medium, CircleShape)
+            .then(
+                if (onClick != null) {
+                    Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
+            .semantics { contentDescription = label }
+            .testTag(tag),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+/**
+ * First in the account editor's picker: the account's own image (choose, preview, replace, remove) and its initials.
+ * The image keeps its colours, transparency and shape; the editor imports and stores it.
+ */
+@Composable
+private fun CustomImageSection(
+    logos: LogoOptions,
+    selection: PickerSelection?,
+    color: Color,
+    onSelected: (PickerSelection) -> Unit,
+) {
+    Column {
+        val path = logos.customImagePath
+        val customLabel = stringResource(R.string.picker_custom_image)
+        Section(title = customLabel)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                RingCell(
+                    selected = selection is PickerSelection.CustomImage,
+                    color = color,
+                    label = if (path != null) customLabel else stringResource(R.string.picker_choose_image),
+                    tag = "picker_custom_image",
+                    onClick = {
+                        if (path != null) onSelected(PickerSelection.CustomImage(path)) else logos.onPickImage?.invoke()
+                    },
+                ) {
+                    if (path != null) {
+                        AccountLogo(
+                            logoKey = null,
+                            customLogoPath = path,
+                            name = logos.accountName,
+                            color = color,
+                            size = LOGO_SIZE
+                        )
+                    } else {
+                        FernIcon(icon = R.drawable.ic_vue_media_image, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                FernText(
+                    text = if (path != null) customLabel else stringResource(R.string.picker_choose_image),
+                    typo = UI.typo.c.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Normal)
+                )
+            }
+
+            Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                RingCell(
+                    selected = selection == PickerSelection.Initials,
+                    color = color,
+                    label = stringResource(R.string.picker_initials),
+                    tag = "picker_initials",
+                    onClick = { onSelected(PickerSelection.Initials) },
+                ) {
+                    AccountLogo(
+                        logoKey = Logos.InitialsKey,
+                        customLogoPath = null,
+                        name = logos.accountName,
+                        color = color,
+                        size = LOGO_SIZE
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                FernText(
+                    text = stringResource(R.string.picker_initials),
+                    typo = UI.typo.c.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Normal)
+                )
+            }
+        }
+
+        if (path != null) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ImageAction(R.string.picker_replace_image, "picker_replace_image") { logos.onPickImage?.invoke() }
+                ImageAction(R.string.picker_remove_image, "picker_remove_image") { logos.onRemoveImage() }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** A text button of at least 48 dp height. */
+@Composable
+private fun ImageAction(@StringRes text: Int, tag: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(UI.shapes.rFull)
+            .border(2.dp, UI.colors.medium, UI.shapes.rFull)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center
+    ) {
+        FernText(text = stringResource(text), typo = UI.typo.b2.style(color = UI.colors.pureInverse))
+    }
 }
 
 @Composable
@@ -343,410 +663,3 @@ private fun ChooseIconModal() {
         }
     }
 }
-
-data class IconPickerSection(val title: String)
-
-fun fernIcons(): List<Any> = listOf(
-    IconPickerSection("Fern"),
-    "account",
-    "category",
-    "cash",
-    "bank",
-    "revolut",
-    "clothes2",
-    "clothes",
-    "family",
-    "star",
-    "education",
-    "fitness",
-    "loan",
-    "orderfood",
-    "orderfood2",
-    "pet",
-    "restaurant",
-    "selfdevelopment",
-    "work",
-    "vehicle",
-    "atom",
-    "bills",
-    "birthday",
-    "calculator",
-    "camera",
-    "chemistry",
-    "coffee",
-    "connect",
-    "dna",
-    "doctor",
-    "document",
-    "drink",
-    "farmacy",
-    "fingerprint",
-    "fishfood",
-    "food2",
-    "fooddrink",
-    "furniture",
-    "gambling",
-    "game",
-    "gears",
-    "gift",
-    "groceries",
-    "hairdresser",
-    "health",
-    "hike",
-    "house",
-    "insurance",
-    "label",
-    "leaf",
-    "location",
-    "makeup",
-    "music",
-    "notice",
-    "people",
-    "plant",
-    "programming",
-    "relationship",
-    "rocket",
-    "safe",
-    "sail",
-    "server",
-    "shopping2",
-    "shopping",
-    "sports",
-    "stats",
-    "tools",
-    "transport",
-    "travel",
-    "trees",
-    "zeus",
-    "calendar",
-    "crown",
-    "diamond",
-    "palette",
-    IconPickerSection("Brands"),
-    "ic_vue_brands_triangle",
-    "ic_vue_brands_trello",
-    "ic_vue_brands_html5",
-    "ic_vue_brands_spotify",
-    "ic_vue_brands_bootsrap",
-    "ic_vue_brands_dribbble",
-    "ic_vue_brands_google_play",
-    "ic_vue_brands_dropbox",
-    "ic_vue_brands_js",
-    "ic_vue_brands_drive",
-    "ic_vue_brands_paypal",
-    "ic_vue_brands_be",
-    "ic_vue_brands_figma",
-    "ic_vue_brands_messenger",
-    "ic_vue_brands_facebook",
-    "ic_vue_brands_framer",
-    "ic_vue_brands_whatsapp",
-    "ic_vue_brands_html3",
-    "ic_vue_brands_zoom",
-    "ic_vue_brands_ok",
-    "ic_vue_brands_twitch",
-    "ic_vue_brands_youtube",
-    "ic_vue_brands_apple",
-    "ic_vue_brands_android",
-    "ic_vue_brands_slack",
-    "ic_vue_brands_vuesax",
-    "ic_vue_brands_blogger",
-    "ic_vue_brands_photoshop",
-    "ic_vue_brands_python",
-    "ic_vue_brands_google",
-    "ic_vue_brands_xd",
-    "ic_vue_brands_illustrator",
-    "ic_vue_brands_xiaomi",
-    "ic_vue_brands_windows",
-    "ic_vue_brands_snapchat",
-    "ic_vue_brands_ui8",
-    IconPickerSection("Building"),
-    "ic_vue_building_building1",
-    "ic_vue_building_buildings",
-    "ic_vue_building_hospital",
-    "ic_vue_building_building",
-    "ic_vue_building_bank",
-    "ic_vue_building_house",
-    "ic_vue_building_courthouse",
-    IconPickerSection("Chart"),
-    "ic_vue_chart_diagram",
-    "ic_vue_chart_graph",
-    "ic_vue_chart_status_up",
-    "ic_vue_chart_chart",
-    "ic_vue_chart_trend_up",
-    IconPickerSection("Crypto"),
-    "ic_vue_crypto_dent",
-    "ic_vue_crypto_icon",
-    "ic_vue_crypto_decred",
-    "ic_vue_crypto_ocean_protocol",
-    "ic_vue_crypto_hedera_hashgraph",
-    "ic_vue_crypto_binance_usd",
-    "ic_vue_crypto_maker",
-    "ic_vue_crypto_xrp",
-    "ic_vue_crypto_harmony",
-    "ic_vue_crypto_theta",
-    "ic_vue_crypto_celsius_",
-    "ic_vue_crypto_vibe",
-    "ic_vue_crypto_augur",
-    "ic_vue_crypto_graph",
-    "ic_vue_crypto_monero",
-    "ic_vue_crypto_aave",
-    "ic_vue_crypto_dai",
-    "ic_vue_crypto_litecoin",
-    "ic_vue_crypto_tether",
-    "ic_vue_crypto_thorchain",
-    "ic_vue_crypto_nexo",
-    "ic_vue_crypto_chainlink",
-    "ic_vue_crypto_ethereum_classic",
-    "ic_vue_crypto_usd_coin",
-    "ic_vue_crypto_nem",
-    "ic_vue_crypto_eos",
-    "ic_vue_crypto_emercoin",
-    "ic_vue_crypto_dash",
-    "ic_vue_crypto_ontology",
-    "ic_vue_crypto_ftx_token",
-    "ic_vue_crypto_educare",
-    "ic_vue_crypto_solana",
-    "ic_vue_crypto_ethereum",
-    "ic_vue_crypto_velas",
-    "ic_vue_crypto_hex",
-    "ic_vue_crypto_polkadot",
-    "ic_vue_crypto_huobi_token",
-    "ic_vue_crypto_polyswarm",
-    "ic_vue_crypto_ankr",
-    "ic_vue_crypto_enjin_coin",
-    "ic_vue_crypto_polygon",
-    "ic_vue_crypto_wing",
-    "ic_vue_crypto_nebulas",
-    "ic_vue_crypto_iost",
-    "ic_vue_crypto_binance_coin",
-    "ic_vue_crypto_kyber_network",
-    "ic_vue_crypto_trontron",
-    "ic_vue_crypto_stellar",
-    "ic_vue_crypto_avalanche",
-    "ic_vue_crypto_wanchain",
-    "ic_vue_crypto_cardano",
-    "ic_vue_crypto_okb",
-    "ic_vue_crypto_stacks",
-    "ic_vue_crypto_siacoin",
-    "ic_vue_crypto_autonio",
-    "ic_vue_crypto_civic",
-    "ic_vue_crypto_zel",
-    "ic_vue_crypto_quant",
-    "ic_vue_crypto_tenx",
-    "ic_vue_crypto_celo",
-    "ic_vue_crypto_bitcoin",
-    IconPickerSection("Delivery"),
-    "ic_vue_delivery_package",
-    "ic_vue_delivery_receive",
-    "ic_vue_delivery_box1",
-    "ic_vue_delivery_box",
-    "ic_vue_delivery_truck",
-    IconPickerSection("Design"),
-    "ic_vue_design_bezier",
-    "ic_vue_design_brush",
-    "ic_vue_design_color_swatch",
-    "ic_vue_design_scissors",
-    "ic_vue_design_magicpen",
-    "ic_vue_design_roller",
-    "ic_vue_design_tool_pen",
-    IconPickerSection("Dev"),
-    "ic_vue_dev_code",
-    "ic_vue_dev_hierarchy",
-    "ic_vue_dev_relation",
-    "ic_vue_dev_arrow",
-    "ic_vue_dev_data",
-    "ic_vue_dev_hashtag",
-    IconPickerSection("Education"),
-    "ic_vue_edu_planer",
-    "ic_vue_edu_briefcase",
-    "ic_vue_edu_award",
-    "ic_vue_edu_glass",
-    "ic_vue_edu_graduate_cap",
-    "ic_vue_edu_calculator",
-    "ic_vue_edu_note",
-    "ic_vue_edu_magazine",
-    "ic_vue_edu_pen",
-    "ic_vue_edu_telescope",
-    "ic_vue_edu_book",
-    "ic_vue_edu_ruler_pen",
-    "ic_vue_edu_todo",
-    "ic_vue_edu_omega",
-    "ic_vue_edu_bookmark",
-    IconPickerSection("Files"),
-    "ic_vue_files_folder_favorite",
-    "ic_vue_files_folder",
-    "ic_vue_files_folder_cloud",
-    IconPickerSection("Location"),
-    "ic_vue_location_map1",
-    "ic_vue_location_map",
-    "ic_vue_location_location",
-    "ic_vue_location_global",
-    "ic_vue_location_global_search",
-    "ic_vue_location_routing",
-    "ic_vue_location_discover",
-    "ic_vue_location_radar",
-    "ic_vue_location_global_edit",
-    IconPickerSection("Main"),
-    "ic_vue_main_cake",
-    "ic_vue_main_reserve",
-    "ic_vue_main_archive",
-    "ic_vue_main_signpost",
-    "ic_vue_main_coffee",
-    "ic_vue_main_sport",
-    "ic_vue_main_notification",
-    "ic_vue_main_lamp_charge",
-    "ic_vue_main_home",
-    "ic_vue_main_judge",
-    "ic_vue_main_timer",
-    "ic_vue_main_lamp",
-    "ic_vue_main_battery_charging",
-    "ic_vue_main_calendar",
-    "ic_vue_main_home_wifi",
-    "ic_vue_main_tree",
-    "ic_vue_main_battery_half",
-    "ic_vue_main_send",
-    "ic_vue_main_glass",
-    "ic_vue_main_emoji_normal",
-    "ic_vue_main_share",
-    "ic_vue_main_trash",
-    "ic_vue_main_milk",
-    "ic_vue_main_lifebuoy",
-    "ic_vue_main_broom",
-    "ic_vue_main_gift",
-    "ic_vue_main_clock",
-    "ic_vue_main_emoji_happy",
-    "ic_vue_main_home_safe",
-    "ic_vue_main_crown",
-    "ic_vue_main_cup",
-    "ic_vue_main_emoji_sad",
-    "ic_vue_main_pet",
-    "ic_vue_main_flash",
-    IconPickerSection("Media"),
-    "ic_vue_media_microphone",
-    "ic_vue_media_music",
-    "ic_vue_media_voice",
-    "ic_vue_media_image",
-    "ic_vue_media_scissors",
-    "ic_vue_media_mountains",
-    "ic_vue_media_film",
-    "ic_vue_media_photocamera",
-    "ic_vue_media_film_play",
-    "ic_vue_media_camera",
-    "ic_vue_media_screenmirroring",
-    "ic_vue_media_speaker",
-    "ic_vue_media_play",
-    "ic_vue_media_subtitle",
-    "ic_vue_media_setting",
-    IconPickerSection("Messages"),
-    "ic_vue_messages_msg_favorite",
-    "ic_vue_messages_direct",
-    "ic_vue_messages_msg_notification",
-    "ic_vue_messages_device_msg",
-    "ic_vue_messages_edit",
-    "ic_vue_messages_msgs",
-    "ic_vue_messages_msg_text",
-    "ic_vue_messages_letter",
-    "ic_vue_messages_msg",
-    "ic_vue_messages_msg_search",
-    IconPickerSection("Money"),
-    "ic_vue_money_bitcoin_refresh",
-    "ic_vue_money_dollar",
-    "ic_vue_money_archive",
-    "ic_vue_money_coins",
-    "ic_vue_money_discount",
-    "ic_vue_money_recive",
-    "ic_vue_money_card_send",
-    "ic_vue_money_buy_crypto",
-    "ic_vue_money_card_bitcoin",
-    "ic_vue_money_buy_bitcoin",
-    "ic_vue_money_ticket_star",
-    "ic_vue_money_wallet",
-    "ic_vue_money_send",
-    "ic_vue_money_ticket_discount",
-    "ic_vue_money_wallet_cards",
-    "ic_vue_money_receipt_empty",
-    "ic_vue_money_percentage",
-    "ic_vue_money_math",
-    "ic_vue_money_security_card",
-    "ic_vue_money_wallet_money",
-    "ic_vue_money_ticket",
-    "ic_vue_money_card_receive",
-    "ic_vue_money_wallet_empty",
-    "ic_vue_money_transfer",
-    "ic_vue_money_card_coin",
-    "ic_vue_money_receipt_items",
-    "ic_vue_money_tag",
-    "ic_vue_money_receipt_discount",
-    "ic_vue_money_card",
-    IconPickerSection("PC"),
-    "ic_vue_pc_charging",
-    "ic_vue_pc_watch",
-    "ic_vue_pc_headphone",
-    "ic_vue_pc_gameboy",
-    "ic_vue_pc_phone_call",
-    "ic_vue_pc_setting",
-    "ic_vue_pc_monitor",
-    "ic_vue_pc_cpu",
-    "ic_vue_pc_printer",
-    "ic_vue_pc_bluetooth",
-    "ic_vue_pc_wifi",
-    "ic_vue_pc_game",
-    "ic_vue_pc_speaker",
-    "ic_vue_pc_phone",
-    IconPickerSection("People"),
-    "ic_vue_people_2persons",
-    "ic_vue_people_person_tag",
-    "ic_vue_people_person_search",
-    "ic_vue_people_people",
-    "ic_vue_people_person",
-    IconPickerSection("Security"),
-    "ic_vue_security_eye",
-    "ic_vue_security_shield_security",
-    "ic_vue_security_key",
-    "ic_vue_security_alarm",
-    "ic_vue_security_lock",
-    "ic_vue_security_password",
-    "ic_vue_security_radar",
-    "ic_vue_security_shield_person",
-    "ic_vue_security_shield",
-    IconPickerSection("Shop"),
-    "ic_vue_shop_cart",
-    "ic_vue_shop_bag",
-    "ic_vue_shop_barcode",
-    "ic_vue_shop_bag1",
-    "ic_vue_shop_shop",
-    IconPickerSection("Support"),
-    "ic_vue_support_star",
-    "ic_vue_support_medal",
-    "ic_vue_support_dislike",
-    "ic_vue_support_like_dislike",
-    "ic_vue_support_smileys",
-    "ic_vue_support_heart",
-    "ic_vue_support_like",
-    IconPickerSection("Transport"),
-    "ic_vue_transport_bus",
-    "ic_vue_transport_airplane",
-    "ic_vue_transport_train",
-    "ic_vue_transport_ship",
-    "ic_vue_transport_gas",
-    "ic_vue_transport_car",
-    "ic_vue_transport_car_wash",
-    IconPickerSection("Type"),
-    "ic_vue_type_link2",
-    "ic_vue_type_text",
-    "ic_vue_type_paperclip",
-    "ic_vue_type_textalign_left",
-    "ic_vue_type_translate",
-    "ic_vue_type_textalign_right",
-    "ic_vue_type_link",
-    "ic_vue_type_textalign_center",
-    "ic_vue_type_textalign_justifycenter",
-    IconPickerSection("Weather"),
-    "ic_vue_weather_wind",
-    "ic_vue_weather_cloud",
-    "ic_vue_weather_flash",
-    "ic_vue_weather_moon",
-    "ic_vue_weather_drop",
-    "ic_vue_weather_cold",
-    "ic_vue_weather_sun",
-)

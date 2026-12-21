@@ -31,6 +31,7 @@ class AccountAppearanceMapperTest {
             gradientAngle = 90f,
             backgroundImagePath = null,
             backgroundDim = 0.7f,
+            backgroundDesign = "navy_navy",
         )
         plain.withAppearance(custom).appearance() shouldBe custom
     }
@@ -51,6 +52,14 @@ class AccountAppearanceMapperTest {
         json.decodeFromString<AccountEntity>(old).appearance() shouldBe AccountAppearance.Default
         // An untouched account writes no new keys, so older app versions read it as before.
         json.encodeToString(plain).contains("background") shouldBe false
+        // A backup from before card designs has no design: that background stays exactly as it was.
+        val gradient = plain.withAppearance(AccountAppearance(backgroundStyle = AccountBackgroundStyle.Gradient))
+        val oldBackup = json.encodeToString(gradient).replace(Regex(",?\"backgroundDesign\":[^,}]*"), "")
+        json.decodeFromString<AccountEntity>(oldBackup).appearance().backgroundDesign shouldBe null
+        // A design survives a backup and its restore.
+        val designed = plain.withAppearance(AccountAppearance(backgroundDesign = "amoled_emerald"))
+        json.decodeFromString<AccountEntity>(json.encodeToString(designed)).appearance().backgroundDesign shouldBe
+            "amoled_emerald"
         val styled = plain.withAppearance(AccountAppearance(logoKey = "visa"))
         json.decodeFromString<AccountEntity>(json.encodeToString(styled)).appearance().logoKey shouldBe "visa"
     }

@@ -19,6 +19,7 @@ import com.fernwallet.legacy.data.model.MainTab
 import com.fernwallet.legacy.fernWalletCtx
 import com.fernwallet.legacy.ui.component.OrphanTransfersRecovery
 import com.fernwallet.legacy.utils.onScreenStart
+import com.fernwallet.navigation.EditCreditCardScreen
 import com.fernwallet.navigation.EditPlannedScreen
 import com.fernwallet.navigation.EditTransactionScreen
 import com.fernwallet.navigation.MainScreen
@@ -92,6 +93,7 @@ private fun BoxWithConstraintsScope.UI(
     )
 
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
+    var addMenuVisible by remember { mutableStateOf(false) }
 
     val nav = navigation()
     BottomBar(
@@ -131,17 +133,22 @@ private fun BoxWithConstraintsScope.UI(
             )
         },
 
-        showAddAccountModal = {
-            accountModalData = AccountModalData(
-                account = null,
-                balance = 0.0,
-                baseCurrency = baseCurrency
-            )
-        },
+        // On the Accounts tab the + offers an account or a credit card.
+        showAddAccountModal = { addMenuVisible = true },
         barsVisible = tab != MainTab.HOME || homeBarsVisible,
         fabExtended = fabExtended,
         onFabLabelSeen = onFabLabelSeen,
     )
+
+    if (addMenuVisible) {
+        AddAccountSheet(
+            onAddAccount = {
+                accountModalData = AccountModalData(account = null, balance = 0.0, baseCurrency = baseCurrency)
+            },
+            onAddCreditCard = { nav.navigateTo(EditCreditCardScreen(accountId = null)) },
+            onDismiss = { addMenuVisible = false },
+        )
+    }
 
     AccountModal(
         modal = accountModalData,

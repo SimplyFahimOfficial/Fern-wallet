@@ -38,19 +38,24 @@ class AccountMediaStore @Inject constructor(
     private val dispatchers: DispatchersProvider,
 ) : AccountMediaFiles, BackupMedia {
 
-    /** A square logo, at most [LogoMaxPx] px. @return its path, or null if the image can't be read. */
-    suspend fun importLogo(uri: Uri): String? = import(uri, maxSide = LogoMaxPx, square = true)
+    /**
+     * A logo, at most [LogoMaxPx] px on its long side: scaled down only, so its shape, colours and transparency stay
+     * (it is a PNG). @return its path, or null if the image can't be read.
+     */
+    suspend fun importLogo(uri: Uri): String? = import(uri, maxSide = LogoMaxPx, square = false, png = true)
 
     /** A card background, at most [BackgroundMaxPx] px on its long side. */
-    suspend fun importBackground(uri: Uri): String? = import(uri, maxSide = BackgroundMaxPx, square = false)
+    suspend fun importBackground(uri: Uri): String? =
+        import(uri, maxSide = BackgroundMaxPx, square = false, png = false)
 
     override fun fileFor(path: String?): File? = AccountMedia.ownedFile(context, path)?.takeIf { it.isFile }
 
     // The same decode, crop and re-encode as a picked image; only where the bytes come from differs.
-    override suspend fun storeLogo(bytes: ByteArray): String = storeBytes(bytes, maxSide = LogoMaxPx, square = true)
+    override suspend fun storeLogo(bytes: ByteArray): String =
+        storeBytes(bytes, maxSide = LogoMaxPx, square = false, png = true)
 
     override suspend fun storeBackground(bytes: ByteArray): String =
-        storeBytes(bytes, maxSide = BackgroundMaxPx, square = false)
+        storeBytes(bytes, maxSide = BackgroundMaxPx, square = false, png = false)
 
     override suspend fun discard(paths: Collection<String>): Unit = delete(paths)
 
@@ -64,10 +69,10 @@ class AccountMediaStore @Inject constructor(
         withContext(dispatchers.io) { AccountMedia.dir(context).deleteRecursively() }
     }
 
-    private suspend fun storeBytes(bytes: ByteArray, maxSide: Int, square: Boolean): String =
+    private suspend fun storeBytes(bytes: ByteArray, maxSide: Int, square: Boolean, png: Boolean): String =
         withContext(dispatchers.io) {
             try {
-                write(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), maxSide, square)
+                write(ImageDecoder.createSource(ByteBuffer.wrap(bytes)), maxSide, square, png)
             } catch (e: IOException) {
                 throw BackupImportException(ImportFailure.CORRUPTED, e)
             } catch (e: IllegalArgumentException) {
@@ -75,9 +80,14 @@ class AccountMediaStore @Inject constructor(
             }
         }
 
-    private suspend fun import(uri: Uri, maxSide: Int, square: Boolean): String? = withContext(dispatchers.io) {
+    private suspend fun import(
+        uri: Uri,
+        maxSide: Int,
+        square: Boolean,
+        png: Boolean,
+    ): String? = withContext(dispatchers.io) {
         try {
-            write(ImageDecoder.createSource(context.contentResolver, uri), maxSide, square)
+            write(ImageDecoder.createSource(context.contentResolver, uri), maxSide, square, png)
         } catch (e: IOException) {
             Timber.w(e, "Couldn't import account image")
             null
@@ -87,8 +97,11 @@ class AccountMediaStore @Inject constructor(
         }
     }
 
-    /** Decodes [source] shrunk, crops and re-encodes it into a new private file; returns the file's path. */
-    private fun write(source: ImageDecoder.Source, maxSide: Int, square: Boolean): String {
+    /**
+     * Decodes [source] shrunk (and cropped to a square if [square]) and re-encodes it into a new private file, a PNG
+     * (alpha kept) if [png], else a JPEG; returns the file's path.
+     */
+    private fun write(source: ImageDecoder.Source, maxSide: Int, square: Boolean, png: Boolean): String {
         val decoded = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             // Decode already shrunk (never a full 12 MP photo in memory), and in software so
             // the bitmap can be cropped and compressed.
@@ -99,11 +112,11 @@ class AccountMediaStore @Inject constructor(
         }
         val output = fit(decoded, maxSide, square)
         val dir = AccountMedia.dir(context).apply { mkdirs() }
-        val file = File(dir, "${UUID.randomUUID()}.${if (square) "png" else "jpg"}")
+        val file = File(dir, "${UUID.randomUUID()}.${if (png) "png" else "jpg"}")
         try {
             file.outputStream().use { stream ->
-                val format = if (square) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
-                check(output.compress(format, if (square) PngQuality else JpegQuality, stream)) { "Couldn't encode" }
+                val format = if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+                check(output.compress(format, if (png) PngQuality else JpegQuality, stream)) { "Couldn't encode" }
             }
         } catch (e: IOException) {
             file.delete() // no half-written image stays behind

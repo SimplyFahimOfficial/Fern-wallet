@@ -12,7 +12,7 @@ class AccountMediaTest {
     fun `only files directly inside the media folder are accepted`() {
         AccountMedia.ownedFile(dir, File(dir, "a.png").path) shouldBe File(dir, "a.png").canonicalFile
         // A crafted backup can't point the app at its database or anything outside the folder.
-        AccountMedia.ownedFile(dir, File(dir, "../databases/ivywallet.db").path) shouldBe null
+        AccountMedia.ownedFile(dir, File(dir, "../databases/fernwallet.db").path) shouldBe null
         AccountMedia.ownedFile(dir, "/etc/passwd") shouldBe null
         AccountMedia.ownedFile(dir, File(dir, "sub/a.png").path) shouldBe null
         AccountMedia.ownedFile(dir, "") shouldBe null
