@@ -18,6 +18,9 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.fernwallet.base.media.AccountMedia
 import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.ui.design.CardDesign
+import com.fernwallet.ui.design.CardDesigns
+import com.fernwallet.ui.design.cardDesign
 import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.design.system.appearance.MinTextContrast
 import com.fernwallet.design.system.appearance.cardInk
@@ -46,6 +49,8 @@ data class AccountPaint(
     val ink: Color,
     /** For secondary text (excluded label, converted balance). */
     val secondaryInk: Color = ink,
+    /** A gallery design: painted with its pattern, in its own ink. */
+    val design: CardDesign? = null,
 )
 
 /**
@@ -56,6 +61,9 @@ data class AccountPaint(
  */
 fun accountPaint(appearance: AccountAppearance, accountColor: Color, surface: Color): AccountPaint {
     val style = appearance.backgroundStyle
+    CardDesigns.find(appearance.backgroundDesign)?.let { design ->
+        return AccountPaint(AccountBackgroundStyle.Gradient, design.colors.map { Color(it) }, design.angle, null, 0f, design.ink, design = design)
+    }
     return when (style) {
         AccountBackgroundStyle.None -> solidPaint(style, surface)
         // The original look: legacy text colours on the account colour, wherever they read.
@@ -121,6 +129,7 @@ fun AccountAppearance.primaryColors(accountColor: Color): List<Color> =
  */
 @Composable
 fun Modifier.accountBackground(paint: AccountPaint): Modifier {
+    if (paint.design != null) return cardDesign(paint.design)
     val painter = paint.imagePath?.let { path ->
         val context = LocalContext.current
         val file = remember(path) { AccountMedia.ownedFile(context, path) }

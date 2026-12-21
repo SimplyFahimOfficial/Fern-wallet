@@ -1,6 +1,7 @@
 package com.fernwallet.creditcards.edit
 
 import androidx.compose.runtime.Immutable
+import com.fernwallet.data.model.AccountAppearance
 import com.fernwallet.data.model.AccountId
 import com.fernwallet.data.model.creditcard.CardAppearance
 import com.fernwallet.data.model.creditcard.CardNetwork
@@ -10,6 +11,7 @@ import com.fernwallet.data.model.creditcard.DueDateRule
 import com.fernwallet.data.model.primitive.AssetCode
 import com.fernwallet.data.repository.mapper.CreditCardMapper
 import com.fernwallet.legacy.utils.formatAmountInput
+import com.fernwallet.ui.logo.LogoSpec
 import com.fernwallet.legacy.utils.parseLocalizedAmount
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -38,6 +40,12 @@ data class CardForm(
     val openingIsCreditBalance: Boolean = false,
     val openingDate: LocalDate = LocalDate.now(),
     val appearance: CardAppearance = CardAppearance.FERN,
+    /** The card's icon and background beyond [appearance]; saved with its account. */
+    val art: AccountAppearance = AccountAppearance.Default,
+    /** A standard picker icon of the card, shown where no logo or image is. */
+    val icon: String? = null,
+    /** True once the user chose the icon themselves: picking a bank then keeps it. */
+    val artManual: Boolean = false,
     val includeInBalance: Boolean = true,
     val remindersEnabled: Boolean = true,
     val reminderDaysBefore: Int = DEFAULT_REMINDER_DAYS,
@@ -49,6 +57,21 @@ data class CardForm(
         const val MAX_DAYS_AFTER_STATEMENT = 60
         const val MAX_DAY_OF_MONTH = 31
     }
+}
+
+/**
+ * The form with [bank] of the worldwide list chosen: the card catalogue's bank [knownBankId] where there is one (it
+ * keeps its products), else a custom bank with the listed name. The bank's logo becomes the card's icon unless the
+ * user chose the icon themselves.
+ */
+@Suppress("DataClassTypedIDs")
+fun CardForm.withListedBank(bank: LogoSpec, knownBankId: String?): CardForm {
+    val withBank = if (knownBankId != null) {
+        copy(bankId = knownBankId, useCustomBank = false, productId = null, useCustomProduct = false)
+    } else {
+        copy(bankId = null, useCustomBank = true, customBankName = bank.name, productId = null, useCustomProduct = true)
+    }
+    return if (artManual) withBank else withBank.copy(art = withBank.art.copy(logoKey = bank.id, customLogoPath = null))
 }
 
 enum class CardFormError {

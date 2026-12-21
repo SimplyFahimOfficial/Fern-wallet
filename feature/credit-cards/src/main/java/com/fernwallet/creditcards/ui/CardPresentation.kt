@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.fernwallet.data.creditcard.CardCatalogue
+import com.fernwallet.data.model.Account
 import com.fernwallet.data.model.creditcard.CardStatus
 import com.fernwallet.data.model.creditcard.CreditCard
 import com.fernwallet.design.l0_system.FernColors
@@ -104,13 +105,15 @@ class CardUiMapper @Inject constructor(
     fun issuerName(card: CreditCard): String? =
         catalogue.bank(card.bankId)?.displayName ?: card.customBankName
 
-    fun visual(nickname: String, card: CreditCard): CardVisualData = CardVisualData(
-        nickname = nickname,
+    fun visual(account: Account, card: CreditCard): CardVisualData = CardVisualData(
+        nickname = account.name.value,
         issuerName = issuerName(card),
         productName = card.productName ?: catalogue.product(card.productId)?.name,
         network = card.network,
         lastFour = card.lastFour,
         appearance = card.appearance,
+        art = account.appearance,
+        icon = account.icon?.id,
         closed = card.status == CardStatus.CLOSED,
     )
 
@@ -119,7 +122,7 @@ class CardUiMapper @Inject constructor(
         val statement = overview.urgentStatement
         return CreditCardTileUi(
             accountId = item.account.id.value,
-            visual = visual(item.account.name.value, item.card),
+            visual = visual(item.account, item.card),
             currency = item.account.asset.code,
             outstanding = overview.outstanding,
             creditLimit = overview.creditLimit,

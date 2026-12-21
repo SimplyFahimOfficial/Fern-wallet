@@ -20,6 +20,8 @@ data class AccountAppearance(
     val backgroundImagePath: String? = null,
     /** 0..1 black scrim over an image background, so text on it stays readable. */
     val backgroundDim: Float = DefaultBackgroundDim,
+    /** Id of a card design (a pattern over [backgroundColors]); null for every other background. */
+    val backgroundDesign: String? = null,
 ) {
     /** Files this appearance owns, to delete when they are replaced or the account goes. */
     val files: List<String> get() = listOfNotNull(customLogoPath, backgroundImagePath)

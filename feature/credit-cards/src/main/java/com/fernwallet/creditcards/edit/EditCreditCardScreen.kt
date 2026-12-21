@@ -1,5 +1,38 @@
 package com.fernwallet.creditcards.edit
 
+import android.widget.Toast
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import com.fernwallet.creditcards.ui.SecondaryButton
+import com.fernwallet.creditcards.ui.accountColor
+import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.data.model.AccountBackgroundStyle
+import com.fernwallet.legacy.ui.component.account.AccountBackgroundSheet
+import com.fernwallet.legacy.ui.component.account.rememberImagePicker
+import com.fernwallet.ui.design.CardDesigns
+import com.fernwallet.ui.design.DesignGroup
+import com.fernwallet.ui.logo.AccountLogo
+import com.fernwallet.ui.logo.BankCatalog
+import com.fernwallet.ui.logo.BankSelectorSheet
+import com.fernwallet.wallet.domain.data.FernCurrency
+import com.fernwallet.wallet.ui.theme.Red
+import com.fernwallet.wallet.ui.theme.modal.AppearanceBox
+import com.fernwallet.wallet.ui.theme.modal.AppearanceBoxRow
+import com.fernwallet.wallet.ui.theme.modal.CardBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
+import com.fernwallet.wallet.ui.theme.modal.IconBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.IconLogoPickerModal
+import com.fernwallet.wallet.ui.theme.modal.LogoOptions
+import com.fernwallet.wallet.ui.theme.modal.PickerSelection
+import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
+import com.fernwallet.wallet.ui.theme.modal.with
+import java.util.Currency
+import java.util.UUID
 import com.fernwallet.ui.notifications.NotificationsOffNotice
 import com.fernwallet.ui.notifications.rememberNotificationPermissionRequest
 import androidx.annotation.StringRes
@@ -14,6 +47,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -90,59 +124,181 @@ fun EditCreditCardScreenImpl(screen: EditCreditCardScreen) {
 }
 
 @Composable
-internal fun EditCreditCardUi(
+fun EditCreditCardUi(
     state: EditCardState,
     onEvent: (EditCardEvent) -> Unit,
     onRemindersTurnedOn: () -> Unit = {},
     notificationsNotice: @Composable () -> Unit = {},
 ) {
     val nav = navigation()
-    CardScreen(
-        title = stringResource(if (state.isEdit) R.string.cc_edit_card else R.string.cc_add_card),
-        onBack = { nav.back() },
-        backDescription = stringResource(R.string.cc_back),
-        bottomBar = {
-            PrimaryButton(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                text = stringResource(if (state.isEdit) R.string.cc_save_changes else R.string.cc_add_card),
-                enabled = !state.loading && !state.saving,
-                onClick = { onEvent(EditCardEvent.Save) }
-            )
+    val form = state.form
+    var bankSheet by remember { mutableStateOf(false) }
+    var currencyModal by remember { mutableStateOf(false) }
+    var iconPicker by remember { mutableStateOf(false) }
+    var backgroundSheet by remember { mutableStateOf(false) }
+    val currencyId = remember { UUID.randomUUID() }
+    val pickerId = remember { UUID.randomUUID() }
+    val pickImage = rememberImagePicker { uri -> onEvent(EditCardEvent.ImportImage(uri)) }
+    val context = LocalContext.current
+    if (state.imageImportFailed) {
+        LaunchedEffect(Unit) {
+            Toast.makeText(context, R.string.logo_upload_failed, Toast.LENGTH_SHORT).show()
+            onEvent(EditCardEvent.ImageFailureShown)
         }
-    ) {
-        if (state.loading) {
-            CardLoading()
-            return@CardScreen
-        }
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            val form = state.form
-            CreditCardVisual(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                data = CardVisualData(
-                    nickname = form.nickname.ifBlank {
-                        state.selectedProduct?.name
-                            ?: form.customProductName.ifBlank { stringResource(R.string.cc_new_card) }
-                    },
-                    issuerName = state.selectedBank?.displayName ?: form.customBankName.takeIf { it.isNotBlank() },
-                    productName = state.selectedProduct?.name ?: form.customProductName.takeIf { it.isNotBlank() },
-                    network = form.network,
-                    lastFour = form.lastFour.takeIf { it.length == LastFourLength },
-                    appearance = form.appearance,
+    }
+    // The picker and the currency list are modals of the app, which need a box to open in.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        CardScreen(
+            title = stringResource(if (state.isEdit) R.string.cc_edit_card else R.string.cc_add_card),
+            onBack = { nav.back() },
+            backDescription = stringResource(R.string.cc_back),
+            bottomBar = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SecondaryButton(
+                        modifier = Modifier.weight(1f).testTag("card_cancel"),
+                        text = stringResource(R.string.cc_cancel),
+                        onClick = { nav.back() }
+                    )
+                    PrimaryButton(
+                        modifier = Modifier.weight(1f).testTag("card_save"),
+                        text = stringResource(if (state.isEdit) R.string.cc_save_changes else R.string.cc_add_card),
+                        enabled = !state.loading && !state.saving,
+                        onClick = { onEvent(EditCardEvent.Save) }
+                    )
+                }
+            }
+        ) {
+            if (state.loading) {
+                CardLoading()
+                return@CardScreen
+            }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CreditCardVisual(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    data = CardVisualData(
+                        nickname = form.nickname.ifBlank {
+                            state.selectedProduct?.name
+                                ?: form.customProductName.ifBlank { stringResource(R.string.cc_new_card) }
+                        },
+                        issuerName = state.selectedBank?.displayName ?: form.customBankName.takeIf { it.isNotBlank() },
+                        productName = state.selectedProduct?.name ?: form.customProductName.takeIf { it.isNotBlank() },
+                        network = form.network,
+                        lastFour = form.lastFour.takeIf { it.length == LastFourLength },
+                        appearance = form.appearance,
+                        art = form.art,
+                        icon = form.icon,
+                    )
                 )
-            )
-            Disclaimer(stringResource(R.string.cc_illustration_note))
+                Disclaimer(stringResource(R.string.cc_illustration_note))
 
-            BankSection(state, onEvent)
-            ProductSection(state, onEvent)
-            DetailsSection(state, onEvent)
-            BillingSection(state, onEvent)
-            OpeningSection(state, onEvent)
-            AppearanceSection(form.appearance) { a -> onEvent(EditCardEvent.Update { it.copy(appearance = a) }) }
-            PreferencesSection(state, onEvent, onRemindersTurnedOn, notificationsNotice)
-            VerticalSpace(24.dp)
+                NameSection(state, onEvent)
+                BankSection(state, onEvent) { bankSheet = true }
+                ProductSection(state, onEvent)
+                MoneySection(state, onEvent) { currencyModal = true }
+                DetailsSection(state, onEvent)
+                BillingSection(state, onEvent)
+                OpeningSection(state, onEvent)
+                DesignSection(
+                    form = form,
+                    onIcon = { iconPicker = true },
+                    onBackground = { backgroundSheet = true },
+                )
+                PreferencesSection(state, onEvent, onRemindersTurnedOn, notificationsNotice)
+                VerticalSpace(24.dp)
+            }
         }
+
+        CurrencyModal(
+            title = stringResource(R.string.choose_currency),
+            initialCurrency = FernCurrency.fromCode(form.currency),
+            visible = currencyModal,
+            dismiss = { currencyModal = false },
+            id = currencyId,
+        ) { code -> update(onEvent) { it.copy(currency = code) } }
+
+        IconLogoPickerModal(
+            visible = iconPicker,
+            initial = pickerSelectionOf(form.icon, form.art),
+            color = form.appearance.accountColor(),
+            logos = LogoOptions(
+                accountName = form.nickname,
+                customImagePath = state.importedImage,
+                fallback = pickerSelectionOf(form.icon, form.art.copy(customLogoPath = null)),
+                onPickImage = pickImage,
+                onRemoveImage = { onEvent(EditCardEvent.RemoveImage) },
+            ),
+            dismiss = {
+                iconPicker = false
+                onEvent(EditCardEvent.SyncImage)
+            },
+            id = pickerId,
+        ) { chosen ->
+            if (chosen != null) {
+                update(onEvent) {
+                    it.copy(
+                        art = it.art.with(chosen),
+                        icon = (chosen as? PickerSelection.Icon)?.id ?: it.icon,
+                        artManual = true,
+                    )
+                }
+            }
+        }
+    }
+
+    if (bankSheet) {
+        BankSelectorSheet(
+            onSelect = { bank ->
+                bankSheet = false
+                onEvent(EditCardEvent.SelectListedBank(bank))
+            },
+            onNotListed = { typed ->
+                bankSheet = false
+                onEvent(EditCardEvent.UseCustomBank(typed))
+            },
+            onDismiss = { bankSheet = false },
+        )
+    }
+    if (backgroundSheet) {
+        // A card without a design of its own is one of the classic looks: show that one as selected.
+        val shown = if (form.art.backgroundDesign == null && form.art.backgroundStyle != AccountBackgroundStyle.Gradient) {
+            form.art.copy(backgroundDesign = CardDesigns.classic(form.appearance.name)?.id)
+        } else {
+            form.art
+        }
+        AccountBackgroundSheet(
+            appearance = shown,
+            accountName = form.nickname.ifBlank { stringResource(R.string.cc_new_card) },
+            accountColor = form.appearance.accountColor(),
+            surface = UI.colors.medium,
+            onChange = { changed -> update(onEvent) { it.withBackground(changed) } },
+            onPickImage = null,
+            onDismiss = { backgroundSheet = false },
+            plainStyles = false,
+        )
+    }
+}
+
+/** The form after the background sheet changed [art]: a classic look is the card's own enum, any other is its art. */
+internal fun CardForm.withBackground(changed: AccountAppearance): CardForm {
+    val design = CardDesigns.find(changed.backgroundDesign)
+    val classic = design?.takeIf { it.group == DesignGroup.Classic }
+        ?.let { d -> CardAppearance.entries.firstOrNull { "classic_" + it.name.lowercase() == d.id } }
+    return if (classic != null) {
+        copy(
+            appearance = classic,
+            art = changed.copy(
+                backgroundStyle = AccountBackgroundStyle.Solid,
+                backgroundColors = emptyList(),
+                backgroundDesign = null,
+            ),
+        )
+    } else {
+        copy(art = changed)
     }
 }
 
@@ -165,46 +321,64 @@ private fun errorRes(state: EditCardState, field: CardFormField): Int? = state.e
 }
 
 @Composable
-private fun BankSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit) {
-    SectionTitle(stringResource(R.string.cc_issuing_bank))
+private fun NameSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit) {
+    SectionTitle(stringResource(R.string.cc_card_details))
+    FormField(
+        value = state.form.nickname,
+        onValueChange = { v -> update(onEvent) { it.copy(nickname = v) } },
+        label = stringResource(R.string.cc_nickname),
+        supportingText = stringResource(R.string.cc_nickname_hint),
+        error = errorRes(state, CardFormField.NICKNAME)?.let { stringResource(it) },
+    )
+}
+
+/** The issuing bank as one compact field: its logo and name, or a prompt; it opens the searchable list of banks. */
+@Composable
+private fun BankSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit, onOpen: () -> Unit) {
     val form = state.form
-    when {
-        state.selectedBank != null -> SelectedRow(
-            title = state.selectedBank.displayName,
-            subtitle = state.selectedBank.name,
-            monogramOf = state.selectedBank.displayName,
-            changeLabel = stringResource(R.string.cc_change),
-            onChange = { onEvent(EditCardEvent.ChangeBank) },
+    val name = state.selectedBank?.displayName ?: form.customBankName.takeIf { form.useCustomBank && it.isNotBlank() }
+    val error = errorRes(state, CardFormField.BANK)?.let { stringResource(it) }
+    Text(
+        modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp),
+        text = stringResource(R.string.cc_issuing_bank),
+        style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray, fontWeight = FontWeight.Bold)
+    )
+    val listed = name?.let(BankCatalog::match)
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .fillMaxWidth()
+            .clip(UI.shapes.r4)
+            .background(UI.colors.medium)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(12.dp)
+            .testTag("card_bank_field"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (listed != null) {
+            AccountLogo(logoKey = listed.id, customLogoPath = null, name = listed.name, color = Fern, size = 40.dp)
+            Spacer(Modifier.width(12.dp))
+        }
+        Text(
+            modifier = Modifier.weight(1f),
+            text = name ?: stringResource(R.string.bank_field_empty),
+            style = UI.typo.b2.style(
+                color = if (name != null) UI.colors.pureInverse else UI.colors.gray,
+                fontWeight = FontWeight.Bold
+            ),
         )
-
-        form.useCustomBank -> {
-            FormField(
-                value = form.customBankName,
-                onValueChange = { v -> update(onEvent) { it.copy(customBankName = v) } },
-                label = stringResource(R.string.cc_bank_name),
-                error = errorRes(state, CardFormField.BANK)?.let { stringResource(it) },
-            )
-            TextButton(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                onClick = { onEvent(EditCardEvent.ChangeBank) }
-            ) { Text(stringResource(R.string.cc_search_catalogue), color = Fern) }
-        }
-
-        else -> {
-            FormField(
-                value = state.bankQuery,
-                onValueChange = { onEvent(EditCardEvent.BankQuery(it)) },
-                label = stringResource(R.string.cc_search_bank),
-                supportingText = stringResource(R.string.cc_search_bank_hint),
-                error = errorRes(state, CardFormField.BANK)?.let { stringResource(it) },
-                imeAction = ImeAction.Search,
-            )
-            state.bankResults.forEach { bank -> BankRow(bank) { onEvent(EditCardEvent.SelectBank(bank)) } }
-            OptionRow(
-                text = stringResource(R.string.cc_bank_not_listed),
-                onClick = { onEvent(EditCardEvent.UseCustomBank(state.bankQuery)) }
-            )
-        }
+        Text(
+            text = stringResource(R.string.cc_change),
+            style = UI.typo.b2.style(color = Fern, fontWeight = FontWeight.Bold)
+        )
+    }
+    error?.let { Text(modifier = Modifier.padding(horizontal = 24.dp), text = it, style = UI.typo.nC.style(color = Red)) }
+    if (form.useCustomBank) {
+        FormField(
+            value = form.customBankName,
+            onValueChange = { v -> update(onEvent) { it.copy(customBankName = v) } },
+            label = stringResource(R.string.cc_bank_name),
+        )
     }
 }
 
@@ -258,19 +432,86 @@ private fun ProductSection(state: EditCardState, onEvent: (EditCardEvent) -> Uni
     }
 }
 
+/** Currency (a list, never typed) and credit limit (optional: empty stays empty, never zero). */
+@Composable
+private fun MoneySection(state: EditCardState, onEvent: (EditCardEvent) -> Unit, onCurrency: () -> Unit) {
+    val form = state.form
+    val locked = state.isEdit && state.hasTransactions
+    CurrencyField(
+        code = form.currency,
+        enabled = !locked,
+        supportingText = if (locked) stringResource(R.string.cc_currency_locked) else null,
+        error = errorRes(state, CardFormField.CURRENCY)?.let { stringResource(it) },
+        onClick = onCurrency,
+    )
+    FormField(
+        value = form.creditLimit,
+        onValueChange = { v -> update(onEvent) { it.copy(creditLimit = v) } },
+        label = stringResource(R.string.cc_credit_limit),
+        error = errorRes(state, CardFormField.LIMIT)?.let { stringResource(it) },
+        keyboardType = KeyboardType.Decimal,
+        prefix = form.currency.takeIf { it.isNotBlank() }?.let { "$it " },
+    )
+}
+
+/** The whole field opens the currency list; it shows the code and the currency's name in the user's language. */
+@Composable
+private fun CurrencyField(
+    code: String,
+    enabled: Boolean,
+    supportingText: String?,
+    error: String?,
+    onClick: () -> Unit,
+) {
+    val name = remember(code) { currencyName(code) }
+    Text(
+        modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp),
+        text = stringResource(R.string.cc_currency),
+        style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray, fontWeight = FontWeight.Bold)
+    )
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .fillMaxWidth()
+            .clip(UI.shapes.r4)
+            .background(UI.colors.medium)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(16.dp)
+            .testTag("card_currency_field"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = code.uppercase().ifBlank { stringResource(R.string.cc_currency) },
+            style = UI.typo.b2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.ExtraBold)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            modifier = Modifier.weight(1f),
+            text = name.orEmpty(),
+            style = UI.typo.b2.style(color = UI.colors.gray, fontWeight = FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    (error ?: supportingText)?.let {
+        Text(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            text = it,
+            style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray)
+        )
+    }
+}
+
+/** A currency's name in the device's language ("Indian Rupee"); the app's own name for one the platform lacks. */
+private fun currencyName(code: String): String? =
+    runCatching { Currency.getInstance(code.uppercase()).displayName }.getOrNull()
+        ?: FernCurrency.fromCode(code)?.name
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailsSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         val form = state.form
-        SectionTitle(stringResource(R.string.cc_card_details))
-        FormField(
-            value = form.nickname,
-            onValueChange = { v -> update(onEvent) { it.copy(nickname = v) } },
-            label = stringResource(R.string.cc_nickname),
-            supportingText = stringResource(R.string.cc_nickname_hint),
-            error = errorRes(state, CardFormField.NICKNAME)?.let { stringResource(it) },
-        )
         FormField(
             value = form.lastFour,
             onValueChange = { v ->
@@ -280,26 +521,6 @@ private fun DetailsSection(state: EditCardState, onEvent: (EditCardEvent) -> Uni
             supportingText = stringResource(R.string.cc_last_four_hint),
             error = errorRes(state, CardFormField.LAST_FOUR)?.let { stringResource(it) },
             keyboardType = KeyboardType.NumberPassword,
-        )
-        FormField(
-            value = form.creditLimit,
-            onValueChange = { v -> update(onEvent) { it.copy(creditLimit = v) } },
-            label = stringResource(R.string.cc_credit_limit_optional),
-            error = errorRes(state, CardFormField.LIMIT)?.let { stringResource(it) },
-            keyboardType = KeyboardType.Decimal,
-            prefix = form.currency.takeIf { it.isNotBlank() }?.let { "$it " },
-        )
-        FormField(
-            value = form.currency,
-            onValueChange = { v -> update(onEvent) { it.copy(currency = v.uppercase().take(CurrencyLength)) } },
-            label = stringResource(R.string.cc_currency),
-            supportingText = if (state.isEdit && state.hasTransactions) {
-                stringResource(R.string.cc_currency_locked)
-            } else {
-                null
-            },
-            error = errorRes(state, CardFormField.CURRENCY)?.let { stringResource(it) },
-            enabled = !(state.isEdit && state.hasTransactions),
         )
         Text(
             modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 4.dp),
@@ -430,36 +651,36 @@ private fun OpeningSection(state: EditCardState, onEvent: (EditCardEvent) -> Uni
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Icon and card background, side by side; each opens its own picker and changes only itself. */
 @Composable
-private fun AppearanceSection(selected: CardAppearance, onSelect: (CardAppearance) -> Unit) {
+private fun DesignSection(form: CardForm, onIcon: () -> Unit, onBackground: () -> Unit) {
     SectionTitle(stringResource(R.string.cc_appearance))
-    FlowRow(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        CardAppearance.entries.forEach { appearance ->
-            val palette = appearance.palette()
-            val name = appearance.name.lowercase().replaceFirstChar { it.uppercase() }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .border(
-                        width = if (appearance == selected) 3.dp else 0.dp,
-                        color = if (appearance == selected) UI.colors.pureInverse else UI.colors.pure,
-                        shape = CircleShape
-                    )
-                    .padding(4.dp)
-                    .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(palette.start, palette.end)))
-                    .clickable(role = Role.RadioButton) { onSelect(appearance) }
-                    .semantics {
-                        contentDescription = name
-                        this.selected = appearance == selected
-                    }
+    val palette = form.appearance.palette()
+    val color = palette.end
+    AppearanceBoxRow {
+        AppearanceBox(
+            label = stringResource(R.string.card_icon),
+            testTag = "card_icon_box",
+            onClick = onIcon,
+        ) {
+            IconBoxPreview(
+                appearance = form.art,
+                name = form.nickname,
+                color = color,
+                iconName = form.icon,
+                tint = Color.White,
+                defaultIcon = R.drawable.ic_custom_account_s,
             )
+        }
+        AppearanceBox(
+            label = stringResource(R.string.card_background),
+            testTag = "card_background_box",
+            onClick = onBackground,
+        ) {
+            // A card without a design of its own shows its classic look.
+            val own = form.art.backgroundDesign != null || form.art.backgroundStyle == AccountBackgroundStyle.Gradient
+            val shown = if (own) form.art else form.art.copy(backgroundDesign = CardDesigns.classic(form.appearance.name)?.id)
+            CardBoxPreview(shown, color)
         }
     }
 }

@@ -51,6 +51,9 @@ data class AccountEntity(
     val backgroundImagePath: String? = null,
     @SerialName("backgroundDim")
     val backgroundDim: Float? = null,
+    /** Id of a card design from the shared gallery (see CardDesigns); null for any other background. */
+    @SerialName("backgroundDesign")
+    val backgroundDesign: String? = null,
 
     @Deprecated("Obsolete field used for cloud sync. Can't be deleted because of backwards compatibility")
     @SerialName("isSynced")

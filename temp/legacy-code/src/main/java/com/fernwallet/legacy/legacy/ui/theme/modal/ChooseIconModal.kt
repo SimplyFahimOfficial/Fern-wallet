@@ -216,7 +216,7 @@ private fun pickerEntries(withLogos: Boolean): List<IconEntry> =
 /** The categories as rows of entries: icons first, then the logos of the category. */
 private fun browseSections(entries: List<IconEntry>): List<Pair<IconCategory, List<List<IconEntry>>>> =
     ICON_CATEGORIES.mapIndexedNotNull { index, category ->
-        val inCategory = entries.filter { it.category == index }
+        val inCategory = entries.filter { it.category == index && !it.isSearchOnly() }
         if (inCategory.isEmpty()) null else category to inCategory.chunked(ICON_PICKER_ICONS_PER_ROW)
     }
 

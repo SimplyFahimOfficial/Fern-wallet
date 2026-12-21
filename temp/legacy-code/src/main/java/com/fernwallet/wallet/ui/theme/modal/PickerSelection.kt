@@ -1,8 +1,11 @@
 package com.fernwallet.wallet.ui.theme.modal
 
 import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.ui.logo.BankCatalog
 import com.fernwallet.ui.logo.LogoCategory
+import com.fernwallet.ui.logo.LogoSpec
 import com.fernwallet.ui.logo.Logos
+import java.util.Locale
 
 /** What the icon and logo picker can hand back. Only the account editor offers more than an [Icon]. */
 sealed interface PickerSelection {
@@ -63,6 +66,8 @@ private fun categoryIndex(title: String): Int = ICON_CATEGORIES.indexOfFirst { i
 /**
  * The registry's logos as picker entries, in the picker's categories. The generic logos (a wallet, a bank, a card ...)
  * are not offered again: the picker has those icons already. Their keys still resolve for the accounts that use one.
+ * The worldwide banks and financial services are searchable by name, abbreviation, alias and country, but not listed
+ * in the category ([isSearchOnly]): there are too many to browse as icons.
  */
 val LOGO_ENTRIES: List<IconEntry> by lazy {
     Logos.all.filter { it.category != LogoCategory.Generic }.map { spec ->
@@ -75,10 +80,18 @@ val LOGO_ENTRIES: List<IconEntry> by lazy {
             },
             label = spec.name,
             names = normalizeSearch("${spec.name} ${spec.id}"),
-            aliases = normalizeSearch("logo ${spec.aliases.joinToString(" ")}"),
+            aliases = normalizeSearch("logo ${spec.aliases.joinToString(" ")} ${spec.countryNames()}"),
         )
     }
 }
 
 /** The registry key of a logo entry, or null for an icon. */
 fun IconEntry.logoKey(): String? = if (id.startsWith(LogoEntryPrefix)) id.removePrefix(LogoEntryPrefix) else null
+
+// The country in English and in the device's language, so "india" and "indien" both find an Indian bank.
+private fun LogoSpec.countryNames(): String =
+    country?.let { listOf(BankCatalog.countryName(it, Locale.ENGLISH), BankCatalog.countryName(it)).distinct().joinToString(" ") }
+        .orEmpty()
+
+/** A worldwide bank: found by search, not shown when browsing a category. */
+fun IconEntry.isSearchOnly(): Boolean = logoKey()?.let { it in BankCatalog.worldwideIds } == true

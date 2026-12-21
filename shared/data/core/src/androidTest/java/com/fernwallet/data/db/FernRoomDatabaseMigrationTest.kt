@@ -13,6 +13,7 @@ import com.fernwallet.data.db.migration.Migration130to131_CreditCards
 import com.fernwallet.data.db.migration.Migration131to132_AccountAppearance
 import com.fernwallet.data.db.migration.Migration132to133_Indexes
 import com.fernwallet.data.db.migration.Migration133to134_BudgetPeriods
+import com.fernwallet.data.db.migration.Migration134to135_CardDesigns
 import com.fernwallet.data.model.LoanType
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
@@ -422,6 +423,34 @@ class FernRoomDatabaseMigrationTest {
             }
         }
         db.close()
+    }
+
+    @Test
+    fun migrate134to135_CardDesigns_keepsAccountsAndLeavesTheDesignEmpty() {
+        val accountId = UUID.randomUUID().toString()
+        helper.createDatabase(TestDb, 134).apply {
+            execSQL(
+                "INSERT INTO accounts (name, currency, color, icon, orderNum, includeInBalance, type, backgroundStyle, " +
+                    "backgroundColors, isSynced, isDeleted, id) VALUES " +
+                    "('Card', 'INR', 42, 'cash', 2.0, 1, 'ASSET', 'Gradient', 'FFE91E63,FF3F51B5', 0, 0, '$accountId')"
+            )
+            close()
+        }
+
+        // Validates every table, column and index against the exported v135 schema.
+        val newDb = helper.runMigrationsAndValidate(TestDb, 135, true, Migration134to135_CardDesigns())
+
+        newDb.query(
+            "SELECT name, backgroundStyle, backgroundColors, backgroundDesign FROM accounts WHERE id = '$accountId'"
+        ).apply {
+            moveToFirst() shouldBe true
+            getString(0) shouldBe "Card"
+            getString(1) shouldBe "Gradient"
+            getString(2) shouldBe "FFE91E63,FF3F51B5"
+            isNull(3) shouldBe true // the background it already had
+            close()
+        }
+        newDb.close()
     }
 
     companion object {

@@ -20,7 +20,7 @@ sealed interface LogoArt {
  * @param brandColor ARGB of the badge, or null to use the account's colour (generic icons).
  */
 @Immutable
-@Suppress("DataClassTypedIDs") // the id is a stable string key stored in the database
+@Suppress("DataClassTypedIDs", "DataClassDefaultValues") // the id is a stable string key stored in the database
 data class LogoSpec(
     val id: String,
     val name: String,
@@ -28,13 +28,17 @@ data class LogoSpec(
     val category: LogoCategory,
     val art: LogoArt,
     val brandColor: Long?,
+    /** ISO 3166 country of a bank or financial service; null for a global network or a generic icon. */
+    val country: String? = null,
+    val kind: BankKind? = null,
 )
 
 object Logos {
     /** Logo key meaning "the account name's initials on the account colour". */
     const val InitialsKey = "initials"
 
-    val all: List<LogoSpec> = BrandLogos + GenericLogos
+    /** The registry: the brand glyphs and generic icons, then the worldwide banks and financial services. */
+    val all: List<LogoSpec> = BrandLogos.map { it.withOrigin() } + GenericLogos + BankCatalog.specs
 
     private val byId = all.associateBy { it.id }
 

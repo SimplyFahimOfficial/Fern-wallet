@@ -257,6 +257,8 @@ fun EditCreditCardUiTest(isDark: Boolean) {
                 today = CardSamples.today,
                 catalogueVerifiedOn = "2026-10-27",
                 saving = false,
+                importedImage = null,
+                imageImportFailed = false,
             ),
             onEvent = {}
         )
@@ -299,6 +301,8 @@ fun EditCreditCardBankSearchUiTest(isDark: Boolean) {
                 today = CardSamples.today,
                 catalogueVerifiedOn = "2026-10-27",
                 saving = false,
+                importedImage = null,
+                imageImportFailed = false,
             ),
             onEvent = {}
         )
