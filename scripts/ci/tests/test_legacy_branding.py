@@ -82,7 +82,7 @@ EXCEPTIONS: dict[str, tuple[str, list[str]]] = {
     "docs/Package-Identity.md": ("migration record: before and after names", [
         r"com\.ivy\.(?:wallet|widget|data)(?:\.[\w*{},]+)*", r"com\.ivy\.\*", "`com.ivy` names", r"ivy\.wallet\.intent\.action\.add_transaction",
         r"ivy\.automate\.\*", r"`ivy\.\*`", r"`Ivy\*`", "`IvyTheme`", "`IvyTypography`", '"Ivy" colour', "`IvyExplicit`", "`Ivy-Apps`",
-        "com.github.Ivy-Apps", "Ivy Apps", "Ivy Wallet", "Ivy publishing", PRESET, "`Ivy`", *LEGACY_STORAGE, r"ivy_wallet\.preferences_pb",
+        "com.github.Ivy-Apps", "Ivy Apps", "Ivy Wallet", "Ivy publishing", PRESET, "`Ivy`", r"ivy_wallet_datastore_v1\.preferences_pb", r"ivy_wallet_prefs\.xml", r"ivywallet\.db", r"ivy_wallet\.preferences_pb",
         "IVY7834!DEbug", "ivy-widget"]),
     # Import of Ivy exports and backups.
     "temp/legacy-code/src/main/java/com/fernwallet/legacy/domain/deprecated/logic/csv/CSVMapper.kt": ("Ivy export format", lit("old Ivy exports")),
@@ -128,7 +128,7 @@ def file_names(root: pathlib.Path = ROOT) -> list[str]:
 def allowed(path: str, line: str, exceptions=EXCEPTIONS, skip: tuple[str, int] | None = None) -> bool:
     for i, rx in enumerate(exceptions.get(path, ("", []))[1]):
         if skip != (path, i):
-            line = re.sub(rx, "", line)
+            line = re.sub(rf"(?<!\w)(?:{rx})(?!\w|\.\w)", "", line)  # whole identifiers only
     return "ivy" not in line.lower()
 
 
@@ -175,6 +175,21 @@ class MatcherTest(unittest.TestCase):
         self.assertTrue(allowed(path, '        database = "ivywallet.db",'))
         self.assertFalse(allowed(path, "// uses com.ivy.wallet.LegacyThing"))
         self.assertFalse(allowed(path, 'val x = "ivy_wallet_other"'))
+
+    def test_approved_names_need_exact_identifier_boundaries(self):
+        storage = "shared/base/src/main/java/com/fernwallet/base/storage/StorageIdentity.kt"
+        for ok in ('"ivywallet.db",', '"ivy_wallet_datastore_v1",', '"ivy_wallet_prefs",'):
+            self.assertTrue(allowed(storage, ok), ok)
+        for bad in ('"ivy_wallet_datastore_v10",', '"ivywallet.db2",', '"ivy_wallet_prefs_v2",', '"xivywallet.db",',
+                    '"ivywallet.db.old",', '"ivy_wallet_prefs.xml2",'):
+            self.assertFalse(allowed(storage, bad), bad)
+        doc = "docs/Package-Identity.md"
+        self.assertTrue(allowed(doc, "| `ivy_wallet_datastore_v1.preferences_pb` | x |"))
+        self.assertTrue(allowed(doc, "| `ivy_wallet_prefs.xml` (+ `.bak`) | x |"))
+        self.assertFalse(allowed(doc, "| `ivy_wallet_prefs_v2.xml` | x |"))
+        self.assertFalse(allowed(doc, "`ivywallet.db2`"))
+        self.assertFalse(allowed("app/src/main/AndroidManifest.xml", 'android:name="com.ivy.wallet.PaymentTileServiceX"'))
+        self.assertFalse(allowed("README.md", "Ivy Wallets"))
 
     def test_a_pinned_name_does_not_cover_a_second_reference_on_its_line(self):
         self.assertFalse(allowed("app/src/main/AndroidManifest.xml", 'android:name="com.ivy.wallet.PaymentTileService" tools:x="ivy"'))
