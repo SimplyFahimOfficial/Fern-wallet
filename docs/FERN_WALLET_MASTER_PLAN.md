@@ -50,7 +50,7 @@ The plan fixes money and data first, then privacy and performance, then upgrades
 | History | 1,700 commits (upstream Ivy Wallet plus Fern work) |
 | App version | `2025.07.17` (206), inherited from Ivy; first Fern release is still "Unreleased" in `CHANGELOG.md` |
 | Application ID | `com.fernwallet.app` (Kotlin packages remain `com.fernwallet.*`) |
-| Database | Room, version 132, file `ivywallet.db` |
+| Database | Room, version 132, file `ivywallet.db` (`fernwallet.db` since PR-16) |
 | SDK levels | `minSdk` 28, `targetSdk` 36 (34 before PR-09), `compileSdk` 37.1 (since PR-08) |
 | Toolchain | Kotlin 2.4.21, AGP 9.5.0, Gradle 9.9.3, KSP 2.3.14, JVM target 17 |
 | UI | Compose 1.13.1, Material 3 1.5.0, Glance 1.2.0, Coil 2.7.0 (1.7.8, 1.2.1 and 1.1.0 before PR-08) |
@@ -610,11 +610,11 @@ Fern already follows the right model: respond on press, track the finger, haptic
 
 | Family | Count | Used for | Source and licence |
 |---|---|---|---|
-| `ic_vue_*` | 305 | Category and account icons the user can pick (groups: crypto 61, brands 36, main 34, money 29, and others) | Iconsax, credited in Attributions. Licence terms must be confirmed (`ICO-03`). |
+| `ic_vue_*` | 416 | Category and account icons the user can pick: the 305 stored IDs plus 111 new `ic_vue_tabler_*`, in 19 categories together with the 74 first-section `ic_custom_*` icons (490 icons) | 414 Tabler Icons outlines (MIT), the CSS-Next logo (a Simple Icons glyph, CC0) and one coin logo (Ethereum Classic, CC BY 4.0); Iconsax before PR-16. Verdict and evidence per icon: `ICON_LICENSES.md`, `scripts/icons/picker_icons.tsv` |
 | `ic_custom_*_s / _m / _l` | 238 (about 79 icons in 3 sizes) | Older Ivy category icons | Inherited from Ivy Wallet with the code |
 | Other `ic_*` | about 146 | App chrome: back, add, delete, calendar, filter, settings | Ivy Wallet, mixed styles |
 | `home_more_menu_*` | 11 | Hub tiles | Ivy Wallet |
-| `logo_*` | 16 | Bank and network glyphs | Simple Icons, CC0 data; trademarks of their owners (`LOGO_LICENSES.md`) |
+| `logo_*` | 16 (plus 8 `ic_logo_*`) | Glyphs of the account logo registry (48 logos, shown in the one icon and logo picker) | Simple Icons, CC0 data; trademarks of their owners (`LOGO_LICENSES.md`); the 8 generic ones are Material Symbols and are not offered again where the picker has the icon |
 | `fern_icon_*`, launcher | 8 plus mipmaps | App icons (Fern, Mono, Graphite, Midnight) and themed icon | Fern |
 | PNG illustrations | 12 files, about 1.6 MB | Onboarding, import guides, donate | Ivy Wallet |
 | `material-icons-extended` | 18 references in code | Newer screens | Google, Apache-2.0 |
@@ -625,10 +625,32 @@ Three icon families with different stroke weights and corner styles are visible 
 
 Split icons by role, because the roles have different constraints:
 
-1. **User-chosen icons (categories, accounts, loans)** are data. Their resource names are stored in the database (`icon` columns in `accounts`, `categories`, `loans`, `tags`). They cannot be renamed or removed without a data migration. Keep the set and its names. Do not restyle it in this plan.
+1. **User-chosen icons (categories, accounts, loans)** are data. Their resource names are stored in the database (`icon` columns in `accounts`, `categories`, `loans`, `tags`). They cannot be renamed or removed without a data migration. Keep the set and its names (`docs/compat/icon-ids.txt`); PR-16 replaced the artwork behind the 305 IDs and added icons under new IDs, see 10.3.
 2. **App chrome icons** (about 150) are not data. Standardize them on one family.
-3. **Brand marks** stay on the documented Simple Icons rule.
+3. **Brand marks** (account logos) stay on the documented Simple Icons rule; the picker's brand and coin icons ship only where the owner licenses them (10.3).
 4. **App icons** stay.
+
+### 10.3 The icon and logo picker (PR-16)
+
+- **One picker.** The category, loan and account editors open the same picker (`ChooseIconModal.kt`). It lists 490 icons in 19 categories (Banking & Payments, Income & Expenses, Savings & Investments, Loans & Insurance, Food & Groceries, Shopping, Transport & Vehicles, Travel, Home & Utilities, Health & Fitness, Education, Entertainment & Gaming, Subscriptions & Services, Business & Technology, Family & Pets, Gifts & Donations, Brands & Apps, Cryptocurrency, Others). The account editor adds the registry's logos to the same categories, the account's initials and a custom image, first in the list; it has one entry point (the icon bubble next to the name) where it had an icon row and a logo sheet. The generic logos (a wallet, a bank, a card ...) are not offered again: the picker has those icons, and their keys still resolve.
+- **Search.** A round button at the bottom end grows into a bar above the keyboard. It is offline, matches names, categories, brands, coins and synonyms in any script (Latin accents are ignored, other scripts are kept) and the words the app already has in the user's language, ranks exact before prefix before partial, and puts the best match next to the bar. Picking a result closes the search, hides the keyboard and shows Save. The categories keep their scroll position. The picker draws above the editor that opened it (`FernModal` layer), which is what made the button unusable from the editors before.
+- **Custom image.** Chosen with the system Photo Picker (no storage permission), imported by `AccountMediaStore` (decoded, scaled to at most 256 px, written as a PNG: shape, colours and transparency kept), previewed, replaced or removed; the editor deletes imports it does not keep and backups carry the file as before.
+- **Licences.** An icon, logo or coin ships as artwork only where its owner licenses or expressly permits it; a missing licence or guideline is not permission, and every fallback row names the page that was checked (`picker_icons.tsv`, `ICON_LICENSES.md`). The generator and `test_picker_icon_sources.py` enforce it.
+- **Before and after** of every icon, by category: `docs/icon-picker/`.
+
+### 10.4 Account and credit card appearance (PR-16)
+
+- **Three choices on the account editor.** `[ Icon ] [ Icon background ] [ Card background ]`, equal-width boxes with a preview and a label (`AppearanceBoxes.kt`). *Icon* opens the one picker of 10.3. *Icon background* opens the account colours the editor always offered (the 51 presets of `FernColorPicker`; **the editor never had a custom-colour picker, and none was added**). *Card background* opens the gallery of 10.5 and, under it, the custom gradient and image the editor already had. The "Select a color" strip and the Background row are gone; the icon beside the name stays and updates live. A card that followed the account colour (the old default) keeps its colour when the icon background changes, so each box changes only itself.
+- **Credit card editor.** Card name, one compact issuing-bank field (opens a searchable sheet), currency, credit limit, last four and network, billing, opening balance, the two design boxes `[ Icon ] [ Card background ]`, preferences; Save and Cancel at the bottom. "Credit limit" has no "(optional)" label; it is still optional, an empty limit stays empty and is never saved as zero (`CardFormValidator`, unchanged). The currency is chosen from the same searchable list as the account editor and shows the code and the currency's name in the device's language; it stays locked while the card has transactions. Every other field, validation and calculation is unchanged. The card's icon and background are saved in its account's appearance (no change to the `credit_cards` table); the legacy `CardAppearance` is kept, and the six classic looks are the first category of the gallery.
+- **The + of Accounts.** Opens a sheet with "Add account" and "Add credit card" (`AddAccountSheet.kt`); each goes to the flow it always had (the account modal, `EditCreditCardScreen`). The sheet closes on a tap outside, on back and by dragging.
+- **Bank selector.** `BankSelectorSheet` opens on 12 banks for the device's country (its region's, or a few large markets, where the catalogue has none), searches name, abbreviation, alias and country (accents and case ignored, best match first), and "Browse all by country" lists everything under its country, the device's first and then its region's, in a lazy list that scrolls on its own. Choosing a bank sets its logo as the card's icon unless the user chose the icon themselves; it never locks it.
+
+### 10.5 Worldwide bank catalogue and card designs (PR-16)
+
+- **Banks.** 459 entries beyond the 48 of the first registry (507 in all), in 61 countries over all seven regions of the brief (`BankTable.kt`). The Indian list of the brief is complete. 14 were added to the first 445 to keep the card catalogue whole: ten Indian banks of `card_catalogue.json` that the new selector did not reach, and the Indian arms of HSBC, Citibank, Standard Chartered and DBS. **Real artwork: 16 single-colour glyphs (bundled earlier) and no original-colour logo**; the other 491 show the pictogram of their kind on a badge colour (approximate, not checked against brand guidelines). What was read for each owner, and what it said, is `scripts/logos/bank_logo_audit.tsv` and `LOGO_LICENSES.md`; `LogoArt.Original` (own colours, untinted, on white) is ready for the first logo whose owner grants it. Everything is bundled and offline.
+- **Which bank is which.** The selector's entries are tied to the card catalogue by `BankLinks`, one explicit row per catalogue bank, never by name or abbreviation: "SCB" is Standard Chartered and Siam Commercial Bank, "BCP" a bank in Peru and one in Portugal, "TD Bank", "CS", "KB", "MoMo" and "Airtel Money" are shared the same way. A bank without a link is saved as a custom bank under its name, with its logo; reopening a card shows the same bank and products. `BankLinksTest`, `BankCatalogTest` (the shared names are listed and must stay exactly those) and `CreditCardEditorFlowTest` (real touches, real database) check it.
+- **Searchable in the picker, not listed.** The picker lists the first 48 as before; the other 459 are found by search only (name, abbreviation, alias, country), so the categories do not grow by hundreds of entries.
+- **Card designs.** 59 designs in 15 categories (the six classic looks, minimal solids, matte and graphite, ivory and cream, emerald and forest, midnight and navy, burgundy, violet and lavender, gold/silver/platinum-inspired, geometric, waves and curves, fine lines, topographic, frosted and textured, AMOLED), drawn with paths and gradients (`CardDesignPainter.kt`; no bitmaps, nothing animates, one cached draw per size). Ink contrast is at least 4.5:1 on every colour (a test checks all of them; the six classic looks keep the colours and the 4.47:1 they always had). A design is stored as its id in a new nullable column `accounts.backgroundDesign` (migration 134 to 135, additive, null for every existing row), beside the gradient colours it was made from, so an older reader still shows a gradient. Backups carry the field and old backups lack it.
 
 #### ICO-01 One family for app chrome: Material Symbols Rounded
 - **Priority / Category / Evidence**: P2 / Iconography / Verified (inventory)
@@ -649,8 +671,8 @@ Split icons by role, because the roles have different constraints:
 - **Complexity**: S after the check. **Gain**: up to about 160 fewer files.
 
 #### ICO-03 Confirm the Iconsax licence
-- **Priority / Category / Evidence**: P2 / Licensing / Open question
-- **Status**: **Documented in PR-10 Part A; the answer is still open.** `ICON_LICENSES.md` records where the 305 icons came from, the publisher's current terms (proprietary free licence: no loose-file redistribution, personal licence) and why that is not an obvious fit for a GPL-3.0 repository, plus two ways forward (ask the publisher, or replace them under the same resource names). The owner has to choose; nothing was removed. **Audit follow-up (Part A): investigated, still unresolved.** `ICON_LICENSES.md` now has the publisher's terms with dates (proprietary Free licence; redistribution of loose icon files forbidden; V1 downloads fall under it today), why a public GPL-3.0 source tree does not obviously fit, what is preserved (all 305 files and IDs; `test_icon_ids.py` fails if an ID loses its file or a file is not offered), and a migration that never touches stored IDs (ask first; replace artwork in place with Material Symbols or Simple Icons group by group; no data migration; keep unreplaced files rather than delete). Nothing was replaced.
+- **Priority / Category / Evidence**: P2 / Licensing / Resolved
+- **Status**: **Resolved in PR-16 by replacement.** The 305 `ic_vue_*` files keep their IDs and now hold Tabler Icons outlines (MIT); five brand or coin logos ship where their owner licenses them (Android, CSS, HTML5, JavaScript, Ethereum Classic) and every other brand or coin is a pictogram. Sources, licences and the evidence per file are in `ICON_LICENSES.md` (generator `scripts/icons/replace_picker_icons.py`). No Iconsax artwork is left.
 - **Where**: `feature/attributions/.../AttributionsProvider.kt:16` credits Iconsax with a link; no licence text is in the repository.
 - **Action**: Record the licence under which the 305 `ic_vue_*` icons are distributed in a new `ICON_LICENSES.md`, next to `LOGO_LICENSES.md`. If the terms are not compatible with redistribution in a GPL-3.0 app, plan a like-for-like replacement that keeps the resource names. This plan does not assert a problem; it asserts that the answer is not written down.
 
@@ -1531,7 +1553,8 @@ Rule: prefer what the platform and AndroidX already provide. Every row is either
 | Material Symbols (Rounded) | Apache-2.0 | App chrome icons (`ICO-01`) |
 | Raleway, Open Sans (variable) | SIL OFL 1.1 | Existing typefaces; variable files for size |
 | Simple Icons | CC0 for icon data; marks remain trademarks | Existing rule in `LOGO_LICENSES.md`; no change |
-| Iconsax (`ic_vue_*`) | To be confirmed (`ICO-03`) | Existing category icons |
+| Tabler Icons | MIT, Copyright (c) 2020-2026 Paweł Kuna | The 414 `ic_vue_*` picker icons; notice in `ICON_LICENSES.md` and the Attributions screen |
+| Former Iconsax IDs (`ic_vue_*`) | MIT (Tabler) per file, plus the licensed logos (`ICON_LICENSES.md`) | Replaced in PR-16 (`ICO-03`) |
 
 ### 18.6 Design references (for inspiration, not copying)
 

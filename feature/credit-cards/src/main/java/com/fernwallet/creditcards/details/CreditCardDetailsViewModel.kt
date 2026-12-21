@@ -132,7 +132,7 @@ class CreditCardDetailsViewModel @Inject constructor(
             notFound = !loading && item == null,
             name = item?.account?.name?.value.orEmpty(),
             currency = item?.account?.asset?.code.orEmpty(),
-            visual = item?.let { mapper.visual(it.account.name.value, it.card) },
+            visual = item?.let { mapper.visual(it.account, it.card) },
             overview = item?.overview,
             status = item?.card?.status ?: CardStatus.ACTIVE,
             statementDayConfigured = item?.card?.statementDay != null,

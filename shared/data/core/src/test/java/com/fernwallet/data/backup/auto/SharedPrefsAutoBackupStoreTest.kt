@@ -8,6 +8,8 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Test
+import java.io.File
+import kotlin.io.path.createTempDirectory
 
 /**
  * The real store on preferences that behave like Android's: a commit changes memory first and then writes the file,
@@ -70,6 +72,11 @@ class SharedPrefsAutoBackupStoreTest {
 
     private fun storeOn(preferences: SharedPreferences): SharedPrefsAutoBackupStore {
         val context = mockk<Context>()
+        val dir = createTempDirectory().toFile() // empty: nothing for the storage migration to move
+        every { context.applicationContext } returns context
+        every { context.getDatabasePath(any()) } answers { File(dir, firstArg<String>()) }
+        every { context.filesDir } returns dir
+        every { context.dataDir } returns dir
         every { context.getSharedPreferences(any(), any()) } returns preferences
         return SharedPrefsAutoBackupStore(SharedPrefs(context))
     }

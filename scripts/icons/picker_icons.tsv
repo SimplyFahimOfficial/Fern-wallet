@@ -1,0 +1,441 @@
+# Icon picker catalogue (ICO-02, ICO-04). One row per picker icon, in picker order inside each category.
+#
+# The IDs of the original 305 icons never change (a category or account stores the name, see
+# docs/compat/icon-ids.txt); only their artwork does. New icons are ic_vue_tabler_<tabler name> and are added to that
+# list. The Fern icons of the picker's first section (ic_custom_*) are not generated: see picker_fern_icons.tsv.
+#
+# category: one of the keys of CATEGORIES in replace_picker_icons.py (its titles and search synonyms live there)
+# source:   tabler       a Tabler Icons outline icon (MIT), converted to a stroked vector drawable
+#           simpleicons  a Simple Icons glyph (CC0-1.0 data), only where its source is a logo the owner licenses
+#           cryptoicons  a spothq/cryptocurrency-icons "black" glyph (CC0-1.0 file), only for a coin logo the owner licenses
+#           No text is generated: no initials and no ticker placeholders.
+# name:     the file name without .svg in the source package
+# verdict:  generic       a pictogram or character, not an owner-supplied logo
+#           licensed      the owner licenses or expressly permits the logo (CC0, CC BY, MIT, "free to use", the owner's
+#                         own grant) and no owner term forbids recolouring, outlining or redrawing; the evidence is the
+#                         owner's page or licence file, and the credit it requires is in ICON_LICENSES.md and the app
+#           fallback      NO logo is bundled: the owner's terms forbid it (modification, recolouring, outlining, official
+#                         files only, permission), or no owner terms could be found or read, or no artwork exists in an
+#                         allowed source; a Tabler pictogram that describes the product stands in. A missing licence is
+#                         never permission: the evidence names the page that was checked
+# label:    the name TalkBack reads and the picker's search matches first
+# aliases:  extra search words, comma separated (Tabler's own tags are added by the generator)
+# evidence: for licensed and fallback rows the page or licence the verdict rests on, and what it says
+#
+# id	category	source	name	verdict	label	aliases	evidence
+building_bank	banking	tabler	building-bank	generic	Building bank	bank,branch,atm	
+money_card	banking	tabler	credit-card	generic	Credit card	card,debit,visa,mastercard	
+money_card_coin	banking	tabler	credit-card-refund	generic	Card refund	cashback,refund	
+money_card_receive	banking	tabler	cash-move-back	generic	Card receive	income,deposit	
+money_card_send	banking	tabler	cash-move	generic	Card send	payment,transfer	
+money_dollar	banking	tabler	currency-dollar	generic	Currency dollar	usd,money,cash	
+money_security_card	banking	tabler	shield-dollar	generic	Secure card	secure,payment,protection	
+money_transfer	banking	tabler	arrows-exchange	generic	Arrows exchange	transfer,swap,exchange	
+money_wallet	banking	tabler	wallet	generic	Wallet	money,purse	
+money_wallet_cards	banking	tabler	credit-card-hand	generic	Credit card hand	wallet,cards	
+money_wallet_empty	banking	tabler	wallet-off	generic	Wallet off	empty,broke,no money	
+tabler_currency_euro	banking	tabler	currency-euro	generic	Currency euro	eur,europe	
+tabler_currency_pound	banking	tabler	currency-pound	generic	Currency pound	gbp,sterling,uk	
+tabler_currency_yen	banking	tabler	currency-yen	generic	Currency yen	jpy,japan	
+tabler_currency_rupee	banking	tabler	currency-rupee	generic	Currency rupee	inr,india	
+tabler_currency_renminbi	banking	tabler	currency-renminbi	generic	Currency renminbi	cny,yuan,china	
+tabler_currency_won	banking	tabler	currency-won	generic	Currency won	krw,korea	
+tabler_currency_lira	banking	tabler	currency-lira	generic	Currency lira	try,turkey	
+tabler_currency_ruble	banking	tabler	currency-ruble	generic	Currency ruble	rub,russia	
+tabler_qrcode	banking	tabler	qrcode	generic	Qrcode	scan,pay,upi	
+tabler_cash_register	banking	tabler	cash-register	generic	Cash register	pos,till,checkout	
+money_receipt_empty	income	tabler	receipt	generic	Receipt	bill,invoice	
+money_receipt_items	income	tabler	receipt-2	generic	Receipt	bill,invoice,shopping list	
+money_recive	income	tabler	arrow-down-left	generic	Arrow down left	income,receive,deposit	
+money_send	income	tabler	arrow-up-right	generic	Arrow up right	expense,send,payment	
+money_wallet_money	income	tabler	cash	generic	Cash	cash,salary,money	
+tabler_cash_minus	income	tabler	cash-minus	generic	Cash minus	spending,cost	
+tabler_trending_down	income	tabler	trending-down	generic	Trending down	loss,decrease,drop	
+tabler_moneybag	income	tabler	moneybag	generic	Moneybag	salary,wages,earnings	
+tabler_report_money	income	tabler	report-money	generic	Report money	report,statement,summary	
+tabler_calendar_dollar	income	tabler	calendar-dollar	generic	Calendar dollar	payday,salary,due date	
+chart_chart	savings	tabler	chart-bar	generic	Chart bar	statistics,stats,report	
+chart_diagram	savings	tabler	chart-line	generic	Chart line	graph,growth	
+chart_graph	savings	tabler	chart-histogram	generic	Chart histogram	bars,stats	
+chart_status_up	savings	tabler	chart-area-line	generic	Chart area line	profit,growth	
+chart_trend_up	savings	tabler	trending-up	generic	Trending up	profit,increase,growth	
+money_archive	savings	tabler	stack-2	generic	Stash	savings,pile	
+money_coins	savings	tabler	coins	generic	Coins	coins,change,savings	
+tabler_pig_money	savings	tabler	pig-money	generic	Pig money	piggy bank,savings,save	
+tabler_pig	savings	tabler	pig	generic	Pig	piggy bank	
+tabler_target_arrow	savings	tabler	target-arrow	generic	Target arrow	goal,target,aim	
+tabler_chart_pie	savings	tabler	chart-pie	generic	Chart pie	portfolio,allocation,budget	
+tabler_chart_donut_3	savings	tabler	chart-donut-3	generic	Chart donut	budget,allocation	
+tabler_seedling	savings	tabler	seedling	generic	Seedling	grow,investment,growth	
+tabler_lock_dollar	savings	tabler	lock-dollar	generic	Lock dollar	deposit,fixed deposit,secure savings	
+tabler_home_dollar	savings	tabler	home-dollar	generic	Home dollar	real estate,property,rent income	
+main_lifebuoy	loans	tabler	lifebuoy	generic	Lifebuoy	help,support,insurance,rescue	
+money_percentage	loans	tabler	percentage	generic	Percentage	interest,rate,tax	
+security_shield	loans	tabler	shield	generic	Shield	insurance,protection,safe	
+security_shield_person	loans	tabler	user-shield	generic	User shield	insurance,life insurance	
+security_shield_security	loans	tabler	shield-check	generic	Shield check	insurance,verified,safe	
+tabler_contract	loans	tabler	contract	generic	Contract	agreement,mortgage,lease	
+tabler_calendar_due	loans	tabler	calendar-due	generic	Calendar due	due date,deadline,installment,emi	
+tabler_clock_dollar	loans	tabler	clock-dollar	generic	Clock dollar	late fee,payment due,overdue	
+tabler_umbrella	loans	tabler	umbrella	generic	Umbrella	insurance,cover,rain	
+tabler_shield_heart	loans	tabler	shield-heart	generic	Shield heart	health insurance,life insurance	
+tabler_file_certificate	loans	tabler	file-certificate	generic	File certificate	policy,insurance policy,certificate	
+tabler_credit_card_off	loans	tabler	credit-card-off	generic	Credit card off	debt,credit card debt,blocked card	
+main_coffee	food	tabler	coffee	generic	Coffee	cafe,tea,drink	
+main_milk	food	tabler	milk	generic	Milk	dairy,drink	
+tabler_pizza	food	tabler	pizza	generic	Pizza	fast food,takeaway,dinner	
+tabler_burger	food	tabler	burger	generic	Burger	fast food,takeaway,lunch	
+tabler_salad	food	tabler	salad	generic	Salad	healthy,vegetarian,lunch	
+tabler_apple	food	tabler	apple	generic	Apple	fruit,groceries	
+tabler_carrot	food	tabler	carrot	generic	Carrot	vegetables,groceries	
+tabler_cheese	food	tabler	cheese	generic	Cheese	dairy,groceries	
+tabler_fish	food	tabler	fish	generic	Fish	seafood,groceries	
+tabler_meat	food	tabler	meat	generic	Meat	steak,groceries,butcher	
+tabler_bread	food	tabler	bread	generic	Bread	bakery,groceries	
+tabler_ice_cream_2	food	tabler	ice-cream-2	generic	Ice cream	dessert,sweet	
+tabler_beer	food	tabler	beer	generic	Beer	bar,pub,alcohol,drinks	
+tabler_glass_full	food	tabler	glass-full	generic	Glass full	drink,juice,water,bar	
+tabler_chef_hat	food	tabler	chef-hat	generic	Chef hat	cooking,restaurant,chef	
+tabler_tools_kitchen_2	food	tabler	tools-kitchen-2	generic	Tools kitchen	restaurant,dining,cutlery,eat out	
+delivery_box	shopping	tabler	box	generic	Box	parcel,package	
+delivery_box1	shopping	tabler	box-multiple	generic	Box multiple	parcel,package	
+delivery_package	shopping	tabler	package	generic	Package	parcel,return	
+delivery_receive	shopping	tabler	package-import	generic	Package import	delivery,parcel,receive	
+money_discount	shopping	tabler	discount	generic	Discount	sale,coupon,promo	
+money_receipt_discount	shopping	tabler	receipt-tax	generic	Receipt tax	tax,receipt	
+money_tag	shopping	tabler	tag	generic	Tag	price,label	
+money_ticket_discount	shopping	tabler	rosette-discount	generic	Rosette discount	coupon,voucher	
+shop_bag	shopping	tabler	basket	generic	Basket	basket,groceries,market	
+shop_bag1	shopping	tabler	shopping-bag	generic	Shopping bag	bag,mall,purchase	
+shop_barcode	shopping	tabler	barcode	generic	Barcode	scan,product	
+shop_cart	shopping	tabler	shopping-cart	generic	Shopping cart	cart,trolley,purchase	
+shop_shop	shopping	tabler	building-store	generic	Building store	store,market,boutique	
+tabler_shirt	shopping	tabler	shirt	generic	Shirt	clothes,clothing,apparel,fashion	
+tabler_hanger	shopping	tabler	hanger	generic	Hanger	clothes,wardrobe,fashion	
+tabler_shoe	shopping	tabler	shoe	generic	Shoe	footwear,sneakers,shoes	
+tabler_sunglasses	shopping	tabler	sunglasses	generic	Sunglasses	accessories,fashion	
+tabler_shopping_cart_discount	shopping	tabler	shopping-cart-discount	generic	Shopping cart discount	sale,deal,offers	
+delivery_truck	transport	tabler	truck	generic	Truck	delivery,shipping,moving	
+transport_bus	transport	tabler	bus	generic	Bus	public transport,commute	
+transport_car	transport	tabler	car	generic	Car	vehicle,auto,taxi	
+transport_car_wash	transport	tabler	car-crane	generic	Car crane	car wash,vehicle	
+transport_gas	transport	tabler	gas-station	generic	Gas station	fuel,petrol,diesel	
+transport_train	transport	tabler	train	generic	Train	railway,commute,metro	
+tabler_bike	transport	tabler	bike	generic	Bike	bicycle,cycling	
+tabler_motorbike	transport	tabler	motorbike	generic	Motorbike	motorcycle,scooter	
+tabler_scooter	transport	tabler	scooter	generic	Scooter	e-scooter,moped	
+tabler_car_garage	transport	tabler	car-garage	generic	Car garage	parking,garage,car repair	
+tabler_charging_pile	transport	tabler	charging-pile	generic	Charging pile	ev,electric car,charging	
+tabler_road	transport	tabler	road	generic	Road	toll,highway	
+tabler_engine	transport	tabler	engine	generic	Engine	car repair,mechanic,service	
+location_discover	travel	tabler	compass	generic	Compass	explore,navigate	
+location_global	travel	tabler	world	generic	World	globe,earth,international	
+location_global_edit	travel	tabler	world-pin	generic	World pin	globe,place	
+location_global_search	travel	tabler	world-search	generic	World search	explore,globe	
+location_location	travel	tabler	map-pin	generic	Map pin	place,location,pin	
+location_map	travel	tabler	map-2	generic	Map	route,navigate	
+location_map1	travel	tabler	map	generic	Map	route,navigate	
+location_routing	travel	tabler	route	generic	Route	path,directions,road	
+main_reserve	travel	tabler	hotel-service	generic	Hotel service	hotel,reception,booking	
+main_signpost	travel	tabler	direction-sign	generic	Direction sign	direction,road	
+transport_airplane	travel	tabler	plane	generic	Plane	flight,airfare,airport	
+transport_ship	travel	tabler	ship	generic	Ship	cruise,ferry,boat	
+tabler_luggage	travel	tabler	luggage	generic	Luggage	baggage,suitcase,trip	
+tabler_plane_departure	travel	tabler	plane-departure	generic	Plane departure	flight,departure,airport	
+tabler_beach	travel	tabler	beach	generic	Beach	holiday,vacation,sea	
+tabler_tent	travel	tabler	tent	generic	Tent	camping,outdoors	
+tabler_bed	travel	tabler	bed	generic	Bed	hotel,sleep,accommodation	
+building_house	home	tabler	home-2	generic	Home	house,rent,mortgage	
+design_roller	home	tabler	paint	generic	Paint	roller,decorating,renovation	
+main_broom	home	tabler	brush-off	generic	Broom	cleaning,clean,sweep	
+main_flash	home	tabler	bolt	generic	Bolt	electricity,power,energy,utility	
+main_home	home	tabler	home	generic	Home	house,rent	
+main_home_safe	home	tabler	home-shield	generic	Home shield	home insurance,security	
+main_home_wifi	home	tabler	home-signal	generic	Home signal	internet,smart home	
+main_lamp	home	tabler	lamp	generic	Lamp	light,furniture	
+main_lamp_charge	home	tabler	bulb	generic	Bulb	light,idea,electricity	
+main_tree	home	tabler	tree	generic	Tree	garden,nature	
+pc_charging	home	tabler	plug	generic	Plug	electricity,charger,power	
+security_alarm	home	tabler	urgent	generic	Urgent	alarm,siren,emergency	
+security_key	home	tabler	key	generic	Key	keys,rent,access	
+weather_drop	home	tabler	droplet	generic	Droplet	water,rain	
+tabler_flame	home	tabler	flame	generic	Flame	gas,heating,fire	
+tabler_bath	home	tabler	bath	generic	Bath	bathroom,bathtub	
+tabler_sofa	home	tabler	sofa	generic	Sofa	furniture,living room	
+tabler_fridge	home	tabler	fridge	generic	Fridge	appliance,kitchen	
+tabler_air_conditioning	home	tabler	air-conditioning	generic	Air conditioning	ac,cooling,heating	
+tabler_solar_panel	home	tabler	solar-panel	generic	Solar panel	solar,energy,electricity	
+tabler_recycle	home	tabler	recycle	generic	Recycle	waste,garbage,recycling	
+tabler_tools	home	tabler	tools	generic	Tools	repairs,maintenance,diy	
+building_hospital	health	tabler	building-hospital	generic	Building hospital	clinic,medical	
+main_glass	health	tabler	eyeglass	generic	Eyeglass	glasses,optician,eyes	
+main_sport	health	tabler	barbell	generic	Barbell	gym,fitness,workout	
+tabler_pill	health	tabler	pill	generic	Pill	medicine,pharmacy,drugs	
+tabler_stethoscope	health	tabler	stethoscope	generic	Stethoscope	doctor,checkup,clinic	
+tabler_heartbeat	health	tabler	heartbeat	generic	Heartbeat	pulse,cardio,health	
+tabler_first_aid_kit	health	tabler	first-aid-kit	generic	First aid kit	medical,emergency	
+tabler_ambulance	health	tabler	ambulance	generic	Ambulance	emergency,hospital	
+tabler_vaccine	health	tabler	vaccine	generic	Vaccine	vaccination,injection,clinic	
+tabler_dental	health	tabler	dental	generic	Dental	dentist,dental	
+tabler_run	health	tabler	run	generic	Run	running,jogging,exercise	
+tabler_yoga	health	tabler	yoga	generic	Yoga	meditation,wellness,stretching	
+tabler_ball_football	health	tabler	ball-football	generic	Ball football	soccer,sports,football	
+edu_award	education	tabler	certificate	generic	Certificate	award,diploma,prize	
+edu_book	education	tabler	book	generic	Book	reading,textbook	
+edu_bookmark	education	tabler	bookmark	generic	Bookmark	save,favorite	
+edu_calculator	education	tabler	calculator	generic	Calculator	math,budget	
+edu_glass	education	tabler	flask	generic	Flask	science,chemistry,lab	
+edu_graduate_cap	education	tabler	school	generic	School	graduation,university,college,tuition	
+edu_note	education	tabler	notes	generic	Notes	notes,memo	
+edu_omega	education	tabler	omega	generic	Omega	math,greek	
+edu_pen	education	tabler	pencil	generic	Pencil	write,edit	
+edu_planer	education	tabler	notebook	generic	Notebook	planner,diary,journal	
+edu_ruler_pen	education	tabler	ruler-2	generic	Ruler	geometry,draw,stationery	
+edu_telescope	education	tabler	telescope	generic	Telescope	astronomy,space,science	
+support_medal	education	tabler	medal	generic	Medal	award,achievement	
+type_translate	education	tabler	language	generic	Language	translation,language	
+tabler_backpack	education	tabler	backpack	generic	Backpack	school,student,bag	
+tabler_books	education	tabler	books	generic	Books	library,reading,textbooks	
+tabler_library	education	tabler	library	generic	Library	books,study	
+tabler_chalkboard	education	tabler	chalkboard	generic	Chalkboard	class,teacher,lesson	
+tabler_microscope	education	tabler	microscope	generic	Microscope	science,biology,lab	
+main_cup	entertainment	tabler	trophy	generic	Trophy	prize,winner,award,cup	
+media_camera	entertainment	tabler	video	generic	Video	video,film	
+media_film	entertainment	tabler	movie	generic	Movie	movie,cinema	
+media_film_play	entertainment	tabler	photo-video	generic	Photo video	movie,cinema,streaming	
+media_image	entertainment	tabler	photo	generic	Photo	picture,gallery	
+media_microphone	entertainment	tabler	microphone	generic	Microphone	mic,podcast,karaoke	
+media_mountains	entertainment	tabler	mountain	generic	Mountain	hiking,landscape	
+media_music	entertainment	tabler	music	generic	Music	song,concert,spotify	
+media_photocamera	entertainment	tabler	camera	generic	Camera	photo,photography	
+media_play	entertainment	tabler	player-play	generic	Player play	play,video	
+media_screenmirroring	entertainment	tabler	screen-share	generic	Screen share	cast,screen	
+media_speaker	entertainment	tabler	volume	generic	Volume	sound,audio,volume	
+media_subtitle	entertainment	tabler	badge-cc	generic	Badge cc	subtitles,captions	
+media_voice	entertainment	tabler	wave-sine	generic	Wave sine	audio,voice,sound	
+money_ticket	entertainment	tabler	ticket	generic	Ticket	event,concert,cinema	
+money_ticket_star	entertainment	tabler	stars	generic	Stars	vip,event	
+pc_game	entertainment	tabler	device-gamepad-2	generic	Device gamepad	gaming,controller,video games	
+pc_gameboy	entertainment	tabler	device-gamepad	generic	Device gamepad	gaming,console	
+pc_headphone	entertainment	tabler	headphones	generic	Headphones	music,audio	
+pc_speaker	entertainment	tabler	device-speaker	generic	Device speaker	audio,sound	
+tabler_masks_theater	entertainment	tabler	masks-theater	generic	Masks theater	theatre,drama,show	
+tabler_dice	entertainment	tabler	dice	generic	Dice	games,board games,casino	
+tabler_chess	entertainment	tabler	chess	generic	Chess	board game,strategy	
+edu_magazine	subscriptions	tabler	news	generic	News	newspaper,magazine,press	
+main_calendar	subscriptions	tabler	calendar	generic	Calendar	date,schedule,monthly,recurring	
+main_notification	subscriptions	tabler	bell	generic	Bell	alerts,reminder	
+messages_device_msg	subscriptions	tabler	message-chatbot	generic	Message chatbot	chat,support	
+messages_direct	subscriptions	tabler	inbox	generic	Inbox	mail,inbox	
+messages_edit	subscriptions	tabler	edit	generic	Edit	write,compose	
+messages_letter	subscriptions	tabler	mail	generic	Mail	email,post,letter	
+messages_msg	subscriptions	tabler	message-circle	generic	Message circle	chat,message	
+messages_msg_favorite	subscriptions	tabler	message-heart	generic	Message heart	chat,favorite	
+messages_msg_notification	subscriptions	tabler	message-exclamation	generic	Message exclamation	alert,chat	
+messages_msg_search	subscriptions	tabler	message-search	generic	Message search	chat,search	
+messages_msg_text	subscriptions	tabler	message	generic	Message	sms,text	
+messages_msgs	subscriptions	tabler	messages	generic	Messages	chat,conversation	
+pc_phone	subscriptions	tabler	device-mobile	generic	Device mobile	mobile,phone,cell	
+pc_phone_call	subscriptions	tabler	phone-call	generic	Phone call	call,telephone	
+pc_wifi	subscriptions	tabler	wifi	generic	Wifi	internet,broadband,router	
+tabler_repeat	subscriptions	tabler	repeat	generic	Repeat	recurring,renewal,auto renew	
+tabler_calendar_repeat	subscriptions	tabler	calendar-repeat	generic	Calendar repeat	recurring,monthly,subscription	
+tabler_headset	subscriptions	tabler	headset	generic	Headset	support,call center,helpdesk	
+tabler_device_sim	subscriptions	tabler	device-sim	generic	Device sim	mobile plan,sim card,prepaid	
+tabler_file_invoice	subscriptions	tabler	file-invoice	generic	File invoice	bill,invoice,statement	
+tabler_world_www	subscriptions	tabler	world-www	generic	World www	website,hosting,domain	
+building_building	business	tabler	building-skyscraper	generic	Building skyscraper	office,tower	
+building_building1	business	tabler	building	generic	Building	office,company	
+building_buildings	business	tabler	building-community	generic	Building community	city,apartments,town	
+building_courthouse	business	tabler	scale	generic	Courthouse	court,government,tax,legal	
+dev_arrow	business	tabler	arrows-split-2	generic	Split	branch,fork	
+dev_code	business	tabler	code-circle-2	generic	Code circle	programming,developer,software	
+dev_data	business	tabler	binary-tree	generic	Data tree	data,structure	
+dev_hashtag	business	tabler	hash	generic	Hash	hashtag,number,tag	
+dev_hierarchy	business	tabler	git-branch	generic	Git branch	branch,hierarchy	
+dev_relation	business	tabler	hierarchy-3	generic	Relations	org,chart,tree	
+edu_briefcase	business	tabler	briefcase	generic	Briefcase	work,job,salary,career	
+edu_todo	business	tabler	list-check	generic	List check	tasks,checklist,todo	
+files_folder	business	tabler	folder	generic	Folder	files,documents,directory	
+files_folder_cloud	business	tabler	folder-share	generic	Folder share	cloud,share	
+files_folder_favorite	business	tabler	folder-heart	generic	Folder heart	favorite,starred	
+main_archive	business	tabler	archive	generic	Archive	storage,box	
+main_battery_charging	business	tabler	battery-charging	generic	Battery charging	power,charge	
+main_battery_half	business	tabler	battery-2	generic	Battery	power,battery	
+main_judge	business	tabler	gavel	generic	Gavel	law,legal,lawyer,court	
+money_math	business	tabler	math-symbols	generic	Math symbols	math,calculation	
+pc_bluetooth	business	tabler	bluetooth	generic	Bluetooth	wireless	
+pc_cpu	business	tabler	cpu	generic	Cpu	processor,computer	
+pc_monitor	business	tabler	device-desktop	generic	Device desktop	computer,screen,pc	
+pc_printer	business	tabler	printer	generic	Printer	print,office	
+pc_watch	business	tabler	device-watch	generic	Device watch	smartwatch,wearable	
+people_person_search	business	tabler	user-search	generic	User search	find,recruit,hr	
+people_person_tag	business	tabler	id-badge-2	generic	Id badge	id,badge,employee	
+security_lock	business	tabler	lock	generic	Lock	secure,private,locked	
+security_password	business	tabler	password	generic	Password	pin,security	
+tabler_device_tablet	business	tabler	device-tablet	generic	Device tablet	ipad,tablet	
+tabler_presentation	business	tabler	presentation	generic	Presentation	slides,meeting,pitch	
+tabler_clipboard_list	business	tabler	clipboard-list	generic	Clipboard list	tasks,checklist,report	
+tabler_signature	business	tabler	signature	generic	Signature	sign,contract	
+tabler_rubber_stamp	business	tabler	rubber-stamp	generic	Rubber stamp	notary,official,document	
+tabler_building_warehouse	business	tabler	building-warehouse	generic	Building warehouse	storage,inventory,stock	
+tabler_device_laptop	business	tabler	device-laptop	generic	Device laptop	computer,notebook,work	
+main_pet	family	tabler	paw	generic	Paw	pet,animal,dog,cat	
+people_2persons	family	tabler	users	generic	Users	people,couple,friends	
+people_people	family	tabler	users-group	generic	Users group	group,team,community	
+people_person	family	tabler	user	generic	User	person,profile,account	
+tabler_baby_carriage	family	tabler	baby-carriage	generic	Baby carriage	baby,stroller,kids,child	
+tabler_bone	family	tabler	bone	generic	Bone	dog,pet food,vet	
+tabler_cat	family	tabler	cat	generic	Cat	pet,kitten	
+tabler_dog	family	tabler	dog	generic	Dog	pet,puppy	
+tabler_mood_kid	family	tabler	mood-kid	generic	Mood kid	child,kids,children	
+main_cake	gifts	tabler	cake	generic	Cake	birthday,party,dessert	
+main_gift	gifts	tabler	gift	generic	Gift	present,birthday	
+support_heart	gifts	tabler	heart	generic	Heart	love,favorite,donation	
+tabler_heart_handshake	gifts	tabler	heart-handshake	generic	Heart handshake	charity,donation,support,help	
+tabler_ribbon_health	gifts	tabler	ribbon-health	generic	Ribbon health	charity,donation,cause,awareness	
+tabler_balloon	gifts	tabler	balloon	generic	Balloon	party,birthday,celebration	
+tabler_flower	gifts	tabler	flower	generic	Flower	flowers,bouquet,florist,wedding	
+tabler_confetti	gifts	tabler	confetti	generic	Confetti	party,celebration,festival	
+tabler_gift_card	gifts	tabler	gift-card	generic	Gift card	voucher,gift voucher,coupon	
+brands_android	brands	tabler	brand-android	licensed	Android	robot,google,phone,os	https://developer.android.com/distribute/marketing-tools/brand-guidelines (Android robot: "can be reproduced and/or modified" with the CC BY 3.0 attribution line; credited in ICON_LICENSES.md and the Attributions screen); drawn as Tabler `brand-android`
+brands_apple	brands	tabler	device-ipad	fallback	Apple	mac,iphone,ios,laptop	https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html ("You may not use the Apple Logo or any other Apple-owned graphic symbol, logo, or icon ... except pursuant to an express written trademark license"; no image of an apple or variation of the logo either)
+brands_be	brands	tabler	layout-collage	fallback	Behance	portfolio,adobe,design	Adobe trademark terms (https://www.adobe.com/legal/permissions/trademarks.html) returned 403; no terms to check
+brands_blogger	brands	tabler	article	fallback	Blogger	blog,writing,google	https://about.google/brand-resource-center/brand-elements/ (Google logos must not be modified; no separate Blogger licence found)
+brands_bootsrap	brands	tabler	layout-dashboard	fallback	Bootstrap	css,framework,layout	https://getbootstrap.com/docs/5.3/about/brand/ ("Do not modify our logos in any way")
+brands_dribbble	brands	tabler	ball-basketball	fallback	Dribbble	basketball,design	https://dribbble.com/branding returned 404; no terms to check
+brands_drive	brands	tabler	cloud-upload	fallback	Google Drive	cloud,storage,backup,google	https://about.google/brand-resource-center/brand-elements/ (Google logos must not be modified; product icons need permission via the Partner Marketing Hub)
+brands_dropbox	brands	tabler	files	fallback	Dropbox	files,storage,cloud,backup	https://www.dropbox.com/branding ("don't edit, change, distort, recolor ... or otherwise modify" the logos; check in before use on products)
+brands_facebook	brands	tabler	social	fallback	Facebook	social,network,meta	https://about.meta.com/brand/resources/facebook/logo ("The logo must be complete and unaltered"; the "f" alone is not allowed)
+brands_figma	brands	tabler	vector-triangle	fallback	Figma	design,vector,ui	https://www.figma.com/using-the-figma-brand/ ("Don't modify our marks in any way")
+brands_framer	brands	tabler	hand-click	fallback	Framer	website,prototype,design	https://www.framer.com/brand/ ("Never outline the logo", "Never apply color to the logo"; the picker tints every icon)
+brands_google	brands	tabler	search	fallback	Google	search,web,gmail	https://about.google/brand-resource-center/brand-elements/ ("Don't ... modify the Google G in any way, including changing the color")
+brands_google_play	brands	tabler	apps	fallback	Google Play	apps,store,android,play store	https://developer.android.com/distribute/marketing-tools/brand-guidelines ("Google Play" name and icon allowed only with devices licensed to access Google Play)
+brands_html3	brands	simpleicons	css	licensed	CSS	css3,style,web,html	https://github.com/CSS-Next/logo.css (CC0 1.0 "official logo for CSS", LICENSE checked; its guidelines allow changing colours with enough contrast and scaling, and forbid shadows, gradients and outlines, which a tinted flat glyph has none of); artwork: Simple Icons `css`, whose source is that repository's css.svg
+brands_html5	brands	tabler	brand-html5	licensed	HTML5	html,web,code	https://www.w3.org/html/logo/ (CC BY 3.0, "free to use and reimagine"; credited in ICON_LICENSES.md and the Attributions screen); drawn as Tabler `brand-html5`
+brands_illustrator	brands	tabler	vector-spline	fallback	Illustrator	adobe,vector,design	Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry
+brands_js	brands	tabler	brand-javascript	licensed	JavaScript	js,web,code,programming	https://github.com/voodootikigod/logo.js (MIT, Copyright (c) 2011 Christopher Williams; LICENSE file checked, credited in ICON_LICENSES.md and the Attributions screen); drawn as Tabler `brand-javascript`
+brands_messenger	brands	tabler	message-circle-bolt	fallback	Messenger	chat,facebook,meta	https://about.meta.com/brand/resources/facebook/messenger-icon (permission is needed to use the Messenger icon)
+brands_ok	brands	tabler	friends	fallback	Odnoklassniki	ok,social,network,vk	https://insideok.ru/brandbook (only the provided versions of the sign and logo may be used)
+brands_paypal	brands	tabler	world-dollar	fallback	PayPal	payments,online,transfer	https://newsroom.paypal-corp.com/media-resources returned 403 (checked again); no terms to check
+brands_photoshop	brands	tabler	photo-edit	fallback	Photoshop	adobe,photo,editing	Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry
+brands_python	brands	tabler	terminal-2	fallback	Python	code,programming,script	https://www.python.org/community/logos/ (the logo may be used "to indicate use of Python or suitability for Python", but "please ask first when using a derived version of the logo"; a tinted outline redrawing is one)
+brands_slack	brands	tabler	message-2	fallback	Slack	chat,team,work	https://slack.com/media-kit (use is conditional on guidelines Slack may change at will; the guideline text could not be retrieved)
+brands_snapchat	brands	tabler	camera-selfie	fallback	Snapchat	snap,selfie,social	https://www.snapchat.com/brand-guidelines ("Please only use the official Ghost logo"; a redrawn or tinted ghost is not that)
+brands_spotify	brands	tabler	playlist	fallback	Spotify	music,streaming,playlist,subscription	https://developer.spotify.com/documentation/general/design-and-branding/ (the logo is for partner integrations, as the provided assets, uncropped)
+brands_trello	brands	tabler	layout-kanban	fallback	Trello	kanban,board,tasks,project	https://atlassian.design/foundations/logos (use the official assets; never deconstruct them)
+brands_triangle	brands	tabler	triangle	generic	Triangle	shape	
+brands_twitch	brands	tabler	broadcast	fallback	Twitch	streaming,live,gaming	https://brand.twitch.tv (use the official brand assets, not redrawn ones: "find our correct brand assets instead of downloading fanart")
+brands_ui8	brands	tabler	template	fallback	UI8	templates,design,marketplace	no logo artwork in an allowed source (not in Tabler, Simple Icons, Font Awesome Free or Devicon)
+brands_vuesax	brands	tabler	icons	fallback	Vuesax	icons,ui,design	no logo artwork in an allowed source (not in Tabler, Simple Icons, Font Awesome Free or Devicon)
+brands_whatsapp	brands	tabler	phone-incoming	fallback	WhatsApp	chat,calls,messaging	https://about.meta.com/brand/resources/whatsapp/whatsapp-brand (use only the logos on WhatsApp's brand site; do not change their colors)
+brands_windows	brands	tabler	app-window	fallback	Windows	microsoft,pc,desktop	https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks returned 403; no terms to check
+brands_xd	brands	tabler	artboard	fallback	Adobe XD	adobe,design,prototype	Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry
+brands_xiaomi	brands	tabler	device-mobile-star	fallback	Xiaomi	phone,mi,mobile	no Xiaomi logo-use terms retrieved (https://www.xiaomi.com/global/terms-of-use redirects to mi.com)
+brands_youtube	brands	tabler	device-tv	fallback	YouTube	video,streaming,premium,subscription	https://brand.youtube/ has no logo usage terms in its page text; none found
+brands_zoom	brands	tabler	device-computer-camera	fallback	Zoom	video call,meeting,conference	https://brand.zoom.us/ redirects to https://brand.zoom.com/, which was not read; no usage terms found
+money_bitcoin_refresh	crypto	tabler	transaction-bitcoin	generic	Transaction bitcoin	bitcoin,exchange,swap	
+money_buy_bitcoin	crypto	tabler	coin-bitcoin	generic	Coin bitcoin	bitcoin,buy	
+money_buy_crypto	crypto	tabler	circles	generic	Circles	crypto,tokens	
+money_card_bitcoin	crypto	tabler	credit-card-pay	generic	Crypto card	bitcoin,card	
+crypto_aave	crypto	tabler	ghost	fallback	Aave	defi,lending	https://aave.com/brand is JavaScript-only and https://github.com/aave-dao/aave-brand-kit has no licence text to read; no usage terms found
+crypto_ankr	crypto	tabler	server-bolt	fallback	Ankr		https://www.ankr.com/brand-kit returned 403; no usage terms found
+crypto_augur	crypto	tabler	crystal-ball	fallback	Augur	rep,prediction	https://www.augur.net/brand ("Don't recolor it", "Use the supplied files as they are"; the $REP icon must not be cropped or swapped for the glyph)
+crypto_autonio	crypto	tabler	robot	fallback	Autonio	nio,trading bot	no artwork in cryptocurrency-icons or Simple Icons
+crypto_avalanche	crypto	tabler	snowman	fallback	Avalanche	avax	Ava Labs Trademark Policy and Community Mark Guidelines (https://assets-global.website-files.com/602e8e4411398ca20cfcafd3/639a4e36dd90fdb09e2aff12_Ava%20Labs%20-%20Trademark%20Policy%20and%20Community%20Mark%20Guidelines.pdf): marks other than the listed community marks need express written permission
+crypto_binance_coin	crypto	tabler	arrows-exchange-2	fallback	Binance Coin	bnb,exchange	exchange-owned token logo; no Binance brand terms retrieved
+crypto_binance_usd	crypto	tabler	cash-banknote	fallback	Binance USD	busd,stablecoin,dollar	no BUSD artwork in cryptocurrency-icons; the Binance mark is already used by BNB
+crypto_bitcoin	crypto	tabler	currency-bitcoin	generic	Bitcoin	btc,satoshi	the Bitcoin sign U+20BF (Unicode currency symbols block), drawn by Tabler as `currency-bitcoin`; a character, not an owner-supplied logo
+crypto_cardano	crypto	tabler	sun-high	fallback	Cardano	ada	https://cardano.org/brand-assets/ ("Do not recolor the logo outside brand colors"; the picker tints every icon with the theme or category colour, so only the official black/white variants could ship)
+crypto_celo	crypto	tabler	device-mobile-dollar	fallback	Celo	mobile payments	no artwork in cryptocurrency-icons or Simple Icons
+crypto_celsius_	crypto	tabler	temperature	fallback	Celsius	cel,lending	no artwork in cryptocurrency-icons or Simple Icons
+crypto_chainlink	crypto	tabler	topology-star-3	fallback	Chainlink	link,oracle	https://chain.link/brand-assets (use of the logos must follow the Chainlink Trademark Guidelines, not retrieved)
+crypto_civic	crypto	tabler	id	fallback	Civic	cvc,identity	https://www.civic.com/brand has no logo usage terms; none found
+crypto_dai	crypto	tabler	equal-double	fallback	Dai	stablecoin,dollar	https://sky.money/brand returned 404; no Maker or Sky usage terms found
+crypto_dash	crypto	tabler	gauge	fallback	Dash	digital cash	https://www.dash.org/brand-guidelines/ has no logo usage terms in the page text; none found
+crypto_decred	crypto	tabler	list-details	fallback	Decred	dcr	https://decred.org/brand/ has no usage terms; Wikimedia Commons tags the logo public domain for copyright only and notes other restrictions may apply
+crypto_dent	crypto	tabler	antenna-bars-5	fallback	Dent	mobile data	https://www.dentwireless.com/brand redirects to https://tunz.io/brand, which was not read; no usage terms found
+crypto_educare	crypto	tabler	certificate-2	fallback	Educare	ekt,education	no artwork in cryptocurrency-icons or Simple Icons
+crypto_emercoin	crypto	tabler	shield-lock	fallback	Emercoin	emc	https://emercoin.com/en/brand returned 404; no usage terms found
+crypto_enjin_coin	crypto	tabler	puzzle	fallback	Enjin Coin	enj,gaming	https://enjin.io/brand-kit returned 403; no usage terms found
+crypto_eos	crypto	tabler	cube	fallback	EOS		https://eosnetwork.com/brand/ redirects to the home page, which has no logo usage terms; none found
+crypto_ethereum	crypto	tabler	diamonds	fallback	Ethereum	eth,ether	https://ethereum.org/en/assets/ offers the diamond glyph for download but states no licence or usage terms
+crypto_ethereum_classic	crypto	cryptoicons	etc	licensed	Ethereum Classic	etc	https://github.com/ethereumclassic/Media_Kit/blob/master/LICENSE.md (Creative Commons Attribution 4.0: adapting and sharing allowed with credit; credited in ICON_LICENSES.md and the Attributions screen, changed to a single colour; the licence grants no trademark rights and the glyph implies no endorsement)
+crypto_ftx_token	crypto	tabler	chart-arrows	fallback	FTX Token	ftt,exchange	no artwork in cryptocurrency-icons or Simple Icons
+crypto_graph	crypto	tabler	chart-dots	fallback	The Graph	grt	https://thegraph.com/brand/ calls its images "free-to-use in community designs" without saying a modified, single-colour, standalone logo may be redistributed; the CC0 tag on a Wikimedia Commons file of the logo is not the owner's grant
+crypto_harmony	crypto	tabler	yin-yang	fallback	Harmony	one	https://www.harmony.one/brand has no usage terms; none found
+crypto_hedera_hashgraph	crypto	tabler	topology-full	fallback	Hedera Hashgraph	hbar	https://brand.hedera.com (the marks may be used only as the guidelines permit; anything else needs written permission)
+crypto_hex	crypto	tabler	hexagon	fallback	HEX		no artwork in cryptocurrency-icons or Simple Icons
+crypto_huobi_token	crypto	tabler	arrows-transfer-up	fallback	Huobi Token	ht,exchange	no Huobi Token artwork in cryptocurrency-icons or Simple Icons
+crypto_icon	crypto	tabler	refresh-dot	fallback	ICON	icx	https://icon.community/brand/ returned 404; no usage terms found
+crypto_iost	crypto	tabler	topology-ring	fallback	IOST		https://iost.io/brand has no logo usage terms; none found
+crypto_kyber_network	crypto	tabler	arrows-shuffle	fallback	Kyber Network	knc	https://kyber.network/brand returned 404; no usage terms found
+crypto_litecoin	crypto	tabler	currency-litecoin	generic	Litecoin	ltc	the letter Ł (Unicode Latin Extended-A U+0141) as drawn by Tabler `currency-litecoin`; the Litecoin branding guidelines redirect to https://litecoin.net/, not read, so no coin logo is bundled
+crypto_maker	crypto	tabler	hammer	fallback	Maker	mkr,dai	https://sky.money/brand returned 404; no Maker or Sky usage terms found
+crypto_monero	crypto	tabler	eye-off	fallback	Monero	xmr,privacy	https://www.getmonero.org/press-kit/ lists the logo files and states no licence; the CC BY-SA 4.0 that Simple Icons records for them could not be confirmed on that page, and share-alike on a bundled drawable is not taken on
+crypto_nebulas	crypto	tabler	meteor	fallback	Nebulas	nas	https://www.nebulas.io/brand.html returned 404; no usage terms found
+crypto_nem	crypto	tabler	shield-half	fallback	NEM	xem	https://nem.io/brand-kit/ redirects to https://docs.nem.io/pages/brand-kit/, which returned 404; no usage terms found
+crypto_nexo	crypto	tabler	cash-banknote-plus	fallback	Nexo	lending	company-owned token logo; no Nexo brand terms retrieved
+crypto_ocean_protocol	crypto	tabler	ripple	fallback	Ocean Protocol	ocean,data	no artwork in cryptocurrency-icons or Simple Icons
+crypto_okb	crypto	tabler	coin	fallback	OKB	okx,exchange	https://commons.wikimedia.org/wiki/File:OKX_logo.svg tags the logo public domain ({{pd-textlogo}}), which covers copyright only; OKX brand guidelines (https://www.okx.com/en-us/learn/brand-guidelines) returned 404
+crypto_ontology	crypto	tabler	affiliate	fallback	Ontology	ont	https://ont.io/brand returned 404; no usage terms found
+crypto_polkadot	crypto	tabler	circles-relation	fallback	Polkadot	dot	https://polkadot.network/brand-assets/ redirects to https://polkadot.com/, which has no logo usage terms; none found
+crypto_polygon	crypto	tabler	pentagon	fallback	Polygon	matic	https://polygon.technology/brandguidelines ("our logo shouldn't be altered in any way")
+crypto_polyswarm	crypto	tabler	bug	fallback	PolySwarm	nct,security	no artwork in cryptocurrency-icons or Simple Icons
+crypto_quant	crypto	tabler	math-function	fallback	Quant	qnt	https://quant.network/brand/ returned 404; no usage terms found
+crypto_siacoin	crypto	tabler	cloud-lock	fallback	Siacoin	sc,storage	https://docs.sia.tech/miscellaneous/sia-brand-guidelines (the Sia Foundation owns the trademark and prohibits use of the Sia logo in third-party projects; do not copy, modify or style it)
+crypto_solana	crypto	tabler	stack-3	fallback	Solana	sol	https://solana.com/branding returned 429; no terms to check
+crypto_stacks	crypto	tabler	stack-push	fallback	Stacks	stx	https://stx.is/brand redirects to a Figma file with no licence text; no usage terms found
+crypto_stellar	crypto	tabler	sparkles	fallback	Stellar	xlm,lumens	https://stellar.org/brand-resources is JavaScript-only; no terms retrieved
+crypto_tenx	crypto	tabler	nfc	fallback	TenX	pay	no brand or usage page found for TenX (the project has been renamed)
+crypto_tether	crypto	tabler	equal	fallback	Tether	usdt,stablecoin,dollar	https://tether.to/branding/ is JavaScript-only; no terms retrieved
+crypto_theta	crypto	tabler	live-photo	fallback	Theta		https://www.thetatoken.org/brand has no logo usage terms; none found
+crypto_thorchain	crypto	tabler	sword	fallback	THORChain	rune	no artwork in cryptocurrency-icons or Simple Icons
+crypto_trontron	crypto	tabler	triangle-square-circle	fallback	TRON	trx	https://tron.network/brand returned 404; no usage terms found
+crypto_usd_coin	crypto	tabler	database-dollar	fallback	USD Coin	usdc,stablecoin,dollar	issuer-owned stablecoin logo; no Circle brand terms retrieved
+crypto_velas	crypto	tabler	sailboat	fallback	Velas	vlx	no artwork in cryptocurrency-icons or Simple Icons
+crypto_vibe	crypto	tabler	augmented-reality	fallback	VIBE		no brand or usage page found for VIBE
+crypto_wanchain	crypto	tabler	plug-connected	fallback	Wanchain	wan	https://www.wanchain.org/brand returned 404; no usage terms found
+crypto_wing	crypto	tabler	feather	fallback	Wing	wing	no artwork in cryptocurrency-icons or Simple Icons
+crypto_xrp	crypto	tabler	arrows-cross	fallback	XRP	ripple	https://ripple.com/brand-assets/ returned 404; no usage terms found
+crypto_zel	crypto	tabler	cloud-computing	fallback	Zel	flux	no ZelCash/Flux coin artwork in cryptocurrency-icons or Simple Icons (its "flux" entry is the CNCF GitOps project)
+design_bezier	others	tabler	vector-bezier	generic	Vector bezier	vector,curve,design	
+design_brush	others	tabler	brush	generic	Brush	paint,art,design	
+design_color_swatch	others	tabler	color-swatch	generic	Color swatch	palette,colour,color	
+design_magicpen	others	tabler	wand	generic	Wand	magic,wizard	
+design_scissors	others	tabler	scissors	generic	Scissors	cut	
+design_tool_pen	others	tabler	vector-bezier-2	generic	Pen tool	vector,design	
+location_radar	others	tabler	radar-2	generic	Radar	scan,sonar	
+main_clock	others	tabler	clock	generic	Clock	time,hours	
+main_crown	others	tabler	crown	generic	Crown	premium,king,vip	
+main_emoji_happy	others	tabler	mood-happy	generic	Mood happy	smile,happy	
+main_emoji_normal	others	tabler	mood-neutral	generic	Mood neutral	neutral,ok	
+main_emoji_sad	others	tabler	mood-sad	generic	Mood sad	sad,unhappy	
+main_send	others	tabler	send	generic	Send	paper plane,message	
+main_share	others	tabler	share	generic	Share	share,send	
+main_timer	others	tabler	hourglass	generic	Hourglass	wait,time,timer	
+main_trash	others	tabler	trash	generic	Trash	delete,waste,garbage	
+media_scissors	others	tabler	cut	generic	Cut	cut,trim	
+media_setting	others	tabler	adjustments-horizontal	generic	Adjustments horizontal	settings,controls	
+pc_setting	others	tabler	settings	generic	Settings	gear,preferences,options	
+security_eye	others	tabler	eye	generic	Eye	view,watch	
+security_radar	others	tabler	radar	generic	Radar	scan,tracking	
+support_dislike	others	tabler	thumb-down	generic	Thumb down	dislike	
+support_like	others	tabler	thumb-up	generic	Thumb up	like,approve	
+support_like_dislike	others	tabler	heart-broken	generic	Heart broken	breakup,dislike	
+support_smileys	others	tabler	mood-smile	generic	Mood smile	smile,emoji	
+support_star	others	tabler	star	generic	Star	favorite,rating	
+type_link	others	tabler	link	generic	Link	url,chain	
+type_link2	others	tabler	external-link	generic	External link	link,url	
+type_paperclip	others	tabler	paperclip	generic	Paperclip	attachment	
+type_text	others	tabler	typography	generic	Typography	text,font	
+type_textalign_center	others	tabler	align-center	generic	Align center	text	
+type_textalign_justifycenter	others	tabler	align-center-justified	generic	Align center justified	text	
+type_textalign_left	others	tabler	align-left	generic	Align left	text	
+type_textalign_right	others	tabler	align-right	generic	Align right	text	
+weather_cloud	others	tabler	cloud	generic	Cloud	weather,sky	
+weather_cold	others	tabler	snowflake	generic	Snowflake	winter,snow,cold	
+weather_flash	others	tabler	cloud-storm	generic	Cloud storm	storm,lightning	
+weather_moon	others	tabler	moon	generic	Moon	night,sleep	
+weather_sun	others	tabler	sun	generic	Sun	summer,weather	
+weather_wind	others	tabler	wind	generic	Wind	air,breeze	

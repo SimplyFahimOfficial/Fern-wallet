@@ -111,7 +111,7 @@ private val NavScrimHeight = 40.dp
 
 // What the FAB does right now, for screen readers.
 private fun fabLabel(tab: MainTab, expanded: Boolean): Int = when {
-    tab == MainTab.ACCOUNTS -> R.string.add_account
+    tab == MainTab.ACCOUNTS -> R.string.add_account_or_card
     expanded -> R.string.close
     else -> R.string.add_transaction
 }

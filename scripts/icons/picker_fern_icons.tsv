@@ -1,0 +1,78 @@
+# The picker's first section: Fern's own icons (ic_custom_*, ic_custom_<id>_s). Their artwork is not generated and
+# not part of the Iconsax replacement; this file only gives them a category, a label and search words.
+#
+# id	category	label	aliases
+account	banking	Account	wallet,bank account,cards
+category	others	Category	label,group,tag
+cash	banking	Cash	money,notes,banknotes
+bank	banking	Bank	savings,branch,atm
+revolut	banking	Revolut	neobank,card,online bank
+clothes2	shopping	Clothes	shirt,fashion,apparel
+clothes	shopping	Fashion	clothes,dress,apparel
+family	family	Family	kids,parents,children
+star	others	Star	favorite,rating
+education	education	Education	school,tuition,course
+fitness	health	Fitness	gym,workout,exercise
+loan	loans	Loan	debt,borrow,credit,emi
+orderfood	food	Order food	delivery,takeaway,takeout
+orderfood2	food	Food delivery	order,takeaway,takeout
+pet	family	Pet	dog,cat,animal
+restaurant	food	Restaurant	dining,eat out,cafe,lunch,dinner
+selfdevelopment	education	Self development	growth,coaching,personal growth,books
+work	business	Work	job,office,salary,briefcase
+vehicle	transport	Vehicle	car,auto,fuel,taxi
+atom	education	Atom	science,physics
+bills	home	Bills	utilities,invoice,electricity,water
+birthday	gifts	Birthday	cake,party,celebration
+calculator	education	Calculator	math,budget,numbers
+camera	entertainment	Camera	photo,photography
+chemistry	education	Chemistry	science,lab,flask
+coffee	food	Coffee	cafe,tea,drink,latte
+connect	business	Connect	network,link,social
+dna	health	DNA	genetics,biology,lab
+doctor	health	Doctor	medical,clinic,physician,checkup
+document	business	Document	paper,file,contract
+drink	food	Drink	bar,beverage,cocktail,juice
+farmacy	health	Pharmacy	medicine,drugs,pills,chemist
+fingerprint	business	Fingerprint	security,biometric,identity
+fishfood	food	Seafood	fish,restaurant,sushi
+food2	food	Meal	food,dinner,lunch
+fooddrink	food	Food and drink	meal,restaurant,cafe
+furniture	home	Furniture	sofa,chair,interior,decor
+gambling	entertainment	Gambling	casino,betting,lottery,poker
+game	entertainment	Game	gaming,video games,console
+gears	business	Gears	settings,machine,engineering
+gift	gifts	Gift	present,birthday,surprise
+groceries	food	Groceries	supermarket,shopping,vegetables,market
+hairdresser	health	Hairdresser	barber,salon,haircut,beauty
+health	health	Health	medical,wellness,care
+hike	travel	Hike	hiking,trek,mountain,outdoors
+house	home	House	home,rent,mortgage,property
+insurance	loans	Insurance	policy,cover,protection
+label	shopping	Label	tag,price
+leaf	home	Leaf	nature,eco,garden
+location	travel	Location	place,pin,map
+makeup	shopping	Makeup	cosmetics,beauty,lipstick
+music	entertainment	Music	songs,concert,streaming
+notice	others	Notice	alert,warning,info
+people	family	People	friends,group,social
+plant	home	Plant	garden,flowers,nature
+programming	business	Programming	code,developer,software
+relationship	family	Relationship	partner,couple,dating,love
+rocket	business	Rocket	startup,launch,space
+safe	savings	Safe	vault,deposit,security,savings
+sail	travel	Sail	boat,sea,yacht,cruise
+server	business	Server	hosting,cloud,database
+shopping2	shopping	Shopping bag	store,mall,purchases
+shopping	shopping	Shopping	cart,store,purchases
+sports	health	Sports	gym,football,team,exercise
+stats	savings	Stats	chart,report,analytics,graph
+tools	home	Tools	repairs,hardware,diy,maintenance
+transport	transport	Transport	bus,commute,public transport,train
+travel	travel	Travel	trip,holiday,flight,vacation
+trees	home	Trees	garden,forest,park
+zeus	others	Zeus	lightning,greek,god
+calendar	subscriptions	Calendar	date,schedule,monthly,recurring
+crown	others	Crown	king,premium,vip
+diamond	savings	Diamond	jewelry,luxury,gem
+palette	others	Palette	art,colours,paint,design

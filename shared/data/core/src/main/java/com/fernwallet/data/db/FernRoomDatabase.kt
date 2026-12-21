@@ -1,6 +1,7 @@
 package com.fernwallet.data.db
 
 import android.content.Context
+import com.fernwallet.base.storage.StorageIdentity
 import androidx.room.*
 import androidx.room.migration.AutoMigrationSpec
 import com.fernwallet.data.db.dao.read.AccountDao
@@ -53,6 +54,7 @@ import com.fernwallet.data.db.migration.Migration130to131_CreditCards
 import com.fernwallet.data.db.migration.Migration131to132_AccountAppearance
 import com.fernwallet.data.db.migration.Migration132to133_Indexes
 import com.fernwallet.data.db.migration.Migration133to134_BudgetPeriods
+import com.fernwallet.data.db.migration.Migration134to135_CardDesigns
 import com.fernwallet.domain.db.RoomTypeConverters
 import com.fernwallet.domain.db.migration.Migration105to106_TrnRecurringRules
 import com.fernwallet.domain.db.migration.Migration106to107_Wishlist
@@ -89,7 +91,7 @@ import com.fernwallet.domain.db.migration.Migration125to126_Tags
             spec = FernRoomDatabase.DeleteSEMigration::class
         )
     ],
-    version = 134,
+    version = 135,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -123,8 +125,6 @@ abstract class FernRoomDatabase : RoomDatabase() {
     abstract val writeCreditCardDao: WriteCreditCardDao
 
     companion object {
-        const val DB_NAME = "ivywallet.db"
-
         fun migrations() = arrayOf(
             Migration105to106_TrnRecurringRules(),
             Migration106to107_Wishlist(),
@@ -154,6 +154,7 @@ abstract class FernRoomDatabase : RoomDatabase() {
             Migration131to132_AccountAppearance(),
             Migration132to133_Indexes(),
             Migration133to134_BudgetPeriods(),
+            Migration134to135_CardDesigns(),
         )
 
         @Suppress("SpreadOperator")
@@ -162,7 +163,7 @@ abstract class FernRoomDatabase : RoomDatabase() {
                 .databaseBuilder(
                     applicationContext,
                     FernRoomDatabase::class.java,
-                    DB_NAME
+                    StorageIdentity.names(applicationContext).database
                 )
                 .addMigrations(*migrations())
                 .build()

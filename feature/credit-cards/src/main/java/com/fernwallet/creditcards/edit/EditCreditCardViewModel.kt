@@ -1,8 +1,13 @@
 package com.fernwallet.creditcards.edit
 
 import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.data.model.AccountBackgroundStyle
+import com.fernwallet.data.model.creditcard.CardAppearance
+import com.fernwallet.ui.design.CardDesigns
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshotFlow
+import android.net.Uri
 import android.os.Bundle
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -18,12 +23,14 @@ import com.fernwallet.data.creditcard.CardCatalogue
 import com.fernwallet.data.creditcard.CatalogueBank
 import com.fernwallet.data.creditcard.CatalogueProduct
 import com.fernwallet.data.db.DbTransactionRunner
+import com.fernwallet.data.media.AccountMediaStore
 import com.fernwallet.data.model.Account
 import com.fernwallet.data.model.AccountId
 import com.fernwallet.data.model.AccountType
 import com.fernwallet.data.model.creditcard.CardNetwork
 import com.fernwallet.data.model.creditcard.DueDateRule
 import com.fernwallet.data.model.primitive.ColorInt
+import com.fernwallet.data.model.primitive.IconAsset
 import com.fernwallet.data.model.primitive.NotBlankTrimmedString
 import com.fernwallet.data.repository.AccountRepository
 import com.fernwallet.data.repository.CreditCardRepository
@@ -34,7 +41,10 @@ import com.fernwallet.navigation.CreditCardDetailsScreen
 import com.fernwallet.navigation.EditCreditCardScreen
 import com.fernwallet.navigation.Navigation
 import com.fernwallet.ui.ComposeViewModel
+import com.fernwallet.ui.logo.LogoSpec
 import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Job
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -64,6 +74,10 @@ data class EditCardState(
     val catalogueVerifiedOn: String,
     /** True while the card is being written; the save button is disabled. */
     val saving: Boolean,
+    /** The image imported in the icon picker, saved or not yet; null when there is none. */
+    val importedImage: String?,
+    /** An image could not be read; the screen says so once and acknowledges it. */
+    val imageImportFailed: Boolean,
 )
 
 sealed interface EditCardEvent {
@@ -76,6 +90,17 @@ sealed interface EditCardEvent {
     data object UseCustomProduct : EditCardEvent
     data object ChangeProduct : EditCardEvent
     data class Update(val transform: (CardForm) -> CardForm) : EditCardEvent
+
+    /** A bank of the worldwide selector: the same catalogue bank where there is one, else a custom bank. */
+    data class SelectListedBank(val bank: LogoSpec) : EditCardEvent
+
+    /** An image chosen in the system Photo Picker for the card's icon. */
+    data class ImportImage(val uri: Uri) : EditCardEvent
+    data object RemoveImage : EditCardEvent
+
+    /** The picker closed: an image imported but not chosen is no longer offered. */
+    data object SyncImage : EditCardEvent
+    data object ImageFailureShown : EditCardEvent
     data object Save : EditCardEvent
 }
 
@@ -90,6 +115,7 @@ class EditCreditCardViewModel @Inject constructor(
     private val navigation: Navigation,
     private val reminderScheduler: CreditCardReminderScheduler,
     private val transactionRunner: DbTransactionRunner,
+    private val mediaStore: AccountMediaStore,
     private val savedState: SavedStateHandle,
 ) : ComposeViewModel<EditCardState, EditCardEvent>() {
 
@@ -108,6 +134,12 @@ class EditCreditCardViewModel @Inject constructor(
     private var errors by mutableStateOf<Map<CardFormField, CardFormError>>(emptyMap())
     private var hasTransactions by mutableStateOf(false)
     private var saving by mutableStateOf(false)
+    private var imageImportFailed by mutableStateOf(false)
+
+    // Images imported while the screen is open; the ones the saved card does not use are deleted when it closes.
+    private val importedFiles = mutableListOf<String>()
+    private var savedFiles: List<String> = emptyList()
+    private var importedImage by mutableStateOf<String?>(null)
 
     fun start(screen: EditCreditCardScreen) {
         if (started) return
@@ -163,6 +195,10 @@ class EditCreditCardViewModel @Inject constructor(
                         openingIsCreditBalance = card.openingOutstanding.signum() < 0,
                         openingDate = card.openingDate,
                         appearance = card.appearance,
+                        art = account.appearance,
+                        icon = account.icon?.id,
+                        // A logo, image or icon the card already has was somebody's choice: a bank must not replace it.
+                        artManual = isArtChosen(account.appearance, account.icon?.id),
                         includeInBalance = account.includeInBalance,
                         remindersEnabled = card.remindersEnabled,
                         reminderDaysBefore = card.reminderDaysBefore,
@@ -171,6 +207,7 @@ class EditCreditCardViewModel @Inject constructor(
                 }
             }
             restoreDraft(screen)
+            importedImage = form.art.customLogoPath
             loading = false
         }
     }
@@ -227,6 +264,8 @@ class EditCreditCardViewModel @Inject constructor(
             today = timeProvider.localDateNow(),
             catalogueVerifiedOn = catalogue.verifiedOn,
             saving = saving,
+            importedImage = importedImage,
+            imageImportFailed = imageImportFailed,
         )
     }
 
@@ -261,7 +300,33 @@ class EditCreditCardViewModel @Inject constructor(
             EditCardEvent.UseCustomProduct -> form = form.copy(productId = null, useCustomProduct = true)
             EditCardEvent.ChangeProduct -> form = form.copy(productId = null, useCustomProduct = false)
             is EditCardEvent.Update -> form = event.transform(form)
+            is EditCardEvent.SelectListedBank -> selectListedBank(event.bank)
+            is EditCardEvent.ImportImage -> importImage(event.uri)
+            EditCardEvent.RemoveImage -> importedImage = null
+            EditCardEvent.SyncImage -> importedImage = form.art.customLogoPath
+            EditCardEvent.ImageFailureShown -> imageImportFailed = false
             EditCardEvent.Save -> save()
+        }
+    }
+
+    private fun selectListedBank(bank: LogoSpec) {
+        // A bank of the card catalogue keeps its products; any other is a custom bank with the name it is listed by.
+        // The explicit link between the two catalogues, never a name or an abbreviation (see BankLinks).
+        val known = BankLinks.catalogueIdOf(bank.id)?.let(catalogue::bank)
+        form = form.withListedBank(bank, known?.id)
+        bankQuery = ""
+        errors = errors - CardFormField.BANK
+    }
+
+    private fun importImage(uri: Uri) {
+        viewModelScope.launch {
+            val path = mediaStore.importLogo(uri)
+            if (path == null) {
+                imageImportFailed = true
+            } else {
+                importedFiles += path
+                importedImage = path
+            }
         }
     }
 
@@ -329,12 +394,12 @@ class EditCreditCardViewModel @Inject constructor(
                     name = NotBlankTrimmedString.unsafe(result.nickname),
                     // Changing the currency of a card with history would reinterpret its amounts.
                     asset = if (existing != null && hasTransactions) existing.asset else result.currency,
-                    color = ColorInt(result.card.appearance.accountColor().toArgb()),
-                    icon = existing?.icon,
+                    color = ColorInt(cardColor(result.card.appearance, form.art).toArgb()),
+                    icon = form.icon?.let { IconAsset.from(it).getOrNull() },
                     includeInBalance = result.includeInBalance,
                     orderNum = existing?.orderNum ?: (accountRepository.findMaxOrderNum() + 1),
                     type = AccountType.CREDIT_CARD,
-                    appearance = existing?.appearance ?: AccountAppearance.Default,
+                    appearance = form.art,
                 )
                 // One transaction: the new schedule, its moved statement values and the account
                 // are written together, so they can never be left out of step.
@@ -344,6 +409,8 @@ class EditCreditCardViewModel @Inject constructor(
                     accountRepository.save(account)
                 }
                 clearDraft()
+                savedFiles = form.art.files
+                deleteUnusedImports()
                 // Idempotent (KEEP); covers cards added before the app was restarted after onboarding.
                 reminderScheduler.schedule()
                 reminderScheduler.refreshNow()
@@ -352,6 +419,27 @@ class EditCreditCardViewModel @Inject constructor(
                 true
             }
         }
+    }
+
+    /** The account colour the card is known by elsewhere: its design's, else its look's. */
+    private fun cardColor(appearance: CardAppearance, art: AccountAppearance): Color =
+        (CardDesigns.find(art.backgroundDesign)?.colors?.last()?.let(::Color))
+            ?: art.backgroundColors.takeIf { art.backgroundStyle == AccountBackgroundStyle.Gradient && it.size >= 2 }
+                ?.last()?.let(::Color)
+            ?: appearance.accountColor()
+
+    private fun deleteUnusedImports() {
+        val unused = importedFiles.filterNot { it in savedFiles }
+        importedFiles.clear()
+        if (unused.isNotEmpty()) cleanupScope.launch { mediaStore.delete(unused) }
+    }
+
+    // Outlives this screen's own scope, which ends as the screen closes.
+    private val cleanupScope = CoroutineScope(SupervisorJob())
+
+    override fun onCleared() {
+        deleteUnusedImports()
+        super.onCleared()
     }
 
     /**

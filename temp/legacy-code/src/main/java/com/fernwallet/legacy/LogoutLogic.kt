@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.await
 import com.fernwallet.base.legacy.SharedPrefs
 import com.fernwallet.base.media.AccountMedia
+import com.fernwallet.base.storage.WalletStorage
 import com.fernwallet.data.backup.BackupDataUseCase
 import com.fernwallet.data.backup.auto.AutoBackupController
 import com.fernwallet.data.db.dao.read.UserDao
@@ -58,6 +59,7 @@ class LogoutLogic @Inject constructor(
     private val mediaFiles: AccountMediaFiles,
     private val undoController: UndoController,
     private val autoBackup: AutoBackupController,
+    private val walletStorage: WalletStorage = WalletStorage(context),
 ) {
     private val wipeState = MutableStateFlow(WipeState.RUNNING.takeIf { marker(context).exists() })
     val state: StateFlow<WipeState?> = wipeState
@@ -108,6 +110,10 @@ class LogoutLogic @Inject constructor(
             }
             try {
                 check(undoCopiesDeleted) { "Couldn't delete the copies kept for Undo import" }
+                // The other storage identity's wallet (after a downgrade, a failed move or a conflict): the app never
+                // opens it, so it isn't in the rows erased above. Until it is gone this wipe is unfinished.
+                val remaining = walletStorage.deleteInactive()
+                check(remaining.isEmpty()) { "Couldn't delete the other wallet files: ${remaining.map { it.name }}" }
                 mediaFiles.deleteAll()
                 check(!AccountMedia.dir(context).exists()) { "Couldn't delete account images" }
                 // Images, exports in progress
