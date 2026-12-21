@@ -42,11 +42,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,19 +67,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fernwallet.data.media.logoimport.ImportError
-import com.fernwallet.data.media.logoimport.ImportException
 import com.fernwallet.data.media.logoimport.LogoCandidate
-import com.fernwallet.data.media.logoimport.LogoDiscovery
 import com.fernwallet.data.media.logoimport.LogoImageDecoding
 import com.fernwallet.data.media.logoimport.LogoImportSession
+import com.fernwallet.data.media.logoimport.LogoImporter
 import com.fernwallet.design.system.appearance.contentColor
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.ui.R
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Where the sheet gets its importer; previews and tests provide one that needs no network. */
+val LocalLogoImporterFactory = staticCompositionLocalOf<() -> LogoImporter> { LogoImportSession::create }
 
 /** What the confirmed image becomes: a round logo, or a card background. */
 enum class ImportTarget { Logo, Background }
@@ -98,7 +98,7 @@ class ImportSheetState(
     val error: ImportError? = null,
     val previews: List<ImportPreview> = emptyList(),
     val selectedId: Int? = null,
-    val externalSites: List<String> = emptyList(),
+    val externalHosts: List<String> = emptyList(),
 )
 
 class ImportSheetActions(
@@ -107,7 +107,7 @@ class ImportSheetActions(
     val onFetch: () -> Unit,
     val onCancel: () -> Unit,
     val onSelect: (Int) -> Unit,
-    val onAllow: (String) -> Unit,
+    val onAllow: (String) -> Unit, // a host name
     val onSearchAgain: () -> Unit,
     val onConfirm: () -> Unit,
 )
@@ -129,7 +129,8 @@ fun ImportLogoFromUrlSheet(
 ) {
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
-    val controller = remember { ImportController(scope) }
+    val newImporter = LocalLogoImporterFactory.current
+    val controller = remember { ImportController(scope, newImporter) }
     DisposableEffect(controller) { onDispose(controller::close) }
     val previews by produceState(emptyList<ImportPreview>(), controller.discovery) {
         value = withContext(Dispatchers.Default) { controller.discovery?.candidates.orEmpty().map(::preview) }
@@ -149,7 +150,7 @@ fun ImportLogoFromUrlSheet(
                 error = controller.error,
                 previews = previews,
                 selectedId = controller.selectedId,
-                externalSites = controller.discovery?.externalSites.orEmpty(),
+                externalHosts = controller.discovery?.externalHosts.orEmpty(),
             ),
             actions = ImportSheetActions(
                 onAddressChange = { controller.address = it },
@@ -160,84 +161,13 @@ fun ImportLogoFromUrlSheet(
                     }
                 },
                 onFetch = controller::fetch,
-                onCancel = controller::cancel,
+                onCancel = controller::stopLoading,
                 onSelect = { controller.selectedId = it },
                 onAllow = controller::allow,
-                onSearchAgain = controller::cancel,
+                onSearchAgain = controller::searchAgain,
                 onConfirm = { controller.selectedBytes()?.let(onConfirm) },
             ),
         )
-    }
-}
-
-/** Runs one import at a time; cancelling or closing drops the session and every downloaded byte. */
-@Stable
-internal class ImportController(
-    private val scope: CoroutineScope,
-    private val newSession: () -> LogoImportSession = LogoImportSession::create,
-) {
-    var phase by mutableStateOf(ImportPhase.Input)
-        private set
-    var address by mutableStateOf("")
-    var error by mutableStateOf<ImportError?>(null)
-        private set
-    var discovery by mutableStateOf<LogoDiscovery?>(null)
-        private set
-    var selectedId by mutableStateOf<Int?>(null)
-    private var session: LogoImportSession? = null
-    private var job: Job? = null
-
-    fun fetch() {
-        if (address.isBlank() || phase == ImportPhase.Loading) return
-        reset()
-        session = newSession()
-        run { it.discover(address) }
-    }
-
-    fun allow(site: String) {
-        val current = session ?: return
-        job?.cancel()
-        run { current.allow(site) }
-    }
-
-    /** Stops what is running and forgets everything that was found. */
-    fun cancel() {
-        reset()
-        phase = ImportPhase.Input
-    }
-
-    fun close() {
-        reset()
-    }
-
-    fun selectedBytes(): ByteArray? = discovery?.candidates?.firstOrNull { it.id == selectedId }?.bytes
-
-    private fun run(block: suspend (LogoImportSession) -> LogoDiscovery) {
-        val current = session ?: return
-        phase = ImportPhase.Loading
-        error = null
-        job = scope.launch {
-            try {
-                val found = block(current)
-                discovery = found
-                selectedId = found.candidates.firstOrNull()?.id
-                val nothing = found.candidates.isEmpty() && found.externalSites.isEmpty()
-                phase = if (nothing) ImportPhase.Input else ImportPhase.Results
-            } catch (e: ImportException) {
-                error = e.error
-                phase = ImportPhase.Input
-            }
-        }
-    }
-
-    private fun reset() {
-        job?.cancel()
-        job = null
-        session?.close()
-        session = null
-        discovery = null
-        selectedId = null
-        error = null
     }
 }
 
@@ -371,7 +301,7 @@ private fun Results(
                 }
             }
         }
-        state.externalSites.forEach { site -> ExternalSite(site) { actions.onAllow(site) } }
+        state.externalHosts.forEach { host -> ExternalHost(host) { actions.onAllow(host) } }
         if (selected?.bitmap != null) {
             Spacer(Modifier.height(4.dp))
             Preview(target, accountName, accountColor, selected.bitmap)
@@ -446,7 +376,7 @@ private fun PreviewCell(
 }
 
 @Composable
-private fun ExternalSite(site: String, onAllow: () -> Unit) {
+private fun ExternalHost(host: String, onAllow: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("logo_url_external"),
         shape = MaterialTheme.shapes.medium,
@@ -454,8 +384,8 @@ private fun ExternalSite(site: String, onAllow: () -> Unit) {
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(stringResource(R.string.logo_url_external_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.logo_url_external_body, site), style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = onAllow) { Text(stringResource(R.string.logo_url_external_allow, site)) }
+            Text(stringResource(R.string.logo_url_external_body, host), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onAllow) { Text(stringResource(R.string.logo_url_external_allow, host)) }
         }
     }
 }
@@ -486,7 +416,8 @@ private fun Preview(target: ImportTarget, accountName: String, accountColor: Col
 
 private fun ImportError.message(): Int = when (this) {
     ImportError.InvalidAddress -> R.string.logo_url_error_invalid
-    ImportError.UnsafeAddress, ImportError.ExternalSite -> R.string.logo_url_error_unsafe
+    ImportError.UnsafeAddress -> R.string.logo_url_error_unsafe
+    ImportError.ExternalSite -> R.string.logo_url_error_external
     ImportError.TooManyRedirects -> R.string.logo_url_error_redirects
     ImportError.TooLarge -> R.string.logo_url_error_too_large
     ImportError.NotSupported -> R.string.logo_url_error_not_supported

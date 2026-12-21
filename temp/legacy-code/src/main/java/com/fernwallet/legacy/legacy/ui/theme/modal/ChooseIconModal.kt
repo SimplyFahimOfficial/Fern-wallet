@@ -1,29 +1,27 @@
 package com.fernwallet.wallet.ui.theme.modal
 
-import androidx.compose.animation.core.Animatable
-import com.fernwallet.wallet.ui.theme.components.FernIcon
-import com.fernwallet.ui.logo.Logos
-import com.fernwallet.ui.logo.AccountLogo
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.clickable
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,8 +36,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +54,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -71,7 +70,10 @@ import com.fernwallet.legacy.utils.bottomInsetPadding
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.legacy.utils.onScreenStart
 import com.fernwallet.ui.R
+import com.fernwallet.ui.logo.AccountLogo
+import com.fernwallet.ui.logo.Logos
 import com.fernwallet.wallet.ui.theme.Fern
+import com.fernwallet.wallet.ui.theme.components.FernIcon
 import com.fernwallet.wallet.ui.theme.components.ItemIconS
 import com.fernwallet.wallet.ui.theme.dynamicContrast
 import java.util.UUID
@@ -519,6 +521,7 @@ private fun RingCell(
  * First in the account editor's picker: the account's own image (choose, preview, replace, remove) and its initials.
  * The image keeps its colours, transparency and shape; the editor imports and stores it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CustomImageSection(
     logos: LogoOptions,
@@ -592,9 +595,11 @@ private fun CustomImageSection(
 
         if (path != null || logos.onImportUrl != null) {
             Spacer(Modifier.height(8.dp))
-            Row(
+            // Up to three buttons: they wrap on a narrow screen instead of running off its edge.
+            FlowRow(
                 modifier = Modifier.padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (path != null) {
                     ImageAction(R.string.picker_replace_image, "picker_replace_image") { logos.onPickImage?.invoke() }

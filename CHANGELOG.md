@@ -61,7 +61,12 @@ Release notes for published builds are generated on the
 - **Account logo and card background → Custom image → Import from URL.** Type or paste a website or a direct image
   address and tap Fetch. Fern looks for Apple Touch icons, web app manifest icons, favicons, structured-data logos, logo
   images and (last) Open Graph images on that site, shows up to 8, and saves only the one you confirm, like an image
-  picked from the device (works offline, in backups, replace and remove as before). The picker says "from device" for its image buttons.
+  picked from the device (works offline, in backups, replace and remove as before). It is offered in the account
+  editor's picker (under Custom image), in the credit card editor's picker and in the account's card background.
+  The picker says "Choose from device" and "Replace from device" for its image buttons.
+- **Consent is for one exact host.** The address you enter is contacted; another host, a sub-domain or a redirect to
+  another domain is shown first and contacted only after you allow that host. The image loader of the app refuses
+  every connection, so no image is ever shown from an address.
 - **The `INTERNET` permission is back, for this feature only.** It runs only after you tap Fetch, over https to public
   addresses, with no cookies, referrer, cache, background refresh or telemetry. Addresses are never stored. Details and
   limits are in PRIVACY.md.

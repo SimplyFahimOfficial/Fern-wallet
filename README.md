@@ -83,7 +83,7 @@ cd Fern-wallet
 | `release` | `com.fernwallet.app` | `SIGNING_*` environment variables; unsigned when they are not set | published builds |
 | `benchmarkRelease`, `nonMinifiedRelease` | `com.fernwallet.app.benchmark` | public debug key | benchmarks and baseline profile generation ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); they contain a data-seeding entry point, never distribute |
 
-Every build type comes in two distribution flavors that share the application ID and all code (and the key that signs them here): `foss` (the APK of GitHub and F-Droid, `:app:assembleFossRelease`) and `play` (the bundle for Google Play, `:app:bundlePlayRelease`). Neither contains a proprietary Google library or the `INTERNET` permission; the build fails if one gets in. Details: [docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md).
+Every build type comes in two distribution flavors that share the application ID and all code (and the key that signs them here): `foss` (the APK of GitHub and F-Droid, `:app:assembleFossRelease`) and `play` (the bundle for Google Play, `:app:bundlePlayRelease`). Neither contains a proprietary Google library, and the build fails if one gets in. Both request the `INTERNET` permission for one thing only, the user-started one-time logo import ([PRIVACY.md](PRIVACY.md)); the APK policy check fails any other permission. Details: [docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md).
 
 Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_CD.md](docs/CI_CD.md) and [docs/CI-Troubleshooting.md](docs/CI-Troubleshooting.md). Contributions are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/Guidelines.md](docs/Guidelines.md).
 

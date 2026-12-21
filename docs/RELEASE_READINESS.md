@@ -1,5 +1,7 @@
 # Release readiness
 
+> **Status note.** The one-time logo import ([PRIVACY.md](../PRIVACY.md)) added the `INTERNET` permission. Statements below that say "no `INTERNET`" describe the build they were measured on; the current policy is `.github/apk-policy.json`.
+
 ## PR-14: independent production-readiness audit (after #88)
 
 Same evidence levels as below. Environment: Linux x86_64 sandbox, JDK 21.0.13 (Corretto), Android SDK platform 37.1,
@@ -143,8 +145,9 @@ planned-payment top-up idempotency; save, duplicate and delete of transactions (
 account and card deletion; migrations 130 to 134 against the exported schemas; backup crypto (PBKDF2 600k, GCM, header as
 AAD), streaming size limits, no zip-slip; app lock (elapsed realtime, fail closed, no first-frame leak), FLAG_SECURE and
 recents, widget hiding, notification visibility, FileProvider (`cache-path` only), immutable PendingIntents, no logging in
-release. OkHttp is in the release dex (pulled in by Coil 2, **run**: 133 `okhttp3` entries in the R8 mapping); without the
-`INTERNET` permission it cannot reach the network.
+release. OkHttp is in the release dex (pulled in by Coil 2, **run**: 133 `okhttp3` entries in the R8 mapping). At the time of this audit
+without the `INTERNET` permission it could not reach the network; since the logo import the permission exists, so the app-wide image
+loader (`OfflineImages`) refuses every connection and only the import (`GuardedHttp`) opens one.
 
 **Remaining risks (not fixed: a design decision or not reachable today):**
 - Automatic-backup retention selects by file name, so two devices backing up into one synced folder delete each other's
@@ -210,8 +213,8 @@ See [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors). Checked on the
   (`RELEASE_CERT_SHA256`, to check in Play Console, **not verified**); official F-Droid builds are signed by F-Droid's key,
   so there is no in-place update between F-Droid and either of the others (backup, reinstall, import). See
   [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#updating-between-channels).
-- **Offline.** No `INTERNET` permission in either APK or the bundle (`check_apk_policy.py`, enforced since PR-05).
-  Permissions are the 8 of `main`.
+- **Offline.** Since PR-05 no `INTERNET` permission; the logo import (PR #95) allowlists it for that one feature in both
+  APKs and the bundle, and `check_apk_policy.py` checks the bundle against the allowlist too. Permissions: the 8 of `main` and `INTERNET`.
 - **No proprietary libraries.** No `com.google.android.gms`, `com.google.android.play` or `com.google.firebase` class in
   the dex of either flavor, none among the 245 SBOM components, and the Gradle guard fails `foss` if one is added
   (tried: a Play library as `fossImplementation` fails and names five artifacts; as `playImplementation` it passes).
@@ -422,8 +425,8 @@ Nothing below was possible here. Run it before the first tag:
    run on a device.
 4. TalkBack, the lock, notification and privacy checklists, the widgets on a launcher, share of a backup to another app.
 5. The macrobenchmarks and the baseline profile on the low-end reference device (`PERF-07`; budgets in 11.1).
-6. Play Console: the **App signing key certificate SHA-256 equals `RELEASE_CERT_SHA256`**; data-safety form (no network, no
-   collection); internal testing track first.
+6. Play Console: the **App signing key certificate SHA-256 equals `RELEASE_CERT_SHA256`**; data-safety form (network used only for a user-started logo import, nothing sent about the user or
+   collected); internal testing track first.
 7. Owner decisions: the first version number
    (`prepare_release.yml`), the release notes (say that a restore merges, and that a downgrade is not supported).
 8. `fdroid lint`, `fdroid build` and the F-Droid scanner after the first tag.

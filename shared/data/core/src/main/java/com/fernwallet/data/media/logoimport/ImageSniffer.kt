@@ -35,10 +35,45 @@ object ImageSniffer {
         }
     }
 
-    /** True for text that is, or starts like, an SVG document. Those are refused, not rendered. */
+    /**
+     * True when the document itself is an SVG: after an optional byte order mark, whitespace, an XML prolog,
+     * comments and a doctype, its root element is `<svg`. An HTML page that merely contains inline SVG is not one.
+     */
     fun looksLikeSvg(bytes: ByteArray): Boolean {
-        val head = String(bytes, 0, min(bytes.size, 1024), Charsets.ISO_8859_1).lowercase()
-        return "<svg" in head
+        val text = String(
+            bytes,
+            0,
+            min(bytes.size, SvgScanBytes),
+            Charsets.ISO_8859_1
+        ).removePrefix("\u00EF\u00BB\u00BF")
+        var i = 0
+        while (true) {
+            while (i < text.length && text[i].isWhitespace()) i++
+            i = when {
+                text.startsWith("<?", i) -> text.skipPast("?>", i)
+                text.startsWith("<!--", i) -> text.skipPast("-->", i)
+                text.startsWith("<!doctype", i, ignoreCase = true) -> text.skipDoctype(i)
+                else -> return text.startsWith("<svg", i, ignoreCase = true) &&
+                    text.getOrNull(i + 4)?.let { it.isWhitespace() || it == '>' || it == '/' } == true
+            }
+            if (i < 0) return false
+        }
+    }
+
+    /** True for content that is plainly not text (control bytes in its first kilobyte), such as a GIF or an AVIF. */
+    fun looksBinary(bytes: ByteArray): Boolean = bytes.take(BinaryScanBytes).any {
+        val b = it.toInt() and 0xFF
+        b < 9 || b in 14..31
+    }
+
+    private fun String.skipPast(end: String, from: Int): Int =
+        indexOf(end, from).let { if (it < 0) -1 else it + end.length }
+
+    private fun String.skipDoctype(from: Int): Int {
+        val close = indexOf('>', from)
+        val subset = indexOf('[', from)
+        // An internal subset (`<!DOCTYPE svg [ ... ]>`) holds '>' characters of its own.
+        return if (subset in 0 until close || (close < 0 && subset >= 0)) skipPast("]>", subset) else close + 1
     }
 
     /** [bytes] with an ICO's best image unwrapped when it is a PNG, so only the PNG decoder reads it. */
@@ -110,6 +145,7 @@ object ImageSniffer {
     private class IcoEntry(val width: Int, val height: Int, val bpp: Int, val size: Int, val offset: Int)
 
     private fun bestIcoEntry(b: ByteArray): IcoEntry? {
+        if (b.size < IcoHeader) return null // the entry count is read from bytes 4 and 5
         val count = b.le16(4)
         if (count !in 1..MaxIcoEntries || b.size < 6 + count * 16) return null
         return (0 until count).map { n ->
@@ -138,6 +174,9 @@ object ImageSniffer {
 
     private const val WebPHeader = 30
     private const val MaxIcoEntries = 64
+    private const val IcoHeader = 6
+    private const val SvgScanBytes = 4096
+    private const val BinaryScanBytes = 1024
 
     private fun Byte.u(): Int = toInt() and 0xFF
     private fun ByteArray.startsWith(vararg prefix: Int): Boolean =

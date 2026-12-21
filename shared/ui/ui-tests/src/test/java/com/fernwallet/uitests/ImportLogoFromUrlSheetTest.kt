@@ -83,7 +83,7 @@ class ImportLogoFromUrlSheetTest {
 
     @Test
     fun `without a selection the use button is disabled and other sites need an explicit allow`() {
-        show(ImportSheetState(ImportPhase.Results, "bank.example", externalSites = listOf("cdn.example.net")))
+        show(ImportSheetState(ImportPhase.Results, "bank.example", externalHosts = listOf("cdn.example.net")))
         rule.onNodeWithTag("logo_url_use").performScrollTo().assertIsNotEnabled()
         rule.onNodeWithTag("logo_url_external").assertIsDisplayed()
         calls shouldBe emptyList()

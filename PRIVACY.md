@@ -26,11 +26,18 @@ Fern requests Android's `INTERNET` permission for one thing: **Account logo (or 
   account or starting the app. There is no refresh, schedule, background job, analytics or telemetry.
 - It looks at the website you named (a domain, an https page or a direct image address): its icons, web app manifest,
   structured-data logo and a few images, over https on the standard port with a valid certificate, no cookies and no
-  referrer. Other websites are contacted only if you allow them. Addresses that are not public (localhost, private,
-  link-local or reserved ranges) and redirects to them are refused. Pages are limited to 1 MB, each image to 3 MB,
-  one import to 15 MB.
-- **The website you name, and any you allow, see your IP address** and a request from "FernWallet", as with any browser
-  visit. Use another network or a VPN if that matters to you.
+  referrer. **Consent is for one exact host name**: the address you entered is contacted; any other host (an image on
+  a CDN, a sibling or sub-domain, another tenant of a shared domain such as `github.io`, or a redirect to another
+  domain) is listed first and contacted only after you tap Allow for that host. The one equivalence is a leading
+  `www.` (`example.com` and `www.example.com` are the same host). Addresses that are not public (localhost, private,
+  link-local or reserved ranges) and redirects to them are refused, redirects are limited to 3, and every redirect,
+  manifest and image address is checked again. Pages are limited to 1 MB, each image to 3 MB, one import to 15 MB,
+  and one import to 60 seconds: if time runs out while images load, the ones already found are shown.
+- **The website you name, and any host you allow, see your IP address** and a request from "FernWallet", as with any
+  browser visit. Use another network or a VPN if that matters to you. A proxy configured on the phone is not used for
+  this feature (it would resolve names itself and skip the address check).
+- No other part of the app uses the network. Account images, logos and backgrounds load from files only: the app's
+  image loader refuses every connection, and a test fails the build if other code uses a network API.
 - Only the single image you confirm is saved, decoded and re-encoded (metadata removed) in the app's private storage, like an
   image picked from your device. It then works offline, survives restarts and updates, and is part of backups. The address,
   the page and the other candidates are held in memory during the import and then discarded; nothing about them is stored.

@@ -37,7 +37,7 @@ object Limits {
     const val SessionBytes = 15L * 1024 * 1024
     const val Redirects = 3
     const val Concurrent = 2
-    const val SessionTimeoutMs = 45_000L
+    const val SessionTimeoutMs = 60_000L
 }
 
 /** What a download returned: the final address it came from and its (bounded) body. */

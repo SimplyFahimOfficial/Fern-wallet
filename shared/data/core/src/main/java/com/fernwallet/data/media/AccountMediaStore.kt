@@ -90,6 +90,8 @@ class AccountMediaStore @Inject constructor(
             }
         }
 
+    // The bytes come from a website: whatever the decoder throws, the answer is "couldn't import" (no log of content).
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun importBytes(bytes: ByteArray, maxSide: Int, png: Boolean): String? =
         withContext(dispatchers.io) {
             try {
@@ -98,8 +100,10 @@ class AccountMediaStore @Inject constructor(
             } catch (e: IOException) {
                 Timber.w(e, "Couldn't import account image")
                 null
-            } catch (e: IllegalArgumentException) {
+            } catch (e: RuntimeException) {
                 Timber.w(e, "Couldn't import account image")
+                null
+            } catch (_: OutOfMemoryError) {
                 null
             }
         }

@@ -9,6 +9,7 @@ import kotlin.math.max
 /** Decodes downloaded bytes with the platform decoder, shrunk and in software, refusing oversized images. */
 object LogoImageDecoding {
     /** [bytes] as a bitmap with a long side of about [maxPx] (never upscaled), or null if it can't be decoded. */
+    @Suppress("TooGenericExceptionCaught") // the bytes come from a website: any failure just means "not an image"
     fun thumbnail(bytes: ByteArray, maxPx: Int): Bitmap? = try {
         ImageDecoder.decodeBitmap(
             ImageDecoder.createSource(ByteBuffer.wrap(ImageSniffer.normalize(bytes)))
@@ -22,7 +23,9 @@ object LogoImageDecoding {
         }
     } catch (_: IOException) {
         null
-    } catch (_: IllegalArgumentException) {
+    } catch (_: RuntimeException) {
+        null
+    } catch (_: OutOfMemoryError) {
         null
     }
 

@@ -116,7 +116,8 @@ Before the first upload, verify in Play Console **App integrity** that the **App
 The code is ready for a F-Droid build recipe, the submission is not made. What the repository guarantees:
 
 - the `foss` flavor has no Google Play Services, Play Core or Firebase library (a Gradle check and the SBOM show it),
-  no prebuilt binary in `app/`, GPL-3.0 licensed source, and no `INTERNET` permission;
+  no prebuilt binary in `app/`, GPL-3.0 licensed source, and an `INTERNET` permission that only the user-started logo
+  import uses (the F-Droid "network" anti-feature question is the owner's to answer; nothing runs in the background);
 - the release APK needs no signing secrets to build (it is left unsigned), and carries no encrypted dependency
   block (`dependenciesInfo.includeInApk = false`);
 - `fdroid/com.fernwallet.app.yml` is the draft recipe (build with `gradle: foss`, JDK 21).

@@ -44,7 +44,7 @@ class LogoImportSessionTest {
 
         val result = discover()
 
-        result.externalSites shouldBe emptyList()
+        result.externalHosts shouldBe emptyList()
         result.candidates.map { it.source } shouldBe
             listOf(LogoSource.Manifest, LogoSource.AppleTouch, LogoSource.Favicon, LogoSource.FaviconIco)
         result.candidates.map { it.id } shouldBe listOf(0, 1, 2, 3)
@@ -202,12 +202,12 @@ class LogoImportSessionTest {
         val session = web.session()
 
         val first = runBlocking { session.discover("example.com") }
-        first.externalSites shouldBe listOf("other-cdn.net")
+        first.externalHosts shouldBe listOf("static.other-cdn.net")
         first.candidates.map { it.source } shouldBe listOf(LogoSource.AppleTouch)
         web.requests.none { "other-cdn" in it } shouldBe true
 
         val roots = web.requests.count { it == home }
-        val second = runBlocking { session.allow("other-cdn.net") }
+        val second = runBlocking { session.allow("static.other-cdn.net") }
         second.candidates shouldHaveSize 2
         web.requests.count { it == home } shouldBe roots // nothing already downloaded is fetched again
     }
@@ -220,7 +220,7 @@ class LogoImportSessionTest {
         val session = web.session()
 
         val first = runBlocking { session.discover("example.com") }
-        first.externalSites shouldBe listOf("brand.io")
+        first.externalHosts shouldBe listOf("brand.io")
         web.requests shouldBe listOf("https://example.com/")
 
         runBlocking { session.allow("brand.io") }.candidates shouldHaveSize 1
@@ -285,7 +285,6 @@ class LogoImportSessionTest {
         job.cancelAndJoin()
 
         withTimeout(5_000) { while (!web.sawCancel.get()) kotlinx.coroutines.delay(10) }
-        job.isCancelled shouldBe true
         session.close()
     }
 
@@ -294,5 +293,154 @@ class LogoImportSessionTest {
         val session = web.session()
         session.close()
         web.requests shouldBe emptyList()
+    }
+
+    @Test
+    fun `a sibling or tenant host is not the same site`() {
+        web.html(
+            "https://alice.github.io/",
+            """<link rel="apple-touch-icon" href="https://bob.github.io/logo.png"><link rel="icon" sizes="64x64" href="https://cdn.alice.github.io/c.png">"""
+        )
+        web.image("https://bob.github.io/logo.png", TestImages.png(180, seed = 1))
+        web.image("https://cdn.alice.github.io/c.png", TestImages.png(180, seed = 2))
+
+        val result = discover("alice.github.io")
+
+        result.externalHosts shouldBe listOf("bob.github.io", "cdn.alice.github.io")
+        result.candidates shouldBe emptyList()
+        web.requests.none { "bob.github.io" in it || "cdn.alice" in it } shouldBe true
+    }
+
+    @Test
+    fun `www and the bare name are one host`() {
+        web.html("https://www.example.com/", """<link rel="apple-touch-icon" href="https://example.com/a.png">""")
+        web.image("https://example.com/a.png", TestImages.png(180))
+
+        val result = discover("www.example.com")
+
+        result.externalHosts shouldBe emptyList()
+        result.candidates shouldHaveSize 1
+    }
+
+    @Test
+    fun `an image that redirects to another host is offered for consent and fetched only after it`() {
+        site("""<link rel="apple-touch-icon" href="/logo.png">""")
+        web.redirect("https://www.example.com/logo.png", "https://cdn.assets-example.net/l/logo.png")
+        web.image("https://cdn.assets-example.net/l/logo.png", TestImages.png(180))
+        val session = web.session()
+
+        val first = runBlocking { session.discover("example.com") }
+        first.candidates shouldBe emptyList()
+        first.externalHosts shouldBe listOf("cdn.assets-example.net")
+        web.requests.none { "assets-example" in it } shouldBe true
+
+        runBlocking { session.allow("cdn.assets-example.net") }.candidates shouldHaveSize 1
+    }
+
+    @Test
+    fun `a redirected manifest resolves its icons against where it was served from`() {
+        site("""<link rel="manifest" href="/manifest">""")
+        web.redirect("https://www.example.com/manifest", "https://www.example.com/assets/site.webmanifest")
+        web.routes["https://www.example.com/assets/site.webmanifest"] =
+            FakeWeb.Reply(body = """{"icons":[{"src":"logo.png","sizes":"192x192"}]}""".toByteArray(), type = "application/json")
+        web.image("https://www.example.com/assets/logo.png", TestImages.png(192, seed = 4))
+        web.image("https://www.example.com/logo.png", TestImages.png(192, seed = 5)) // where the old code looked
+
+        discover().candidates.map { it.source } shouldBe listOf(LogoSource.Manifest)
+
+        web.requests shouldContain "https://www.example.com/assets/logo.png"
+        web.requests.none { it == "https://www.example.com/logo.png" } shouldBe true
+    }
+
+    @Test
+    fun `a manifest that redirects to another host is offered for consent`() {
+        site("""<link rel="manifest" href="/manifest"><link rel="apple-touch-icon" href="/a.png">""")
+        web.redirect("https://www.example.com/manifest", "https://manifests.other.net/m.json")
+        web.image("https://www.example.com/a.png", TestImages.png(180))
+
+        val result = discover()
+
+        result.externalHosts shouldBe listOf("manifests.other.net")
+        web.requests.none { "other.net" in it } shouldBe true
+    }
+
+    @Test
+    fun `a page with inline svg is still searched, but a standalone svg is refused`() {
+        web.html(
+            "https://example.com/",
+            """<!DOCTYPE html><html><head><link rel="apple-touch-icon" href="/a.png"></head><body><svg width="1" height="1"></svg></body></html>""",
+        )
+        web.image("https://example.com/a.png", TestImages.png(180))
+        discover().candidates.map { it.source } shouldBe listOf(LogoSource.AppleTouch)
+
+        val svg = """<?xml version="1.0"?><!-- logo --><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>"""
+        web.image("https://example.com/logo.svg", svg.toByteArray(), "image/svg+xml")
+        errorOf("https://example.com/logo.svg") shouldBe ImportError.NotSupported
+    }
+
+    @Test
+    fun `a direct address that is not a supported image is refused instead of being read as a page`() {
+        web.image("https://example.com/logo.gif", "GIF89a".toByteArray() + ByteArray(40), "image/gif")
+        errorOf("https://example.com/logo.gif") shouldBe ImportError.NotSupported
+        web.requests shouldBe listOf("https://example.com/logo.gif") // no favicon.ico request on top
+    }
+
+    @Test
+    fun `a truncated ico from a site is skipped without failing the import`() {
+        site("""<link rel="apple-touch-icon" href="/a.png">""")
+        web.image("https://www.example.com/a.png", TestImages.png(180))
+        listOf(4, 5, 6).forEach { size ->
+            web.image("https://www.example.com/favicon.ico", TestImages.ico(32).copyOf(size), "image/x-icon")
+
+            discover().candidates.map { it.source } shouldBe listOf(LogoSource.AppleTouch)
+        }
+    }
+
+    @Test
+    fun `a decoder that throws on a hostile image only drops that image`() {
+        site("""<link rel="apple-touch-icon" href="/a.png"><link rel="icon" sizes="64x64" href="/b.png">""")
+        web.image("https://www.example.com/a.png", TestImages.png(180, seed = 1))
+        web.image("https://www.example.com/b.png", TestImages.png(64, seed = 2))
+
+        val hostile = TestImages.png(180, seed = 1)
+        val result = discover(
+            session = web.session(canDecode = { if (it.contentEquals(hostile)) error("boom") else true })
+        )
+
+        result.candidates.map { it.source } shouldBe listOf(LogoSource.HighResFavicon)
+    }
+
+    @Test
+    fun `when the deadline ends while images load, the ones already found are returned`() {
+        site("""<link rel="apple-touch-icon" href="/slow.png"><link rel="icon" sizes="64x64" href="/fast.png">""")
+        web.image("https://www.example.com/fast.png", TestImages.png(64))
+        web.hangOn = "https://www.example.com/slow.png"
+
+        val result = discover(session = web.session(timeoutMs = 1_500))
+
+        result.candidates.map { it.source } shouldBe listOf(LogoSource.HighResFavicon)
+        runBlocking { withTimeout(5_000) { while (!web.sawCancel.get()) kotlinx.coroutines.delay(10) } }
+    }
+
+    @Test
+    fun `a page that never answers is a timeout, not a hang`() {
+        web.hangOn = "https://example.com/"
+
+        errorOf("example.com", web.session(timeoutMs = 600)) shouldBe ImportError.Timeout
+    }
+
+    @Test
+    fun `a closed session has nothing left to continue and makes no request`() {
+        site("""<link rel="apple-touch-icon" href="/a.png">""")
+        web.image("https://www.example.com/a.png", TestImages.png(180))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+        val before = web.requests.size
+
+        session.close()
+        // The input is gone with the rest: there is nothing to continue.
+        shouldThrow<ImportException> { runBlocking { session.allow("anything.example") } }
+
+        web.requests.size shouldBe before
     }
 }

@@ -57,4 +57,35 @@ class ImageSnifferTest {
         info(TestImages.png(0, 10)) shouldBe null
         info(TestImages.jpeg(65535, 65535)) shouldBe null
     }
+
+    @Test
+    fun `an ico shorter than its directory header is malformed, never an exception`() {
+        listOf(4, 5, 6, 10, 21).forEach { size ->
+            val ico = TestImages.ico(32).copyOf(size)
+            info(ico) shouldBe null
+            ImageSniffer.normalize(ico).contentEquals(ico) shouldBe true // returned as it came, nothing thrown
+        }
+        info(TestImages.ico(32)) shouldBe ImageInfo(ImageFormat.Ico, 32, 32, true)
+    }
+
+    @Test
+    fun `only a document whose root is svg is an svg`() {
+        fun svg(text: String) = ImageSniffer.looksLikeSvg(text.toByteArray())
+        svg("""<svg xmlns="http://www.w3.org/2000/svg"/>""") shouldBe true
+        svg("""  <?xml version="1.0"?><!-- c --><!DOCTYPE svg PUBLIC "a" "b"><SVG/>""") shouldBe true
+        svg("""<!DOCTYPE svg [ <!ENTITY x "y"> ]><svg>""") shouldBe true
+        ImageSniffer.looksLikeSvg(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "<svg>".toByteArray()) shouldBe true
+        svg("""<!DOCTYPE html><html><body><svg></svg></body></html>""") shouldBe false
+        svg("""<html><head><script>var s = "<svg>"</script></head></html>""") shouldBe false
+        svg("""<svgfoo>""") shouldBe false
+        svg("") shouldBe false
+        svg("<!-- never closed") shouldBe false
+    }
+
+    @Test
+    fun `binary content is told apart from markup`() {
+        ImageSniffer.looksBinary("GIF89a".toByteArray() + ByteArray(20)) shouldBe true
+        ImageSniffer.looksBinary("<html>\n\t<body></body></html>".toByteArray()) shouldBe false
+        ImageSniffer.looksBinary("{\"icons\": []}".toByteArray()) shouldBe false
+    }
 }

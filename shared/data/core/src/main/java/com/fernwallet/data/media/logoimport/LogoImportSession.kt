@@ -3,51 +3,66 @@ package com.fernwallet.data.media.logoimport
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.HttpUrl
 import java.io.Closeable
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.min
 
 /** An image offered to the user. [bytes] are the downloaded file, held in memory only until the session closes. */
 class LogoCandidate(val id: Int, val bytes: ByteArray, val info: ImageInfo, val source: LogoSource, val score: Int)
 
 /**
- * [externalSites] are other sites that hold more images; none of them was contacted. They are only
- * contacted after the user agrees ([LogoImportSession.allow]).
+ * [externalHosts] are other hosts that hold more images (or that something redirected to); none of them was
+ * contacted. Each is contacted only after the user agrees to that exact host ([LogoImporter.allow]).
  */
-class LogoDiscovery(val candidates: List<LogoCandidate>, val externalSites: List<String>)
+class LogoDiscovery(val candidates: List<LogoCandidate>, val externalHosts: List<String>)
+
+/** One import the user can run, extend with a consented host, and discard. [LogoImportSession] is the real one. */
+interface LogoImporter : Closeable {
+    /** Looks for images at [address]: a domain, an https page or a direct https image address. */
+    suspend fun discover(address: String): LogoDiscovery
+
+    /** Continues after the user agreed to contact [host] as well; what was already found is kept. */
+    suspend fun allow(host: String): LogoDiscovery
+}
 
 /**
  * One bounded, one-time import: find images for a website (or take a direct image address), download
  * them, and hand the user up to [MaxCandidates] to choose from. It runs only when [discover] is called,
  * keeps everything in memory (no files, no cache, no stored addresses) and forgets it all on [close].
+ *
+ * Consent is per exact host ([ImportUrls.consentHost]): the address the user typed, and every other host (an
+ * image on a CDN, a redirect to another domain) only after [allow]. The whole run shares one deadline of
+ * [timeoutMs]; when it ends while images are still downloading, the ones already found are returned.
  */
 class LogoImportSession internal constructor(
     private val http: GuardedHttp,
     private val canDecode: (ByteArray) -> Boolean,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
-) : Closeable {
+    private val timeoutMs: Long = Limits.SessionTimeoutMs,
+) : LogoImporter {
     private var input = ""
+    private var deadline = 0L
     private val approved: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val blocked: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val downloads = ConcurrentHashMap<String, Fetched>()
     private val failed: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /** Looks for images at [address]: a domain, an https page or a direct https image address. */
-    suspend fun discover(address: String): LogoDiscovery {
+    override suspend fun discover(address: String): LogoDiscovery {
         input = address
         approved.clear()
         return run()
     }
 
-    /** Continues after the user agreed to contact [site] as well. */
-    suspend fun allow(site: String): LogoDiscovery {
-        approved += site
+    override suspend fun allow(host: String): LogoDiscovery {
+        approved += ImportUrls.consentHost(host)
         return run()
     }
 
@@ -56,53 +71,73 @@ class LogoImportSession internal constructor(
         downloads.clear()
         failed.clear()
         approved.clear()
+        blocked.clear()
         input = ""
     }
 
-    private suspend fun run(): LogoDiscovery = try {
-        withContext(dispatcher) { withTimeout(Limits.SessionTimeoutMs) { find() } }
-    } catch (e: TimeoutCancellationException) {
-        throw ImportException(ImportError.Timeout).apply { initCause(e) }
+    private suspend fun run(): LogoDiscovery = withContext(dispatcher) {
+        deadline = System.nanoTime() + timeoutMs * NanosPerMilli
+        blocked.clear()
+        find()
     }
 
     @Suppress("ReturnCount", "ThrowsCount") // each early exit is a distinct outcome of the discovery
     private suspend fun find(): LogoDiscovery {
         val start = ImportUrls.parse(input)
-        approved += ImportUrls.site(start.host)
+        approved += ImportUrls.consentHost(start.host)
         val root = try {
-            download(start)
+            withinDeadline { download(start) }
         } catch (e: ImportException) {
-            if (e.error == ImportError.ExternalSite) return LogoDiscovery(emptyList(), listOf(e.site.orEmpty()))
+            if (e.error == ImportError.ExternalSite) return LogoDiscovery(emptyList(), listOf(e.host.orEmpty()))
             throw e
         }
         downloads[root.url.toString()] = root // a redirected page is read again under its final address
         val direct = load(LogoHint(root.url, LogoSource.Direct))
         if (direct != null) return LogoDiscovery(ranked(listOf(direct)), emptyList())
         if (ImageSniffer.looksLikeSvg(root.bytes)) throw ImportException(ImportError.NotSupported)
+        // Something that is neither a page nor an image (a GIF, an AVIF, a PDF) has nothing to discover.
+        if (ImageSniffer.looksBinary(root.bytes)) throw ImportException(ImportError.NotSupported)
 
-        val external = sortedSetOf<String>()
         val page = LogoHints.fromHtml(String(root.bytes, Charsets.UTF_8), root.url)
         val hints = page.hints.toMutableList()
-        page.manifest?.let { manifestUrl ->
-            try {
-                hints += LogoHints.fromManifest(String(download(manifestUrl).bytes, Charsets.UTF_8), manifestUrl)
-            } catch (e: ImportException) {
-                if (e.error == ImportError.ExternalSite) external += e.site.orEmpty()
-            }
-        }
+        page.manifest?.let { hints += manifestHints(it) }
         val (own, other) = hints.sortedByDescending { it.source.weight }.distinctBy { it.url.toString() }
-            .partition { ImportUrls.site(it.url.host) in approved }
-        other.mapTo(external) { ImportUrls.site(it.url.host) }
+            .partition { ImportUrls.consentHost(it.url.host) in approved }
+        blocked += other.map { ImportUrls.consentHost(it.url.host) }
 
         var found = loadAll(own.filter { it.source != LogoSource.OpenGraph })
         if (found.size < OpenGraphBelow) found = found + loadAll(own.filter { it.source == LogoSource.OpenGraph })
-        if (found.isEmpty() && external.isEmpty()) throw ImportException(ImportError.NoImages)
-        return LogoDiscovery(ranked(found), external.toList())
+        val external = blocked.sorted()
+        if (found.isEmpty() && external.isEmpty()) {
+            throw ImportException(if (expired()) ImportError.Timeout else ImportError.NoImages)
+        }
+        return LogoDiscovery(ranked(found), external)
+    }
+
+    /** The icons a manifest lists, resolved against the address the manifest was actually served from. */
+    private suspend fun manifestHints(manifestUrl: HttpUrl): List<LogoHint> = try {
+        val manifest = withinDeadline { download(manifestUrl) }
+        LogoHints.fromManifest(String(manifest.bytes, Charsets.UTF_8), manifest.url)
+    } catch (e: ImportException) {
+        if (e.error == ImportError.ExternalSite) blocked += e.host.orEmpty()
+        emptyList() // a missing or broken manifest only means fewer candidates
     }
 
     private fun allowed(url: HttpUrl) {
-        val site = ImportUrls.site(url.host)
-        if (site !in approved) throw ImportException(ImportError.ExternalSite, site)
+        val host = ImportUrls.consentHost(url.host)
+        if (host !in approved) throw ImportException(ImportError.ExternalSite, host)
+    }
+
+    private fun expired(): Boolean = System.nanoTime() >= deadline
+
+    private suspend fun <T> withinDeadline(block: suspend () -> T): T {
+        val remaining = (deadline - System.nanoTime()) / NanosPerMilli
+        if (remaining <= 0) throw ImportException(ImportError.Timeout)
+        return try {
+            withTimeout(remaining) { block() }
+        } catch (e: TimeoutCancellationException) {
+            throw ImportException(ImportError.Timeout).apply { initCause(e) }
+        }
     }
 
     private suspend fun download(url: HttpUrl): Fetched {
@@ -111,13 +146,23 @@ class LogoImportSession internal constructor(
         return http.get(url, ::allowed).also { downloads[key] = it }
     }
 
-    /** At most [MaxDownloads] images, the most promising first and a few per source, fetched two at a time. */
+    /**
+     * At most [MaxDownloads] images, the most promising first and a few per source, fetched two at a time.
+     * Each one is kept the moment it is ready, so a deadline that ends the rest keeps what already arrived.
+     */
     private suspend fun loadAll(hints: List<LogoHint>): List<LogoCandidate> {
         val chosen = hints.groupBy { it.source }.values
             .flatMap { group -> group.sortedByDescending { it.size }.take(PerSource) }
             .sortedByDescending { it.source.weight }
             .take(MaxDownloads)
-        return coroutineScope { chosen.map { async { load(it) } }.awaitAll().filterNotNull() }
+        val ready = ConcurrentLinkedQueue<LogoCandidate>()
+        val remaining = (deadline - System.nanoTime()) / NanosPerMilli
+        if (remaining > 0) {
+            withTimeoutOrNull(remaining) {
+                coroutineScope { chosen.forEach { hint -> launch { load(hint)?.let(ready::add) } } }
+            }
+        }
+        return ready.toList()
     }
 
     /** The hint's image if it downloads and is a supported, decodable, big enough image; otherwise null. */
@@ -125,18 +170,27 @@ class LogoImportSession internal constructor(
     private suspend fun load(hint: LogoHint): LogoCandidate? {
         val key = hint.url.toString()
         if (key in failed) return null
-        val bytes = try {
-            ImageSniffer.normalize(download(hint.url).bytes)
+        val fetched = try {
+            download(hint.url)
         } catch (e: ImportException) {
-            if (e.error != ImportError.ExternalSite) failed += key
-            if (hint.source == LogoSource.Direct) throw e
+            // An image that redirects to another host is offered for consent, not silently dropped.
+            if (e.error == ImportError.ExternalSite) blocked += e.host.orEmpty() else failed += key
+            if (hint.source == LogoSource.Direct && e.error != ImportError.ExternalSite) throw e
             return null
         }
-        val info = ImageSniffer.inspect(bytes)
-        val usable = info != null && min(info.width, info.height) >= ImageSniffer.MinSide && canDecode(bytes)
-        if (!usable) failed += key
-        return if (usable) LogoCandidate(0, bytes, info!!, hint.source, score(hint.source, info)) else null
+        return candidateOf(hint, fetched.bytes).also { if (it == null) failed += key }
     }
+
+    /** Bytes from a website are untrusted: whatever goes wrong while reading them only means "not usable". */
+    private fun candidateOf(hint: LogoHint, downloaded: ByteArray): LogoCandidate? = runCatching {
+        val bytes = ImageSniffer.normalize(downloaded)
+        val info = ImageSniffer.inspect(bytes)
+        if (info != null && min(info.width, info.height) >= ImageSniffer.MinSide && canDecode(bytes)) {
+            LogoCandidate(0, bytes, info, hint.source, score(hint.source, info))
+        } else {
+            null
+        }
+    }.getOrNull()
 
     private fun ranked(found: List<LogoCandidate>): List<LogoCandidate> =
         found.sortedByDescending { it.score }
@@ -152,6 +206,7 @@ class LogoImportSession internal constructor(
         private const val MaxDownloads = 14
         private const val PerSource = 2
         private const val OpenGraphBelow = 3
+        private const val NanosPerMilli = 1_000_000L
         private val OnePerSource = setOf(
             LogoSource.AppleTouch,
             LogoSource.Manifest,

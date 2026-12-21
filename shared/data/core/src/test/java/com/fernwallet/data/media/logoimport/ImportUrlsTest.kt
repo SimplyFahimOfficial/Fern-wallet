@@ -99,10 +99,14 @@ class ImportUrlsTest {
     }
 
     @Test
-    fun `sites group subdomains and two level suffixes`() {
-        ImportUrls.site("www.example.com") shouldBe "example.com"
-        ImportUrls.site("cdn.static.example.com") shouldBe "example.com"
-        ImportUrls.site("www.bank.co.uk") shouldBe "bank.co.uk"
-        ImportUrls.site("evil-example.com") shouldBe "evil-example.com"
+    fun `consent is for one exact host, and only a leading www is the same host`() {
+        ImportUrls.consentHost("www.example.com") shouldBe "example.com"
+        ImportUrls.consentHost("EXAMPLE.com.") shouldBe "example.com"
+        // Siblings, subdomains and tenants of a shared suffix are different hosts: each needs its own consent.
+        listOf("cdn.example.com", "static.cdn.example.com", "bob.github.io", "x.blogspot.com", "firm.co.in").forEach {
+            ImportUrls.consentHost(it) shouldBe it
+        }
+        (ImportUrls.consentHost("alice.github.io") == ImportUrls.consentHost("bob.github.io")) shouldBe false
+        (ImportUrls.consentHost("www.example.com") == ImportUrls.consentHost("www.example.org")) shouldBe false
     }
 }

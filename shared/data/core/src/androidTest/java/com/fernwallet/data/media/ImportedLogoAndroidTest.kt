@@ -39,13 +39,13 @@ class ImportedLogoAndroidTest {
     }
 
     @Test
-    fun aWideLogoIsPaddedToASquareKeepingItsTransparency() = runBlocking<Unit> {
+    fun aWideLogoKeepsItsShapeAndItsTransparency() = runBlocking<Unit> {
         val path = store.importLogo(png(200, 100))!!
 
         val saved = BitmapFactory.decodeFile(path)
-        (saved.width to saved.height) shouldBe (200 to 200)
-        Color.alpha(saved.getPixel(0, 0)) shouldBe 0 // transparent padding, nothing cropped away
-        saved.getPixel(100, 100) shouldBe Color.MAGENTA
+        (saved.width to saved.height) shouldBe (200 to 100) // like a picked image: not cropped, not padded
+        Color.alpha(saved.getPixel(0, 0)) shouldBe 0
+        saved.getPixel(100, 50) shouldBe Color.MAGENTA
         File(path).parentFile shouldBe AccountMedia.dir(context)
         File(path).extension shouldBe "png"
     }
@@ -71,6 +71,7 @@ class ImportedLogoAndroidTest {
         store.importLogo("<html>not an image</html>".toByteArray()) shouldBe null
         store.importLogo(png(64, 64).copyOf(40)) shouldBe null
         store.importLogo(png(4200, 4)) shouldBe null // wider than the 4096 px limit
+        store.importLogo(byteArrayOf(0, 0, 1, 0)) shouldBe null // an ICO cut inside its header
         store.importBackground(ByteArray(0)) shouldBe null
         AccountMedia.dir(context).listFiles().orEmpty().size shouldBe 0
     }

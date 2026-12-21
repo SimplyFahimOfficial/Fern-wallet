@@ -48,6 +48,10 @@ class FakeWeb {
             .body(reply.body.toResponseBody(reply.type.toMediaType())).build()
     }.build()
 
-    fun session(budget: FetchBudget = FetchBudget(), canDecode: (ByteArray) -> Boolean = { true }): LogoImportSession =
-        LogoImportSession(GuardedHttp(client, budget), canDecode)
+    fun session(
+        budget: FetchBudget = FetchBudget(),
+        canDecode: (ByteArray) -> Boolean = { true },
+        timeoutMs: Long = Limits.SessionTimeoutMs,
+    ): LogoImportSession =
+        LogoImportSession(GuardedHttp(client, budget), canDecode, timeoutMs = timeoutMs)
 }

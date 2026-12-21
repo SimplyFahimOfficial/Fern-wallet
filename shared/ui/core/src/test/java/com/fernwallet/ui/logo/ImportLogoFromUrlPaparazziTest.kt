@@ -75,7 +75,7 @@ class ImportLogoFromUrlPaparazziTest(
             "bank.example",
             previews = previews(2),
             selectedId = 0,
-            externalSites = listOf("cdn.bankstatic.net")
+            externalHosts = listOf("cdn.bankstatic.net")
         )
     )
 }

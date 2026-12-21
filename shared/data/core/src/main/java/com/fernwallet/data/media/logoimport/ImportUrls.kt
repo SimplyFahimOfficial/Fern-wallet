@@ -25,16 +25,14 @@ enum class ImportError {
     Network,
 }
 
-/** [site] is only set for [ImportError.ExternalSite]: the site that needs the user's confirmation. */
-class ImportException(val error: ImportError, val site: String? = null) : java.io.IOException(error.name)
+/** [host] is only set for [ImportError.ExternalSite]: the host that needs the user's confirmation. */
+class ImportException(val error: ImportError, val host: String? = null) : java.io.IOException(error.name)
 
 /** What counts as an address Fern may contact during a logo import. Pure functions, no I/O. */
 internal object ImportUrls {
     const val MaxInputLength = 2048
 
-    /** Public suffixes with a second-level label (co.uk, com.au); see [site]. */
     private val SchemePrefix = Regex("^[A-Za-z][A-Za-z0-9+.-]*:(//)?")
-    private val SecondLevel = setOf("co", "com", "org", "net", "gov", "edu", "ac", "or", "ne", "go")
     private val PrivateSuffixes =
         listOf(".localhost", ".local", ".internal", ".lan", ".home.arpa", ".intranet", ".corp", ".home")
 
@@ -77,15 +75,11 @@ internal object ImportUrls {
     }
 
     /**
-     * The site a host belongs to, to tell "the same site" from "somewhere else".
-     * shortcut: no public-suffix list, so hosts under shared suffixes (github.io) count as one site;
-     * upgrade by bundling the list if that matters.
+     * What the user's consent is given for: exactly one host name. Subdomains, siblings and other tenants of a
+     * shared suffix (github.io) are different hosts. The one equivalence is a leading "www.", because a site and its
+     * "www." name are the same address people type and are redirected between.
      */
-    fun site(host: String): String {
-        val labels = host.lowercase().trimEnd('.').split('.')
-        val keep = if (labels.size >= 3 && labels.last().length == 2 && labels[labels.size - 2] in SecondLevel) 3 else 2
-        return labels.takeLast(keep).joinToString(".")
-    }
+    fun consentHost(host: String): String = host.lowercase().trimEnd('.').removePrefix("www.")
 
     /** Whether a resolved address is global unicast: not loopback, private, link-local, reserved or multicast. */
     fun isPublicAddress(bytes: ByteArray): Boolean = when (bytes.size) {
