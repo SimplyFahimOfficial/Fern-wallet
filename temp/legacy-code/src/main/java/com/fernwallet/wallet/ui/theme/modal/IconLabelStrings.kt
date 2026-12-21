@@ -71,9 +71,9 @@ private val CATEGORY_STRINGS: List<List<Int>> = listOf(
     listOf(R.string.other), // Others
 )
 
-/** The catalogue's index with the words [context] has in its language (the current locale) added. */
-fun localizedIconIndex(context: Context): IconIndex = IconIndex(
-    entries = ICON_CATALOG,
+/** The index of [entries] with the words [context] has in its language (the current locale) added. */
+fun localizedIconIndex(context: Context, entries: List<IconEntry> = ICON_CATALOG): IconIndex = IconIndex(
+    entries = entries,
     categories = ICON_CATEGORIES,
     localizedName = { entry -> ENTRY_STRINGS[entry.id]?.let { context.getString(it) } },
     localizedCategory = { index -> CATEGORY_STRINGS[index].joinToString(" ") { context.getString(it) } },

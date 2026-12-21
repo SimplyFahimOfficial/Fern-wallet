@@ -32,7 +32,17 @@ Release notes for published builds are generated on the
   name and common synonyms ("food" finds pizza and burger, "money" finds wallet and cash), best match nearest the
   bar, in any script (a Russian or Hindi word finds the same icon as the English one where the app has a translation).
   Picking a result closes the search, hides the keyboard and shows Save. Back hides the keyboard, then closes the search
-  and returns to where you were scrolled.
+  and returns to where you were scrolled. A new search always starts at its best matches.
+- **The search button works in the category, loan and account editors.** The picker was drawn under the editor that
+  opened it and forgot its state whenever that editor redrew, so the button and the bar did not respond there.
+- **One picker for icons and logos.** The account editor had an icon row and a separate logo sheet; it now has one
+  entry (the bubble next to the name) with the account's own image and initials first, then every category with its
+  icons and bank, wallet, card and crypto logos, all searchable together. Choosing an icon, a logo, the initials or an
+  image replaces the others; stored icons, logos and images are unchanged. The generic logos (wallet, bank, card ...)
+  are no longer listed twice, since the picker has those icons.
+- **Custom account images keep their shape.** An image picked for an account (also when restored from a backup) is no
+  longer cropped to a square: it keeps its proportions, colours and transparency (still at most 256 px, stored
+  privately, nothing uploaded). Images saved before stay as they were.
 
 ### Rebranding of the source (no behaviour change)
 - All `com.ivy.*` packages are now `com.fernwallet.*`, `Ivy*` classes, resources, Gradle convention plugins and CI

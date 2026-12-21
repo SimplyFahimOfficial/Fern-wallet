@@ -12,7 +12,7 @@ interface BackupMedia {
 
     /**
      * Stores [bytes] as a new private account logo and returns its path. The image is decoded and written again
-     * like one the user picked (square, at most 256 px), never copied as it is. Throws
+     * like one the user picked (scaled to at most 256 px, shape and transparency kept), never copied as it is. Throws
      * [BackupImportException] with [ImportFailure.CORRUPTED] if it can't be decoded.
      */
     suspend fun storeLogo(bytes: ByteArray): String

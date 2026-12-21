@@ -25,24 +25,49 @@ class IconPickerPaparazziTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6_PRO, maxPercentDifference = 0.005)
 
+    private val accountLogos = LogoOptions(
+        accountName = "Main account",
+        customImagePath = null,
+        fallback = null,
+        onPickImage = null,
+        onRemoveImage = {},
+    )
+
     @Composable
-    private fun Sheet(searchOpen: Boolean, query: String, selected: String? = "ic_vue_money_wallet") {
+    private fun Sheet(
+        searchOpen: Boolean,
+        query: String,
+        selected: String? = "ic_vue_money_wallet",
+        logos: LogoOptions? = null,
+        scrolledTo: Int = 0,
+    ) {
         Box(Modifier.fillMaxSize().background(FernTheme.palette[ColorToken.Elevated])) {
             IconPicker(
-                selectedIcon = selected,
+                selection = selected?.let { PickerSelection.Icon(it) },
+                logos = logos,
+                browseState = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = scrolledTo),
                 color = Fern,
                 searchOpen = searchOpen,
                 query = query,
                 onSearchOpen = {},
                 onQueryChange = {},
-                onIconSelected = {},
+                onSelected = {},
                 onResultSelected = {},
             )
         }
     }
 
-    private fun snapshot(theme: Theme, searchOpen: Boolean, query: String = "") =
-        paparazzi.snapshot { FernWalletPreview(theme) { Sheet(searchOpen, query) } }
+    private fun snapshot(
+        theme: Theme,
+        searchOpen: Boolean,
+        query: String = "",
+        logos: LogoOptions? = null,
+        scrolledTo: Int = 0,
+    ) = paparazzi.snapshot {
+        FernWalletPreview(theme) {
+            Sheet(searchOpen, query, logos = logos, scrolledTo = scrolledTo)
+        }
+    }
 
     @Test
     fun `collapsed search button, light`() = snapshot(Theme.LIGHT, searchOpen = false)
@@ -65,4 +90,16 @@ class IconPickerPaparazziTest {
 
     @Test
     fun `no matching icons, light`() = snapshot(Theme.LIGHT, searchOpen = true, query = "qqqq")
+
+    @Test
+    fun `the account editor's picker starts with the custom image and the initials, light`() =
+        snapshot(Theme.LIGHT, searchOpen = false, logos = accountLogos)
+
+    @Test
+    fun `the account editor's picker shows logos next to the icons of a category, dark`() =
+        snapshot(Theme.DARK, searchOpen = false, logos = accountLogos, scrolledTo = 7)
+
+    @Test
+    fun `the account editor's search finds logos and icons together, light`() =
+        snapshot(Theme.LIGHT, searchOpen = true, query = "bank", logos = accountLogos)
 }

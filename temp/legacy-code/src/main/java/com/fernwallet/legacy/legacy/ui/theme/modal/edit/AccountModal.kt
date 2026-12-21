@@ -12,9 +12,6 @@ import androidx.compose.ui.semantics.Role
 import com.fernwallet.data.model.AccountAppearance
 import com.fernwallet.legacy.ui.component.account.LocalAccountMediaStore
 import com.fernwallet.ui.logo.AccountLogo
-import com.fernwallet.ui.logo.LogoChoice
-import com.fernwallet.ui.logo.LogoPickerSheet
-import com.fernwallet.ui.logo.Logos
 import com.fernwallet.ui.logo.hasAccountLogo
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
@@ -60,7 +57,11 @@ import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.fernwallet.wallet.ui.theme.Gray
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.components.FernCheckboxWithText
-import com.fernwallet.wallet.ui.theme.modal.ChooseIconModal
+import com.fernwallet.wallet.ui.theme.modal.IconLogoPickerModal
+import com.fernwallet.wallet.ui.theme.modal.LogoOptions
+import com.fernwallet.wallet.ui.theme.modal.PickerSelection
+import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
+import com.fernwallet.wallet.ui.theme.modal.with
 import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
 import com.fernwallet.wallet.ui.theme.modal.FernModal
 import com.fernwallet.wallet.ui.theme.modal.ModalAddSave
@@ -112,7 +113,8 @@ fun BoxWithConstraintsScope.AccountModal(
     }
     // Images imported while this modal is open; the ones not kept are deleted when it closes.
     val importedFiles = remember(modal) { mutableListOf<String>() }
-    var logoPickerVisible by remember(modal) { mutableStateOf(false) }
+    // The image imported in the picker, kept only if the user saves the picker with it chosen.
+    var pendingImage by remember(modal) { mutableStateOf(appearance.customLogoPath) }
     var backgroundSheetVisible by remember(modal) { mutableStateOf(false) }
 
     var amountModalVisible by remember { mutableStateOf(false) }
@@ -141,7 +143,7 @@ fun BoxWithConstraintsScope.AccountModal(
                     Toast.makeText(context, R.string.logo_upload_failed, Toast.LENGTH_SHORT).show()
                 } else {
                     importedFiles += path
-                    appearance = appearance.copy(customLogoPath = path)
+                    pendingImage = path
                 }
             }
         }
@@ -223,18 +225,24 @@ fun BoxWithConstraintsScope.AccountModal(
             setNameTextFieldValue = { nameTextFieldValue = it },
             showChooseIconModal = {
                 chooseIconModalVisible = true
-            }
+            },
+            mark = if (hasAccountLogo(appearance.logoKey, appearance.customLogoPath)) {
+                {
+                    AccountLogo(
+                        logoKey = appearance.logoKey,
+                        customLogoPath = appearance.customLogoPath,
+                        name = nameTextFieldValue.text,
+                        color = color,
+                        size = 48.dp,
+                        contentDescription = stringResource(R.string.account_logo_description, nameTextFieldValue.text),
+                    )
+                }
+            } else {
+                null
+            },
         )
 
         Spacer(Modifier.height(16.dp))
-
-        AccountLogoSelectorRow(
-            appearance = appearance,
-            name = nameTextFieldValue.text,
-            color = color,
-        ) { logoPickerVisible = true }
-
-        Spacer(Modifier.height(8.dp))
 
         AccountBackgroundSelectorRow(appearance = appearance, color = color) { backgroundSheetVisible = true }
 
@@ -310,29 +318,6 @@ fun BoxWithConstraintsScope.AccountModal(
         }
     }
 
-    if (logoPickerVisible) {
-        LogoPickerSheet(
-            accountName = nameTextFieldValue.text,
-            accountColor = color,
-            selectedKey = appearance.logoKey,
-            hasCustomLogo = appearance.customLogoPath != null,
-            onChoice = { choice ->
-                logoPickerVisible = false
-                // A registry logo, initials or none replace an upload; Upload keeps the key for later.
-                fun pick(key: String?) {
-                    appearance = appearance.copy(logoKey = key, customLogoPath = null)
-                }
-                when (choice) {
-                    LogoChoice.Upload -> pickLogo?.invoke()
-                    LogoChoice.Initials -> pick(Logos.InitialsKey)
-                    LogoChoice.None -> pick(null)
-                    is LogoChoice.Registry -> pick(choice.key)
-                }
-            },
-            onDismiss = { logoPickerVisible = false },
-        )
-    }
-
     if (backgroundSheetVisible) {
         AccountBackgroundSheet(
             appearance = appearance,
@@ -360,13 +345,27 @@ fun BoxWithConstraintsScope.AccountModal(
 //        }
     }
 
-    ChooseIconModal(
+    // One picker for the account's icon, logo, initials and image; choosing one replaces the others.
+    val pickerId = remember(modal) { UUID.randomUUID() }
+    IconLogoPickerModal(
         visible = chooseIconModalVisible,
-        initialIcon = icon ?: "account",
+        initial = pickerSelectionOf(icon ?: "account", appearance),
         color = color,
-        dismiss = { chooseIconModalVisible = false }
-    ) {
-        icon = it
+        logos = LogoOptions(
+            accountName = nameTextFieldValue.text,
+            customImagePath = pendingImage,
+            fallback = pickerSelectionOf(icon ?: "account", appearance.copy(customLogoPath = null)),
+            onPickImage = pickLogo,
+            onRemoveImage = { pendingImage = null },
+        ),
+        dismiss = {
+            chooseIconModalVisible = false
+            pendingImage = appearance.customLogoPath
+        },
+        id = pickerId,
+    ) { chosen ->
+        if (chosen is PickerSelection.Icon) icon = chosen.id
+        if (chosen != null) appearance = appearance.with(chosen)
     }
 }
 
@@ -411,47 +410,6 @@ private fun save(
     }
 
     dismiss()
-}
-
-/** Shows the selected account logo and opens its picker. */
-@Composable
-private fun AccountLogoSelectorRow(
-    appearance: AccountAppearance,
-    name: String,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .clip(UI.shapes.r4)
-            .background(UI.colors.medium, UI.shapes.r4)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp)
-            .testTag("account_modal_logo"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = stringResource(R.string.logo),
-            style = UI.typo.b2.style(fontWeight = FontWeight.Bold),
-        )
-        if (hasAccountLogo(appearance.logoKey, appearance.customLogoPath)) {
-            AccountLogo(
-                logoKey = appearance.logoKey,
-                customLogoPath = appearance.customLogoPath,
-                name = name,
-                color = color,
-                size = 32.dp,
-                contentDescription = stringResource(R.string.account_logo_description, name),
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.logo_none),
-                style = UI.typo.b2.style(color = Gray, fontWeight = FontWeight.SemiBold),
-            )
-        }
-    }
 }
 
 /** Shows the selected account background and opens its editor. */

@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -187,6 +188,8 @@ fun IconNameRow(
 
     showChooseIconModal: () -> Unit,
     focusRequester: FocusRequester? = null,
+    // What to show in the bubble instead of the icon, e.g. an account's logo or image.
+    mark: (@Composable () -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
@@ -202,19 +205,24 @@ fun IconNameRow(
         Spacer(Modifier.width(24.dp))
 
         val chooseIcon = stringResource(R.string.choose_icon)
-        ItemIconMDefaultIcon(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(color, CircleShape)
-                .clickable(role = Role.Button) {
-                    showChooseIconModal()
-                }
-                .semantics { contentDescription = chooseIcon }
-                .testTag("modal_item_icon"),
-            iconName = icon,
-            tint = color.dynamicContrast(),
-            defaultIcon = defaultIcon
-        )
+        val bubble = Modifier
+            .clip(CircleShape)
+            .background(color, CircleShape)
+            .clickable(role = Role.Button) {
+                showChooseIconModal()
+            }
+            .semantics { contentDescription = chooseIcon }
+            .testTag("modal_item_icon")
+        if (mark != null) {
+            Box(bubble) { mark() }
+        } else {
+            ItemIconMDefaultIcon(
+                modifier = bubble,
+                iconName = icon,
+                tint = color.dynamicContrast(),
+                defaultIcon = defaultIcon
+            )
+        }
 
         val view = LocalView.current
         FernNameTextField(

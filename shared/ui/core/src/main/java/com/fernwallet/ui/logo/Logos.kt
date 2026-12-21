@@ -39,20 +39,6 @@ object Logos {
     private val byId = all.associateBy { it.id }
 
     fun find(id: String?): LogoSpec? = id?.let(byId::get)
-
-    /** Matches name, id or any alias, ignoring case and spaces; blank matches everything. */
-    fun search(query: String, category: LogoCategory? = null): List<LogoSpec> {
-        val needle = query.normalized()
-        return all.filter { spec ->
-            (category == null || spec.category == category) &&
-                (
-                    needle.isEmpty() ||
-                        (listOf(spec.name, spec.id) + spec.aliases).any { it.normalized().contains(needle) }
-                    )
-        }
-    }
-
-    private fun String.normalized(): String = lowercase().filter { it.isLetterOrDigit() }
 }
 
 /**

@@ -30,8 +30,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -48,6 +52,7 @@ import com.fernwallet.navigation.NavigationRoot
 import com.fernwallet.navigation.SettingsScreen
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.modal.ChooseIconModal
+import com.fernwallet.wallet.ui.theme.modal.ICON_INDEX
 import io.kotest.matchers.floats.shouldBeGreaterThan
 import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.floats.plusOrMinus
@@ -110,7 +115,12 @@ class IconPickerSearchTest {
     }
 
     private fun openSearch() {
-        rule.onNodeWithTag("icon_search_pill", useUnmergedTree = true).performClick()
+        rule.onNodeWithTag("icon_search_pill", useUnmergedTree = true).performTouchInput { click() }
+        rule.waitForIdle()
+    }
+
+    private fun replaceQuery(text: String) {
+        rule.onNodeWithTag("icon_search_input", useUnmergedTree = true).performTextReplacement(text)
         rule.waitForIdle()
     }
 
@@ -379,6 +389,39 @@ class IconPickerSearchTest {
 
         val raised = pillBottom()
         (rest - raised) shouldBe (300f / density plusOrMinus 1f)
+    }
+
+    @Test
+    fun `a new query starts at its best matches however far the last one was scrolled`() {
+        setContent()
+        openSearch()
+        type("a") // a broad query: many more rows than fit
+        val results = rule.onNodeWithTag("icon_search_results", useUnmergedTree = true)
+        results.performScrollToIndex(12) // the best matches are at the bottom, next to the bar: this leaves them
+
+        // Another broad query: its best match, the first icon, is next to the bar and not where the old scroll was.
+        replaceQuery("ca")
+        val best = ICON_INDEX.search("ca").first().id
+        rule.onNodeWithTag(best, useUnmergedTree = true).assertIsDisplayed()
+        val bar = rule.onNodeWithTag("icon_search_pill", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val shown = rule.onNodeWithTag(best, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        (bar.top.value - shown.bottom.value) shouldBeLessThan 40f
+
+        results.performScrollToIndex(12)
+        replaceQuery("ba")
+        rule.onNodeWithTag(ICON_INDEX.search("ba").first().id, useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `changing the query does not touch where the categories were scrolled to`() {
+        setContent()
+        rule.onNode(hasScrollAction(), useUnmergedTree = true).performScrollToNode(hasText("Cryptocurrency"))
+        openSearch()
+        type("bank")
+        replaceQuery("car")
+        pressBack()
+
+        rule.onNodeWithText("Cryptocurrency", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test

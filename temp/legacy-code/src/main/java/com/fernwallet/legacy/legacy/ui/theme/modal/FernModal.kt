@@ -88,6 +88,10 @@ import kotlin.math.roundToInt
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 const val DURATION_MODAL_ANIM = 200
 
+/** The layer of a modal opened from a screen; one opened from inside another modal uses a higher one. */
+const val DefaultModalLayer = 1000f
+private const val ActionsRowLayerOffset = 100f
+
 // Pull the sheet (or flick it so it would travel) this far down and releasing dismisses it.
 private val DismissDistance = 160.dp
 private val GrabberWidth = 32.dp
@@ -117,6 +121,9 @@ fun BoxScope.FernModal(
     includeActionsRowPadding: Boolean = true,
     // False fades the close/primary row out, for a modal that needs the whole bottom edge (the icon picker's search).
     showActions: Boolean = true,
+    // Draw order. A modal opened from inside another one needs a higher layer: the outer modal's close and save
+    // row is above every sheet at the default layer, and would cover the inner modal's bottom edge.
+    layer: Float = DefaultModalLayer,
     Content: @Composable ColumnScope.() -> Unit
 ) {
     val rootView = LocalView.current
@@ -157,7 +164,7 @@ fun BoxScope.FernModal(
                     },
                     enabled = visible
                 )
-                .zIndex(1000f)
+                .zIndex(layer)
         )
 
         val grabberColor = UI.colors.gray
@@ -195,7 +202,7 @@ fun BoxScope.FernModal(
                 .thenIf(scrollState != null) {
                     verticalScroll(scrollState!!)
                 }
-                .zIndex(1000f)
+                .zIndex(layer)
         ) {
             ModalBackHandling(
                 modalId = id,
@@ -220,6 +227,7 @@ fun BoxScope.FernModal(
         FadingActions(show = showActions) { fade ->
             ModalActionsRow(
                 modifier = fade,
+                layer = layer + ActionsRowLayerOffset,
                 sheet = sheet,
                 bottomInsets = ime.union(WindowInsets.navigationBars),
                 onClose = {
@@ -394,6 +402,7 @@ fun AddModalBackHandling(
 private fun ModalActionsRow(
     sheet: SheetMotion,
     bottomInsets: WindowInsets,
+    layer: Float,
 
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -431,7 +440,7 @@ private fun ModalActionsRow(
             .padding(top = 8.dp, bottom = 12.dp)
             // A sibling of the sheet's content, so Escape needs handling here too once focus is on a button.
             .dismissOnEscape { sheet.onDismiss() }
-            .zIndex(1100f)
+            .zIndex(layer)
     ) {
         Spacer(Modifier.width(24.dp))
 

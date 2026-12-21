@@ -1,6 +1,15 @@
 package com.fernwallet.wallet.ui.theme.modal
 
 import androidx.compose.animation.core.Animatable
+import com.fernwallet.wallet.ui.theme.components.FernIcon
+import com.fernwallet.ui.logo.Logos
+import com.fernwallet.ui.logo.AccountLogo
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +79,10 @@ import java.util.UUID
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 private const val ICON_PICKER_ICONS_PER_ROW = 5
 
+// The picker opens over category, loan and account editors, whose own close and save row is above a default sheet.
+private const val PickerModalLayer = DefaultModalLayer + 200f
+
+/** The icon picker of the category and loan editors: icons only, and the chosen icon's ID. */
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Suppress("ParameterNaming")
 @Composable
@@ -78,26 +91,67 @@ fun BoxWithConstraintsScope.ChooseIconModal(
     initialIcon: String?,
     color: Color,
 
-    id: UUID = UUID.randomUUID(),
+    id: UUID? = null,
 
     dismiss: () -> Unit,
     onIconChosen: (String?) -> Unit
 ) {
-    var selectedIcon by remember(id) {
-        mutableStateOf(initialIcon)
-    }
-    var searchOpen by remember(id) { mutableStateOf(false) }
-    var query by remember(id) { mutableStateOf("") }
-    val searchBackId = remember(id) { UUID.randomUUID() }
+    IconLogoPickerModal(
+        visible = visible,
+        initial = initialIcon?.let { PickerSelection.Icon(it) },
+        color = color,
+        logos = null,
+        id = id,
+        dismiss = dismiss,
+    ) { chosen -> onIconChosen((chosen as? PickerSelection.Icon)?.id) }
+}
+
+/**
+ * The one picker for icons and logos: every icon in its category, the registry's logos where the editor can keep
+ * one ([logos]; the account editor), a custom image, and a search over all of it. Category and loan editors pass no
+ * [logos] and get the icons.
+ */
+@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
+@Suppress("ParameterNaming", "LongMethod", "LongParameterList", "ComposeModifierMissing")
+@Composable
+fun BoxWithConstraintsScope.IconLogoPickerModal(
+    visible: Boolean,
+    initial: PickerSelection?,
+    color: Color,
+    logos: LogoOptions?,
+    dismiss: () -> Unit,
+
+    id: UUID? = null,
+
+    onChosen: (PickerSelection?) -> Unit
+) {
+    // A caller that passes no ID would otherwise get a new one whenever it recomposes, and with it a picker that
+    // forgets its selection and closes its search the moment the editor underneath redraws.
+    val modalId = id ?: remember { UUID.randomUUID() }
+    val latestInitial by rememberUpdatedState(initial)
+    var selection by remember { mutableStateOf(initial) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val searchBackId = remember { UUID.randomUUID() }
     val view = LocalView.current
     val density = LocalDensity.current
     val ime = WindowInsets.ime
 
-    // A closed modal starts over: the next time it opens it shows the categories.
+    // Every opening starts from what the editor has; a closed picker also drops its search.
     LaunchedEffect(visible) {
-        if (!visible) {
-            searchOpen = false
-            query = ""
+        if (visible) selection = latestInitial
+        searchOpen = false
+        query = ""
+    }
+
+    // The editor imported an image (it becomes the choice) or the user removed it (back to what was there).
+    val customImage = logos?.customImagePath
+    val fallback = logos?.fallback
+    LaunchedEffect(customImage) {
+        if (customImage != null) {
+            selection = PickerSelection.CustomImage(customImage)
+        } else if (selection is PickerSelection.CustomImage) {
+            selection = fallback
         }
     }
 
@@ -118,18 +172,19 @@ fun BoxWithConstraintsScope.ChooseIconModal(
     }
 
     FernModal(
-        id = id,
+        id = modalId,
         visible = visible,
         dismiss = dismiss,
         scrollState = null,
         includeActionsRowPadding = false,
         shiftIfKeyboardShown = false, // the picker keeps its search bar above the keyboard itself
         showActions = !searchOpen,
+        layer = PickerModalLayer,
         PrimaryAction = {
             ModalSave(
                 modifier = Modifier.testTag("choose_icon_save")
             ) {
-                onIconChosen(selectedIcon)
+                onChosen(selection)
                 dismiss()
             }
         }
@@ -139,45 +194,52 @@ fun BoxWithConstraintsScope.ChooseIconModal(
         }
 
         IconPicker(
-            selectedIcon = selectedIcon,
+            selection = selection,
             color = color,
+            logos = logos,
             searchOpen = searchOpen,
             query = query,
             onSearchOpen = { searchOpen = true },
             onQueryChange = { query = it },
-            onIconSelected = { selectedIcon = it },
+            onSelected = { selection = it },
             onResultSelected = {
-                selectedIcon = it
+                selection = it
                 closeSearch()
             },
         )
     }
 }
 
-/** The categories as rows of icons, built once: the catalogue never changes while the app runs. */
-private val BROWSE_SECTIONS: List<Pair<IconCategory, List<List<IconEntry>>>> by lazy {
+private fun pickerEntries(withLogos: Boolean): List<IconEntry> =
+    if (withLogos) ICON_CATALOG + LOGO_ENTRIES else ICON_CATALOG
+
+/** The categories as rows of entries: icons first, then the logos of the category. */
+private fun browseSections(entries: List<IconEntry>): List<Pair<IconCategory, List<List<IconEntry>>>> =
     ICON_CATEGORIES.mapIndexedNotNull { index, category ->
-        val icons = ICON_CATALOG.filter { it.category == index }
-        if (icons.isEmpty()) null else category to icons.chunked(ICON_PICKER_ICONS_PER_ROW)
+        val inCategory = entries.filter { it.category == index }
+        if (inCategory.isEmpty()) null else category to inCategory.chunked(ICON_PICKER_ICONS_PER_ROW)
     }
-}
+
+private val ICON_SECTIONS by lazy { browseSections(pickerEntries(withLogos = false)) }
+private val ICON_AND_LOGO_SECTIONS by lazy { browseSections(pickerEntries(withLogos = true)) }
 
 /**
- * The picker: the categories, or while the search bar is open and has a query the matching icons, with the search
+ * The picker: the categories, or while the search bar is open and has a query the matching entries, with the search
  * button or bar over the bottom edge. The scroll position of the categories lives in [browseState], so closing
- * the search brings back the categories where they were.
+ * the search brings back the categories where they were; the results always start at the best match.
  */
 @Composable
 fun IconPicker(
-    selectedIcon: String?,
+    selection: PickerSelection?,
     color: Color,
     searchOpen: Boolean,
     query: String,
     onSearchOpen: () -> Unit,
     onQueryChange: (String) -> Unit,
-    onIconSelected: (String) -> Unit,
-    onResultSelected: (String) -> Unit,
+    onSelected: (PickerSelection) -> Unit,
+    onResultSelected: (PickerSelection) -> Unit,
     modifier: Modifier = Modifier,
+    logos: LogoOptions? = null,
     browseState: LazyListState = rememberLazyListState(),
 ) {
     val progress = remember { Animatable(if (searchOpen) 1f else 0f) }
@@ -185,9 +247,12 @@ fun IconPicker(
     val actionsRowHeight = modalPreviewActionRowHeight()
     val context = LocalContext.current
     val language = LocalConfiguration.current.locales.toLanguageTags()
-    val index = remember(language) { localizedIconIndex(context) }
-    val results = remember(query, index) { index.search(query) }
-    val searching = searchOpen && normalizeSearch(query).isNotEmpty()
+    val withLogos = logos != null
+    val index = remember(language, withLogos) { localizedIconIndex(context, pickerEntries(withLogos)) }
+    val normalizedQuery = normalizeSearch(query)
+    val results = remember(normalizedQuery, index) { index.search(normalizedQuery) }
+    val searching = searchOpen && normalizedQuery.isNotEmpty()
+    val sections = if (withLogos) ICON_AND_LOGO_SECTIONS else ICON_SECTIONS
 
     // Stops above the navigation bar and the keyboard, read while laying out so the keyboard's own animation
     // moves the bar every frame without recomposing anything.
@@ -199,14 +264,18 @@ fun IconPicker(
         if (searching) {
             SearchResults(
                 results = results,
-                selectedIcon = selectedIcon,
+                resultsKey = normalizedQuery,
+                selection = selection,
                 color = color,
+                logos = logos,
                 clearance = { searchPillClearance(actionsRowHeight, progress.value) },
-                onIconSelected = onResultSelected,
+                onSelected = onResultSelected,
             )
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("picker_categories"),
                 state = browseState
             ) {
                 item {
@@ -217,16 +286,23 @@ fun IconPicker(
                     Spacer(Modifier.height(4.dp))
                 }
 
-                BROWSE_SECTIONS.forEachIndexed { index, (category, rows) ->
-                    item(key = "section_$index") {
+                if (logos != null) {
+                    item(key = "custom") {
+                        CustomImageSection(logos = logos, selection = selection, color = color, onSelected = onSelected)
+                    }
+                }
+
+                sections.forEachIndexed { sectionIndex, (category, rows) ->
+                    item(key = "section_$sectionIndex") {
                         Section(title = category.title)
                     }
                     items(rows, key = { it.first().id }) { row ->
-                        IconsRow(
-                            icons = row,
-                            selectedIcon = selectedIcon,
+                        EntriesRow(
+                            entries = row,
+                            selection = selection,
                             color = color,
-                            onIconSelected = onIconSelected
+                            logos = logos,
+                            onSelected = onSelected
                         )
 
                         Spacer(Modifier.height(16.dp))
@@ -255,10 +331,12 @@ fun IconPicker(
 @Composable
 private fun SearchResults(
     results: List<IconEntry>,
-    selectedIcon: String?,
+    resultsKey: String,
+    selection: PickerSelection?,
     color: Color,
+    logos: LogoOptions?,
     clearance: () -> Dp,
-    onIconSelected: (String) -> Unit,
+    onSelected: (PickerSelection) -> Unit,
 ) {
     if (results.isEmpty()) {
         Column(
@@ -277,15 +355,19 @@ private fun SearchResults(
         }
         return
     }
+    // A new query is a new list: its best matches are at the bottom, next to the bar, wherever the last one was
+    // scrolled to.
+    val listState = remember(resultsKey) { LazyListState() }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .testTag("icon_search_results"),
+        state = listState,
         reverseLayout = true
     ) {
         item { EndClearance(clearance) }
         items(results.chunked(ICON_PICKER_ICONS_PER_ROW), key = { it.first().id }) { row ->
-            IconsRow(icons = row, selectedIcon = selectedIcon, color = color, onIconSelected = onIconSelected)
+            EntriesRow(entries = row, selection = selection, color = color, logos = logos, onSelected = onSelected)
 
             Spacer(Modifier.height(16.dp))
         }
@@ -305,30 +387,46 @@ private fun EndClearance(height: () -> Dp) {
     )
 }
 
+private fun IconEntry.selectionValue(): PickerSelection = logoKey()?.let { PickerSelection.Logo(it) }
+    ?: PickerSelection.Icon(id)
+
+private fun PickerSelection?.isEntry(entry: IconEntry): Boolean = when (this) {
+    is PickerSelection.Icon -> entry.logoKey() == null && id == entry.id
+    is PickerSelection.Logo -> entry.logoKey() == key
+    else -> false
+}
+
 @Composable
 @Suppress("ParameterNaming")
-private fun IconsRow(
-    icons: List<IconEntry>,
-    selectedIcon: String?,
+private fun EntriesRow(
+    entries: List<IconEntry>,
+    selection: PickerSelection?,
     color: Color,
+    logos: LogoOptions?,
 
-    onIconSelected: (String) -> Unit
+    onSelected: (PickerSelection) -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Spacer(Modifier.width(24.dp))
 
-        for ((index, icon) in icons.withIndex()) {
-            Icon(
-                icon = icon,
-                selected = selectedIcon == icon.id,
-                color = color
-            ) {
-                onIconSelected(icon.id)
+        for ((index, entry) in entries.withIndex()) {
+            val selected = selection.isEntry(entry)
+            val logoKey = entry.logoKey()
+            if (logoKey != null) {
+                LogoCell(
+                    entry = entry,
+                    logoKey = logoKey,
+                    accountName = logos?.accountName.orEmpty(),
+                    selected = selected,
+                    color = color,
+                ) { onSelected(entry.selectionValue()) }
+            } else {
+                Icon(icon = entry, selected = selected, color = color) { onSelected(entry.selectionValue()) }
             }
 
-            if (index < icons.lastIndex && icons.size >= 5) {
+            if (index < entries.lastIndex && entries.size >= 5) {
                 Spacer(Modifier.weight(1f))
             } else {
                 Spacer(Modifier.width(20.dp))
@@ -361,6 +459,166 @@ private fun Icon(
         iconName = icon.id,
         tint = if (selected) color.dynamicContrast() else UI.colors.mediumInverse
     )
+}
+
+/** A logo in the same 48 dp ring as an icon; the chosen one gets the colour as a thicker ring. */
+@Composable
+private fun LogoCell(
+    entry: IconEntry,
+    logoKey: String,
+    accountName: String,
+    selected: Boolean,
+    color: Color,
+
+    onClick: () -> Unit,
+) {
+    RingCell(
+        selected = selected,
+        color = color,
+        label = entry.label,
+        tag = entry.id,
+        onClick = onClick,
+    ) {
+        AccountLogo(logoKey = logoKey, customLogoPath = null, name = accountName, color = color, size = LOGO_SIZE)
+    }
+}
+
+private val RING_SIZE = 48.dp
+private val LOGO_SIZE = 38.dp
+
+@Composable
+private fun RingCell(
+    selected: Boolean,
+    color: Color,
+    label: String,
+    tag: String,
+    onClick: (() -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(RING_SIZE)
+            .clip(CircleShape)
+            .border(if (selected) 3.dp else 2.dp, if (selected) color else UI.colors.medium, CircleShape)
+            .then(
+                if (onClick != null) {
+                    Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
+            .semantics { contentDescription = label }
+            .testTag(tag),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+/**
+ * First in the account editor's picker: the account's own image (choose, preview, replace, remove) and its initials.
+ * The image keeps its colours, transparency and shape; the editor imports and stores it.
+ */
+@Composable
+private fun CustomImageSection(
+    logos: LogoOptions,
+    selection: PickerSelection?,
+    color: Color,
+    onSelected: (PickerSelection) -> Unit,
+) {
+    Column {
+        val path = logos.customImagePath
+        val customLabel = stringResource(R.string.picker_custom_image)
+        Section(title = customLabel)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                RingCell(
+                    selected = selection is PickerSelection.CustomImage,
+                    color = color,
+                    label = if (path != null) customLabel else stringResource(R.string.picker_choose_image),
+                    tag = "picker_custom_image",
+                    onClick = {
+                        if (path != null) onSelected(PickerSelection.CustomImage(path)) else logos.onPickImage?.invoke()
+                    },
+                ) {
+                    if (path != null) {
+                        AccountLogo(
+                            logoKey = null,
+                            customLogoPath = path,
+                            name = logos.accountName,
+                            color = color,
+                            size = LOGO_SIZE
+                        )
+                    } else {
+                        FernIcon(icon = R.drawable.ic_vue_media_image, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                FernText(
+                    text = if (path != null) customLabel else stringResource(R.string.picker_choose_image),
+                    typo = UI.typo.c.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Normal)
+                )
+            }
+
+            Column(Modifier.width(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                RingCell(
+                    selected = selection == PickerSelection.Initials,
+                    color = color,
+                    label = stringResource(R.string.picker_initials),
+                    tag = "picker_initials",
+                    onClick = { onSelected(PickerSelection.Initials) },
+                ) {
+                    AccountLogo(
+                        logoKey = Logos.InitialsKey,
+                        customLogoPath = null,
+                        name = logos.accountName,
+                        color = color,
+                        size = LOGO_SIZE
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                FernText(
+                    text = stringResource(R.string.picker_initials),
+                    typo = UI.typo.c.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Normal)
+                )
+            }
+        }
+
+        if (path != null) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ImageAction(R.string.picker_replace_image, "picker_replace_image") { logos.onPickImage?.invoke() }
+                ImageAction(R.string.picker_remove_image, "picker_remove_image") { logos.onRemoveImage() }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** A text button of at least 48 dp height. */
+@Composable
+private fun ImageAction(@StringRes text: Int, tag: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(UI.shapes.rFull)
+            .border(2.dp, UI.colors.medium, UI.shapes.rFull)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp)
+            .testTag(tag),
+        contentAlignment = Alignment.Center
+    ) {
+        FernText(text = stringResource(text), typo = UI.typo.b2.style(color = UI.colors.pureInverse))
+    }
 }
 
 @Composable

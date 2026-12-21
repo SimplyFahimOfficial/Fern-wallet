@@ -610,11 +610,11 @@ Fern already follows the right model: respond on press, track the finger, haptic
 
 | Family | Count | Used for | Source and licence |
 |---|---|---|---|
-| `ic_vue_*` | 305 | Category and account icons the user can pick (groups: crypto 61, brands 36, main 34, money 29, and others) | Material Symbols, Simple Icons, cryptocurrency-icons and letter marks since PR-16 (`ICON_LICENSES.md`); Iconsax before. |
+| `ic_vue_*` | 416 | Category and account icons the user can pick: the 305 stored IDs plus 111 new `ic_vue_tabler_*`, in 19 categories together with the 74 first-section `ic_custom_*` icons (490 icons) | 414 Tabler Icons outlines (MIT), the CSS-Next logo (a Simple Icons glyph, CC0) and one coin logo (Ethereum Classic, CC BY 4.0); Iconsax before PR-16. Verdict and evidence per icon: `ICON_LICENSES.md`, `scripts/icons/picker_icons.tsv` |
 | `ic_custom_*_s / _m / _l` | 238 (about 79 icons in 3 sizes) | Older Ivy category icons | Inherited from Ivy Wallet with the code |
 | Other `ic_*` | about 146 | App chrome: back, add, delete, calendar, filter, settings | Ivy Wallet, mixed styles |
 | `home_more_menu_*` | 11 | Hub tiles | Ivy Wallet |
-| `logo_*` | 16 | Bank and network glyphs | Simple Icons, CC0 data; trademarks of their owners (`LOGO_LICENSES.md`) |
+| `logo_*` | 16 (plus 8 `ic_logo_*`) | Glyphs of the account logo registry (48 logos, shown in the one icon and logo picker) | Simple Icons, CC0 data; trademarks of their owners (`LOGO_LICENSES.md`); the 8 generic ones are Material Symbols and are not offered again where the picker has the icon |
 | `fern_icon_*`, launcher | 8 plus mipmaps | App icons (Fern, Mono, Graphite, Midnight) and themed icon | Fern |
 | PNG illustrations | 12 files, about 1.6 MB | Onboarding, import guides, donate | Ivy Wallet |
 | `material-icons-extended` | 18 references in code | Newer screens | Google, Apache-2.0 |
@@ -625,10 +625,18 @@ Three icon families with different stroke weights and corner styles are visible 
 
 Split icons by role, because the roles have different constraints:
 
-1. **User-chosen icons (categories, accounts, loans)** are data. Their resource names are stored in the database (`icon` columns in `accounts`, `categories`, `loans`, `tags`). They cannot be renamed or removed without a data migration. Keep the set and its names. Do not restyle it in this plan.
+1. **User-chosen icons (categories, accounts, loans)** are data. Their resource names are stored in the database (`icon` columns in `accounts`, `categories`, `loans`, `tags`). They cannot be renamed or removed without a data migration. Keep the set and its names (`docs/compat/icon-ids.txt`); PR-16 replaced the artwork behind the 305 IDs and added icons under new IDs, see 10.3.
 2. **App chrome icons** (about 150) are not data. Standardize them on one family.
-3. **Brand marks** stay on the documented Simple Icons rule.
+3. **Brand marks** (account logos) stay on the documented Simple Icons rule; the picker's brand and coin icons ship only where the owner licenses them (10.3).
 4. **App icons** stay.
+
+### 10.3 The icon and logo picker (PR-16)
+
+- **One picker.** The category, loan and account editors open the same picker (`ChooseIconModal.kt`). It lists 490 icons in 19 categories (Banking & Payments, Income & Expenses, Savings & Investments, Loans & Insurance, Food & Groceries, Shopping, Transport & Vehicles, Travel, Home & Utilities, Health & Fitness, Education, Entertainment & Gaming, Subscriptions & Services, Business & Technology, Family & Pets, Gifts & Donations, Brands & Apps, Cryptocurrency, Others). The account editor adds the registry's logos to the same categories, the account's initials and a custom image, first in the list; it has one entry point (the icon bubble next to the name) where it had an icon row and a logo sheet. The generic logos (a wallet, a bank, a card ...) are not offered again: the picker has those icons, and their keys still resolve.
+- **Search.** A round button at the bottom end grows into a bar above the keyboard. It is offline, matches names, categories, brands, coins and synonyms in any script (Latin accents are ignored, other scripts are kept) and the words the app already has in the user's language, ranks exact before prefix before partial, and puts the best match next to the bar. Picking a result closes the search, hides the keyboard and shows Save. The categories keep their scroll position. The picker draws above the editor that opened it (`FernModal` layer), which is what made the button unusable from the editors before.
+- **Custom image.** Chosen with the system Photo Picker (no storage permission), imported by `AccountMediaStore` (decoded, scaled to at most 256 px, written as a PNG: shape, colours and transparency kept), previewed, replaced or removed; the editor deletes imports it does not keep and backups carry the file as before.
+- **Licences.** An icon, logo or coin ships as artwork only where its owner licenses or expressly permits it; a missing licence or guideline is not permission, and every fallback row names the page that was checked (`picker_icons.tsv`, `ICON_LICENSES.md`). The generator and `test_picker_icon_sources.py` enforce it.
+- **Before and after** of every icon, by category: `docs/icon-picker/`.
 
 #### ICO-01 One family for app chrome: Material Symbols Rounded
 - **Priority / Category / Evidence**: P2 / Iconography / Verified (inventory)
@@ -650,7 +658,7 @@ Split icons by role, because the roles have different constraints:
 
 #### ICO-03 Confirm the Iconsax licence
 - **Priority / Category / Evidence**: P2 / Licensing / Resolved
-- **Status**: **Resolved in PR-16 by replacement.** The 305 `ic_vue_*` files keep their IDs and now hold Material Symbols, Simple Icons and cryptocurrency-icons artwork or letter marks; sources and licences per file are in `ICON_LICENSES.md` (generator `scripts/icons/replace_picker_icons.py`). No Iconsax artwork is left.
+- **Status**: **Resolved in PR-16 by replacement.** The 305 `ic_vue_*` files keep their IDs and now hold Tabler Icons outlines (MIT); five brand or coin logos ship where their owner licenses them (Android, CSS, HTML5, JavaScript, Ethereum Classic) and every other brand or coin is a pictogram. Sources, licences and the evidence per file are in `ICON_LICENSES.md` (generator `scripts/icons/replace_picker_icons.py`). No Iconsax artwork is left.
 - **Where**: `feature/attributions/.../AttributionsProvider.kt:16` credits Iconsax with a link; no licence text is in the repository.
 - **Action**: Record the licence under which the 305 `ic_vue_*` icons are distributed in a new `ICON_LICENSES.md`, next to `LOGO_LICENSES.md`. If the terms are not compatible with redistribution in a GPL-3.0 app, plan a like-for-like replacement that keeps the resource names. This plan does not assert a problem; it asserts that the answer is not written down.
 
@@ -1531,7 +1539,8 @@ Rule: prefer what the platform and AndroidX already provide. Every row is either
 | Material Symbols (Rounded) | Apache-2.0 | App chrome icons (`ICO-01`) |
 | Raleway, Open Sans (variable) | SIL OFL 1.1 | Existing typefaces; variable files for size |
 | Simple Icons | CC0 for icon data; marks remain trademarks | Existing rule in `LOGO_LICENSES.md`; no change |
-| Former Iconsax IDs (`ic_vue_*`) | Apache-2.0 / CC0-1.0 per file (`ICON_LICENSES.md`) | Replaced in PR-16 (`ICO-03`) |
+| Tabler Icons | MIT, Copyright (c) 2020-2026 Paweł Kuna | The 414 `ic_vue_*` picker icons; notice in `ICON_LICENSES.md` and the Attributions screen |
+| Former Iconsax IDs (`ic_vue_*`) | MIT (Tabler) per file, plus the licensed logos (`ICON_LICENSES.md`) | Replaced in PR-16 (`ICO-03`) |
 
 ### 18.6 Design references (for inspiration, not copying)
 

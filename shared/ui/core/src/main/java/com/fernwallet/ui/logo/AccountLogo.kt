@@ -36,8 +36,8 @@ fun hasAccountLogo(logoKey: String?, customLogoPath: String?): Boolean =
  * An account's logo as a round badge of exactly [size], so lists never shift when it loads.
  *
  * - An uploaded image ([customLogoPath], app-private only) is decoded off the main thread and
- *   cached by Coil; the initials show underneath until it's there, and stay if the file is gone
- *   (e.g. a backup restored on another device).
+ *   cached by Coil, shown whole (its shape, colours and transparency) on the badge colour; the
+ *   glyph or initials show if the file is gone (e.g. a backup restored on another device).
  * - A registry logo is its glyph on the brand colour, a generic icon on [color], or initials.
  * - [Logos.InitialsKey] is the account name's initials on [color].
  *
@@ -58,7 +58,9 @@ fun AccountLogo(
     val spec = Logos.find(logoKey)
     val badge = spec?.brandColor?.let { Color(it) } ?: color
     val context = LocalContext.current
-    val file = remember(customLogoPath) { AccountMedia.ownedFile(context, customLogoPath) }
+    // Only an image that is there replaces the glyph and initials: they stay when the file is gone (e.g. a backup
+    // restored on another device), and never show through the transparent parts of an image that is.
+    val file = remember(customLogoPath) { AccountMedia.ownedFile(context, customLogoPath)?.takeIf { it.isFile } }
     Box(
         modifier = modifier
             .size(size)
@@ -74,25 +76,27 @@ fun AccountLogo(
         contentAlignment = Alignment.Center,
     ) {
         val tint = badge.contentColor()
-        when (val art = spec?.art) {
-            is LogoArt.Glyph -> Icon(
-                modifier = Modifier.size(size * GlyphFraction),
-                painter = painterResource(art.drawable),
-                contentDescription = null,
-                tint = tint,
-            )
-
-            LogoArt.Initials, null -> Initials(spec?.name ?: name, tint, size)
-        }
         if (file != null) {
+            // Fit, not Crop: an image keeps its shape, colours and transparency (one saved square is the same).
             AsyncImage(
                 modifier = Modifier.fillMaxSize(),
                 model = remember(file) {
                     ImageRequest.Builder(context).data(file).crossfade(true).build()
                 },
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
             )
+        } else {
+            when (val art = spec?.art) {
+                is LogoArt.Glyph -> Icon(
+                    modifier = Modifier.size(size * GlyphFraction),
+                    painter = painterResource(art.drawable),
+                    contentDescription = null,
+                    tint = tint,
+                )
+
+                LogoArt.Initials, null -> Initials(spec?.name ?: name, tint, size)
+            }
         }
     }
 }
