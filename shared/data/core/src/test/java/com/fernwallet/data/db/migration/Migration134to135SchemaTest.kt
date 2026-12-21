@@ -21,7 +21,9 @@ class Migration134to135SchemaTest {
 
     @Test
     fun `adds only a nullable backgroundDesign text column to accounts`() {
-        val before = entities(134).getValue("accounts").fields().associateBy { it["columnName"]!!.jsonPrimitive.content }
+        val before = entities(
+            134
+        ).getValue("accounts").fields().associateBy { it["columnName"]!!.jsonPrimitive.content }
         val after = entities(135).getValue("accounts").fields().associateBy { it["columnName"]!!.jsonPrimitive.content }
 
         (after.keys - before.keys) shouldBe setOf("backgroundDesign")

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -71,7 +72,12 @@ class AppearanceEditorsTest {
         rule.setContent {
             FernWalletPreview(Theme.LIGHT) {
                 AccountModal(
-                    modal = AccountModalData(account = account, baseCurrency = "USD", balance = 10.0, autoFocusKeyboard = false),
+                    modal = AccountModalData(
+                        account = account,
+                        baseCurrency = "USD",
+                        balance = 10.0,
+                        autoFocusKeyboard = false
+                    ),
                     onCreateAccount = {},
                     onEditAccount = { saved, _ -> edited = saved },
                     dismiss = {},
@@ -118,7 +124,8 @@ class AppearanceEditorsTest {
         // By country: Indian banks the picker does not list in its categories are found too.
         input.performTextInput("india")
         rule.waitForIdle()
-        rule.onAllNodes(hasTestTagStartingWith("logo_"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() shouldBe true
+        rule.onAllNodes(hasTestTagStartingWith("logo_"), useUnmergedTree = true)
+            .fetchSemanticsNodes().isNotEmpty() shouldBe true
         input.performTextClearance()
         input.performTextInput("rbl")
         rule.waitForIdle()
@@ -164,7 +171,9 @@ class AppearanceEditorsTest {
 
     @Test
     fun `a saved design is shown selected and a custom background replaces it`() {
-        openAccount(AccountAppearance(backgroundStyle = AccountBackgroundStyle.Gradient, backgroundDesign = "violet_dusk"))
+        openAccount(
+            AccountAppearance(backgroundStyle = AccountBackgroundStyle.Gradient, backgroundDesign = "violet_dusk")
+        )
         tap("account_modal_background")
         // Opens on the design's own category, with it selected.
         exists("design_violet_dusk") shouldBe true
@@ -177,7 +186,11 @@ class AppearanceEditorsTest {
 
     // ---- the credit card editor
 
-    private fun cardState(form: CardForm = CardForm(currency = "INR"), isEdit: Boolean = false, locked: Boolean = false) =
+    private fun cardState(
+        form: CardForm = CardForm(currency = "INR"),
+        isEdit: Boolean = false,
+        locked: Boolean = false,
+    ) =
         EditCardState(
             isEdit = isEdit,
             loading = false,
@@ -216,7 +229,10 @@ class AppearanceEditorsTest {
 
     /** A category chip of the gallery, which is a scrolling row. */
     private fun tapGroup(group: String) {
-        rule.onNodeWithTag("design_groups", useUnmergedTree = true).performScrollToNode(hasTestTag("design_group_$group"))
+        rule.onNodeWithTag(
+            "design_groups",
+            useUnmergedTree = true
+        ).performScrollToNode(hasTestTag("design_group_$group"))
         tap("design_group_$group")
     }
 
@@ -230,7 +246,7 @@ class AppearanceEditorsTest {
     fun `the credit limit is just Credit limit and can stay empty`() {
         openCard(cardState())
         rule.onNodeWithText("Credit limit", useUnmergedTree = true).assertExists()
-        rule.onAllNodes(androidx.compose.ui.test.hasText("Credit limit (optional)", substring = true), useUnmergedTree = true)
+        rule.onAllNodes(hasText("Credit limit (optional)", substring = true), useUnmergedTree = true)
             .fetchSemanticsNodes().size shouldBe 0
         rule.onNodeWithTag("card_save", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithTag("card_cancel", useUnmergedTree = true).assertIsDisplayed()
@@ -275,7 +291,8 @@ class AppearanceEditorsTest {
         tapInCard("card_bank_field")
         tap("bank_browse_all")
         val composed = rule.onAllNodes(
-            hasTestTagStartingWith("bank_"), useUnmergedTree = true
+            hasTestTagStartingWith("bank_"),
+            useUnmergedTree = true
         ).fetchSemanticsNodes().size
         // The whole catalogue is far larger than what a lazy list composes at once.
         (composed < 60) shouldBe true
@@ -330,7 +347,11 @@ class AppearanceEditorsTest {
                         showAddAccountModal = { menu = true },
                     )
                     if (menu) {
-                        AddAccountSheet(onAddAccount = { added++ }, onAddCreditCard = { addedCard++ }, onDismiss = { menu = false })
+                        AddAccountSheet(
+                            onAddAccount = { added++ },
+                            onAddCreditCard = { addedCard++ },
+                            onDismiss = { menu = false }
+                        )
                     }
                 }
             }
@@ -356,7 +377,7 @@ class AppearanceEditorsTest {
     }
 }
 
-private fun hasTestTagStartingWith(prefix: String) =
+private fun hasTestTagStartingWith(prefix: String): androidx.compose.ui.test.SemanticsMatcher =
     androidx.compose.ui.test.SemanticsMatcher("tag starts with $prefix") {
         (it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) ?: "").startsWith(prefix)
     }

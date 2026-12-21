@@ -18,27 +18,64 @@ enum class BankKind(val code: Char, @StringRes val label: Int, @DrawableRes val 
     Crypto('K', R.string.bank_kind_crypto, R.drawable.ic_logo_savings),
 }
 
-/** Where the brand logos of the first registry were from; the rest of the entries carry it in [BankTable]. */
-private val BrandOrigin: Map<String, Pair<String?, BankKind>> = mapOf(
-    "sbi" to ("IN" to BankKind.Bank), "hdfcbank" to ("IN" to BankKind.Bank), "icicibank" to ("IN" to BankKind.Bank),
-    "axisbank" to ("IN" to BankKind.Bank), "kotak" to ("IN" to BankKind.Bank), "idfcfirst" to ("IN" to BankKind.Bank),
-    "indusind" to ("IN" to BankKind.Bank), "yesbank" to ("IN" to BankKind.Bank), "canara" to ("IN" to BankKind.Bank),
-    "pnb" to ("IN" to BankKind.Bank), "bankofbaroda" to ("IN" to BankKind.Bank), "unionbank" to ("IN" to BankKind.Bank),
-    "bankofindia" to ("IN" to BankKind.Bank), "idbi" to ("IN" to BankKind.Bank), "federal" to ("IN" to BankKind.Bank),
-    "aubank" to ("IN" to BankKind.Bank), "slice" to ("IN" to BankKind.Neobank), "jupiter" to ("IN" to BankKind.Neobank),
-    "fi" to ("IN" to BankKind.Neobank), "upi" to ("IN" to BankKind.Network), "bhim" to ("IN" to BankKind.Wallet),
-    "googlepay" to (null to BankKind.Wallet), "phonepe" to ("IN" to BankKind.Wallet), "paytm" to ("IN" to BankKind.Wallet),
-    "amazonpay" to (null to BankKind.Wallet), "cred" to ("IN" to BankKind.Wallet), "mobikwik" to ("IN" to BankKind.Wallet),
-    "freecharge" to ("IN" to BankKind.Wallet), "zerodha" to ("IN" to BankKind.Investing),
-    "groww" to ("IN" to BankKind.Investing), "upstox" to ("IN" to BankKind.Investing),
-    "visa" to (null to BankKind.Network), "mastercard" to (null to BankKind.Network),
-    "rupay" to ("IN" to BankKind.Network), "americanexpress" to (null to BankKind.CardIssuer),
-    "dinersclub" to (null to BankKind.CardIssuer), "paypal" to (null to BankKind.Wallet),
-    "applepay" to (null to BankKind.Wallet), "wise" to (null to BankKind.Wallet), "revolut" to (null to BankKind.Neobank),
-    "chase" to ("US" to BankKind.Bank), "bankofamerica" to ("US" to BankKind.Bank), "citi" to ("US" to BankKind.Bank),
-    "hsbc" to ("GB" to BankKind.Bank), "cashapp" to ("US" to BankKind.Wallet), "venmo" to ("US" to BankKind.Wallet),
-    "bitcoin" to (null to BankKind.Crypto), "ethereum" to (null to BankKind.Crypto),
-)
+/** Country (- for none) and kind of the first registry's brands: id | country | kind (as in [BankTable]). */
+private const val BrandOriginTable = """
+sbi|IN|B
+hdfcbank|IN|B
+icicibank|IN|B
+axisbank|IN|B
+kotak|IN|B
+idfcfirst|IN|B
+indusind|IN|B
+yesbank|IN|B
+canara|IN|B
+pnb|IN|B
+bankofbaroda|IN|B
+unionbank|IN|B
+bankofindia|IN|B
+idbi|IN|B
+federal|IN|B
+aubank|IN|B
+slice|IN|N
+jupiter|IN|N
+fi|IN|N
+upi|IN|X
+bhim|IN|W
+googlepay|-|W
+phonepe|IN|W
+paytm|IN|W
+amazonpay|-|W
+cred|IN|W
+mobikwik|IN|W
+freecharge|IN|W
+zerodha|IN|I
+groww|IN|I
+upstox|IN|I
+visa|-|X
+mastercard|-|X
+rupay|IN|X
+americanexpress|-|C
+dinersclub|-|C
+paypal|-|W
+applepay|-|W
+wise|-|W
+revolut|-|N
+chase|US|B
+bankofamerica|US|B
+citi|US|B
+hsbc|GB|B
+cashapp|US|W
+venmo|US|W
+bitcoin|-|K
+ethereum|-|K
+"""
+
+private val BrandOrigin: Map<String, Pair<String?, BankKind>> = BrandOriginTable.lineSequence()
+    .map { it.trim().split('|') }
+    .filter { it.size == 3 }
+    .associate { (id, country, kind) ->
+        id to (country.takeIf { it != "-" } to BankKind.entries.first { it.code == kind.single() })
+    }
 
 internal fun LogoSpec.withOrigin(): LogoSpec =
     BrandOrigin[id]?.let { (country, kind) -> copy(country = country, kind = kind) } ?: this
@@ -70,7 +107,11 @@ object BankCatalog {
     }
 
     private val byName: Map<String, LogoSpec> by lazy {
-        buildMap { banks.forEach { spec -> (listOf(spec.name) + spec.aliases).forEach { putIfAbsent(fold(it), spec) } } }
+        buildMap {
+            banks.forEach { spec ->
+                (listOf(spec.name) + spec.aliases).forEach { putIfAbsent(fold(it), spec) }
+            }
+        }
     }
 
     /** The entry called [name] (or an alias of it), or null: "HDFC bank" and "hdfc" are the HDFC Bank entry. */
@@ -95,6 +136,7 @@ object BankCatalog {
         }.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }
     }
 
+    @Suppress("MagicNumber") // the rank is the position in this list: exact, prefix, word, alias, name, country
     // The worst rank of any token (every token must match something); lower is better.
     private fun rankOf(spec: LogoSpec, tokens: List<String>, locale: Locale): Int? {
         val name = fold(spec.name)
@@ -104,7 +146,7 @@ object BankCatalog {
             when {
                 name == token || token in aliases -> 0
                 name.startsWith(token) -> 1
-                name.split(' ').any { it.startsWith(token) } || aliases.any { a -> a.split(' ').any { it.startsWith(token) } } -> 2
+                name.startsWithWord(token) || aliases.any { it.startsWithWord(token) } -> 2
                 aliases.any { it.contains(token) } -> 3
                 name.contains(token) -> 4
                 country.split(' ').any { it.startsWith(token) } -> 5
@@ -112,6 +154,8 @@ object BankCatalog {
             }
         }
     }
+
+    private fun String.startsWithWord(prefix: String): Boolean = split(' ').any { it.startsWith(prefix) }
 
     /** Lower case, no accents, letters and digits only: "Société Générale" is "societe generale". */
     fun fold(text: String): String =
@@ -132,8 +176,9 @@ object BankCatalog {
      */
     fun suggestions(country: String?, limit: Int = SuggestionLimit, among: List<LogoSpec> = banks): List<LogoSpec> {
         val banksOnly = among.filter { it.kind != BankKind.Network }
+        val home = regionOf(country)
         val local = banksOnly.filter { it.country != null && it.country == country }
-            .ifEmpty { banksOnly.filter { country != null && it.country != null && regionOf(it.country) == regionOf(country) } }
+            .ifEmpty { banksOnly.filter { country != null && it.country != null && regionOf(it.country) == home } }
             .ifEmpty { banksOnly.filter { it.country in FallbackCountries } }
         val wallets = banksOnly.filter { it.id in Popular }
         return (local.take(limit - wallets.size) + wallets).distinctBy { it.id }.take(limit)
@@ -143,7 +188,11 @@ object BankCatalog {
      * Every entry grouped by country for browsing: the device's country, then its region's, then the other regions,
      * each country's entries in table order. Entries without a country (global networks and wallets) come last.
      */
-    fun grouped(country: String?, locale: Locale = Locale.getDefault(), among: List<LogoSpec> = banks): List<Pair<String?, List<LogoSpec>>> {
+    fun grouped(
+        country: String?,
+        locale: Locale = Locale.getDefault(),
+        among: List<LogoSpec> = banks
+    ): List<Pair<String?, List<LogoSpec>>> {
         val home = regionOf(country)
         return among.groupBy { it.country }.toList().sortedWith(
             compareBy<Pair<String?, List<LogoSpec>>>(
@@ -171,7 +220,10 @@ enum class Region(@StringRes val label: Int, val countries: Set<String>) {
     NorthAmerica(R.string.bank_region_north_america, setOf("US", "CA")),
     Europe(
         R.string.bank_region_europe,
-        setOf("GB", "DE", "FR", "NL", "BE", "IT", "ES", "PT", "CH", "AT", "FI", "DK", "SE", "NO", "PL", "LT", "CZ", "HU", "GR", "TR", "RU", "UA")
+        setOf(
+            "GB", "DE", "FR", "NL", "BE", "IT", "ES", "PT", "CH", "AT", "FI", "DK", "SE", "NO", "PL", "LT", "CZ", "HU",
+            "GR", "TR", "RU", "UA",
+        )
     ),
     MiddleEastAfrica(
         R.string.bank_region_middle_east_africa,

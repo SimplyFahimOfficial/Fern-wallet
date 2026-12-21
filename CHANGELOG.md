@@ -35,6 +35,13 @@ Release notes for published builds are generated on the
   and returns to where you were scrolled. A new search always starts at its best matches.
 - **The search button works in the category, loan and account editors.** The picker was drawn under the editor that
   opened it and forgot its state whenever that editor redrew, so the button and the bar did not respond there.
+- **Account and credit card editors redesigned.** The account editor has three boxes (icon, icon background, card
+  background) instead of a Background row and a colour strip; the credit card editor has a compact bank field with a
+  searchable list of 490 banks and financial services worldwide, a currency list instead of typed codes, "Credit limit"
+  (still optional), icon and card background boxes, and Cancel. The + on Accounts opens "Add account" and "Add credit
+  card". 59 card backgrounds in 15 categories are shared by both editors. The 32 brands that showed initials show a
+  pictogram of their kind. No bank logo artwork is bundled (`LOGO_LICENSES.md`). New nullable column
+  `accounts.backgroundDesign` (database version 135); existing accounts, cards and backups are unchanged.
 - **One picker for icons and logos.** The account editor had an icon row and a separate logo sheet; it now has one
   entry (the bubble next to the name) with the account's own image and initials first, then every category with its
   icons and bank, wallet, card and crypto logos, all searchable together. Choosing an icon, a logo, the initials or an

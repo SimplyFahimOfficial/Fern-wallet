@@ -99,8 +99,10 @@ fun AccountBackgroundSheet(
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AccountBackgroundStyle.entries
-                    .filter { plainStyles || it == AccountBackgroundStyle.Gradient || it == AccountBackgroundStyle.Image }
-                    .filter { onPickImage != null || it != AccountBackgroundStyle.Image }
+                    .filter { style ->
+                        val plain = style == AccountBackgroundStyle.None || style == AccountBackgroundStyle.Solid
+                        (plainStyles || !plain) && (onPickImage != null || style != AccountBackgroundStyle.Image)
+                    }
                     .forEach { style ->
                         FilterChip(
                             selected = appearance.backgroundDesign == null && appearance.backgroundStyle == style,

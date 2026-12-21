@@ -7,7 +7,6 @@ import com.fernwallet.legacy.ui.component.account.IconBackgroundSheet
 import android.widget.Toast
 import com.fernwallet.legacy.ui.component.account.rememberImagePicker
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.semantics.Role
 import com.fernwallet.data.model.AccountAppearance
 import com.fernwallet.legacy.ui.component.account.LocalAccountMediaStore
 import com.fernwallet.ui.logo.AccountLogo
@@ -15,7 +14,6 @@ import com.fernwallet.ui.logo.hasAccountLogo
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer

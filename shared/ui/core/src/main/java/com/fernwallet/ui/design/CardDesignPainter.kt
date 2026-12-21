@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // proportions of the drawn patterns, tuned by eye
+
 package com.fernwallet.ui.design
 
 import androidx.compose.ui.Modifier
@@ -62,7 +64,11 @@ private fun patternPainter(design: CardDesign, size: Size, density: Float): Draw
         DesignPattern.Triangles -> strokes(trianglePath(size, unit), line, stroke)
         DesignPattern.Waves -> strokes(wavesPath(size), line, Stroke(width = 1.5f * density))
         DesignPattern.Arcs -> arcsPainter(size, ink, density)
-        DesignPattern.Lines -> strokes(diagonalPath(size, unit * 0.32f, both = false), line, Stroke(width = 0.75f * density))
+        DesignPattern.Lines -> strokes(
+            diagonalPath(size, unit * 0.32f, both = false),
+            line,
+            Stroke(width = 0.75f * density)
+        )
         DesignPattern.Contour -> strokes(contourPath(size), line, stroke)
         DesignPattern.Frost -> frostPainter(size, design.dark)
         DesignPattern.Grain -> grainPainter(size, ink, density)
@@ -70,36 +76,63 @@ private fun patternPainter(design: CardDesign, size: Size, density: Float): Draw
     }
 }
 
-private fun strokes(path: Path, color: Color, stroke: Stroke): DrawScope.() -> Unit = { drawPath(path, color, style = stroke) }
+private fun strokes(path: Path, color: Color, stroke: Stroke): DrawScope.() -> Unit = {
+    drawPath(
+    path,
+    color,
+    style = stroke
+)
+}
+
+private fun Path.line(x1: Float, y1: Float, x2: Float, y2: Float) {
+    moveTo(x1, y1)
+    lineTo(x2, y2)
+}
 
 private fun gridPath(size: Size, step: Float): Path = Path().apply {
     var x = step
-    while (x < size.width) { moveTo(x, 0f); lineTo(x, size.height); x += step }
+    while (x < size.width) {
+        line(x, 0f, x, size.height)
+        x += step
+    }
+    horizontals(size, step)
+}
+
+private fun Path.horizontals(size: Size, step: Float) {
     var y = step
-    while (y < size.height) { moveTo(0f, y); lineTo(size.width, y); y += step }
+    while (y < size.height) {
+        line(0f, y, size.width, y)
+        y += step
+    }
 }
 
 // Lines at 45 degrees (and the opposite family for diamonds), step apart.
 private fun diagonalPath(size: Size, step: Float, both: Boolean): Path = Path().apply {
-    val span = size.width + size.height
     var offset = -size.height
     while (offset < size.width) {
-        moveTo(offset, 0f); lineTo(offset + size.height, size.height)
+        line(offset, 0f, offset + size.height, size.height)
         offset += step
     }
-    if (both) {
-        var back = 0f
-        while (back < span) {
-            moveTo(back, 0f); lineTo(back - size.height, size.height)
-            back += step
-        }
+    var back = 0f
+    while (both && back < size.width + size.height) {
+        line(back, 0f, back - size.height, size.height)
+        back += step
     }
 }
 
 private fun trianglePath(size: Size, step: Float): Path = Path().apply {
     addPath(diagonalPath(size, step, both = true))
-    var y = step
-    while (y < size.height) { moveTo(0f, y); lineTo(size.width, y); y += step }
+    horizontals(size, step)
+}
+
+private fun Path.hexagon(x: Float, y: Float, radius: Float) {
+    for (corner in 0..5) {
+        val angle = PI.toFloat() / 3f * corner
+        val px = x + radius * cos(angle)
+        val py = y + radius * sin(angle)
+        if (corner == 0) moveTo(px, py) else lineTo(px, py)
+    }
+    close()
 }
 
 private fun hexPath(size: Size, radius: Float): Path = Path().apply {
@@ -109,13 +142,7 @@ private fun hexPath(size: Size, radius: Float): Path = Path().apply {
     while (y < size.height + height) {
         var x = if (row % 2 == 0) 0f else radius * 1.5f
         while (x < size.width + radius * 2) {
-            for (corner in 0..5) {
-                val angle = PI.toFloat() / 3f * corner
-                val px = x + radius * cos(angle)
-                val py = y + radius * sin(angle)
-                if (corner == 0) moveTo(px, py) else lineTo(px, py)
-            }
-            close()
+            hexagon(x, y, radius)
             x += radius * 3f
         }
         y += height / 2f
@@ -148,29 +175,40 @@ private fun arcsPainter(size: Size, ink: Color, density: Float): DrawScope.() ->
 
 // Closed, slightly wobbling rings around two centres, like the contour lines of a map.
 private fun contourPath(size: Size): Path = Path().apply {
-    val centres = listOf(Offset(size.width * 0.78f, size.height * 0.35f) to 0f, Offset(size.width * 0.18f, size.height * 0.95f) to 2f)
-    for ((centre, phase) in centres) {
-        for (ring in 1..9) {
-            val base = size.height * 0.11f * ring
-            for (step in 0..72) {
-                val theta = step / 72f * 2f * PI.toFloat()
-                val wobble = 1f + 0.09f * sin(3f * theta + phase + ring * 0.3f) + 0.05f * sin(5f * theta - phase)
-                val point = Offset(centre.x + base * wobble * cos(theta) * 1.25f, centre.y + base * wobble * sin(theta))
-                if (step == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
-            }
-            close()
-        }
+    val first = Offset(size.width * 0.78f, size.height * 0.35f)
+    val second = Offset(size.width * 0.18f, size.height * 0.95f)
+    for (ring in 1..9) {
+        val base = size.height * 0.11f * ring
+        wobblyRing(first, base, phase = 0f, ring = ring)
+        wobblyRing(second, base, phase = 2f, ring = ring)
     }
+}
+
+private fun Path.wobblyRing(centre: Offset, base: Float, phase: Float, ring: Int) {
+    for (step in 0..72) {
+        val theta = step / 72f * 2f * PI.toFloat()
+        val wobble = 1f + 0.09f * sin(3f * theta + phase + ring * 0.3f) + 0.05f * sin(5f * theta - phase)
+        val x = centre.x + base * wobble * cos(theta) * 1.25f
+        val y = centre.y + base * wobble * sin(theta)
+        if (step == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
 }
 
 // Translucent glass-like bands and a highlight in the top-left corner.
 private fun frostPainter(size: Size, dark: Boolean): DrawScope.() -> Unit {
     val band = Color.White.copy(alpha = if (dark) 0.07f else 0.30f)
     val bands = Path().apply {
-        moveTo(size.width * 0.15f, 0f); lineTo(size.width * 0.55f, 0f)
-        lineTo(size.width * 0.25f, size.height); lineTo(0f, size.height); close()
-        moveTo(size.width * 0.7f, 0f); lineTo(size.width, 0f)
-        lineTo(size.width, size.height); lineTo(size.width * 0.6f, size.height); close()
+        moveTo(size.width * 0.15f, 0f)
+        lineTo(size.width * 0.55f, 0f)
+        lineTo(size.width * 0.25f, size.height)
+        lineTo(0f, size.height)
+        close()
+        moveTo(size.width * 0.7f, 0f)
+        lineTo(size.width, 0f)
+        lineTo(size.width, size.height)
+        lineTo(size.width * 0.6f, size.height)
+        close()
     }
     val dots = dotGrid(size, size.height / 28f, Color.White, 1f)
     return {
@@ -199,10 +237,14 @@ private fun dotGrid(size: Size, step: Float, color: Color, density: Float): Draw
         var x = step / 2f
         while (x < size.width) {
             val hash = (i * 73856093) xor (j * 19349663)
-            points += Offset(x + (hash and 0xFF) / 255f * step * 0.8f, y + ((hash shr 8) and 0xFF) / 255f * step * 0.8f)
-            x += step; i++
+            val jitterX = (hash and 0xFF) / 255f * step * 0.8f
+            val jitterY = ((hash shr 8) and 0xFF) / 255f * step * 0.8f
+            points += Offset(x + jitterX, y + jitterY)
+            x += step
+            i++
         }
-        y += step; j++
+        y += step
+        j++
     }
     return { drawPoints(points, PointMode.Points, color.copy(alpha = 0.10f), strokeWidth = 1.2f * density) }
 }

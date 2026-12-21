@@ -430,8 +430,8 @@ class FernRoomDatabaseMigrationTest {
         val accountId = UUID.randomUUID().toString()
         helper.createDatabase(TestDb, 134).apply {
             execSQL(
-                "INSERT INTO accounts (name, currency, color, icon, orderNum, includeInBalance, type, backgroundStyle, " +
-                    "backgroundColors, isSynced, isDeleted, id) VALUES " +
+                "INSERT INTO accounts (name, currency, color, icon, orderNum, includeInBalance, type, " +
+                    "backgroundStyle, backgroundColors, isSynced, isDeleted, id) VALUES " +
                     "('Card', 'INR', 42, 'cash', 2.0, 1, 'ASSET', 'Gradient', 'FFE91E63,FF3F51B5', 0, 0, '$accountId')"
             )
             close()

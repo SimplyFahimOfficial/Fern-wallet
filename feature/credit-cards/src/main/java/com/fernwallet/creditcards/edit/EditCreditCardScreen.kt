@@ -3,7 +3,9 @@ package com.fernwallet.creditcards.edit
 import android.widget.Toast
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -37,11 +39,9 @@ import com.fernwallet.ui.notifications.NotificationsOffNotice
 import com.fernwallet.ui.notifications.rememberNotificationPermissionRequest
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -53,7 +53,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -64,15 +63,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -96,7 +90,6 @@ import com.fernwallet.creditcards.ui.SectionTitle
 import com.fernwallet.creditcards.ui.VerticalSpace
 import com.fernwallet.creditcards.ui.mediumDate
 import com.fernwallet.creditcards.ui.palette
-import com.fernwallet.data.creditcard.CatalogueBank
 import com.fernwallet.data.creditcard.CatalogueProduct
 import com.fernwallet.data.model.creditcard.CardAppearance
 import com.fernwallet.data.model.creditcard.CardNetwork
@@ -127,6 +120,7 @@ fun EditCreditCardScreenImpl(screen: EditCreditCardScreen) {
 fun EditCreditCardUi(
     state: EditCardState,
     onEvent: (EditCardEvent) -> Unit,
+    modifier: Modifier = Modifier,
     onRemindersTurnedOn: () -> Unit = {},
     notificationsNotice: @Composable () -> Unit = {},
 ) {
@@ -147,7 +141,7 @@ fun EditCreditCardUi(
         }
     }
     // The picker and the currency list are modals of the app, which need a box to open in.
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         CardScreen(
             title = stringResource(if (state.isEdit) R.string.cc_edit_card else R.string.cc_add_card),
             onBack = { nav.back() },
@@ -264,14 +258,8 @@ fun EditCreditCardUi(
         )
     }
     if (backgroundSheet) {
-        // A card without a design of its own is one of the classic looks: show that one as selected.
-        val shown = if (form.art.backgroundDesign == null && form.art.backgroundStyle != AccountBackgroundStyle.Gradient) {
-            form.art.copy(backgroundDesign = CardDesigns.classic(form.appearance.name)?.id)
-        } else {
-            form.art
-        }
         AccountBackgroundSheet(
-            appearance = shown,
+            appearance = form.shownArt(),
             accountName = form.nickname.ifBlank { stringResource(R.string.cc_new_card) },
             accountColor = form.appearance.accountColor(),
             surface = UI.colors.medium,
@@ -282,6 +270,14 @@ fun EditCreditCardUi(
         )
     }
 }
+
+/** The art as the background choosers show it: a card with no design of its own is its classic look. */
+private fun CardForm.shownArt(): AccountAppearance =
+    if (art.backgroundDesign != null || art.backgroundStyle == AccountBackgroundStyle.Gradient) {
+        art
+    } else {
+        art.copy(backgroundDesign = CardDesigns.classic(appearance.name)?.id)
+    }
 
 /** The form after the background sheet changed [art]: a classic look is the card's own enum, any other is its art. */
 internal fun CardForm.withBackground(changed: AccountAppearance): CardForm {
@@ -335,50 +331,55 @@ private fun NameSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit) 
 /** The issuing bank as one compact field: its logo and name, or a prompt; it opens the searchable list of banks. */
 @Composable
 private fun BankSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit, onOpen: () -> Unit) {
-    val form = state.form
-    val name = state.selectedBank?.displayName ?: form.customBankName.takeIf { form.useCustomBank && it.isNotBlank() }
-    val error = errorRes(state, CardFormField.BANK)?.let { stringResource(it) }
-    Text(
-        modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp),
-        text = stringResource(R.string.cc_issuing_bank),
-        style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray, fontWeight = FontWeight.Bold)
-    )
-    val listed = name?.let(BankCatalog::match)
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .background(UI.colors.medium)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(12.dp)
-            .testTag("card_bank_field"),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (listed != null) {
-            AccountLogo(logoKey = listed.id, customLogoPath = null, name = listed.name, color = Fern, size = 40.dp)
-            Spacer(Modifier.width(12.dp))
+    Column(Modifier.fillMaxWidth()) {
+        val form = state.form
+        val custom = form.customBankName.takeIf { form.useCustomBank && it.isNotBlank() }
+        val name = state.selectedBank?.displayName ?: custom
+        val error = errorRes(state, CardFormField.BANK)?.let { stringResource(it) }
+        Text(
+            modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp),
+            text = stringResource(R.string.cc_issuing_bank),
+            style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray, fontWeight = FontWeight.Bold)
+        )
+        val listed = name?.let(BankCatalog::match)
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .fillMaxWidth()
+                .clip(UI.shapes.r4)
+                .background(UI.colors.medium)
+                .clickable(role = Role.Button, onClick = onOpen)
+                .padding(12.dp)
+                .testTag("card_bank_field"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (listed != null) {
+                AccountLogo(logoKey = listed.id, customLogoPath = null, name = listed.name, color = Fern, size = 40.dp)
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(
+                modifier = Modifier.weight(1f),
+                text = name ?: stringResource(R.string.bank_field_empty),
+                style = UI.typo.b2.style(
+                    color = if (name != null) UI.colors.pureInverse else UI.colors.gray,
+                    fontWeight = FontWeight.Bold
+                ),
+            )
+            Text(
+                text = stringResource(R.string.cc_change),
+                style = UI.typo.b2.style(color = Fern, fontWeight = FontWeight.Bold)
+            )
         }
-        Text(
-            modifier = Modifier.weight(1f),
-            text = name ?: stringResource(R.string.bank_field_empty),
-            style = UI.typo.b2.style(
-                color = if (name != null) UI.colors.pureInverse else UI.colors.gray,
-                fontWeight = FontWeight.Bold
-            ),
-        )
-        Text(
-            text = stringResource(R.string.cc_change),
-            style = UI.typo.b2.style(color = Fern, fontWeight = FontWeight.Bold)
-        )
-    }
-    error?.let { Text(modifier = Modifier.padding(horizontal = 24.dp), text = it, style = UI.typo.nC.style(color = Red)) }
-    if (form.useCustomBank) {
-        FormField(
-            value = form.customBankName,
-            onValueChange = { v -> update(onEvent) { it.copy(customBankName = v) } },
-            label = stringResource(R.string.cc_bank_name),
-        )
+        error?.let {
+            Text(modifier = Modifier.padding(horizontal = 24.dp), text = it, style = UI.typo.nC.style(color = Red))
+        }
+        if (form.useCustomBank) {
+            FormField(
+                value = form.customBankName,
+                onValueChange = { v -> update(onEvent) { it.copy(customBankName = v) } },
+                label = stringResource(R.string.cc_bank_name),
+            )
+        }
     }
 }
 
@@ -463,42 +464,44 @@ private fun CurrencyField(
     error: String?,
     onClick: () -> Unit,
 ) {
-    val name = remember(code) { currencyName(code) }
-    Text(
-        modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp),
-        text = stringResource(R.string.cc_currency),
-        style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray, fontWeight = FontWeight.Bold)
-    )
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .fillMaxWidth()
-            .clip(UI.shapes.r4)
-            .background(UI.colors.medium)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(16.dp)
-            .testTag("card_currency_field"),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Column(Modifier.fillMaxWidth()) {
+        val name = remember(code) { currencyName(code) }
         Text(
-            text = code.uppercase().ifBlank { stringResource(R.string.cc_currency) },
-            style = UI.typo.b2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.ExtraBold)
+            modifier = Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp),
+            text = stringResource(R.string.cc_currency),
+            style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray, fontWeight = FontWeight.Bold)
         )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            modifier = Modifier.weight(1f),
-            text = name.orEmpty(),
-            style = UI.typo.b2.style(color = UI.colors.gray, fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-    (error ?: supportingText)?.let {
-        Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            text = it,
-            style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray)
-        )
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .fillMaxWidth()
+                .clip(UI.shapes.r4)
+                .background(UI.colors.medium)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .padding(16.dp)
+                .testTag("card_currency_field"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = code.uppercase().ifBlank { stringResource(R.string.cc_currency) },
+                style = UI.typo.b2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.ExtraBold)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                modifier = Modifier.weight(1f),
+                text = name.orEmpty(),
+                style = UI.typo.b2.style(color = UI.colors.gray, fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        (error ?: supportingText)?.let {
+            Text(
+                modifier = Modifier.padding(horizontal = 24.dp),
+                text = it,
+                style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray)
+            )
+        }
     }
 }
 
@@ -677,10 +680,7 @@ private fun DesignSection(form: CardForm, onIcon: () -> Unit, onBackground: () -
             testTag = "card_background_box",
             onClick = onBackground,
         ) {
-            // A card without a design of its own shows its classic look.
-            val own = form.art.backgroundDesign != null || form.art.backgroundStyle == AccountBackgroundStyle.Gradient
-            val shown = if (own) form.art else form.art.copy(backgroundDesign = CardDesigns.classic(form.appearance.name)?.id)
-            CardBoxPreview(shown, color)
+            CardBoxPreview(form.shownArt(), color)
         }
     }
 }
@@ -761,34 +761,6 @@ private fun SelectedRow(
             subtitle?.let { Text(it, style = UI.typo.nC.style(color = UI.colors.gray)) }
         }
         TextButton(onClick = onChange) { Text(changeLabel, color = Fern) }
-    }
-}
-
-@Composable
-private fun BankRow(bank: CatalogueBank, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IssuerMonogram(name = bank.displayName, size = 36.dp, onDark = false)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                bank.displayName,
-                style = UI.typo.b2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
-            )
-            Text(
-                text = if (bank.creditCardIssuer) {
-                    stringResource(R.string.cc_issues_credit_cards)
-                } else {
-                    stringResource(R.string.cc_no_cards_reported)
-                },
-                style = UI.typo.nC.style(color = UI.colors.gray)
-            )
-        }
     }
 }
 
@@ -896,7 +868,6 @@ internal fun DateRow(
     }
 }
 
-private const val CurrencyLength = 3
 private const val ShortMonthDay = 28
 private const val LastFourLength = 4
 private val ReminderDayOptions = listOf(0, 1, 2, 3, 5, 7, 10)

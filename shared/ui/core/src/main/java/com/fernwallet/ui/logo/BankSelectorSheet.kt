@@ -134,7 +134,6 @@ fun BankSelectorSheet(
 @Composable
 @Suppress("LongParameterList")
 private fun BankList(
-    modifier: Modifier,
     searching: Boolean,
     query: String,
     results: List<LogoSpec>,
@@ -142,6 +141,7 @@ private fun BankList(
     groups: List<Pair<String?, List<LogoSpec>>>,
     browseAll: Boolean,
     onSelect: (LogoSpec) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxWidth().heightIn(max = ListMaxHeight).testTag("bank_list"),
@@ -202,7 +202,13 @@ private fun BankRow(spec: LogoSpec, onSelect: (LogoSpec) -> Unit) {
             .testTag("bank_${spec.id}"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AccountLogo(logoKey = spec.id, customLogoPath = null, name = spec.name, color = MaterialTheme.colorScheme.primary, size = 40.dp)
+        AccountLogo(
+            logoKey = spec.id,
+            customLogoPath = null,
+            name = spec.name,
+            color = MaterialTheme.colorScheme.primary,
+            size = 40.dp
+        )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(spec.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)

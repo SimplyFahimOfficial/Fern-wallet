@@ -62,7 +62,15 @@ data class AccountPaint(
 fun accountPaint(appearance: AccountAppearance, accountColor: Color, surface: Color): AccountPaint {
     val style = appearance.backgroundStyle
     CardDesigns.find(appearance.backgroundDesign)?.let { design ->
-        return AccountPaint(AccountBackgroundStyle.Gradient, design.colors.map { Color(it) }, design.angle, null, 0f, design.ink, design = design)
+        return AccountPaint(
+            AccountBackgroundStyle.Gradient,
+            design.colors.map { Color(it) },
+            design.angle,
+            null,
+            0f,
+            design.ink,
+            design = design
+        )
     }
     return when (style) {
         AccountBackgroundStyle.None -> solidPaint(style, surface)

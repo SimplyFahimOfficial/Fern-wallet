@@ -88,7 +88,10 @@ class CardArtTest {
         result.shouldBeInstanceOf<CardFormResult.Valid>().card.creditLimit shouldBe null
 
         val zero = CardFormValidator.validate(
-            form.copy(creditLimit = "0"), AccountId(UUID.randomUUID()), null, LocalDate.of(2025, 6, 1)
+            form.copy(creditLimit = "0"),
+            AccountId(UUID.randomUUID()),
+            null,
+            LocalDate.of(2025, 6, 1)
         )
         zero.shouldBeInstanceOf<CardFormResult.Invalid>().errors.keys shouldBe setOf(CardFormField.LIMIT)
     }

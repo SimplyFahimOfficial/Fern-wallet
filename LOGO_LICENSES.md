@@ -11,7 +11,7 @@ Account logos come from two sources. Nothing was drawn or recreated by hand.
 
 A Simple Icons glyph is used only if its entry in `simple-icons.json` has no `guidelines` and
 no `license` field, and its `source` isn't a brand-guidelines or marketing page.
-Every other brand is shown as its initials on a brand colour, and no artwork is bundled for it.
+Every other brand is shown as a pictogram of its kind (a bank, a wallet, a card ...) on its brand colour, and no artwork is bundled for it. Initials are no longer generated for a brand (the account's own initials stay an option of the picker).
 
 ## Bundled brand glyphs
 
@@ -34,7 +34,7 @@ Every other brand is shown as its initials on a brand colour, and no artwork is 
 | Bitcoin | `shared/ui/core/src/main/res/drawable/logo_bitcoin.xml` | Simple Icons 16.36.0, `bitcoin.svg` | <https://bitcoin.org> | CC0 1.0 (icon data); trademark of its owner |
 | Ethereum | `shared/ui/core/src/main/res/drawable/logo_ethereum.xml` | Simple Icons 16.36.0, `ethereum.svg` | <https://ethereum.org/en/assets/> | CC0 1.0 (icon data); trademark of its owner |
 
-## Shown as initials (no artwork bundled)
+## Shown as a pictogram of its kind (no artwork bundled)
 
 | Brand | Why |
 |---|---|
@@ -70,6 +70,25 @@ Every other brand is shown as its initials on a brand colour, and no artwork is 
 | Citi | not in Simple Icons |
 | HSBC | brand guidelines restrict use: <https://www.hsbc.com/terms-and-conditions> |
 | Venmo | brand guidelines restrict use: <https://venmo.com/about/brand> |
+
+## The worldwide bank catalogue (no artwork bundled)
+
+`shared/ui/core/src/main/java/com/fernwallet/ui/logo/BankTable.kt` lists 445 more banks, digital banks, wallets and
+payment services, card issuers and networks, pay-later services, brokers and crypto exchanges in 61 countries, with
+abbreviations and aliases for the search. **None of them has bundled artwork.** Each is its kind's Material Symbols
+pictogram (Apache 2.0, as the generic icons) on a badge colour. Reasons, checked for the whole table:
+
+- No bank in it publishes its logo under an open licence, and an owner's permission to show its logo is not a licence to
+  redistribute, recolour or redraw it. The picker tints every glyph with one colour, so a brand's own multi-colour logo
+  could not be shown as its owner draws it either way.
+- A missing guideline is not permission (the Apple lesson above), so Simple Icons' silence about a brand is not used.
+- The badge colours are approximate: taken from Simple Icons' colour data where the brand is listed and otherwise from
+  the brand's public look. They were **not verified against each owner's brand guidelines**. A colour is a fact, not
+  artwork, but the table does not claim to reproduce any brand's palette exactly.
+- No remote logo service is used: nothing is fetched at run time and nothing tracks which bank is chosen.
+
+To bundle a bank's real logo later, add it to the table above with the owner's licence or written permission recorded
+here (page, date, what it allows), and check that it allows a one-colour tinted rendering.
 
 ## Generic icons
 

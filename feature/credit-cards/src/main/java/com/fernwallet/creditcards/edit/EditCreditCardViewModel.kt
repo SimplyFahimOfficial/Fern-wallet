@@ -313,8 +313,9 @@ class EditCreditCardViewModel @Inject constructor(
 
     private fun selectListedBank(bank: LogoSpec) {
         // A bank of the card catalogue keeps its products; any other is a custom bank with the name it is listed by.
+        val wanted = BankCatalog.fold(bank.name)
         val known = catalogue.searchBanks(bank.name).firstOrNull {
-            BankCatalog.fold(it.displayName) == BankCatalog.fold(bank.name) || BankCatalog.match(it.displayName)?.id == bank.id
+            BankCatalog.fold(it.displayName) == wanted || BankCatalog.match(it.displayName)?.id == bank.id
         }
         form = form.withListedBank(bank, known?.id)
         bankQuery = ""

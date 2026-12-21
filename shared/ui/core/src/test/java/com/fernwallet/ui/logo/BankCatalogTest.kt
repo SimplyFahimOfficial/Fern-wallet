@@ -41,8 +41,9 @@ class BankCatalogTest {
         val regions = BankCatalog.banks.map { BankCatalog.regionOf(it.country) }.toSet()
         Region.entries.filter { it != Region.Global }.forEach { regions shouldContain it }
         listOf(
-            "sbi", "hdfcbank", "icicibank", "axisbank", "kotak", "pnb", "bankofbaroda", "canara", "federal", "idfcfirst",
-            "aubank", "indusind", "rblbank", "yesbank", "unionbank", "indianbank", "slice", "jupiter", "fi", "onecard",
+            "sbi", "hdfcbank", "icicibank", "axisbank", "kotak", "pnb", "bankofbaroda", "canara", "federal",
+            "idfcfirst", "aubank", "indusind", "rblbank", "yesbank", "unionbank", "indianbank", "slice", "jupiter",
+            "fi", "onecard",
             "cred", "paytm", "phonepe", "googlepay", "amazonpay",
         ).forEach { Logos.find(it) shouldNotBe null }
     }

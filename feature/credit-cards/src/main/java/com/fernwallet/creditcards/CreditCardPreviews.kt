@@ -265,7 +265,7 @@ fun EditCreditCardUiTest(isDark: Boolean) {
     }
 }
 
-/** For screenshot testing: bank search step. */
+/** For screenshot testing: no bank chosen yet (the field asks for one). */
 @Composable
 fun EditCreditCardBankSearchUiTest(isDark: Boolean) {
     FernWalletPreview(theme(isDark)) {

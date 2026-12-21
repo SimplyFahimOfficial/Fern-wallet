@@ -99,8 +99,11 @@ private fun DesignSwatch(design: CardDesign, selected: Boolean, onClick: () -> U
                 .clip(shape)
                 .cardDesign(design)
                 .border(
-                    if (selected) BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
-                    else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    if (selected) {
+                        BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    },
                     shape,
                 )
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)

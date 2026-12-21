@@ -90,7 +90,9 @@ fun IconEntry.logoKey(): String? = if (id.startsWith(LogoEntryPrefix)) id.remove
 
 // The country in English and in the device's language, so "india" and "indien" both find an Indian bank.
 private fun LogoSpec.countryNames(): String =
-    country?.let { listOf(BankCatalog.countryName(it, Locale.ENGLISH), BankCatalog.countryName(it)).distinct().joinToString(" ") }
+    country?.let {
+        listOf(BankCatalog.countryName(it, Locale.ENGLISH), BankCatalog.countryName(it)).distinct().joinToString(" ")
+    }
         .orEmpty()
 
 /** A worldwide bank: found by search, not shown when browsing a category. */

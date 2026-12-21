@@ -77,7 +77,12 @@ class PrScreenshotsTest {
         rule.setContent {
             FernWalletPreview(Theme.LIGHT) {
                 AccountModal(
-                    modal = AccountModalData(account = account, baseCurrency = "INR", balance = 12480.0, autoFocusKeyboard = false),
+                    modal = AccountModalData(
+                        account = account,
+                        baseCurrency = "INR",
+                        balance = 12480.0,
+                        autoFocusKeyboard = false
+                    ),
                     onCreateAccount = {},
                     onEditAccount = { _, _ -> },
                     dismiss = {},
@@ -105,7 +110,10 @@ class PrScreenshotsTest {
             bankQuery = "",
             bankResults = persistentListOf(),
             selectedBank = CatalogueBank(
-                id = "hdfc-bank", name = "HDFC Bank Limited", displayName = "HDFC Bank", category = "PRIVATE_SECTOR",
+                id = "hdfc-bank",
+                name = "HDFC Bank Limited",
+                displayName = "HDFC Bank",
+                category = "PRIVATE_SECTOR",
             ),
             productQuery = "",
             productResults = persistentListOf(),
@@ -161,12 +169,18 @@ class PrScreenshotsTest {
 
     @Test
     fun `account editor and its pickers`() {
-        account(AccountAppearance(logoKey = "hdfcbank", backgroundStyle = AccountBackgroundStyle.Gradient, backgroundDesign = "emerald_glade", backgroundColors = listOf(0xFF0A5C45.toInt(), 0xFF167A5C.toInt())))
+        account(
+            AccountAppearance(
+                logoKey = "hdfcbank",
+                backgroundStyle = AccountBackgroundStyle.Gradient,
+                backgroundDesign = "emerald_glade",
+                backgroundColors = listOf(0xFF0A5C45.toInt(), 0xFF167A5C.toInt())
+            )
+        )
         capture("02-account-editor")
 
         tap("account_modal_icon_background")
         capture("02b-account-icon-background")
-
     }
 
     @Test

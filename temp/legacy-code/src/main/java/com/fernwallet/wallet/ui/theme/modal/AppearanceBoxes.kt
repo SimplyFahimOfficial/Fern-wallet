@@ -38,8 +38,10 @@ import com.fernwallet.legacy.ui.component.account.accountBackground
 import com.fernwallet.legacy.ui.component.account.accountPaint
 
 private val PreviewSize = 48.dp
+private val CardPreviewWidth = 76.dp
+private val CardPreviewHeight = 40.dp
 
-/** The row of equal-width choice boxes of the account and credit card editors (icon, icon background, card background). */
+/** The row of equal-width choice boxes of the account and credit card editors (icon, backgrounds). */
 @Composable
 fun AppearanceBoxRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
@@ -91,9 +93,10 @@ fun IconBoxPreview(
     iconName: String?,
     tint: Color,
     @DrawableRes defaultIcon: Int,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier.size(PreviewSize).clip(CircleShape).background(color, CircleShape),
+        modifier = modifier.size(PreviewSize).clip(CircleShape).background(color, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         AccountMark(
@@ -110,9 +113,9 @@ fun IconBoxPreview(
 
 /** A round swatch of [color], ringed so a light colour is visible on the box. */
 @Composable
-fun ColorBoxPreview(color: Color) {
+fun ColorBoxPreview(color: Color, modifier: Modifier = Modifier) {
     Box(
-        Modifier
+        modifier
             .size(PreviewSize)
             .clip(CircleShape)
             .background(color, CircleShape)
@@ -122,13 +125,13 @@ fun ColorBoxPreview(color: Color) {
 
 /** A small card in the background it will have. */
 @Composable
-fun CardBoxPreview(appearance: AccountAppearance, accountColor: Color) {
+fun CardBoxPreview(appearance: AccountAppearance, accountColor: Color, modifier: Modifier = Modifier) {
     val surface = UI.colors.medium
     val paint = remember(appearance, accountColor, surface) { accountPaint(appearance, accountColor, surface) }
     Box(
-        Modifier
-            .width(PreviewSize * 4 / 3 + 12.dp)
-            .height(PreviewSize * 5 / 6)
+        modifier
+            .width(CardPreviewWidth)
+            .height(CardPreviewHeight)
             .clip(RoundedCornerShape(10.dp))
             .accountBackground(paint)
             .border(1.dp, UI.colors.mediumInverse.copy(alpha = 0.3f), RoundedCornerShape(10.dp))

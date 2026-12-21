@@ -620,13 +620,8 @@
     <string name="cc_change">Change</string>
     <string name="cc_illustration_note">Illustration made by Fern Wallet. It isn\'t your bank\'s card design.</string>
     <string name="cc_issuing_bank">Issuing bank</string>
-    <string name="cc_search_bank">Search bank</string>
-    <string name="cc_search_bank_hint">Search by name, short name (e.g. HDFC, SBI) or card name</string>
-    <string name="cc_bank_not_listed">My bank isn\'t listed</string>
     <string name="cc_bank_name">Bank name</string>
     <string name="cc_search_catalogue">Search the list instead</string>
-    <string name="cc_issues_credit_cards">Issues credit cards</string>
-    <string name="cc_no_cards_reported">No credit cards reported to RBI</string>
     <string name="cc_card_product">Card</string>
     <string name="cc_search_product">Search card name</string>
     <string name="cc_product_not_listed">My card isn\'t listed</string>
@@ -638,7 +633,6 @@
     <string name="cc_nickname_hint">Shown everywhere in Fern Wallet</string>
     <string name="cc_last_four">Last 4 digits (optional)</string>
     <string name="cc_last_four_hint">Only the last 4 digits are stored, never the full number</string>
-    <string name="cc_credit_limit_optional">Credit limit (optional)</string>
     <string name="cc_credit_limit">Credit limit</string>
     <string name="cc_currency">Currency</string>
     <string name="cc_currency_locked">Can\'t change: this card already has transactions</string>
@@ -978,7 +972,6 @@
     <string name="picker_initials">Initials</string>
     <string name="logo_upload_failed">That image couldn\'t be read. Try another one.</string>
     <string name="account_logo_description">%1$s logo</string>
-    <string name="account_background">Background</string>
     <string name="account_background_none">None</string>
     <string name="account_background_solid">Solid</string>
     <string name="account_background_gradient">Gradient</string>

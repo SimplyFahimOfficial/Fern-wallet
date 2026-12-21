@@ -96,7 +96,8 @@ fun CreditCardVisual(
 ) {
     val palette = data.appearance.palette()
     // A design or gradient chosen for this card replaces its built-in look; its ink then follows its colours.
-    val ownPaint = if (data.art.backgroundDesign != null || data.art.backgroundStyle == AccountBackgroundStyle.Gradient) {
+    val ownLook = data.art.backgroundDesign != null || data.art.backgroundStyle == AccountBackgroundStyle.Gradient
+    val ownPaint = if (ownLook) {
         remember(data.art, palette) { accountPaint(data.art, palette.end, Color.Transparent) }
     } else {
         null
@@ -140,7 +141,13 @@ fun CreditCardVisual(
                             .clip(RoundedCornerShape(36.dp / MonogramCornerDivisor))
                             .background(ink.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,
-                    ) { ItemIconSDefaultIcon(iconName = data.icon, defaultIcon = R.drawable.ic_custom_account_s, tint = ink) }
+                    ) {
+                        ItemIconSDefaultIcon(
+                            iconName = data.icon,
+                            defaultIcon = R.drawable.ic_custom_account_s,
+                            tint = ink
+                        )
+                    }
                 } else {
                     IssuerMonogram(name = data.issuerName ?: data.nickname, size = 36.dp, onDark = onDark, ink = ink)
                 }
@@ -177,7 +184,9 @@ fun CreditCardVisual(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    data.network?.takeIf { it != CardNetwork.OTHER }?.let { NetworkLabel(it, onDark = onDark, ink = ink) }
+                    data.network?.takeIf { it != CardNetwork.OTHER }?.let {
+                        NetworkLabel(it, onDark = onDark, ink = ink)
+                    }
                 }
             }
         }
