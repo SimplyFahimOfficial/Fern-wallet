@@ -11,7 +11,12 @@ import com.fernwallet.data.model.creditcard.DueDateRule
 import com.fernwallet.data.model.primitive.AssetCode
 import com.fernwallet.data.repository.mapper.CreditCardMapper
 import com.fernwallet.legacy.utils.formatAmountInput
+import com.fernwallet.data.creditcard.CatalogueBank
+import com.fernwallet.ui.logo.BankCatalog
 import com.fernwallet.ui.logo.LogoSpec
+import com.fernwallet.ui.logo.hasAccountLogo
+import com.fernwallet.wallet.ui.theme.modal.PickerSelection
+import com.fernwallet.wallet.ui.theme.modal.with
 import com.fernwallet.legacy.utils.parseLocalizedAmount
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -73,6 +78,23 @@ fun CardForm.withListedBank(bank: LogoSpec, knownBankId: String?): CardForm {
     }
     return if (artManual) withBank else withBank.copy(art = withBank.art.copy(logoKey = bank.id, customLogoPath = null))
 }
+
+/** Whether [this] catalogue bank is [bank] of the worldwide list: any of their names or aliases is the same. */
+fun CatalogueBank.isListedAs(bank: LogoSpec): Boolean {
+    val keys = (listOf(bank.name) + bank.aliases).map(BankCatalog::fold).toSet()
+    return (listOf(name, displayName) + aliases).any { BankCatalog.fold(it) in keys }
+}
+
+/** The form after the icon picker saved [chosen]; nothing chosen (image removed, no icon behind) clears the image. */
+fun CardForm.withPicked(chosen: PickerSelection?): CardForm = copy(
+    art = chosen?.let { art.with(it) } ?: art.copy(customLogoPath = null),
+    icon = (chosen as? PickerSelection.Icon)?.id ?: icon,
+    artManual = true,
+)
+
+/** A logo, image or icon a card already has was somebody's choice: picking a bank must not replace it. */
+fun isArtChosen(art: AccountAppearance, icon: String?): Boolean =
+    hasAccountLogo(art.logoKey, art.customLogoPath) || icon != null
 
 enum class CardFormError {
     NICKNAME_REQUIRED,

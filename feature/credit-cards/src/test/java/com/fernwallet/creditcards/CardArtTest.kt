@@ -4,7 +4,12 @@ import com.fernwallet.creditcards.edit.CardForm
 import com.fernwallet.creditcards.edit.CardFormField
 import com.fernwallet.creditcards.edit.CardFormResult
 import com.fernwallet.creditcards.edit.CardFormValidator
+import com.fernwallet.creditcards.edit.isArtChosen
+import com.fernwallet.creditcards.edit.isListedAs
 import com.fernwallet.creditcards.edit.withBackground
+import com.fernwallet.creditcards.edit.withPicked
+import com.fernwallet.data.creditcard.CatalogueBank
+import com.fernwallet.wallet.ui.theme.modal.PickerSelection
 import com.fernwallet.creditcards.edit.withListedBank
 import com.fernwallet.data.model.AccountAppearance
 import com.fernwallet.data.model.AccountBackgroundStyle
@@ -72,6 +77,33 @@ class CardArtTest {
         other.appearance shouldBe CardAppearance.FERN
         other.art.backgroundDesign shouldBe "navy_navy"
         other.art.logoKey shouldBe "hdfcbank"
+    }
+
+    @Test
+    fun `a catalogue bank is the listed bank by any of its names, so its products stay`() {
+        val hsbc = Logos.find("hsbc")!!
+        val catalogued = CatalogueBank(
+            id = "hsbc-india",
+            name = "Hong Kong and Shanghai Banking Corporation Limited",
+            displayName = "HSBC India",
+            aliases = listOf("HSBC"),
+            category = "FOREIGN",
+        )
+        catalogued.isListedAs(hsbc) shouldBe true
+        catalogued.isListedAs(hdfc) shouldBe false
+        val citibank = CatalogueBank("x", "Citibank N.A.", "Citibank", aliases = listOf("Citi"), category = "FOREIGN")
+        citibank.isListedAs(Logos.find("citi")!!) shouldBe true
+    }
+
+    @Test
+    fun `removing the image with no icon behind it clears it, and an icon counts as a choice`() {
+        val withImage = CardForm(art = AccountAppearance(customLogoPath = "logo.png"))
+        withImage.withPicked(null).art.customLogoPath shouldBe null
+        withImage.withPicked(PickerSelection.Icon("cash")).icon shouldBe "cash"
+        withImage.withPicked(PickerSelection.Icon("cash")).art.customLogoPath shouldBe null
+        isArtChosen(AccountAppearance.Default, "cash") shouldBe true
+        isArtChosen(AccountAppearance(logoKey = "hdfcbank"), null) shouldBe true
+        isArtChosen(AccountAppearance.Default, null) shouldBe false
     }
 
     @Test

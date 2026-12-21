@@ -30,9 +30,7 @@ import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
 import com.fernwallet.wallet.ui.theme.modal.IconBoxPreview
 import com.fernwallet.wallet.ui.theme.modal.IconLogoPickerModal
 import com.fernwallet.wallet.ui.theme.modal.LogoOptions
-import com.fernwallet.wallet.ui.theme.modal.PickerSelection
 import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
-import com.fernwallet.wallet.ui.theme.modal.with
 import java.util.Currency
 import java.util.UUID
 import com.fernwallet.ui.notifications.NotificationsOffNotice
@@ -232,15 +230,7 @@ fun EditCreditCardUi(
             },
             id = pickerId,
         ) { chosen ->
-            if (chosen != null) {
-                update(onEvent) {
-                    it.copy(
-                        art = it.art.with(chosen),
-                        icon = (chosen as? PickerSelection.Icon)?.id ?: it.icon,
-                        artManual = true,
-                    )
-                }
-            }
+            update(onEvent) { it.withPicked(chosen) }
         }
     }
 

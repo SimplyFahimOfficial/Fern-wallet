@@ -4,8 +4,6 @@ import com.fernwallet.data.model.AccountAppearance
 import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.data.model.creditcard.CardAppearance
 import com.fernwallet.ui.design.CardDesigns
-import com.fernwallet.ui.logo.BankCatalog
-import com.fernwallet.ui.logo.hasAccountLogo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.snapshotFlow
@@ -199,8 +197,8 @@ class EditCreditCardViewModel @Inject constructor(
                         appearance = card.appearance,
                         art = account.appearance,
                         icon = account.icon?.id,
-                        // A logo or image the card already has was somebody's choice: a bank must not replace it.
-                        artManual = hasAccountLogo(account.appearance.logoKey, account.appearance.customLogoPath),
+                        // A logo, image or icon the card already has was somebody's choice: a bank must not replace it.
+                        artManual = isArtChosen(account.appearance, account.icon?.id),
                         includeInBalance = account.includeInBalance,
                         remindersEnabled = card.remindersEnabled,
                         reminderDaysBefore = card.reminderDaysBefore,
@@ -313,10 +311,9 @@ class EditCreditCardViewModel @Inject constructor(
 
     private fun selectListedBank(bank: LogoSpec) {
         // A bank of the card catalogue keeps its products; any other is a custom bank with the name it is listed by.
-        val wanted = BankCatalog.fold(bank.name)
-        val known = catalogue.searchBanks(bank.name).firstOrNull {
-            BankCatalog.fold(it.displayName) == wanted || BankCatalog.match(it.displayName)?.id == bank.id
-        }
+        val known = (listOf(bank.name) + bank.aliases)
+            .flatMap(catalogue::searchBanks)
+            .firstOrNull { it.isListedAs(bank) }
         form = form.withListedBank(bank, known?.id)
         bankQuery = ""
         errors = errors - CardFormField.BANK
