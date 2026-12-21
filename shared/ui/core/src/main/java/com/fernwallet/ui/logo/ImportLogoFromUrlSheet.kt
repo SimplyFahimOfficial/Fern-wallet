@@ -42,7 +42,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -52,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.testTag
@@ -67,16 +65,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fernwallet.data.media.logoimport.ImportError
-import com.fernwallet.data.media.logoimport.LogoCandidate
-import com.fernwallet.data.media.logoimport.LogoImageDecoding
 import com.fernwallet.data.media.logoimport.LogoImportSession
 import com.fernwallet.data.media.logoimport.LogoImporter
 import com.fernwallet.design.system.appearance.contentColor
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.ui.R
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Where the sheet gets its importer; previews and tests provide one that needs no network. */
 val LocalLogoImporterFactory = staticCompositionLocalOf<() -> LogoImporter> { LogoImportSession::create }
@@ -87,9 +81,9 @@ enum class ImportTarget { Logo, Background }
 /** Where the sheet is: asking for an address, searching, or showing what was found. */
 enum class ImportPhase { Input, Loading, Results }
 
-/** One image to choose from; [bitmap] is null until its thumbnail is decoded. */
+/** One image to choose from. [id] is the candidate's content identity; [bitmap] is null if it can't be drawn. */
 @Stable
-class ImportPreview(val id: Int, val width: Int, val height: Int, val bitmap: ImageBitmap?)
+class ImportPreview(val id: String, val width: Int, val height: Int, val bitmap: ImageBitmap?)
 
 @Stable
 class ImportSheetState(
@@ -97,8 +91,9 @@ class ImportSheetState(
     val address: String = "",
     val error: ImportError? = null,
     val previews: List<ImportPreview> = emptyList(),
-    val selectedId: Int? = null,
+    val selectedId: String? = null,
     val externalHosts: List<String> = emptyList(),
+    val retryHosts: List<String> = emptyList(),
 )
 
 class ImportSheetActions(
@@ -106,8 +101,8 @@ class ImportSheetActions(
     val onPaste: () -> Unit,
     val onFetch: () -> Unit,
     val onCancel: () -> Unit,
-    val onSelect: (Int) -> Unit,
-    val onAllow: (String) -> Unit, // a host name
+    val onSelect: (String) -> Unit,
+    val onAllow: (String) -> Unit, // a host name: allows it, or tries it again when it was allowed before
     val onSearchAgain: () -> Unit,
     val onConfirm: () -> Unit,
 )
@@ -130,11 +125,10 @@ fun ImportLogoFromUrlSheet(
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
     val newImporter = LocalLogoImporterFactory.current
-    val controller = remember { ImportController(scope, newImporter) }
+    val controller = remember { ImportController(scope, newImporter = newImporter) }
     DisposableEffect(controller) { onDispose(controller::close) }
-    val previews by produceState(emptyList<ImportPreview>(), controller.discovery) {
-        value = withContext(Dispatchers.Default) { controller.discovery?.candidates.orEmpty().map(::preview) }
-    }
+    // One immutable snapshot: the discovery, its thumbnails and the selection change together.
+    val results = controller.results
     ModalBottomSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
@@ -148,9 +142,10 @@ fun ImportLogoFromUrlSheet(
                 phase = controller.phase,
                 address = controller.address,
                 error = controller.error,
-                previews = previews,
-                selectedId = controller.selectedId,
-                externalHosts = controller.discovery?.externalHosts.orEmpty(),
+                previews = results?.previews.orEmpty(),
+                selectedId = results?.selectedId,
+                externalHosts = results?.discovery?.externalHosts.orEmpty(),
+                retryHosts = results?.discovery?.retryHosts.orEmpty(),
             ),
             actions = ImportSheetActions(
                 onAddressChange = { controller.address = it },
@@ -162,7 +157,7 @@ fun ImportLogoFromUrlSheet(
                 },
                 onFetch = controller::fetch,
                 onCancel = controller::stopLoading,
-                onSelect = { controller.selectedId = it },
+                onSelect = controller::select,
                 onAllow = controller::allow,
                 onSearchAgain = controller::searchAgain,
                 onConfirm = { controller.selectedBytes()?.let(onConfirm) },
@@ -170,13 +165,6 @@ fun ImportLogoFromUrlSheet(
         )
     }
 }
-
-private fun preview(candidate: LogoCandidate): ImportPreview = ImportPreview(
-    id = candidate.id,
-    width = candidate.info.width,
-    height = candidate.info.height,
-    bitmap = LogoImageDecoding.thumbnail(candidate.bytes, ThumbnailPx)?.asImageBitmap(),
-)
 
 /** The stateless sheet body, so every state can be previewed and tested without a network. */
 @Suppress("LongMethod")
@@ -302,6 +290,7 @@ private fun Results(
             }
         }
         state.externalHosts.forEach { host -> ExternalHost(host) { actions.onAllow(host) } }
+        state.retryHosts.forEach { host -> RetryHost(host) { actions.onAllow(host) } }
         if (selected?.bitmap != null) {
             Spacer(Modifier.height(4.dp))
             Preview(target, accountName, accountColor, selected.bitmap)
@@ -376,6 +365,21 @@ private fun PreviewCell(
 }
 
 @Composable
+private fun RetryHost(host: String, onRetry: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("logo_url_retry"),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(stringResource(R.string.logo_url_retry_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.logo_url_retry_body, host), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.logo_url_retry_action)) }
+        }
+    }
+}
+
+@Composable
 private fun ExternalHost(host: String, onAllow: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("logo_url_external"),
@@ -429,4 +433,3 @@ private fun ImportError.message(): Int = when (this) {
 }
 
 private const val Columns = 4
-private const val ThumbnailPx = 160

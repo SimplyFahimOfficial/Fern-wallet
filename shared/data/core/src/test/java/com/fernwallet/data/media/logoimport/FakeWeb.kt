@@ -25,6 +25,9 @@ class FakeWeb {
     val sawCancel = AtomicBoolean(false)
     var hangOn: String? = null
 
+    /** URL -> how many more requests fail with a network error before it answers (or forever with [Int.MAX_VALUE]). */
+    val failing = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
     fun html(url: String, html: String): FakeWeb = apply { routes[url] = Reply(body = html.toByteArray()) }
     fun image(url: String, bytes: ByteArray, type: String = "image/png"): FakeWeb = apply {
         routes[url] = Reply(body = bytes, type = type)
@@ -37,6 +40,11 @@ class FakeWeb {
         val request = chain.request()
         requests += request.url.toString()
         headerNames += request.headers.names()
+        val remaining = failing[request.url.toString()] ?: 0
+        if (remaining > 0) {
+            failing[request.url.toString()] = if (remaining == Int.MAX_VALUE) remaining else remaining - 1
+            throw IOException("no connection")
+        }
         if (request.url.toString() == hangOn) {
             while (!chain.call().isCanceled()) Thread.sleep(5)
             sawCancel.set(true)

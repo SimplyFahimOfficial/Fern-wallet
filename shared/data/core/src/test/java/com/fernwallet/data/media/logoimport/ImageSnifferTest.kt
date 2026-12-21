@@ -88,4 +88,36 @@ class ImageSnifferTest {
         ImageSniffer.looksBinary("<html>\n\t<body></body></html>".toByteArray()) shouldBe false
         ImageSniffer.looksBinary("{\"icons\": []}".toByteArray()) shouldBe false
     }
+
+    @Test(timeout = 10_000)
+    fun `unfinished or malformed prologs end the scan and are not svg`() {
+        listOf(
+            "<!doctype", "<!DOCTYPE", "<!doctype svg", "<!DOCTYPE svg [", "<!DOCTYPE svg [ <!ENTITY a \"b\">",
+            "<?xml", "<?xml version=\"1.0\"", "<!--", "<!-- x", "<!doctype><!doctype><!doctype>", "<?<?<?<?",
+        ).forEach { ImageSniffer.looksLikeSvg(it.toByteArray()) shouldBe false }
+        // Many prolog pieces in a row stop at the cap instead of running on.
+        ImageSniffer.looksLikeSvg(("<!-- a -->".repeat(500) + "<svg>").toByteArray()) shouldBe false
+        ImageSniffer.looksLikeSvg(("<!doctype a>".repeat(10) + "<svg>").toByteArray()) shouldBe true
+    }
+
+    @Test(timeout = 20_000)
+    fun `every truncation and random corruption of a svg or html head terminates`() {
+        val sources = listOf(
+            """<?xml version="1.0" encoding="UTF-8"?><!-- c --><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x.dtd" [ <!ENTITY e "v"> ]><svg xmlns="u"/>""",
+            """<!DOCTYPE html><html><head><link rel="icon" href="/i.png"></head><body><svg/></body></html>""",
+        )
+        val random = java.util.Random(7)
+        val noise = "<>![]?-\"' x".toByteArray()
+        sources.forEach { source ->
+            val bytes = source.toByteArray()
+            for (cut in 0..bytes.size) ImageSniffer.looksLikeSvg(bytes.copyOf(cut))
+            repeat(300) {
+                val copy = bytes.copyOf()
+                repeat(3) { copy[random.nextInt(copy.size)] = noise[random.nextInt(noise.size)] }
+                ImageSniffer.looksLikeSvg(copy)
+                ImageSniffer.looksBinary(copy)
+            }
+        }
+        ImageSniffer.looksLikeSvg(ByteArray(5000) { '<'.code.toByte() }) shouldBe false
+    }
 }

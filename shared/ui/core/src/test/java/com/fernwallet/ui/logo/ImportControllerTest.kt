@@ -16,6 +16,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import org.junit.After
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 class ImportControllerTest {
     private val job = Job()
@@ -60,40 +64,36 @@ class ImportControllerTest {
         job.cancel()
     }
 
-    private fun controllerOf(answer: () -> LogoDiscovery): ImportController = ImportController(scope) {
+    private fun newController(
+        previewContext: CoroutineContext = EmptyCoroutineContext,
+        preview: (LogoCandidate) -> ImportPreview = { ImportPreview(it.id, 64, 64, null) },
+        setUp: (FakeImporter) -> Unit,
+    ): ImportController = ImportController(scope, previewContext, preview) {
         FakeImporter().also {
-            it.next = answer
+            setUp(it)
             importers += it
         }
     }
 
-    private fun gatedController(): ImportController = ImportController(scope) {
-        FakeImporter().also {
-            it.gate = CompletableDeferred()
-            importers += it
-        }
-    }
+    private fun controllerOf(answer: () -> LogoDiscovery): ImportController = newController { it.next = answer }
+
+    private fun gatedController(): ImportController = newController { it.gate = CompletableDeferred() }
 
     private fun fetched(answer: () -> LogoDiscovery): ImportController = controllerOf(answer).also {
         it.address = "bank.example"
         it.fetch()
     }
 
-    private fun candidate(id: Int, seed: Int = id): LogoCandidate =
-        LogoCandidate(
-            id,
-            byteArrayOf(seed.toByte()),
-            ImageInfo(ImageFormat.Png, 64, 64, true),
-            LogoSource.AppleTouch,
-            100 - id
-        )
+    /** An image whose content is its [seed]: the id is the seed, like a hash of the bytes. */
+    private fun candidate(seed: String): LogoCandidate =
+        LogoCandidate(seed, seed.toByteArray(), ImageInfo(ImageFormat.Png, 64, 64, true), LogoSource.AppleTouch, 1)
 
-    private fun found(vararg ids: Int, external: List<String> = emptyList()): LogoDiscovery =
-        LogoDiscovery(ids.map { candidate(it) }, external)
+    private fun found(vararg seeds: String, external: List<String> = emptyList(), retry: List<String> = emptyList()) =
+        LogoDiscovery(seeds.map(::candidate), external, retry)
 
     @Test
     fun `nothing starts until fetch, and a blank address never does`() {
-        val c = controllerOf { found(0) }
+        val c = controllerOf { found("a") }
 
         c.fetch()
 
@@ -103,22 +103,32 @@ class ImportControllerTest {
 
     @Test
     fun `fetch shows the results with the best image selected`() {
-        val c = fetched { found(0, 1, 2) }
+        val c = fetched { found("a", "b", "c") }
 
         c.phase shouldBe ImportPhase.Results
-        c.selectedId shouldBe 0
-        c.selectedBytes()!!.toList() shouldBe listOf<Byte>(0)
+        c.selectedId shouldBe "a"
+        String(c.selectedBytes()!!) shouldBe "a"
         importers.single().calls shouldBe listOf("discover:bank.example")
     }
 
     @Test
-    fun `a failed first search returns to the input with the reason, and the address stays`() {
+    fun `a failed first search returns to the input, keeps the address and drops the importer`() {
         val c = fetched { throw ImportException(ImportError.Network) }
 
         c.phase shouldBe ImportPhase.Input
         c.error shouldBe ImportError.Network
         c.address shouldBe "bank.example"
-        c.discovery shouldBe null
+        c.results shouldBe null
+        importers.single().closed shouldBe true // what it downloaded is released at once, not when the sheet closes
+    }
+
+    @Test
+    fun `a search that found nothing is an error and releases the importer`() {
+        val c = fetched { found() }
+
+        c.phase shouldBe ImportPhase.Input
+        c.error shouldBe ImportError.NoImages
+        importers.single().closed shouldBe true
     }
 
     @Test
@@ -129,11 +139,6 @@ class ImportControllerTest {
         c.address = "bank.example.org"
 
         c.error shouldBe null
-    }
-
-    @Test
-    fun `an empty search result stays on the input`() {
-        fetched { found() }.phase shouldBe ImportPhase.Input
     }
 
     @Test
@@ -168,16 +173,16 @@ class ImportControllerTest {
         c.phase shouldBe ImportPhase.Input
         importers.single().cancelled shouldBe true
         importers.single().closed shouldBe true
-        c.discovery shouldBe null
+        c.results shouldBe null
     }
 
     @Test
     fun `a new search closes the previous importer and what it found`() {
-        val c = fetched { found(0, 1) }
+        val c = fetched { found("a", "b") }
         c.searchAgain()
 
         importers.single().closed shouldBe true
-        c.discovery shouldBe null
+        c.results shouldBe null
         c.selectedId shouldBe null
         c.phase shouldBe ImportPhase.Input
 
@@ -189,41 +194,99 @@ class ImportControllerTest {
     }
 
     @Test
-    fun `allowing a host extends the results and keeps the selected image`() {
-        val c = fetched { found(0, 1, external = listOf("cdn.bank.example")) }
-        c.selectedId = 1
-        // The extension re-ranks: the selected image (byte 1) is now id 2.
-        importers.single().next = {
-            LogoDiscovery(listOf(candidate(0, seed = 7), candidate(1, seed = 0), candidate(2, seed = 1)), emptyList())
-        }
+    fun `the results are one value, previews and selection always belong to the discovery`() {
+        val c = fetched { found("a", "b", external = listOf("cdn.bank.example")) }
+
+        c.results!!.previews.map { it.id } shouldBe c.discovery!!.candidates.map { it.id }
+        c.select("b")
+        c.selectedId shouldBe "b"
+        c.results!!.previews.map { it.id } shouldBe listOf("a", "b")
+
+        c.select("not-offered") // an image of another search, or one that never existed
+        c.selectedId shouldBe "b"
+    }
+
+    @Test
+    fun `allowing a host keeps the selected image by identity when the ranking changes`() {
+        val c = fetched { found("a", "b", external = listOf("cdn.bank.example")) }
+        c.select("b")
+        importers.single().next = { found("c", "b", "a") } // re-ranked, and a new image first
 
         c.allow("cdn.bank.example")
 
         importers.single().calls shouldBe listOf("discover:bank.example", "allow:cdn.bank.example")
         c.phase shouldBe ImportPhase.Results
-        c.discovery!!.candidates.size shouldBe 3
-        c.selectedId shouldBe 2
-        c.selectedBytes()!!.toList() shouldBe listOf<Byte>(1)
+        c.results!!.previews.map { it.id } shouldBe listOf("c", "b", "a")
+        c.selectedId shouldBe "b"
+        String(c.selectedBytes()!!) shouldBe "b"
     }
 
     @Test
-    fun `when allowing a host fails the results stay and the error shows`() {
-        val c = fetched { found(0, 1, external = listOf("cdn.bank.example")) }
-        val before = c.discovery
+    fun `while thumbnails of a new search are prepared the sheet still shows one consistent older result`() {
+        val release = CountDownLatch(1)
+        val started = CountDownLatch(1)
+        var calls = 0
+        val c = newController(
+            previewContext = Dispatchers.Default,
+            preview = {
+                if (++calls > 2) { // the second search's previews wait
+                    started.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                }
+                ImportPreview(it.id, 64, 64, null)
+            },
+        ) { it.next = { if (calls == 0) found("a", "b", external = listOf("h")) else found("c", "a", "b") } }
+        c.address = "bank.example"
+        c.fetch()
+        waitFor { c.phase == ImportPhase.Results }
+        c.select("b")
+
+        c.allow("h")
+        started.await(5, TimeUnit.SECONDS)
+
+        // Mid-way: still the first results, whole, with their own previews and selection.
+        c.phase shouldBe ImportPhase.Loading
+        c.results!!.previews.map { it.id } shouldBe listOf("a", "b")
+        c.results!!.discovery.candidates.map { it.id } shouldBe listOf("a", "b")
+        c.selectedId shouldBe "b"
+        c.select("c") // not an image of the results on screen: ignored
+        c.selectedId shouldBe "b"
+
+        release.countDown()
+        waitFor { c.phase == ImportPhase.Results }
+        c.results!!.previews.map { it.id } shouldBe listOf("c", "a", "b")
+        c.selectedId shouldBe "b"
+        String(c.selectedBytes()!!) shouldBe "b"
+    }
+
+    @Test
+    fun `a retry is the same request as an allow, passed on with the host`() {
+        val c = fetched { found("a", retry = listOf("bank.example")) }
+        c.discovery!!.retryHosts shouldBe listOf("bank.example")
+
+        c.allow("bank.example")
+
+        importers.single().calls shouldBe listOf("discover:bank.example", "allow:bank.example")
+    }
+
+    @Test
+    fun `when allowing a host fails the results stay, the importer stays, and the error shows`() {
+        val c = fetched { found("a", "b", external = listOf("cdn.bank.example")) }
+        val before = c.results
         importers.single().next = { throw ImportException(ImportError.Timeout) }
 
         c.allow("cdn.bank.example")
 
         c.phase shouldBe ImportPhase.Results
         c.error shouldBe ImportError.Timeout
-        c.discovery shouldBe before
-        c.selectedBytes() shouldBe before!!.candidates[0].bytes
-        importers.single().closed shouldBe false
+        c.results shouldBe before
+        String(c.selectedBytes()!!) shouldBe "a"
+        importers.single().closed shouldBe false // so it can be tried again
     }
 
     @Test
     fun `an unexpected failure while allowing a host also keeps the results`() {
-        val c = fetched { found(0, 1, external = listOf("cdn.bank.example")) }
+        val c = fetched { found("a", "b", external = listOf("cdn.bank.example")) }
         importers.single().next = { throw IllegalStateException("boom") }
 
         c.allow("cdn.bank.example")
@@ -235,7 +298,7 @@ class ImportControllerTest {
 
     @Test
     fun `cancelling while a host is being allowed returns to the results that were found`() {
-        val c = fetched { found(0, 1, external = listOf("cdn.bank.example")) }
+        val c = fetched { found("a", "b", external = listOf("cdn.bank.example")) }
         importers.single().gate = CompletableDeferred()
 
         c.allow("cdn.bank.example")
@@ -250,12 +313,18 @@ class ImportControllerTest {
 
     @Test
     fun `closing the sheet drops the importer and every image`() {
-        val c = fetched { found(0) }
+        val c = fetched { found("a") }
 
         c.close()
 
         importers.single().closed shouldBe true
-        c.discovery shouldBe null
+        c.results shouldBe null
         c.selectedBytes() shouldBe null
+    }
+
+    private fun waitFor(condition: () -> Boolean) {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (!condition() && System.nanoTime() < end) Thread.sleep(5)
+        condition() shouldBe true
     }
 }

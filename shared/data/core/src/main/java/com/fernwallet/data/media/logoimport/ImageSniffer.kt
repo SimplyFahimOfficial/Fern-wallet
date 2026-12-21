@@ -47,17 +47,20 @@ object ImageSniffer {
             Charsets.ISO_8859_1
         ).removePrefix("\u00EF\u00BB\u00BF")
         var i = 0
-        while (true) {
+        // Every step moves i forward past a prolog, comment or doctype, or ends the scan; the cap bounds the rest.
+        repeat(MaxSvgPrologSteps) {
             while (i < text.length && text[i].isWhitespace()) i++
-            i = when {
+            val next = when {
                 text.startsWith("<?", i) -> text.skipPast("?>", i)
                 text.startsWith("<!--", i) -> text.skipPast("-->", i)
                 text.startsWith("<!doctype", i, ignoreCase = true) -> text.skipDoctype(i)
                 else -> return text.startsWith("<svg", i, ignoreCase = true) &&
-                    text.getOrNull(i + 4)?.let { it.isWhitespace() || it == '>' || it == '/' } == true
+                    text.getOrNull(i + SvgTagLength)?.let { it.isWhitespace() || it == '>' || it == '/' } == true
             }
-            if (i < 0) return false
+            if (next <= i) return false // unterminated (-1) or no progress: not a document we can call an SVG
+            i = next
         }
+        return false
     }
 
     /** True for content that is plainly not text (control bytes in its first kilobyte), such as a GIF or an AVIF. */
@@ -66,14 +69,17 @@ object ImageSniffer {
         b < 9 || b in 14..31
     }
 
+    /** The index after [end] found at or after [from], or -1 when it never closes. */
     private fun String.skipPast(end: String, from: Int): Int =
         indexOf(end, from).let { if (it < 0) -1 else it + end.length }
 
+    /** The index after a doctype that starts at [from], or -1 when it never closes. */
     private fun String.skipDoctype(from: Int): Int {
         val close = indexOf('>', from)
         val subset = indexOf('[', from)
         // An internal subset (`<!DOCTYPE svg [ ... ]>`) holds '>' characters of its own.
-        return if (subset in 0 until close || (close < 0 && subset >= 0)) skipPast("]>", subset) else close + 1
+        val hasSubset = subset >= 0 && (close < 0 || subset < close)
+        return if (hasSubset) skipPast("]>", subset) else if (close < 0) -1 else close + 1
     }
 
     /** [bytes] with an ICO's best image unwrapped when it is a PNG, so only the PNG decoder reads it. */
@@ -176,6 +182,8 @@ object ImageSniffer {
     private const val MaxIcoEntries = 64
     private const val IcoHeader = 6
     private const val SvgScanBytes = 4096
+    private const val SvgTagLength = 4
+    private const val MaxSvgPrologSteps = 32
     private const val BinaryScanBytes = 1024
 
     private fun Byte.u(): Int = toInt() and 0xFF

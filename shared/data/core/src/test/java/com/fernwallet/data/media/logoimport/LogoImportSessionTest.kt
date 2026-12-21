@@ -47,7 +47,11 @@ class LogoImportSessionTest {
         result.externalHosts shouldBe emptyList()
         result.candidates.map { it.source } shouldBe
             listOf(LogoSource.Manifest, LogoSource.AppleTouch, LogoSource.Favicon, LogoSource.FaviconIco)
-        result.candidates.map { it.id } shouldBe listOf(0, 1, 2, 3)
+        // An id names the image's bytes (SHA-256), not its place in the ranking.
+        result.candidates.map { it.id }.toSet().size shouldBe 4
+        result.candidates.forEach { c ->
+            c.id shouldBe java.security.MessageDigest.getInstance("SHA-256").digest(c.bytes).joinToString("") { "%02x".format(it) }
+        }
         // Three good logos were found, so the Open Graph picture was never downloaded.
         web.requests.none { it.endsWith("/og.png") } shouldBe true
     }
@@ -442,5 +446,109 @@ class LogoImportSessionTest {
         shouldThrow<ImportException> { runBlocking { session.allow("anything.example") } }
 
         web.requests.size shouldBe before
+    }
+
+    @Test
+    fun `an image keeps its id when more hosts are allowed and the ranking changes`() {
+        site(
+            """<link rel="apple-touch-icon" href="/a.png"><link rel="icon" sizes="512x512" href="https://cdn.assets-example.net/big.png">"""
+        )
+        web.image("https://www.example.com/a.png", TestImages.png(64, alpha = true, seed = 1))
+        web.image("https://cdn.assets-example.net/big.png", TestImages.png(512, alpha = true, seed = 2))
+        val session = web.session()
+
+        val before = runBlocking { session.discover("example.com") }
+        val after = runBlocking { session.allow("cdn.assets-example.net") }
+
+        before.candidates.map { it.source } shouldBe listOf(LogoSource.AppleTouch)
+        after.candidates.map { it.source } shouldBe listOf(LogoSource.HighResFavicon, LogoSource.AppleTouch) // re-ranked
+        after.candidates.last().id shouldBe before.candidates.single().id
+    }
+
+    @Test
+    fun `an unfinished doctype, prolog or comment ends the search instead of looping`() {
+        listOf(
+            "<!doctype",
+            "<!DOCTYPE svg [ <!ENTITY a \"b\">",
+            "<?xml version=\"1.0\"",
+            "<!-- never closed",
+            "<!doctype svg"
+        ).forEach { page ->
+            web.html("https://example.com/", page)
+
+            errorOf("example.com") shouldBe ImportError.NoImages
+        }
+    }
+
+    @Test
+    fun `a transient failure of an allowed host can be tried again, and the host is never asked about twice for consent`() {
+        site("""<link rel="apple-touch-icon" href="https://cdn.assets-example.net/a.png">""")
+        web.image("https://cdn.assets-example.net/a.png", TestImages.png(180))
+        web.failing["https://cdn.assets-example.net/a.png"] = 1
+        val session = web.session()
+        runBlocking { session.discover("example.com") }.externalHosts shouldBe listOf("cdn.assets-example.net")
+
+        val failed = runBlocking { session.allow("cdn.assets-example.net") }
+
+        failed.candidates shouldBe emptyList()
+        failed.externalHosts shouldBe emptyList() // consent was given once
+        failed.retryHosts shouldBe listOf("cdn.assets-example.net")
+
+        val retried = runBlocking { session.allow("cdn.assets-example.net") }
+
+        retried.candidates shouldHaveSize 1
+        retried.retryHosts shouldBe emptyList()
+        web.requests.count { it.endsWith("/a.png") } shouldBe 2
+    }
+
+    @Test
+    fun `retrying is limited to a few attempts per address`() {
+        site("""<link rel="apple-touch-icon" href="https://cdn.assets-example.net/a.png">""")
+        web.failing["https://cdn.assets-example.net/a.png"] = Int.MAX_VALUE
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+
+        runBlocking { session.allow("cdn.assets-example.net") }.retryHosts shouldBe listOf("cdn.assets-example.net")
+        runBlocking { session.allow("cdn.assets-example.net") }.retryHosts shouldBe listOf("cdn.assets-example.net")
+        // The third failure is final: nothing is offered to retry, and nothing more is requested.
+        shouldThrow<ImportException> {
+            runBlocking { session.allow("cdn.assets-example.net") }
+        }.error shouldBe ImportError.NoImages
+        shouldThrow<ImportException> {
+            runBlocking { session.allow("cdn.assets-example.net") }
+        }.error shouldBe ImportError.NoImages
+
+        web.requests.count { it.endsWith("/a.png") } shouldBe 3
+    }
+
+    @Test
+    fun `a retry never contacts a host that was not allowed`() {
+        site(
+            """<link rel="apple-touch-icon" href="/a.png"><link rel="icon" sizes="64x64" href="https://cdn.assets-example.net/b.png">"""
+        )
+        web.image("https://cdn.assets-example.net/b.png", TestImages.png(64))
+        web.failing["https://www.example.com/a.png"] = 1
+        val session = web.session()
+
+        val first = runBlocking { session.discover("example.com") }
+
+        first.retryHosts shouldBe listOf("example.com")
+        first.externalHosts shouldBe listOf("cdn.assets-example.net")
+        runBlocking { session.allow("example.com") } // trying the typed host again
+        web.requests.none { "assets-example" in it } shouldBe true
+    }
+
+    @Test
+    fun `a final failure is not retried`() {
+        site("""<link rel="apple-touch-icon" href="/a.png"><link rel="icon" sizes="64x64" href="/b.png">""")
+        web.image("https://www.example.com/b.png", TestImages.png(64))
+        // /a.png is a 404: a final answer
+        val session = web.session()
+
+        val first = runBlocking { session.discover("example.com") }
+        first.retryHosts shouldBe emptyList()
+        runBlocking { session.allow("example.com") }
+
+        web.requests.count { it.endsWith("/a.png") } shouldBe 1
     }
 }

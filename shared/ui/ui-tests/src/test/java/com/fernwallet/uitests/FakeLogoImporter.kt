@@ -35,6 +35,6 @@ class FakeLogoImporter : LogoImporter {
         }
 
         fun candidate(): LogoCandidate =
-            LogoCandidate(0, png(), ImageInfo(ImageFormat.Png, 90, 30, true), LogoSource.AppleTouch, 100)
+            LogoCandidate("fake-image", png(), ImageInfo(ImageFormat.Png, 90, 30, true), LogoSource.AppleTouch, 100)
     }
 }

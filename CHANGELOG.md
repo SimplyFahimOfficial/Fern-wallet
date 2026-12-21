@@ -66,7 +66,9 @@ Release notes for published builds are generated on the
   The picker says "Choose from device" and "Replace from device" for its image buttons.
 - **Consent is for one exact host.** The address you enter is contacted; another host, a sub-domain or a redirect to
   another domain is shown first and contacted only after you allow that host. The image loader of the app refuses
-  every connection, so no image is ever shown from an address.
+  every connection, so no image is ever shown from an address. If a host you allowed doesn't answer, "Try again"
+  contacts it once more (three attempts per image at most); a failed or cancelled extension keeps the results you
+  already had.
 - **The `INTERNET` permission is back, for this feature only.** It runs only after you tap Fetch, over https to public
   addresses, with no cookies, referrer, cache, background refresh or telemetry. Addresses are never stored. Details and
   limits are in PRIVACY.md.

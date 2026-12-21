@@ -15,14 +15,24 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.min
 
-/** An image offered to the user. [bytes] are the downloaded file, held in memory only until the session closes. */
-class LogoCandidate(val id: Int, val bytes: ByteArray, val info: ImageInfo, val source: LogoSource, val score: Int)
+/**
+ * An image offered to the user. [bytes] are the downloaded file, held in memory only until the session closes.
+ * [id] is the SHA-256 of [bytes]: it names this image and no other, however the results are re-ranked or extended, so
+ * a thumbnail, a selection and the bytes that get saved can never drift apart.
+ */
+class LogoCandidate(val id: String, val bytes: ByteArray, val info: ImageInfo, val source: LogoSource, val score: Int)
 
 /**
  * [externalHosts] are other hosts that hold more images (or that something redirected to); none of them was
  * contacted. Each is contacted only after the user agrees to that exact host ([LogoImporter.allow]).
+ * [retryHosts] are hosts the user already agreed to, where a download failed in a way that may pass (no connection,
+ * a timeout): [LogoImporter.allow] with the same host tries again, a few times at most.
  */
-class LogoDiscovery(val candidates: List<LogoCandidate>, val externalHosts: List<String>)
+class LogoDiscovery(
+    val candidates: List<LogoCandidate>,
+    val externalHosts: List<String>,
+    val retryHosts: List<String> = emptyList(),
+)
 
 /** One import the user can run, extend with a consented host, and discard. [LogoImportSession] is the real one. */
 interface LogoImporter : Closeable {
@@ -52,6 +62,8 @@ class LogoImportSession internal constructor(
     private var deadline = 0L
     private val approved: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val blocked: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val retryable: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val attempts = ConcurrentHashMap<String, Int>()
     private val downloads = ConcurrentHashMap<String, Fetched>()
     private val failed: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -72,12 +84,15 @@ class LogoImportSession internal constructor(
         failed.clear()
         approved.clear()
         blocked.clear()
+        retryable.clear()
+        attempts.clear()
         input = ""
     }
 
     private suspend fun run(): LogoDiscovery = withContext(dispatcher) {
         deadline = System.nanoTime() + timeoutMs * NanosPerMilli
         blocked.clear()
+        retryable.clear()
         find()
     }
 
@@ -108,10 +123,11 @@ class LogoImportSession internal constructor(
         var found = loadAll(own.filter { it.source != LogoSource.OpenGraph })
         if (found.size < OpenGraphBelow) found = found + loadAll(own.filter { it.source == LogoSource.OpenGraph })
         val external = blocked.sorted()
-        if (found.isEmpty() && external.isEmpty()) {
+        val retry = retryable.sorted()
+        if (found.isEmpty() && external.isEmpty() && retry.isEmpty()) {
             throw ImportException(if (expired()) ImportError.Timeout else ImportError.NoImages)
         }
-        return LogoDiscovery(ranked(found), external)
+        return LogoDiscovery(ranked(found), external, retry)
     }
 
     /** The icons a manifest lists, resolved against the address the manifest was actually served from. */
@@ -173,12 +189,26 @@ class LogoImportSession internal constructor(
         val fetched = try {
             download(hint.url)
         } catch (e: ImportException) {
-            // An image that redirects to another host is offered for consent, not silently dropped.
-            if (e.error == ImportError.ExternalSite) blocked += e.host.orEmpty() else failed += key
+            noteFailure(hint, e)
             if (hint.source == LogoSource.Direct && e.error != ImportError.ExternalSite) throw e
             return null
         }
         return candidateOf(hint, fetched.bytes).also { if (it == null) failed += key }
+    }
+
+    /**
+     * What a failed download means for later: an image that redirects to another host is offered for consent; a
+     * failure that may pass (no connection, a timeout) can be tried again by the user, [MaxAttempts] times per
+     * address at most and always inside the session's byte budget and deadline; anything else is final.
+     */
+    private fun noteFailure(hint: LogoHint, e: ImportException) {
+        val key = hint.url.toString()
+        when {
+            e.error == ImportError.ExternalSite -> blocked += e.host.orEmpty()
+            e.error in Transient && (attempts.merge(key, 1, Int::plus) ?: 1) < MaxAttempts ->
+                retryable += ImportUrls.consentHost(hint.url.host)
+            else -> failed += key
+        }
     }
 
     /** Bytes from a website are untrusted: whatever goes wrong while reading them only means "not usable". */
@@ -186,7 +216,7 @@ class LogoImportSession internal constructor(
         val bytes = ImageSniffer.normalize(downloaded)
         val info = ImageSniffer.inspect(bytes)
         if (info != null && min(info.width, info.height) >= ImageSniffer.MinSide && canDecode(bytes)) {
-            LogoCandidate(0, bytes, info, hint.source, score(hint.source, info))
+            LogoCandidate(sha256(bytes), bytes, info, hint.source, score(hint.source, info))
         } else {
             null
         }
@@ -194,18 +224,20 @@ class LogoImportSession internal constructor(
 
     private fun ranked(found: List<LogoCandidate>): List<LogoCandidate> =
         found.sortedByDescending { it.score }
-            .distinctBy { sha256(it.bytes) }
+            .distinctBy { it.id }
             .distinctBy { it.source.takeIf { source -> source in OnePerSource } ?: it }
             .take(MaxCandidates)
-            .mapIndexed { index, c -> LogoCandidate(index, c.bytes, c.info, c.source, c.score) }
 
-    private fun sha256(bytes: ByteArray): List<Byte> = MessageDigest.getInstance("SHA-256").digest(bytes).toList()
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     companion object {
         const val MaxCandidates = 8
         private const val MaxDownloads = 14
         private const val PerSource = 2
         private const val OpenGraphBelow = 3
+        private const val MaxAttempts = 3
+        private val Transient = setOf(ImportError.Network, ImportError.Timeout)
         private const val NanosPerMilli = 1_000_000L
         private val OnePerSource = setOf(
             LogoSource.AppleTouch,

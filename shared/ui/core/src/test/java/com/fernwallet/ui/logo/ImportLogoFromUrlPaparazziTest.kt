@@ -36,7 +36,7 @@ class ImportLogoFromUrlPaparazziTest(
         Color(0xFFF57C00),
         Color(0xFF7B1FA2)
     )
-        .take(count).mapIndexed { i, c -> ImportPreview(i, 180 - i * 24, 180 - i * 24, badge(c)) }
+        .take(count).mapIndexed { i, c -> ImportPreview("image-$i", 180 - i * 24, 180 - i * 24, badge(c)) }
 
     private fun show(state: ImportSheetState, target: ImportTarget = ImportTarget.Logo) = snapshot(theme) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -59,12 +59,12 @@ class ImportLogoFromUrlPaparazziTest(
 
     @Test
     fun `results with a selection`() = show(
-        ImportSheetState(ImportPhase.Results, "bank.example", previews = previews(5), selectedId = 1)
+        ImportSheetState(ImportPhase.Results, "bank.example", previews = previews(5), selectedId = "image-1")
     )
 
     @Test
     fun `results for a background`() = show(
-        ImportSheetState(ImportPhase.Results, "bank.example", previews = previews(3), selectedId = 0),
+        ImportSheetState(ImportPhase.Results, "bank.example", previews = previews(3), selectedId = "image-0"),
         ImportTarget.Background,
     )
 
@@ -74,8 +74,19 @@ class ImportLogoFromUrlPaparazziTest(
             ImportPhase.Results,
             "bank.example",
             previews = previews(2),
-            selectedId = 0,
+            selectedId = "image-0",
             externalHosts = listOf("cdn.bankstatic.net")
+        )
+    )
+
+    @Test
+    fun `a host that did not answer can be tried again`() = show(
+        ImportSheetState(
+            ImportPhase.Results,
+            "bank.example",
+            previews = previews(1),
+            selectedId = "image-0",
+            retryHosts = listOf("cdn.bankstatic.net"),
         )
     )
 }

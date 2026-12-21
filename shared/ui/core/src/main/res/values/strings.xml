@@ -987,6 +987,9 @@
     <string name="logo_url_external_title">More images are on another host</string>
     <string name="logo_url_external_body">%1$s is a different address from the one you entered. If you allow it, it is contacted once and sees your IP address.</string>
     <string name="logo_url_external_allow">Allow %1$s</string>
+    <string name="logo_url_retry_title">Some images didn\'t load</string>
+    <string name="logo_url_retry_body">%1$s didn\'t answer. You already allowed it; trying again contacts it once more.</string>
+    <string name="logo_url_retry_action">Try again</string>
     <string name="logo_url_error_invalid">That doesn\'t look like a website or image address.</string>
     <string name="logo_url_error_unsafe">Only public https:// addresses on the standard port can be used.</string>
     <string name="logo_url_error_external">That address belongs to a website you haven\'t allowed yet.</string>
