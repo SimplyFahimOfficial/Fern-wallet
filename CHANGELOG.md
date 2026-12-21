@@ -5,10 +5,11 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
-### Final Ivy cleanup
-- README no longer says the Kotlin sources use `com.ivy.*`; stale Ivy wording in the architecture guide, audit notes and a
-  code comment is gone. A CI test (`scripts/ci/tests/test_legacy_branding.py`) fails on any new Ivy reference outside its
-  list of documented exceptions (compatibility identities, attribution, third-party names, history). No app change.
+### Final legacy-branding cleanup
+- README no longer claims that the Kotlin sources keep their old package names, and stale upstream wording in the
+  architecture guide, audit notes and a code comment is gone. A CI test (`scripts/ci/tests/test_legacy_branding.py`)
+  fails on any legacy-brand reference that is not one of its pinned exceptions (compatibility identities,
+  attribution, third-party names, history). No app change.
 
 ### Storage identity and icon licensing (PR-16)
 - **The wallet's files move to Fern names on the first start after the update** (`fernwallet.db`,

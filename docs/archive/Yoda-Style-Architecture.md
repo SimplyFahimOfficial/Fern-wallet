@@ -79,10 +79,7 @@ Each screen, like its own planet it is. Expanding it might, with tales of code a
 
 ### Creating a new module
 
-To birth a new module... Invoke this chant in your terminal, you must:
-```
-./scripts/create_module.sh screen-something
-```
+By hand, you must. A folder with a `build.gradle.kts` (the `fern.feature` plugin and a `namespace`, as in `feature/budgets`), then `include(":feature:something")` in `settings.gradle.kts`.
 
 > Crafting a screen, you are? Inscribe its essence, you must, in `Screens.kt` (`:shared:ui:navigation`). Weave its spirit, you shall, in `FernNavGraph.kt` (:app).
 

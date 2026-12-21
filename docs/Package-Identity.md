@@ -88,7 +88,7 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
 - **External names:** the upstream repository and `Ivy-Apps` account (attribution, the `com.github.Ivy-Apps`
   detekt-explicit dependency and its `IvyExplicit` rule set id), and Gradle's own Apache Ivy publishing plugin.
 - **Historical references:** `.gitleaksignore` fingerprints and the "before" column above.
-- **Enforcement:** `scripts/ci/tests/test_legacy_branding.py` lists every allowed Ivy reference with its reason; a new one fails CI.
+- **Enforcement:** `scripts/ci/tests/test_legacy_branding.py` pins every allowed legacy reference to its file and wording; any other one, and any pinned one that is no longer needed, fails CI.
 
 ## Compatibility components (builds from before the package rename)
 
