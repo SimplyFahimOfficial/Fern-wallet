@@ -84,6 +84,7 @@ fun AccountBackgroundSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp)
+                .testTag("card_background_sheet")
         ) {
             Text(text = stringResource(R.string.card_background), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))

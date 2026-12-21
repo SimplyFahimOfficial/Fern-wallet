@@ -76,7 +76,7 @@ fun BankSelectorSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp).imePadding()) {
+        Column(Modifier.padding(horizontal = 16.dp).imePadding().testTag("bank_sheet")) {
             Text(
                 modifier = Modifier.semantics { heading() },
                 text = stringResource(R.string.bank_selector_title),
@@ -102,17 +102,30 @@ fun BankSelectorSheet(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { results.firstOrNull()?.let(onSelect) }),
             )
+            if (!searching) {
+                TextButton(onClick = { browseAll = !browseAll }, modifier = Modifier.testTag("bank_browse_all")) {
+                    Text(
+                        stringResource(
+                            if (browseAll) R.string.bank_selector_hide_all else R.string.bank_selector_browse_all
+                        )
+                    )
+                }
+            }
             BankList(
+                modifier = Modifier.weight(1f, fill = false),
                 searching = searching,
                 query = query,
                 results = results,
                 suggestions = suggestions,
                 groups = groups,
                 browseAll = browseAll,
-                onToggleBrowse = { browseAll = !browseAll },
                 onSelect = onSelect,
-                onNotListed = onNotListed?.let { callback -> { callback(query.trim()) } },
             )
+            if (onNotListed != null) {
+                TextButton(onClick = { onNotListed(query.trim()) }, modifier = Modifier.testTag("bank_not_listed")) {
+                    Text(stringResource(R.string.bank_selector_not_listed))
+                }
+            }
         }
     }
 }
@@ -121,18 +134,17 @@ fun BankSelectorSheet(
 @Composable
 @Suppress("LongParameterList")
 private fun BankList(
+    modifier: Modifier,
     searching: Boolean,
     query: String,
     results: List<LogoSpec>,
     suggestions: List<LogoSpec>,
     groups: List<Pair<String?, List<LogoSpec>>>,
     browseAll: Boolean,
-    onToggleBrowse: () -> Unit,
     onSelect: (LogoSpec) -> Unit,
-    onNotListed: (() -> Unit)?,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxWidth().heightIn(max = ListMaxHeight).testTag("bank_list"),
+        modifier = modifier.fillMaxWidth().heightIn(max = ListMaxHeight).testTag("bank_list"),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         when {
@@ -161,24 +173,6 @@ private fun BankList(
             else -> {
                 item(key = "suggested") { GroupHeader(stringResource(R.string.bank_selector_suggested)) }
                 items(suggestions, key = { it.id }) { BankRow(it, onSelect) }
-            }
-        }
-        if (!searching) {
-            item(key = "browse") {
-                TextButton(onClick = onToggleBrowse, modifier = Modifier.testTag("bank_browse_all")) {
-                    Text(
-                        stringResource(
-                            if (browseAll) R.string.bank_selector_hide_all else R.string.bank_selector_browse_all
-                        )
-                    )
-                }
-            }
-        }
-        if (onNotListed != null) {
-            item(key = "not_listed") {
-                TextButton(onClick = onNotListed, modifier = Modifier.testTag("bank_not_listed")) {
-                    Text(stringResource(R.string.bank_selector_not_listed))
-                }
             }
         }
     }
