@@ -33,7 +33,7 @@ class AttributionsProvider @Inject constructor() {
             link = "https://github.com/krystonschwarze/coolicons"
         ),
         AttributionItem.Attribution(
-            name = "Simple Icons (CC0-1.0): Telegram mark and brand icons",
+            name = "Simple Icons (CC0-1.0): Telegram mark, brand icons and the CSS logo",
             link = "https://simpleicons.org"
         ),
         AttributionItem.Attribution(
@@ -43,10 +43,6 @@ class AttributionsProvider @Inject constructor() {
         AttributionItem.Attribution(
             name = "Ethereum Classic logo (CC BY 4.0), changed to a single colour",
             link = "https://github.com/ethereumclassic/Media_Kit/blob/master/LICENSE.md"
-        ),
-        AttributionItem.Attribution(
-            name = "The Graph logo, free to use in community designs",
-            link = "https://thegraph.com/brand/"
         ),
         AttributionItem.Attribution(
             name = "The Android robot is reproduced or modified from work created and shared by Google " +

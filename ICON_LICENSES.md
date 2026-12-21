@@ -23,11 +23,13 @@ changed. 111 icons were added, named `ic_vue_tabler_<Tabler name>` and added to 
 - **Sources** (one per file, listed below; regenerate with `scripts/icons/replace_picker_icons.py`, mapping,
   categories, search words and verdicts in `scripts/icons/picker_icons.tsv`). No file is generated text: there are
   no initials and no ticker placeholders. 416 files in total:
-  - 414 [Tabler Icons](https://tabler.io/icons) 3.60.0 outline icons, MIT: 303 replace an original icon (the closest
+  - 414 [Tabler Icons](https://tabler.io/icons) 3.60.0 outline icons, MIT: 302 replace an original icon (the closest
     recognizable match, `docs/icon-picker/` shows each against the Iconsax original) and 111 are new. Tabler's own
     style is kept: strokes of width 2 with round caps and joins on a 24 grid, tinted like every picker icon.
-  - 2 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyphs (the
-    package is CC0 1.0): Ethereum Classic and The Graph, whose owners license their logos (below).
+  - 1 [Simple Icons](https://simpleicons.org) 16.36.0 glyph (CC0 1.0 data): the CSS logo, whose source is the
+    CC0 CSS-Next `css.svg` (below).
+  - 1 [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) 0.18.1 `svg/black` coin glyph (the
+    package is CC0 1.0): Ethereum Classic, whose owner licenses its logo (below).
   - Considered and not needed: Font Awesome Free 7.3.1 and Devicon 2.18.0 (their licences cover the drawings, not the
     owners' trademark terms, which decide the logos below; Tabler has the pictograms and the licensed logos).
 - **Per-asset check.** A logo is bundled only when both parts hold:
@@ -43,16 +45,19 @@ changed. 111 icons were added, named `ic_vue_tabler_<Tabler name>` and added to 
 - **What was checked, 2026-12** (owner's pages read, quotes in the table). *Nothing is bundled because nothing was
   found to forbid it:* a missing licence, guideline or brand page is not permission, and the generator and
   `test_picker_icon_sources.py` refuse a logo whose evidence is not a grant.
-  - *Licensed (6):* the Android robot ("can be reproduced and/or modified" with the line below), the HTML5 logo
-    (CC BY 3.0), the CSS logo (CC0 1.0), the JavaScript logo (MIT), the Ethereum Classic logo (CC BY 4.0, Media Kit
-    licence file) and The Graph logo ("free-to-use in community designs"). Tabler's `brand-android`, `brand-html5`,
-    `brand-css3` and `brand-javascript` are redrawings of the first four, which those licences allow; the two coin
-    glyphs are the cryptocurrency-icons single-colour versions, credited as changed. These licences grant the artwork;
-    the Ethereum Classic licence says it grants no trademark rights, and neither coin's owner asks for official files
-    or colours.
+  - *Licensed (5):* the Android robot ("can be reproduced and/or modified" with the line below), the HTML5 logo
+    (CC BY 3.0), the CSS logo (CC0 1.0), the JavaScript logo (MIT) and the Ethereum Classic logo (CC BY 4.0, Media
+    Kit licence file). Tabler's `brand-android`, `brand-html5` and `brand-javascript` are redrawings of the Android,
+    HTML5 and JavaScript logos, which those licences allow. The CSS glyph is the CSS-Next logo itself (Simple Icons'
+    `css` is that repository's `css.svg`; the old CSS3 shield that Tabler draws is a different logo and is not
+    used); CSS-Next's guidelines allow changing its colours with enough contrast and scaling. The Ethereum Classic glyph
+    is the cryptocurrency-icons single-colour version, credited as changed. These licences grant the artwork; the
+    Ethereum Classic licence says it grants no trademark rights, and its owner does not ask for official files or
+    colours.
   - *Fallback because the terms forbid it:* Apple (the logo needs a written licence, "no image of an apple"),
     Framer ("never outline the logo", "never apply color"), Augur ("don't recolor it", use the supplied files),
-    Sia (the foundation prohibits the logo in third-party projects), Avalanche (marks need written permission),
+    The Graph (its brand page calls the images "free-to-use in community designs" but does not say a modified,
+    single-colour, standalone logo may be redistributed), Sia (the foundation prohibits the logo in third-party projects), Avalanche (marks need written permission),
     Python ("ask first" for a derived version), Bootstrap, Dropbox, Facebook, Figma, Google, Google Drive, Google
     Play, Blogger, Messenger, Odnoklassniki, Polygon, WhatsApp, Snapchat (only the official ghost) and Twitch (official
     assets only), Cardano ("do not recolor the logo outside brand colors"), Trello, Spotify, Hedera, Chainlink, Slack.
@@ -76,10 +81,9 @@ changed. 111 icons were added, named `ic_vue_tabler_<Tabler name>` and added to 
     according to terms described in the Creative Commons 3.0 Attribution License." (CC BY 3.0, <https://creativecommons.org/licenses/by/3.0/>)
   - HTML5 logo: by the W3C, [CC BY 3.0](https://www.w3.org/html/logo/).
   - JavaScript logo (<https://github.com/voodootikigod/logo.js>): MIT, notice below.
-  - CSS logo: CC0 1.0 (<https://github.com/CSS-Next/logo.css>), no credit required.
+  - CSS logo: CC0 1.0 (<https://github.com/CSS-Next/logo.css>), no credit required; shown here as the licence evidence.
   - Ethereum Classic logo: Creative Commons Attribution 4.0 International
     (<https://github.com/ethereumclassic/Media_Kit/blob/master/LICENSE.md>), changed to a single colour and scaled.
-  - The Graph logo: free to use in community designs (<https://thegraph.com/brand/>); no endorsement is implied.
 
   Tabler Icons' licence, as published with the package:
 
@@ -443,7 +447,7 @@ Categories use their own artwork and are never replaced by chrome icons.
 | `ic_vue_brands_framer` | Tabler Icons 3.60.0 `hand-click` | MIT | fallback, no logo bundled: https://www.framer.com/brand/ ("Never outline the logo", "Never apply color to the logo"; the picker tints every icon) |
 | `ic_vue_brands_google` | Tabler Icons 3.60.0 `search` | MIT | fallback, no logo bundled: https://about.google/brand-resource-center/brand-elements/ ("Don't ... modify the Google G in any way, including changing the color") |
 | `ic_vue_brands_google_play` | Tabler Icons 3.60.0 `apps` | MIT | fallback, no logo bundled: https://developer.android.com/distribute/marketing-tools/brand-guidelines ("Google Play" name and icon allowed only with devices licensed to access Google Play) |
-| `ic_vue_brands_html3` | Tabler Icons 3.60.0 `brand-css3` | MIT | licensed: https://github.com/CSS-Next/logo.css (CC0 1.0 logo, LICENSE file checked); drawn as Tabler `brand-css3` |
+| `ic_vue_brands_html3` | Simple Icons 16.36.0 `css.svg` | CC0-1.0 (data) | licensed: https://github.com/CSS-Next/logo.css (CC0 1.0 "official logo for CSS", LICENSE checked; its guidelines allow changing colours with enough contrast and scaling, and forbid shadows, gradients and outlines, which a tinted flat glyph has none of); artwork: Simple Icons `css`, whose source is that repository's css.svg |
 | `ic_vue_brands_html5` | Tabler Icons 3.60.0 `brand-html5` | MIT | licensed: https://www.w3.org/html/logo/ (CC BY 3.0, "free to use and reimagine"; credited in ICON_LICENSES.md and the Attributions screen); drawn as Tabler `brand-html5` |
 | `ic_vue_brands_illustrator` | Tabler Icons 3.60.0 `vector-spline` | MIT | fallback, no logo bundled: Adobe product icons: no redistribution terms retrieved; Simple Icons has no entry |
 | `ic_vue_brands_js` | Tabler Icons 3.60.0 `brand-javascript` | MIT | licensed: https://github.com/voodootikigod/logo.js (MIT, Copyright (c) 2011 Christopher Williams; LICENSE file checked, credited in ICON_LICENSES.md and the Attributions screen); drawn as Tabler `brand-javascript` |
@@ -494,7 +498,7 @@ Categories use their own artwork and are never replaced by chrome icons.
 | `ic_vue_crypto_ethereum` | Tabler Icons 3.60.0 `diamonds` | MIT | fallback, no logo bundled: https://ethereum.org/en/assets/ offers the diamond glyph for download but states no licence or usage terms |
 | `ic_vue_crypto_ethereum_classic` | cryptocurrency-icons 0.18.1 `svg/black/etc.svg` | CC0-1.0 (file) | licensed: https://github.com/ethereumclassic/Media_Kit/blob/master/LICENSE.md (Creative Commons Attribution 4.0: adapting and sharing allowed with credit; credited in ICON_LICENSES.md and the Attributions screen, changed to a single colour; the licence grants no trademark rights and the glyph implies no endorsement) |
 | `ic_vue_crypto_ftx_token` | Tabler Icons 3.60.0 `chart-arrows` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |
-| `ic_vue_crypto_graph` | cryptocurrency-icons 0.18.1 `svg/black/grt.svg` | CC0-1.0 (file) | licensed: https://thegraph.com/brand/ ("The below images are free-to-use in community designs", with no collaboration, partnership or endorsement implied) |
+| `ic_vue_crypto_graph` | Tabler Icons 3.60.0 `chart-dots` | MIT | fallback, no logo bundled: https://thegraph.com/brand/ calls its images "free-to-use in community designs" without saying a modified, single-colour, standalone logo may be redistributed; the CC0 tag on a Wikimedia Commons file of the logo is not the owner's grant |
 | `ic_vue_crypto_harmony` | Tabler Icons 3.60.0 `yin-yang` | MIT | fallback, no logo bundled: https://www.harmony.one/brand has no usage terms; none found |
 | `ic_vue_crypto_hedera_hashgraph` | Tabler Icons 3.60.0 `topology-full` | MIT | fallback, no logo bundled: https://brand.hedera.com (the marks may be used only as the guidelines permit; anything else needs written permission) |
 | `ic_vue_crypto_hex` | Tabler Icons 3.60.0 `hexagon` | MIT | fallback, no logo bundled: no artwork in cryptocurrency-icons or Simple Icons |

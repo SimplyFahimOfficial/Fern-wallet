@@ -7,9 +7,10 @@ be bundled (or why a pictogram stands in for a logo that may not be). The genera
 doesn't hold, and writes no text: no initials, no tickers.
 
 Usage:
-  python3 scripts/icons/replace_picker_icons.py TABLER_PKG CRYPTOCURRENCY_ICONS_PKG
+  python3 scripts/icons/replace_picker_icons.py TABLER_PKG SIMPLE_ICONS_PKG CRYPTOCURRENCY_ICONS_PKG
 
   TABLER_PKG               unpacked npm @tabler/icons@TABLER_VERSION (package/)
+  SIMPLE_ICONS_PKG         unpacked npm simple-icons@SIMPLE_ICONS_VERSION (package/); one glyph, the CSS logo
   CRYPTOCURRENCY_ICONS_PKG unpacked npm cryptocurrency-icons@CRYPTO_ICONS_VERSION (package/)
 
 Nothing here is part of the app build. Writes the drawables, scripts/icons/picker_icons.sha256, the provenance table
@@ -24,8 +25,9 @@ import sys
 import unicodedata
 
 TABLER_VERSION = "3.60.0"
+SIMPLE_ICONS_VERSION = "16.36.0"
 CRYPTO_ICONS_VERSION = "0.18.1"
-SOURCES = {"tabler", "cryptoicons"}
+SOURCES = {"tabler", "simpleicons", "cryptoicons"}
 VERDICTS = {"generic", "licensed", "fallback"}
 # What a licensed row's evidence must say: the owner grants the use. A logo is never bundled because nothing forbids it.
 GRANT = re.compile(r"CC0|Creative Commons|CC BY|\bMIT\b|free-to-use|reproduced and/or modified|public domain")
@@ -137,6 +139,15 @@ def tabler_body(svg: str, name: str) -> str:
 FIRST_PATH_ONLY = {"eth.svg", "etc.svg"}
 
 
+def simple_body(svg: str, name: str) -> str:
+    """A Simple Icons glyph: one filled path on a 24 grid."""
+    paths = re.findall(r"<path\b([^>]*)/?>", svg)
+    if len(paths) != 1 or 'viewBox="0 0 24 24"' not in svg or "fill-rule" in svg:
+        raise ValueError(f"{name}: expected one plain path on a 24 grid")
+    d = re.search(r'\bd="([^"]+)"', paths[0]).group(1)
+    return f'  <path\n      android:fillColor="#FF000000"\n      android:pathData="{d}" />\n'
+
+
 def coin_body(svg: str, file: str) -> str:
     """A cryptocurrency-icons glyph (one filled path in a 32 box) scaled into the 24 grid's 2-unit margin."""
     paths = re.findall(r"<path\b([^>]*)/?>", svg)
@@ -164,9 +175,9 @@ def check_row(row: dict) -> None:
     if not row["label"]:
         raise SystemExit(f"{id_}: a row needs the label TalkBack reads")
     brand = id_.startswith(BRAND_PREFIXES)
-    coin_glyph = source == "cryptoicons"
-    if coin_glyph and verdict != "licensed":
-        raise SystemExit(f"{id_}: a coin glyph is a logo; it is bundled only if its owner licenses it, not as {verdict}")
+    logo_glyph = source in ("cryptoicons", "simpleicons")
+    if logo_glyph and verdict != "licensed":
+        raise SystemExit(f"{id_}: a {source} glyph is a logo; it is bundled only if its owner licenses it, not as {verdict}")
     if brand and source == "tabler" and verdict == "generic" and id_ not in GENERIC_BRAND_ROWS:
         raise SystemExit(f"{id_}: a brand or coin on a Tabler pictogram is a fallback (or licensed), not generic")
     if not brand and verdict != "generic":
@@ -233,9 +244,9 @@ val ICON_CATALOG: List<IconEntry> = listOf(
 
 
 def main() -> None:
-    tabler_pkg, ci_pkg = sys.argv[1:3]
-    versions = [json.load(open(os.path.join(p, "package.json")))["version"] for p in (tabler_pkg, ci_pkg)]
-    assert versions == [TABLER_VERSION, CRYPTO_ICONS_VERSION], versions
+    tabler_pkg, si_pkg, ci_pkg = sys.argv[1:4]
+    versions = [json.load(open(os.path.join(p, "package.json")))["version"] for p in (tabler_pkg, si_pkg, ci_pkg)]
+    assert versions == [TABLER_VERSION, SIMPLE_ICONS_VERSION, CRYPTO_ICONS_VERSION], versions
     tags = json.load(open(os.path.join(tabler_pkg, "icons.json")))
     rows = read_rows(TSV, ["id", "category", "source", "name", "verdict", "label", "aliases", "evidence"])
     fern = read_rows(FERN_TSV, ["id", "category", "label", "aliases"])
@@ -264,6 +275,12 @@ def main() -> None:
             note = f"Tabler Icons {TABLER_VERSION} '{name}', MIT"
             origin = f"Tabler Icons {TABLER_VERSION} `{name}`"
             extra = [str(t) for t in tags[name].get("tags", [])]
+        elif row["source"] == "simpleicons":
+            body = simple_body(open(os.path.join(si_pkg, "icons", f"{name}.svg"), encoding="utf-8").read(), name)
+            licence = "CC0-1.0 (data)"
+            note = f"Simple Icons {SIMPLE_ICONS_VERSION} '{name}', CC0-1.0; trademark of its owner"
+            origin = f"Simple Icons {SIMPLE_ICONS_VERSION} `{name}.svg`"
+            extra = []
         else:
             file = f"{name}.svg"
             body = coin_body(open(os.path.join(ci_pkg, "svg/black", file), encoding="utf-8").read(), file)

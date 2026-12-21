@@ -25,6 +25,7 @@ ATTRIBUTIONS = ROOT / "feature/attributions/src/main/java/com/fernwallet/attribu
 GENERATOR = ROOT / "scripts/icons/replace_picker_icons.py"
 
 NOTES = {
+    "simpleicons": "Simple Icons 16.36.0 '{name}', CC0-1.0; trademark of its owner",
     "tabler": "Tabler Icons 3.60.0 '{name}', MIT",
     "cryptoicons": "cryptocurrency-icons 0.18.1 black/{name}.svg, CC0-1.0; trademark of its owner",
 }
@@ -134,6 +135,8 @@ class PickerIconSourcesTest(unittest.TestCase):
             text = (DRAWABLES / f"ic_vue_{r.id}.xml").read_text(encoding="utf-8")
             with self.subTest(r.id):
                 self.assertIn(NOTES[r.source].format(name=r.name), text)
+                if r.source == "simpleicons":
+                    self.assertEqual(text.count("<path"), 1)
                 self.assertNotRegex(text, r"(?i)letter mark|ticker mark|open sans")
                 self.assertIn('android:viewportWidth="24"', text)
                 self.assertNotIn("292D32", text.upper())  # the Iconsax line colour
@@ -155,13 +158,37 @@ class PickerIconSourcesTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(hashlib.sha256((DRAWABLES / name).read_bytes()).hexdigest(), digest)
 
-    def test_a_coin_glyph_is_bundled_only_where_the_owner_licenses_it(self):
-        coins = {r.id for r in rows() if r.source == "cryptoicons"}
-        self.assertEqual(coins, {"crypto_ethereum_classic", "crypto_graph"})
+    def test_a_logo_glyph_is_bundled_only_where_the_owner_licenses_it(self):
+        glyphs = {r.id: r.name for r in rows() if r.source in ("cryptoicons", "simpleicons")}
+        self.assertEqual(glyphs, {"brands_html3": "css", "crypto_ethereum_classic": "etc"})
         for r in rows():
-            if r.source == "cryptoicons":
+            if r.source in ("cryptoicons", "simpleicons"):
                 with self.subTest(r.id):
                     self.assertEqual(r.verdict, "licensed")
+
+    def test_each_licensed_logo_is_the_artwork_its_evidence_is_about(self):
+        # The evidence has to describe the logo that is drawn, not a newer or different one of the same name.
+        expected = {
+            "brands_android": ("tabler", "brand-android", "developer.android.com"),
+            "brands_html3": ("simpleicons", "css", "CSS-Next/logo.css"),
+            "brands_html5": ("tabler", "brand-html5", "w3.org/html/logo"),
+            "brands_js": ("tabler", "brand-javascript", "voodootikigod/logo.js"),
+            "crypto_ethereum_classic": ("cryptoicons", "etc", "ethereumclassic/Media_Kit"),
+        }
+        licensed = {r.id: r for r in rows() if r.verdict == "licensed"}
+        self.assertEqual(set(licensed), set(expected))
+        for id_, (source, name, evidence) in expected.items():
+            with self.subTest(id_):
+                self.assertEqual((licensed[id_].source, licensed[id_].name), (source, name))
+                self.assertIn(evidence, licensed[id_].evidence)
+        # CSS-Next's logo is not Tabler's CSS3 shield.
+        self.assertNotIn("brand-css3", {r.name for r in rows()})
+        self.assertIn("css.svg", licensed["brands_html3"].evidence)
+
+    def test_a_community_use_notice_without_a_modification_grant_is_not_a_licence(self):
+        graph = next(r for r in rows() if r.id == "crypto_graph")
+        self.assertEqual((graph.source, graph.verdict), ("tabler", "fallback"))
+        self.assertIn("thegraph.com/brand", graph.evidence)
 
     def test_a_logo_whose_owner_forbids_recolouring_or_outlining_is_not_bundled(self):
         # Every icon is tinted with a theme or category colour and drawn as an outline, so such a logo can't be
@@ -184,7 +211,7 @@ class PickerIconSourcesTest(unittest.TestCase):
     def test_the_logos_that_ship_are_exactly_those_whose_owners_license_them(self):
         licensed = {r.id for r in rows() if r.verdict == "licensed"}
         self.assertEqual(licensed, {"brands_android", "brands_html3", "brands_html5", "brands_js",
-                                    "crypto_ethereum_classic", "crypto_graph"})
+                                    "crypto_ethereum_classic"})
 
     def test_every_fallback_states_its_reason(self):
         for r in rows():
@@ -240,7 +267,7 @@ class PickerIconSourcesTest(unittest.TestCase):
         for holder in ("Copyright (c) 2011 Christopher Williams", "Copyright (c) 2020-2026 Pawe\u0142 Kuna"):
             self.assertIn(holder, licenses)
         self.assertIn("Ethereum Classic logo (CC BY 4.0)", attributions)
-        self.assertIn("The Graph logo", attributions)
+        self.assertNotIn("The Graph logo", attributions)
         self.assertIn("Creative Commons Attribution 4.0", licenses)
         self.assertIn("Tabler Icons", attributions)
         self.assertIn("Pawe\u0142 Kuna", attributions)

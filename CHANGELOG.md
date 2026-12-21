@@ -20,8 +20,8 @@ Release notes for published builds are generated on the
   unfinished, to be retried at the next start, while any of it remains.
 - **New icon artwork in the icon picker.** The 305 picker icons were Iconsax files whose terms don't allow
   redistribution in an open-source repository. They now show [Tabler Icons](https://tabler.io/icons) (MIT) outlines
-  (and two coin logos). A brand or coin logo is bundled only where its owner licenses or expressly permits it (Android,
-  CSS, HTML5, JavaScript, Ethereum Classic and The Graph); a missing licence is not permission, so where the owner requires the official asset or permission, forbids
+  (and one coin logo). A brand or coin logo is bundled only where its owner licenses or expressly permits it (Android,
+  CSS, HTML5, JavaScript and Ethereum Classic); a missing licence is not permission, so where the owner requires the official asset or permission, forbids
   recolouring, or its terms could not be found or read, a pictogram that says what the product does stands in (a kanban board for Trello, a basketball for
   Dribbble). No icon is a generated letter or ticker. Every category and account keeps its icon: the stored names did
   not change (`ICON_LICENSES.md`, before and after in `docs/icon-picker/`).
