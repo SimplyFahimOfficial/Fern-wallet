@@ -5,10 +5,8 @@ import com.fernwallet.creditcards.edit.CardFormField
 import com.fernwallet.creditcards.edit.CardFormResult
 import com.fernwallet.creditcards.edit.CardFormValidator
 import com.fernwallet.creditcards.edit.isArtChosen
-import com.fernwallet.creditcards.edit.isListedAs
 import com.fernwallet.creditcards.edit.withBackground
 import com.fernwallet.creditcards.edit.withPicked
-import com.fernwallet.data.creditcard.CatalogueBank
 import com.fernwallet.wallet.ui.theme.modal.PickerSelection
 import com.fernwallet.creditcards.edit.withListedBank
 import com.fernwallet.data.model.AccountAppearance
@@ -77,22 +75,6 @@ class CardArtTest {
         other.appearance shouldBe CardAppearance.FERN
         other.art.backgroundDesign shouldBe "navy_navy"
         other.art.logoKey shouldBe "hdfcbank"
-    }
-
-    @Test
-    fun `a catalogue bank is the listed bank by any of its names, so its products stay`() {
-        val hsbc = Logos.find("hsbc")!!
-        val catalogued = CatalogueBank(
-            id = "hsbc-india",
-            name = "Hong Kong and Shanghai Banking Corporation Limited",
-            displayName = "HSBC India",
-            aliases = listOf("HSBC"),
-            category = "FOREIGN",
-        )
-        catalogued.isListedAs(hsbc) shouldBe true
-        catalogued.isListedAs(hdfc) shouldBe false
-        val citibank = CatalogueBank("x", "Citibank N.A.", "Citibank", aliases = listOf("Citi"), category = "FOREIGN")
-        citibank.isListedAs(Logos.find("citi")!!) shouldBe true
     }
 
     @Test

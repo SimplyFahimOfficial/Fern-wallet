@@ -311,9 +311,8 @@ class EditCreditCardViewModel @Inject constructor(
 
     private fun selectListedBank(bank: LogoSpec) {
         // A bank of the card catalogue keeps its products; any other is a custom bank with the name it is listed by.
-        val known = (listOf(bank.name) + bank.aliases)
-            .flatMap(catalogue::searchBanks)
-            .firstOrNull { it.isListedAs(bank) }
+        // The explicit link between the two catalogues, never a name or an abbreviation (see BankLinks).
+        val known = BankLinks.catalogueIdOf(bank.id)?.let(catalogue::bank)
         form = form.withListedBank(bank, known?.id)
         bankQuery = ""
         errors = errors - CardFormField.BANK

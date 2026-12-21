@@ -71,24 +71,54 @@ Every other brand is shown as a pictogram of its kind (a bank, a wallet, a card 
 | HSBC | brand guidelines restrict use: <https://www.hsbc.com/terms-and-conditions> |
 | Venmo | brand guidelines restrict use: <https://venmo.com/about/brand> |
 
-## The worldwide bank catalogue (no artwork bundled)
+## The worldwide bank catalogue and what artwork it has
 
-`shared/ui/core/src/main/java/com/fernwallet/ui/logo/BankTable.kt` lists 445 more banks, digital banks, wallets and
-payment services, card issuers and networks, pay-later services, brokers and crypto exchanges in 61 countries, with
-abbreviations and aliases for the search. **None of them has bundled artwork.** Each is its kind's Material Symbols
-pictogram (Apache 2.0, as the generic icons) on a badge colour. Reasons, checked for the whole table:
+Catalogue entries: 507. Real artwork: 16 single-colour glyphs, 0 original-colour logos. Pictograms: 491.
 
-- No bank in it publishes its logo under an open licence, and an owner's permission to show its logo is not a licence to
-  redistribute, recolour or redraw it. The picker tints every glyph with one colour, so a brand's own multi-colour logo
-  could not be shown as its owner draws it either way.
-- A missing guideline is not permission (the Apple lesson above), so Simple Icons' silence about a brand is not used.
-- The badge colours are approximate: taken from Simple Icons' colour data where the brand is listed and otherwise from
-  the brand's public look. They were **not verified against each owner's brand guidelines**. A colour is a fact, not
-  artwork, but the table does not claim to reproduce any brand's palette exactly.
-- No remote logo service is used: nothing is fetched at run time and nothing tracks which bank is chosen.
+The catalogue (`BankTable.kt` and the first registry in `LogoCatalog.kt`) is a list of 507 banks, digital banks,
+wallets and payment services, card issuers and networks, pay-later services, brokers and crypto exchanges in 61
+countries. An entry in the list is not a logo: **491 of them show the pictogram of their kind** (Material Symbols,
+Apache 2.0) on a badge colour. The 16 glyphs are the Simple Icons brand marks bundled before this audit (table above);
+they are tinted to one colour, and their owners' grants are not verified. **No original-colour logo is bundled.**
 
-To bundle a bank's real logo later, add it to the table above with the owner's licence or written permission recorded
-here (page, date, what it allows), and check that it allows a one-colour tinted rendering.
+`LogoArt.Original` draws an owner's artwork in its own colours, untinted, on white; the code and its test
+(`OriginalLogoTest`) are in place, and a logo can use it as soon as a `licensed` row names the page that grants it.
+`scripts/logos/bank_logo_audit.tsv` has one row per entry (generator `scripts/logos/bank_logo_audit.py`, checks in
+`scripts/ci/tests/test_bank_logo_audit.py`, which also fail on any original-colour logo without such a row).
+
+### What was checked, and what it found
+
+A logo ships only where its owner grants that use. A drawing under an open licence (Simple Icons is CC0, Wikimedia
+Commons marks many logos public domain) is not a grant: the trademark stays the owner's, and Commons says as much on
+those pages. Silence in Simple Icons is not a grant either, as Apple's terms and Coinbase's below show.
+
+| Verdict | Entries | What it means |
+|---|---|---|
+| `glyph-existing` | 16 | bundled before; Simple Icons records no guidelines; owner grant not verified; unchanged |
+| `owner-forbids` | 6 | the owner's page was read and does not allow it (below) |
+| `press-kit-no-grant` | 2 | the owner publishes the logo to the press and states no other terms (RBL Bank, slice) |
+| `simple-icons-no-grant` | 33 | Simple Icons draws it; no owner grant was read |
+| `no-brand-page-found` | 21 | the owner's homepage was scanned: no brand or logo-use page is linked (a scan of links, not a reading of its terms) |
+| `owner-page-unreachable` | 7 | the owner's site refused or did not answer; unverified |
+| `not-audited` | 422 | nothing was read for this owner; a pictogram because no grant is known |
+
+The six findings, from the owners' own pages (read 2026-12-21):
+
+- **UPI, BHIM, RuPay (NPCI).** The BHIM UPI brand guidelines (updated 2024-09-25) say no part of the mnemonics or
+  artwork may be reproduced without written permission. The RuPay brand-mark PDF refused the download (403), so that row
+  rests on NPCI's shared rule.
+- **Pix (Banco Central do Brasil).** The brand manual v1.6 (2025-05-14) says the central bank may license the mark to
+  Pix participants; an app that is not a participant has no licence.
+- **Coinbase.** Its press page bars use of Coinbase marks for personal or commercial use.
+- **Wise.** Its intellectual-property page says any use not specifically permitted is prohibited, and nothing permits an
+  app to show its branding.
+
+Open-licence logo repositories found on GitHub were not used: they are collections of other owners' trademarks under the
+collector's licence (one is CC BY-NC, one covers Iranian banks, none is the owner's grant).
+
+To add a logo: get the owner's permission for an app that identifies the user's own account at that institution (in
+writing, or a public page that says so), put the page in the row, add the artwork as `LogoArt.Original`, and the test
+here and `OriginalLogoTest` keep the rest honest.
 
 ## Generic icons
 

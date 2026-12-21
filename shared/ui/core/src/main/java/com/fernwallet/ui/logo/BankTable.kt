@@ -53,6 +53,20 @@ smallcase|smallcase|small case|IN|I|1F6FEB
 coindcx|CoinDCX|coin dcx|IN|K|0A2A66
 wazirx|WazirX|wazir x|IN|K|2D6AE0
 coinswitch|CoinSwitch|coin switch|IN|K|2D5BFF
+hsbcindia|HSBC India|hsbc india;hong kong and shanghai banking|IN|B|DB0011
+citiindia|Citibank India|citi india;citibank n.a. india|IN|B|003B70
+scbindia|Standard Chartered India|standard chartered bank india;stanchart india|IN|B|0473EA
+dbsindia|DBS Bank India|dbs india;digibank india|IN|B|E31B23
+bobcard|BOBCARD|bob card;bank of baroda credit card;bob financial|IN|C|F26522
+csbbank|CSB Bank|csb;catholic syrian bank|IN|B|0A5CA8
+dhanlaxmi|Dhanlaxmi Bank|dhanlakshmi|IN|B|0B6E3A
+esaf|ESAF Small Finance Bank|esaf|IN|B|0F6AB4
+karnatakabank|Karnataka Bank|kbl|IN|B|00529B
+nainital|Nainital Bank|nainital|IN|B|0B5FA8
+sbmindia|SBM Bank India|sbm|IN|B|7A1F2B
+suryoday|Suryoday Small Finance Bank|suryoday|IN|B|007EC3
+unitysfb|Unity Small Finance Bank|unity bank|IN|B|E4002B
+utkarsh|Utkarsh Small Finance Bank|utkarsh|IN|B|00A859
 standardchartered|Standard Chartered|stanchart;scb;sc bank|GB|B|0473EA
 dbsbank|DBS Bank|dbs;digibank|SG|B|E31B23
 deutschebank|Deutsche Bank|db|DE|B|0018A8

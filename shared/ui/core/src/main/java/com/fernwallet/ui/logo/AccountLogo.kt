@@ -1,5 +1,6 @@
 package com.fernwallet.ui.logo
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,8 +56,25 @@ fun AccountLogo(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
 ) {
-    val spec = Logos.find(logoKey)
-    val badge = spec?.brandColor?.let { Color(it) } ?: color
+    SpecLogo(Logos.find(logoKey), customLogoPath, name, color, size, modifier, contentDescription)
+}
+
+/** [AccountLogo] for an entry already in hand (a registry entry, or one a test builds). */
+@Suppress("LongParameterList")
+@Composable
+fun SpecLogo(
+    spec: LogoSpec?,
+    customLogoPath: String?,
+    name: String,
+    color: Color,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val badge = when (val art = spec?.art) {
+        is LogoArt.Original -> Color(art.backdrop)
+        else -> spec?.brandColor?.let { Color(it) } ?: color
+    }
     val context = LocalContext.current
     // Only an image that is there replaces the glyph and initials: they stay when the file is gone (e.g. a backup
     // restored on another device), and never show through the transparent parts of an image that is.
@@ -95,6 +113,13 @@ fun AccountLogo(
                     tint = tint,
                 )
 
+                // The owner's colours as drawn: an Image, not an Icon, so nothing recolours it.
+                is LogoArt.Original -> Image(
+                    modifier = Modifier.size(size * OriginalFraction),
+                    painter = painterResource(art.drawable),
+                    contentDescription = null,
+                )
+
                 LogoArt.Initials, null -> Initials(spec?.name ?: name, tint, size)
             }
         }
@@ -112,4 +137,5 @@ private fun Initials(name: String, color: Color, size: Dp) {
 }
 
 private const val GlyphFraction = 0.58f
+private const val OriginalFraction = 0.72f
 private const val InitialsFraction = 0.4f

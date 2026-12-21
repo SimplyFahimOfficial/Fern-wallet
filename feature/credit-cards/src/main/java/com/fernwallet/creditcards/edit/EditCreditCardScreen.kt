@@ -20,6 +20,7 @@ import com.fernwallet.ui.design.CardDesigns
 import com.fernwallet.ui.design.DesignGroup
 import com.fernwallet.ui.logo.AccountLogo
 import com.fernwallet.ui.logo.BankCatalog
+import com.fernwallet.ui.logo.Logos
 import com.fernwallet.ui.logo.BankSelectorSheet
 import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.ui.theme.Red
@@ -315,6 +316,7 @@ private fun NameSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit) 
         label = stringResource(R.string.cc_nickname),
         supportingText = stringResource(R.string.cc_nickname_hint),
         error = errorRes(state, CardFormField.NICKNAME)?.let { stringResource(it) },
+        fieldTag = "card_nickname",
     )
 }
 
@@ -331,7 +333,9 @@ private fun BankSection(state: EditCardState, onEvent: (EditCardEvent) -> Unit, 
             text = stringResource(R.string.cc_issuing_bank),
             style = UI.typo.nC.style(color = if (error != null) Red else UI.colors.gray, fontWeight = FontWeight.Bold)
         )
-        val listed = name?.let(BankCatalog::match)
+        // A catalogue bank shows the entry it is linked to; a custom one the entry of exactly that name.
+        val listed = state.selectedBank?.let { BankLinks.listIdOf(it.id) }?.let(Logos::find)
+            ?: custom?.let(BankCatalog::match)
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp, vertical = 4.dp)

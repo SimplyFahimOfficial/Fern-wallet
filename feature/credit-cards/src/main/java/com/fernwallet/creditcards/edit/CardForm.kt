@@ -11,8 +11,6 @@ import com.fernwallet.data.model.creditcard.DueDateRule
 import com.fernwallet.data.model.primitive.AssetCode
 import com.fernwallet.data.repository.mapper.CreditCardMapper
 import com.fernwallet.legacy.utils.formatAmountInput
-import com.fernwallet.data.creditcard.CatalogueBank
-import com.fernwallet.ui.logo.BankCatalog
 import com.fernwallet.ui.logo.LogoSpec
 import com.fernwallet.ui.logo.hasAccountLogo
 import com.fernwallet.wallet.ui.theme.modal.PickerSelection
@@ -77,12 +75,6 @@ fun CardForm.withListedBank(bank: LogoSpec, knownBankId: String?): CardForm {
         copy(bankId = null, useCustomBank = true, customBankName = bank.name, productId = null, useCustomProduct = true)
     }
     return if (artManual) withBank else withBank.copy(art = withBank.art.copy(logoKey = bank.id, customLogoPath = null))
-}
-
-/** Whether [this] catalogue bank is [bank] of the worldwide list: any of their names or aliases is the same. */
-fun CatalogueBank.isListedAs(bank: LogoSpec): Boolean {
-    val keys = (listOf(bank.name) + bank.aliases).map(BankCatalog::fold).toSet()
-    return (listOf(name, displayName) + aliases).any { BankCatalog.fold(it) in keys }
 }
 
 /** The form after the icon picker saved [chosen]; nothing chosen (image removed, no icon behind) clears the image. */

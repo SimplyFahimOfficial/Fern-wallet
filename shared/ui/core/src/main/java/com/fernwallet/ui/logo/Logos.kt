@@ -3,6 +3,9 @@ package com.fernwallet.ui.logo
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 
+/** The ground of original-colour artwork: white, where logos are drawn to be seen. */
+const val OriginalBackdrop = 0xFFFFFFFFL
+
 enum class LogoCategory { Banks, Wallets, Investing, Cards, Global, Generic }
 
 /** What a logo is drawn with. */
@@ -11,7 +14,15 @@ sealed interface LogoArt {
     /** A single-colour glyph (vector drawable): a brand mark, or a generic icon on the account's colour. */
     data class Glyph(@DrawableRes val drawable: Int) : LogoArt
 
-    /** The brand's initials on its colour: used where no artwork could be licensed cleanly. */
+    /**
+     * The owner's own artwork in its own colours, never tinted, on [backdrop] (white unless the artwork needs another
+     * ground). Only for a logo whose owner permits that use: every one has a `licensed` row in
+     * `scripts/logos/bank_logo_audit.tsv`, and none is bundled yet (see LOGO_LICENSES.md).
+     */
+    @Suppress("DataClassDefaultValues") // white is the ground logos are drawn for; a logo that needs another says so
+    data class Original(@DrawableRes val drawable: Int, val backdrop: Long = OriginalBackdrop) : LogoArt
+
+    /** The account name's initials on its colour: the picker's own option, never generated for a brand. */
     data object Initials : LogoArt
 }
 

@@ -106,15 +106,10 @@ object BankCatalog {
         )
     }
 
-    private val byName: Map<String, LogoSpec> by lazy {
-        buildMap {
-            banks.forEach { spec ->
-                (listOf(spec.name) + spec.aliases).forEach { putIfAbsent(fold(it), spec) }
-            }
-        }
-    }
+    // Names only: an abbreviation is shared by different banks ("SCB" is Standard Chartered and Siam Commercial).
+    private val byName: Map<String, LogoSpec> by lazy { banks.associateBy { fold(it.name) } }
 
-    /** The entry called [name] (or an alias of it), or null: "HDFC bank" and "hdfc" are the HDFC Bank entry. */
+    /** The entry whose name is [name] (case and accents aside), or null. An alias never identifies a bank. */
     fun match(name: String): LogoSpec? = byName[fold(name)]
 
     /** The ids of [specs]. */
@@ -136,7 +131,8 @@ object BankCatalog {
         }.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }
     }
 
-    @Suppress("MagicNumber") // the rank is the position in this list: exact, prefix, word, alias, name, country
+    // The rank is the position in the list below: name, alias, prefix, word, alias part, name part, country.
+    @Suppress("MagicNumber")
     // The worst rank of any token (every token must match something); lower is better.
     private fun rankOf(spec: LogoSpec, tokens: List<String>, locale: Locale): Int? {
         val name = fold(spec.name)
@@ -144,12 +140,13 @@ object BankCatalog {
         val country = spec.country?.let { fold(countryName(it, locale)) + " " + it.lowercase() }.orEmpty()
         return tokens.maxOfOrNull { token ->
             when {
-                name == token || token in aliases -> 0
-                name.startsWith(token) -> 1
-                name.startsWithWord(token) || aliases.any { it.startsWithWord(token) } -> 2
-                aliases.any { it.contains(token) } -> 3
-                name.contains(token) -> 4
-                country.split(' ').any { it.startsWith(token) } -> 5
+                name == token -> 0
+                token in aliases -> 1
+                name.startsWith(token) -> 2
+                name.startsWithWord(token) || aliases.any { it.startsWithWord(token) } -> 3
+                aliases.any { it.contains(token) } -> 4
+                name.contains(token) -> 5
+                country.split(' ').any { it.startsWith(token) } -> 6
                 else -> return null
             }
         }

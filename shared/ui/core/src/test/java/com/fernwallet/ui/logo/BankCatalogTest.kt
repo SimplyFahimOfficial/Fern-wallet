@@ -17,7 +17,7 @@ class BankCatalogTest {
 
     @Test
     fun `the catalogue is large, unique and has no artwork or initials made up for it`() {
-        BankCatalog.specs shouldHaveAtLeastSize 400
+        BankCatalog.specs shouldHaveAtLeastSize 459
         Logos.all.map { it.id }.let { it.size shouldBe it.toSet().size }
         // Names are not repeated either: a second "HDFC Bank" would only confuse the list.
         BankCatalog.banks.map { BankCatalog.fold(it.name) }.let { it.size shouldBe it.toSet().size }
@@ -27,6 +27,39 @@ class BankCatalogTest {
             spec.country shouldNotBe null
             spec.kind shouldNotBe null
         }
+    }
+
+    @Test
+    fun `names and abbreviations shared by different banks are exactly the known ones`() {
+        // A search shows each with its country, so sharing is fine; identity is never taken from it (BankLinks).
+        val owners = HashMap<String, MutableSet<String>>()
+        BankCatalog.banks.forEach { spec ->
+            (listOf(spec.name) + spec.aliases).forEach { key ->
+                owners.getOrPut(BankCatalog.fold(key)) { HashSet() } += spec.id
+            }
+        }
+        owners.filterValues { it.size > 1 }.mapValues { it.value.toSortedSet().toList() } shouldBe mapOf(
+            "airtel money" to listOf("airtelmoney", "airtelpayments"),
+            "bcp" to listOf("bcp", "millennium"),
+            "crypto" to listOf("bitcoin", "ethereum"),
+            "cs" to listOf("ceskasporitelna", "creditsuisse"),
+            "diners" to listOf("dinersclub", "discovernetwork"),
+            "kb" to listOf("kbkookmin", "komercni"),
+            "momo" to listOf("momo", "mtnmomo"),
+            "revolut bank" to listOf("revolut", "revolutbank"),
+            "scb" to listOf("scb", "standardchartered"),
+            "td bank" to listOf("td", "tdbankus"),
+        )
+    }
+
+    @Test
+    fun `a shared abbreviation finds every bank that has it, the one called that first`() {
+        ids("scb").take(2) shouldContainExactly listOf("scb", "standardchartered")
+        ids("momo").first() shouldBe "momo"
+        ids("airtel money") shouldContain "airtelpayments"
+        ids("airtel money") shouldContain "airtelmoney"
+        ids("kb") shouldContain "komercni"
+        ids("kb") shouldContain "kbkookmin"
     }
 
     @Test
@@ -69,7 +102,7 @@ class BankCatalogTest {
     fun `a name ranks above an alias above the country, and every word has to match`() {
         val order = ids("barclays")
         order.first() shouldBe "barclays"
-        ids("bank of baroda") shouldContainExactly listOf("bankofbaroda")
+        ids("bank of baroda").first() shouldBe "bankofbaroda"
         ids("chase uk").first() shouldBe "chasegb"
     }
 
@@ -97,9 +130,9 @@ class BankCatalogTest {
     }
 
     @Test
-    fun `match reads a name or alias and nothing else`() {
+    fun `match reads a name and nothing else`() {
         BankCatalog.match("HDFC Bank")?.id shouldBe "hdfcbank"
-        BankCatalog.match("hdfc")?.id shouldBe "hdfcbank"
+        BankCatalog.match("hdfc") shouldBe null // an alias finds banks in a search, it does not identify one
         BankCatalog.match("A bank nobody has heard of") shouldBe null
         BankCatalog.regionOf("IN") shouldBe Region.SouthAsia
         BankCatalog.countryName("IN", english) shouldBe "India"
