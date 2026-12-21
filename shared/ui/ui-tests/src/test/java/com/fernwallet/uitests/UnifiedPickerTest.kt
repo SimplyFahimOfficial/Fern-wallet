@@ -235,8 +235,10 @@ class UnifiedPickerTest {
         waitForImage()
 
         tap("picker_replace_image") // a second image replaces the first
-        rule.waitUntil(timeoutMillis = 10_000) { uris.isEmpty() }
+        // The import runs off the main thread: both files exist once it is done, then the picker shows the new one.
+        rule.waitUntil(timeoutMillis = 10_000) { AccountMedia.dir(rule.activity).listFiles()?.size == 2 }
         rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 10_000) { rule.onAllNodesWithTagCount("picker_replace_image") == 1 }
         rule.onNodeWithTag("picker_custom_image", useUnmergedTree = true).assertIsSelected()
 
         tap("picker_remove_image") // nothing custom is left and the choice falls back to what the account had
