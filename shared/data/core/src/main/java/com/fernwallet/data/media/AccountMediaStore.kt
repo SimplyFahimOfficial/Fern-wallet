@@ -9,6 +9,7 @@ import com.fernwallet.base.threading.DispatchersProvider
 import com.fernwallet.data.backup.BackupImportException
 import com.fernwallet.data.backup.BackupMedia
 import com.fernwallet.data.backup.ImportFailure
+import com.fernwallet.data.media.logoimport.ImageSniffer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -48,6 +49,15 @@ class AccountMediaStore @Inject constructor(
     suspend fun importBackground(uri: Uri): String? =
         import(uri, maxSide = BackgroundMaxPx, square = false, png = false)
 
+    /**
+     * The logo the user confirmed in the one-time URL import: validated again, then stored exactly like a picked
+     * image (shape and transparency kept, re-encoded without metadata). Null if it can't be decoded.
+     */
+    suspend fun importLogo(bytes: ByteArray): String? = importBytes(bytes, maxSide = LogoMaxPx, png = true)
+
+    /** A card background from a confirmed URL import, like [importBackground] for a picked image. */
+    suspend fun importBackground(bytes: ByteArray): String? = importBytes(bytes, maxSide = BackgroundMaxPx, png = false)
+
     override fun fileFor(path: String?): File? = AccountMedia.ownedFile(context, path)?.takeIf { it.isFile }
 
     // The same decode, crop and re-encode as a picked image; only where the bytes come from differs.
@@ -80,6 +90,20 @@ class AccountMediaStore @Inject constructor(
             }
         }
 
+    private suspend fun importBytes(bytes: ByteArray, maxSide: Int, png: Boolean): String? =
+        withContext(dispatchers.io) {
+            try {
+                val source = ImageDecoder.createSource(ByteBuffer.wrap(ImageSniffer.normalize(bytes)))
+                write(source, maxSide, square = false, png = png, strict = true)
+            } catch (e: IOException) {
+                Timber.w(e, "Couldn't import account image")
+                null
+            } catch (e: IllegalArgumentException) {
+                Timber.w(e, "Couldn't import account image")
+                null
+            }
+        }
+
     private suspend fun import(
         uri: Uri,
         maxSide: Int,
@@ -99,13 +123,23 @@ class AccountMediaStore @Inject constructor(
 
     /**
      * Decodes [source] shrunk (and cropped to a square if [square]) and re-encodes it into a new private file, a PNG
-     * (alpha kept) if [png], else a JPEG; returns the file's path.
+     * (alpha kept) if [png], else a JPEG; returns the file's path. [strict] refuses images beyond the download
+     * limits (a downloaded file can't be trusted to be a phone photo).
      */
-    private fun write(source: ImageDecoder.Source, maxSide: Int, square: Boolean, png: Boolean): String {
+    private fun write(
+        source: ImageDecoder.Source,
+        maxSide: Int,
+        square: Boolean,
+        png: Boolean,
+        strict: Boolean = false,
+    ): String {
         val decoded = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             // Decode already shrunk (never a full 12 MP photo in memory), and in software so
             // the bitmap can be cropped and compressed.
             val (width, height) = info.size.width to info.size.height
+            val withinLimits = max(width, height) <= ImageSniffer.MaxSide &&
+                width.toLong() * height <= ImageSniffer.MaxPixels
+            require(!strict || withinLimits)
             val side = if (square) min(width, height) else max(width, height)
             decoder.setTargetSampleSize(max(1, side / maxSide))
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE

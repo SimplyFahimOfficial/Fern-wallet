@@ -164,8 +164,9 @@ secrets in the current tree.
 Automated checks don't establish legal compliance. The owner should review:
 
 1. PRIVACY.md against the behaviour described there, after each feature change (the APK policy forces a review
-   when permissions change, and fails any build that requests `INTERNET`, so Fern can't make network calls).
+   when permissions change; `INTERNET` is allowlisted only for the one-time logo import, and the unit test
+   `NetworkIsolationTest` fails if any other code uses a network API).
 2. Whether GDPR, India's DPDP Act 2023 or other laws apply to your distribution, and whether you need a contact
    address that isn't a public issue tracker.
-3. Data-safety forms if you publish to Google Play (no network access, on-device storage, no data collection).
+3. Data-safety forms if you publish to Google Play (network used only for a user-started logo import, no data sent or collected, on-device storage).
 4. Repository settings in [CI_CD.md → Repository settings](CI_CD.md#repository-settings-manual).

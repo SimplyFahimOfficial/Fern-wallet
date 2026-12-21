@@ -10,13 +10,14 @@
     "android.permission.RECEIVE_BOOT_COMPLETED": "WorkManager reschedules reminders after reboot (library)",
     "android.permission.WAKE_LOCK": "WorkManager (library)",
     "android.permission.FOREGROUND_SERVICE": "WorkManager SystemForegroundService (library)",
+    "android.permission.INTERNET": "one-time \"Import from URL\" of an account logo or card background, only after the user taps Fetch (logoimport package); no background, scheduled or automatic request",
     "android.permission.VIBRATE": "haptic feedback",
     "android.permission.USE_BIOMETRIC": "optional app lock (androidx.biometric)",
     "android.permission.USE_FINGERPRINT": "optional app lock on older devices (androidx.biometric)",
     "com.fernwallet.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": "signature permission AndroidX adds for non-exported runtime receivers"
   },
   "forbidden_permissions": {
-    "android.permission.INTERNET": "Fern Wallet is permanently offline (owner decision, docs/FERN_WALLET_MASTER_PLAN.md). Remove the library or code that adds it; use tools:node=\"remove\" in app/src/main/AndroidManifest.xml for a library that only declares it."
+    "android.permission.ACCESS_NETWORK_STATE": "Fern never reads the network state: the logo import just tries and reports the error. WorkManager adds it for network constraints; the manifest removes it with tools:node=\"remove\"."
   },
   "startup": {
     "_comment": "InitializationProvider must stay (ProfileInstallerInitializer installs the baseline profile on installs that don't come from Play). WorkManager is initialised by FernAndroidApp (Hilt worker factory), so its initializer must be gone. JankLogging is debug-only.",

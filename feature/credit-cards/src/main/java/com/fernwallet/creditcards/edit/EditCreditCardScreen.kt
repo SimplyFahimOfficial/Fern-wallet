@@ -16,6 +16,8 @@ import com.fernwallet.data.model.AccountAppearance
 import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.legacy.ui.component.account.AccountBackgroundSheet
 import com.fernwallet.legacy.ui.component.account.rememberImagePicker
+import com.fernwallet.ui.logo.ImportLogoFromUrlSheet
+import com.fernwallet.ui.logo.ImportTarget
 import com.fernwallet.ui.design.CardDesigns
 import com.fernwallet.ui.design.DesignGroup
 import com.fernwallet.ui.logo.AccountLogo
@@ -129,6 +131,7 @@ fun EditCreditCardUi(
     var currencyModal by remember { mutableStateOf(false) }
     var iconPicker by remember { mutableStateOf(false) }
     var backgroundSheet by remember { mutableStateOf(false) }
+    var urlImportSheet by remember { mutableStateOf(false) }
     val currencyId = remember { UUID.randomUUID() }
     val pickerId = remember { UUID.randomUUID() }
     val pickImage = rememberImagePicker { uri -> onEvent(EditCardEvent.ImportImage(uri)) }
@@ -224,6 +227,7 @@ fun EditCreditCardUi(
                 fallback = pickerSelectionOf(form.icon, form.art.copy(customLogoPath = null)),
                 onPickImage = pickImage,
                 onRemoveImage = { onEvent(EditCardEvent.RemoveImage) },
+                onImportUrl = { urlImportSheet = true },
             ),
             dismiss = {
                 iconPicker = false
@@ -246,6 +250,18 @@ fun EditCreditCardUi(
                 onEvent(EditCardEvent.UseCustomBank(typed))
             },
             onDismiss = { bankSheet = false },
+        )
+    }
+    if (urlImportSheet) {
+        ImportLogoFromUrlSheet(
+            target = ImportTarget.Logo,
+            accountName = form.nickname,
+            accountColor = form.appearance.accountColor(),
+            onConfirm = { bytes ->
+                urlImportSheet = false
+                onEvent(EditCardEvent.ImportDownloadedImage(bytes))
+            },
+            onDismiss = { urlImportSheet = false },
         )
     }
     if (backgroundSheet) {

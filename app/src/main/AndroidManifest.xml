@@ -5,11 +5,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!--
-      Fern Wallet is offline by design and must never reach the network: no INTERNET permission,
-      including one a library tries to add (WorkManager adds ACCESS_NETWORK_STATE for network
-      constraints, which Fern never uses). scripts/ci/check_apk_policy.py fails a build that has either.
+      INTERNET is used by one feature only: the one-time "Import from URL" of an account logo, started by the
+      user (data:core logoimport package; PRIVACY.md). Nothing else may open a connection, and
+      ACCESS_NETWORK_STATE stays removed (WorkManager adds it for network constraints, which Fern never uses).
+      scripts/ci/check_apk_policy.py fails a build that requests anything else.
     -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <!--
       Removed (no code uses them): ACCESS_COARSE/FINE_LOCATION, SET_ALARM, DISABLE_KEYGUARD,

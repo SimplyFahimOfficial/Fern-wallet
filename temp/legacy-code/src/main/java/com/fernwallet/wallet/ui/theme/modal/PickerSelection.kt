@@ -36,6 +36,8 @@ class LogoOptions(
     /** Opens the system Photo Picker; null where there is none (previews). */
     val onPickImage: (() -> Unit)?,
     val onRemoveImage: () -> Unit,
+    /** Opens the one-time import from a website; null where it isn't offered (previews, no image store). */
+    val onImportUrl: (() -> Unit)? = null,
 )
 
 /** The picker's selection for an account that has [icon] and [appearance]; a logo or image wins over the icon. */

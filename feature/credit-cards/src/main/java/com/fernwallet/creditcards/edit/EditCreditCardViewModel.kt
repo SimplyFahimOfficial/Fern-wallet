@@ -96,6 +96,9 @@ sealed interface EditCardEvent {
 
     /** An image chosen in the system Photo Picker for the card's icon. */
     data class ImportImage(val uri: Uri) : EditCardEvent
+
+    /** An image the user confirmed in the one-time import from a website, for the card's icon. */
+    class ImportDownloadedImage(val bytes: ByteArray) : EditCardEvent
     data object RemoveImage : EditCardEvent
 
     /** The picker closed: an image imported but not chosen is no longer offered. */
@@ -301,7 +304,8 @@ class EditCreditCardViewModel @Inject constructor(
             EditCardEvent.ChangeProduct -> form = form.copy(productId = null, useCustomProduct = false)
             is EditCardEvent.Update -> form = event.transform(form)
             is EditCardEvent.SelectListedBank -> selectListedBank(event.bank)
-            is EditCardEvent.ImportImage -> importImage(event.uri)
+            is EditCardEvent.ImportImage -> importImage { mediaStore.importLogo(event.uri) }
+            is EditCardEvent.ImportDownloadedImage -> importImage { mediaStore.importLogo(event.bytes) }
             EditCardEvent.RemoveImage -> importedImage = null
             EditCardEvent.SyncImage -> importedImage = form.art.customLogoPath
             EditCardEvent.ImageFailureShown -> imageImportFailed = false
@@ -318,9 +322,9 @@ class EditCreditCardViewModel @Inject constructor(
         errors = errors - CardFormField.BANK
     }
 
-    private fun importImage(uri: Uri) {
+    private fun importImage(import: suspend () -> String?) {
         viewModelScope.launch {
-            val path = mediaStore.importLogo(uri)
+            val path = import()
             if (path == null) {
                 imageImportFailed = true
             } else {

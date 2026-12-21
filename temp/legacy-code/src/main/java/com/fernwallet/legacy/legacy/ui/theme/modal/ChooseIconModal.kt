@@ -590,14 +590,19 @@ private fun CustomImageSection(
             }
         }
 
-        if (path != null) {
+        if (path != null || logos.onImportUrl != null) {
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                ImageAction(R.string.picker_replace_image, "picker_replace_image") { logos.onPickImage?.invoke() }
-                ImageAction(R.string.picker_remove_image, "picker_remove_image") { logos.onRemoveImage() }
+                if (path != null) {
+                    ImageAction(R.string.picker_replace_image, "picker_replace_image") { logos.onPickImage?.invoke() }
+                }
+                logos.onImportUrl?.let { ImageAction(R.string.logo_import_url, "picker_import_url", it) }
+                if (path != null) {
+                    ImageAction(R.string.picker_remove_image, "picker_remove_image") { logos.onRemoveImage() }
+                }
             }
         }
         Spacer(Modifier.height(8.dp))

@@ -1,7 +1,8 @@
 # Privacy
 
-Fern Wallet is an offline money manager: it never connects to the internet. This page describes what the app does with your data as
-of the current source code in this repository.
+Fern Wallet is an offline money manager. It connects to the internet only when you ask it to import an account logo from a
+website (see "One network feature" below); nothing else in the app uses the network. This page describes what the app does
+with your data as of the current source code in this repository.
 
 ## Data stored on your device
 
@@ -10,17 +11,31 @@ in an app-private SQLite database and preferences. Your last searches and the re
 this data is not copied to Google Drive by the system. Backups are only created when you choose
 **Settings → Backup data** (saved wherever you pick) or when you turn on **Settings → Automatic backups**
 (saved in the folder you pick, on the schedule you pick). They include your accounts, transactions, exchange rates, settings
-and account images. Fern never sends a backup anywhere: it has no network access; if another app syncs your folder, that app does.
+and account images. Fern never sends a backup anywhere; if another app syncs your folder, that app does.
 
 > CSV exports are **not encrypted**. Backups are plain ZIP files unless you protect them with a password (optional, AES-256).
 > A forgotten password cannot be recovered. For automatic encrypted backups the password is kept on this device, protected by
 > the Android Keystore, only if you agree. Store and share backup files carefully; turn the password on if the folder is synced.
 > Details: [docs/BACKUP_FORMAT.md](docs/BACKUP_FORMAT.md).
 
-## No network access
+## One network feature: importing a logo from a website
 
-Fern Wallet makes no network requests. It does not request Android's `INTERNET` permission, so the system
-blocks any connection it might try to open; the release checks fail a build that requests it.
+Fern requests Android's `INTERNET` permission for one thing: **Account logo (or card background) → Import from URL**.
+
+- It runs only after you type or paste an address and tap **Fetch**. Never while typing, browsing the bank list, opening an
+  account or starting the app. There is no refresh, schedule, background job, analytics or telemetry.
+- It looks at the website you named (a domain, an https page or a direct image address): its icons, web app manifest,
+  structured-data logo and a few images, over https on the standard port with a valid certificate, no cookies and no
+  referrer. Other websites are contacted only if you allow them. Addresses that are not public (localhost, private,
+  link-local or reserved ranges) and redirects to them are refused. Pages are limited to 1 MB, each image to 3 MB,
+  one import to 15 MB.
+- **The website you name, and any you allow, see your IP address** and a request from "FernWallet", as with any browser
+  visit. Use another network or a VPN if that matters to you.
+- Only the single image you confirm is saved, decoded and re-encoded (metadata removed) in the app's private storage, like an
+  image picked from your device. It then works offline, survives restarts and updates, and is part of backups. The address,
+  the page and the other candidates are held in memory during the import and then discarded; nothing about them is stored.
+  Cancelling, closing the sheet or failing discards everything.
+- Removing or replacing the logo works as for any custom image.
 
 - **Exchange rates** are the ones you enter (Settings → Exchange rates). Rates that versions before
   2026-12 downloaded stay on your device, marked "Update date unknown", until you edit or delete them.
@@ -36,7 +51,7 @@ Fern Wallet has no "rate us" card and no Google Play library, so it never opens 
 ## Two builds, one app
 
 The APK from GitHub or F-Droid (the `foss` build) and the bundle on Google Play (the `play` build) are the same
-app: same package name, same data format, no network permission. Neither contains a Google Play Services,
+app: same package name, same data format, the same single network feature. Neither contains a Google Play Services,
 Play Core or Firebase library; the build fails if one is added to the `foss` build. They can be signed by different
 keys depending on where you get them, and Android only updates an app in place when the key is the same. To move
 between stores, back up, check the confirmation (images can be left out, and some settings are never in a backup), then
@@ -59,8 +74,9 @@ Firebase Crashlytics and Firestore integrations were removed.)
 ## Permissions
 
 Notifications (optional reminders), boot completed and wake lock
-and foreground service (scheduling reminders and widget updates via WorkManager), biometric/fingerprint (optional app lock), vibrate.
-Fern Wallet does not request internet, network state, location, contacts, or storage permissions.
+and foreground service (scheduling reminders and widget updates via WorkManager), biometric/fingerprint (optional app lock), vibrate,
+and internet (only the one-time logo import above).
+Fern Wallet does not request network state, location, contacts, or storage permissions.
 
 ## Contact
 

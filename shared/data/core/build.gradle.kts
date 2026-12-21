@@ -14,6 +14,7 @@ dependencies {
 
     api(libs.datastore)
     implementation(libs.androidx.work)
+    implementation(libs.okhttp)
 
     testImplementation(projects.shared.data.modelTesting)
     androidTestImplementation(libs.bundles.integration.testing)

@@ -57,6 +57,15 @@ Release notes for published builds are generated on the
   longer cropped to a square: it keeps its proportions, colours and transparency (still at most 256 px, stored
   privately, nothing uploaded). Images saved before stay as they were.
 
+### Import an account logo from a website (one time)
+- **Account logo and card background → Custom image → Import from URL.** Type or paste a website or a direct image
+  address and tap Fetch. Fern looks for Apple Touch icons, web app manifest icons, favicons, structured-data logos, logo
+  images and (last) Open Graph images on that site, shows up to 8, and saves only the one you confirm, like an image
+  picked from the device (works offline, in backups, replace and remove as before). The picker says "from device" for its image buttons.
+- **The `INTERNET` permission is back, for this feature only.** It runs only after you tap Fetch, over https to public
+  addresses, with no cookies, referrer, cache, background refresh or telemetry. Addresses are never stored. Details and
+  limits are in PRIVACY.md.
+
 ### Rebranding of the source (no behaviour change)
 - All `com.ivy.*` packages are now `com.fernwallet.*`, `Ivy*` classes, resources, Gradle convention plugins and CI
   tools are `Fern*` / `fern.*`, and the "Ivy Classic" appearance preset is shown as "Violet". The application ID,

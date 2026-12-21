@@ -9,7 +9,7 @@ One code base, two distribution flavors (`app/build.gradle.kts`, dimension `dist
 | Artifact | APK (`app-foss-release.apk`): GitHub releases, F-Droid | Android App Bundle (`app-play-release.aab`): Google Play |
 | Application ID | `com.fernwallet.app` | `com.fernwallet.app` |
 | Signed by `release.yml` with | the release key; unsigned when the `SIGNING_*` variables are not set | the same release key (the Play *upload* key) |
-| `INTERNET` permission | no | no |
+| `INTERNET` permission | yes, only for the one-time logo import | yes, the same |
 | Proprietary Google libraries | none, enforced: the build fails when one reaches the flavor's classpath | none today; may be added as `playImplementation` |
 | Other variants | debug, demo, benchmark and baseline-profile builds | debug and release only |
 
