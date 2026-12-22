@@ -192,8 +192,9 @@ class LogoImportConsentTest {
     /** Starts [block] on a worker, waits until [url] was requested, cancels it, and waits for the cancel to be seen. */
     private fun cancelWhileRequesting(url: String, block: suspend () -> Unit) = runBlocking {
         web.hangOn = url
+        val before = web.requests.count { it == url }
         val job = async(Dispatchers.Default) { block() }
-        withTimeout(5_000) { while (web.requests.none { it == url }) kotlinx.coroutines.delay(10) }
+        withTimeout(5_000) { while (web.requests.count { it == url } == before) kotlinx.coroutines.delay(10) }
         job.cancelAndJoin()
         withTimeout(5_000) { while (!web.sawCancel.get()) kotlinx.coroutines.delay(10) }
         web.hangOn = null
@@ -229,6 +230,54 @@ class LogoImportConsentTest {
 
         resumed.candidates.map { it.source } shouldBe listOf(LogoSource.Manifest)
         resumed.externalHosts shouldBe emptyList()
+    }
+
+    @Test
+    fun `cancelling while the icons of a read manifest download leaves those icons to resume`() {
+        pageWith("""<link rel="manifest" href="https://cdn.assets-example.net/m.json">""")
+        web.routes["https://cdn.assets-example.net/m.json"] =
+            FakeWeb.Reply(body = """{"icons":[{"src":"/i.png","sizes":"192x192"}]}""".toByteArray(), type = "application/json")
+        web.image("https://cdn.assets-example.net/i.png", TestImages.png(192))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }.externalHosts shouldBe listOf("cdn.assets-example.net")
+
+        // The manifest is read and settled; the cancel comes while its icon is still downloading.
+        cancelWhileRequesting("https://cdn.assets-example.net/i.png") { session.allow("cdn.assets-example.net") }
+        val resumed = runBlocking { session.allow("cdn.assets-example.net") }
+
+        resumed.candidates.map { it.source } shouldBe listOf(LogoSource.Manifest)
+        resumed.externalHosts shouldBe emptyList()
+        resumed.retryHosts shouldBe emptyList()
+        web.requests.count { it.endsWith("/m.json") } shouldBe 1 // read once, not again
+        web.requests.count { it.endsWith("/i.png") } shouldBe 2 // the cancelled try, then the resumed one
+    }
+
+    @Test
+    fun `cancelling the first search while a manifest's icons download leaves them to resume`() {
+        pageWith("""<link rel="manifest" href="/m.json">""")
+        web.routes["https://www.example.com/m.json"] =
+            FakeWeb.Reply(body = """{"icons":[{"src":"/i.png","sizes":"192x192"}]}""".toByteArray(), type = "application/json")
+        web.image("https://www.example.com/i.png", TestImages.png(192))
+        val session = web.session()
+
+        cancelWhileRequesting("https://www.example.com/i.png") { session.discover("example.com") }
+        val resumed = runBlocking { session.allow("example.com") }
+
+        resumed.candidates.map { it.source } shouldBe listOf(LogoSource.Manifest)
+        web.requests.count { it.endsWith("/m.json") } shouldBe 1
+    }
+
+    @Test
+    fun `a cancelled try uses up no retry attempt`() {
+        pageWith("""<link rel="manifest" href="https://cdn.assets-example.net/m.json">""")
+        web.routes["https://cdn.assets-example.net/m.json"] =
+            FakeWeb.Reply(body = """{"icons":[{"src":"/i.png","sizes":"192x192"}]}""".toByteArray(), type = "application/json")
+        web.image("https://cdn.assets-example.net/i.png", TestImages.png(192))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+        repeat(4) { cancelWhileRequesting("https://cdn.assets-example.net/i.png") { session.allow("cdn.assets-example.net") } }
+
+        runBlocking { session.allow("cdn.assets-example.net") }.candidates shouldHaveSize 1 // more cancels than MaxAttempts
     }
 
     @Test

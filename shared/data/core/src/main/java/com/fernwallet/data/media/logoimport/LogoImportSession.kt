@@ -1,5 +1,6 @@
 package com.fernwallet.data.media.logoimport
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -12,7 +13,6 @@ import okhttp3.HttpUrl
 import java.io.Closeable
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.min
 
 /**
@@ -88,7 +88,7 @@ class LogoImportSession internal constructor(
     private var runError: ImportError? = null
     private val approved: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val loaded = ConcurrentHashMap<String, LogoCandidate>() // image address -> what it turned out to be
-    private val waiting = ConcurrentHashMap<String, MutableList<Task>>() // host that needs consent -> its tasks
+    private val waiting = HostQueues<Task> { it.key } // host that needs consent -> its tasks
     private val retrying = ConcurrentHashMap<String, ImageTask>() // images that may work on another attempt
     private val attempts = ConcurrentHashMap<String, Int>()
     private val downloads = ConcurrentHashMap<String, Fetched>()
@@ -114,7 +114,7 @@ class LogoImportSession internal constructor(
 
     /** Only a host the user was asked about, or one already allowed whose images failed, has anything to run. */
     private suspend fun allowTasksOf(chosen: String): LogoDiscovery {
-        val tasks = waiting[chosen].orEmpty() + retrying.values.filter { it.host() == chosen }
+        val tasks = waiting[chosen] + retrying.values.filter { it.host() == chosen }
         if (tasks.isEmpty()) return snapshot()
         approved += chosen
         return run { extend(tasks) }
@@ -203,19 +203,13 @@ class LogoImportSession internal constructor(
         return own
     }
 
-    private fun unwait(key: String) {
-        waiting.values.forEach { queue -> queue.removeAll { it.key == key } }
-        waiting.entries.removeIf { it.value.isEmpty() }
-    }
+    private fun unwait(key: String) = waiting.remove(key)
 
-    private fun wait(host: String, task: Task) {
-        val queue = waiting.getOrPut(host) { CopyOnWriteArrayList() }
-        if (queue.none { it.key == task.key }) queue += task
-    }
+    private fun wait(host: String, task: Task) = waiting.add(host, task)
 
     private fun snapshot(note: ImportError? = null): LogoDiscovery = LogoDiscovery(
         candidates = ranked(loaded.values.toList()),
-        externalHosts = (waiting.filterValues { it.isNotEmpty() }.keys + listOfNotNull(rootHost)).sorted(),
+        externalHosts = (waiting.hosts + listOfNotNull(rootHost)).sorted(),
         retryHosts = retrying.values.map { it.host() }.distinct().sorted(),
         note = note,
     )
@@ -274,23 +268,35 @@ class LogoImportSession internal constructor(
         tasks.filter { task -> chosen.none { it.key == task.key } }.forEach { unwait(it.key) }
         val settled: MutableSet<String> = ConcurrentHashMap.newKeySet()
         val remaining = (deadline - System.nanoTime()) / NanosPerMilli
-        if (remaining > 0) {
-            withTimeoutOrNull(remaining) {
-                coroutineScope {
-                    chosen.forEach { task ->
-                        launch {
-                            loadImage(task)
-                            settled += task.key
+        try {
+            if (remaining > 0) {
+                withTimeoutOrNull(remaining) {
+                    coroutineScope {
+                        chosen.forEach { task ->
+                            launch {
+                                loadImage(task)
+                                settled += task.key
+                            }
                         }
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            // A manifest's icons exist only in `chosen` by now, so they must be kept before the cancel leaves.
+            parkUnsettled(chosen, settled)
+            throw e
         }
-        chosen.filter { it.key !in settled && it.hint.source != LogoSource.Direct }.forEach {
+        if (parkUnsettled(chosen, settled)) runError = ImportError.Timeout
+    }
+
+    /** Keeps the images that were cut off, by the deadline or a cancel, to try again. No attempt is used up. */
+    private fun parkUnsettled(chosen: List<ImageTask>, settled: Set<String>): Boolean {
+        val cutOff = chosen.filter { it.key !in settled && it.hint.source != LogoSource.Direct }
+        cutOff.forEach {
             unwait(it.key)
-            retrying[it.key] = it // cut off by the deadline, not failed: no attempt is used up
-            runError = ImportError.Timeout
+            retrying[it.key] = it
         }
+        return cutOff.isNotEmpty()
     }
 
     /** Downloads one image and files the outcome: loaded, waiting for consent, to retry, or final. */
