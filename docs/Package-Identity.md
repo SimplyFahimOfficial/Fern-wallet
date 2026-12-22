@@ -84,10 +84,11 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
   a user picked.
 - **The `Ivy` appearance preset** is stored as `preset=Ivy` in `appearance_v1` and in backups. It is shown as
   "Violet" (`AppearancePreset.Ivy`).
-- **The debug keystore password** (`IVY7834!DEbug`) belongs to the committed `debug.jks`.
+- **The debug keystore** `debug.jks` (owner `O=Ivy Apps`) and its password (`IVY7834!DEbug`). A new key would change the signature and Android would refuse to update installed debug, demo and benchmark builds. Release signing is separate (`SIGNING_*` secrets) and never uses it.
 - **External names:** the upstream repository and `Ivy-Apps` account (attribution, the `com.github.Ivy-Apps`
   detekt-explicit dependency and its `IvyExplicit` rule set id), and Gradle's own Apache Ivy publishing plugin.
 - **Historical references:** `.gitleaksignore` fingerprints and the "before" column above.
+- **Enforcement:** `scripts/ci/tests/test_legacy_branding.py` pins every allowed legacy reference to its file and wording; any other one, and any pinned one that is no longer needed, fails CI.
 
 ## Compatibility components (builds from before the package rename)
 

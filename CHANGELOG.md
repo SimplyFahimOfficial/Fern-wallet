@@ -5,6 +5,12 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Final legacy-branding cleanup
+- README no longer claims that the Kotlin sources keep their old package names, and stale upstream wording in the
+  architecture guide, audit notes and a code comment is gone. A CI test (`scripts/ci/tests/test_legacy_branding.py`)
+  fails on any legacy-brand reference that is not one of its pinned exceptions (compatibility identities,
+  attribution, third-party names, history). No app change.
+
 ### Storage identity and icon licensing (PR-16)
 - **The wallet's files move to Fern names on the first start after the update** (`fernwallet.db`,
   `fern_wallet_datastore_v1`, `fern_wallet_prefs`). Each file is renamed once, after the database's pending writes

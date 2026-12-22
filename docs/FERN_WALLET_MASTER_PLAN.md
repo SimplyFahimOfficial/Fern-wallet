@@ -94,8 +94,8 @@ A third of the production code is still in the module named `temp/legacy-code`, 
 
 | Generation | Where | Model | Status |
 |---|---|---|---|
-| Ivy legacy | `temp/legacy-code`, `temp/old-design`, most `feature/*` screens | `com.fernwallet.base.legacy.Transaction` (`BigDecimal`), FRP actions, `UI.colors/typo/shapes`, `FernModal` | Runs the app |
-| Ivy "new architecture" | `shared/data/*`, `shared/domain/usecase/*`, `docs/guidelines` | `com.fernwallet.data.model.Transaction` (`PositiveDouble`), repositories, use cases | Repositories are used; **the balance, stats and exchange use cases are unimplemented stubs** (`ARCH-01`) |
+| Upstream legacy | `temp/legacy-code`, `temp/old-design`, most `feature/*` screens | `com.fernwallet.base.legacy.Transaction` (`BigDecimal`), FRP actions, `UI.colors/typo/shapes`, `FernModal` | Runs the app |
+| Upstream "new architecture" | `shared/data/*`, `shared/domain/usecase/*`, `docs/guidelines` | `com.fernwallet.data.model.Transaction` (`PositiveDouble`), repositories, use cases | Repositories are used; **the balance, stats and exchange use cases are unimplemented stubs** (`ARCH-01`) |
 | Fern | `feature/credit-cards`, `shared/domain/creditcard`, `shared/ui/core/.../appearance`, `motion`, `logo`, `undo`, backup and CSV import | `BigDecimal` ledger, pure calculators, `FernPalette`, Material 3 components | Well tested and coherent |
 
 The upstream migration from the first row to the second stopped half way. Fern's own work (third row) is the best code in the repository, but it had to be built beside the legacy core instead of on top of a finished one.

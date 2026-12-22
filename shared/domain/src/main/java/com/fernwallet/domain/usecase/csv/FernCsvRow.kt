@@ -10,7 +10,7 @@ import com.fernwallet.data.model.primitive.NotBlankTrimmedString
 import com.fernwallet.data.model.primitive.PositiveDouble
 import java.time.Instant
 
-// TODO: Fix Ivy Explicit detekt false-positives
+// TODO: Fix detekt-explicit false-positives
 @SuppressWarnings("DataClassTypedIDs")
 data class FernCsvRow(
     val date: Instant?,

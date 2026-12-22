@@ -69,7 +69,7 @@ Legend: complexity S/M/L, priority C(ritical)/H/M/L. "Done" means it is implemen
 
 | # | Where | Finding | Recommendation | Pri |
 |---|---|---|---|---|
-| D1 | Theme | `UI.colors.primary` is Ivy purple (#6B4DFF). The Fern brand, M3 primary and FAB are green (#13876A). The legacy palette also defines a different `Purple` (#A020F0). | Decide whether primary should become Fern green. This is a brand decision, so I did not change it. | H (needs owner decision) |
+| D1 | Theme | `UI.colors.primary` is the inherited violet (#6B4DFF). The Fern brand, M3 primary and FAB are green (#13876A). The legacy palette also defines a different `Purple` (#A020F0). | Decide whether primary should become Fern green. This is a brand decision, so I did not change it. | H (needs owner decision) |
 | D2 | Typography | No tracking or line-height anywhere. A 40 sp Black heading has the same letter-spacing as a 12 sp caption. | Use size-specific tracking (about −0.02 em on h1/h2/nH1, slightly positive on c/nC) and explicit line heights. This changes every screenshot, so do it as its own reviewed PR. | M |
 | D3 | M3 screens | `FernMaterial3Theme` passes colours only, so M3 screens use Roboto and default shapes, while legacy screens use Raleway/Open Sans. | Map `UI.typo` and `UI.shapes` into M3 `Typography`/`Shapes` so both systems look alike. | M |
 | D4 | Neutrals | The legacy and M3 neutrals differ slightly (#FAFAFA vs #FAFAFC, #111114 vs #09090A, gray #939199 vs #74747A). | Use one neutral scale. | L |
