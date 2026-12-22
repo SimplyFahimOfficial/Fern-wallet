@@ -233,7 +233,7 @@ class NoticeHostTest {
         rule.waitForIdle()
         onText("Save failed").assertExists()
         ShadowToast.shownToastCount() shouldBe 0
-        controller.notices.map { it.id }.size shouldBe 1
+        controller.notices.size shouldBe 1
 
         rule.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
         rule.waitForIdle()

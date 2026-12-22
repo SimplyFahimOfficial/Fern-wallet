@@ -13,13 +13,22 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /** What a screen can rely on when it posts a message: who replaces whom, what stays, and that Undo runs once. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NoticeControllerTest {
     private val controller = NoticeController()
+
+    private companion object {
+        const val Rounds = 3_000
+        const val ErasePeriod = 5
+    }
 
     private val texts get() = controller.notices.map { it.text ?: "res${it.textRes}" }
 
@@ -208,43 +217,105 @@ class NoticeControllerTest {
         controller.notices.size shouldBe 2
     }
 
-    @Test
-    fun `ids stay unique when many threads post at once`() {
-        val threads = 8
-        val perThread = 250
+    // ---- Races. Each one checks its invariant while the threads run, not after a final cleanup: an erase at the
+    // end would empty the list whatever happened before.
+
+    /** Runs [bodies] on their own threads, all released together, and rethrows what any of them threw. */
+    private fun race(vararg bodies: () -> Unit) {
         val start = CountDownLatch(1)
-        val done = CountDownLatch(threads)
-        repeat(threads) { t ->
+        val failures = ConcurrentLinkedQueue<Throwable>()
+        val threads = bodies.map { body ->
             thread {
                 start.await()
-                repeat(perThread) { i -> controller.notify(NoticeType.Error, "e-$t-$i") }
-                done.countDown()
+                runCatching(body).onFailure { failures += it }
             }
         }
         start.countDown()
-        done.await()
-
-        val ids = controller.notices.map { it.id }
-        ids.size shouldBe threads * perThread
-        ids.toSet().size shouldBe ids.size
-        controller.notices.map { it.slot }.toSet().size shouldBe ids.size
+        threads.forEach { it.join() }
+        failures.firstOrNull()?.let { throw it }
     }
 
     @Test
-    fun `showSince racing with erases never leaves an Undo of an erased change on screen`() {
-        val rounds = 300
-        val erasing = thread { repeat(rounds) { runBlocking { controller.invalidateAll() } } }
-        repeat(rounds) {
-            val since = controller.epoch
-            if (controller.showSince(since, R.string.transaction_deleted) { true }) {
-                // Shown: no erase fell between the check and the post, so a tap must run it or find it erased.
-                controller.current?.let { runBlocking { controller.undo(it) } }
+    fun `no two notices ever share an id while posts, Undos and erases run at once`() {
+        val seen = ConcurrentHashMap<Long, Notice>()
+        val shared = ConcurrentLinkedQueue<Long>()
+        val running = AtomicInteger(5)
+
+        // Under the controller's lock, so the list is one consistent state. A new Notice with a known id is a clash.
+        fun sample() = synchronized(controller) {
+            controller.notices.forEach { notice ->
+                val earlier = seen.putIfAbsent(notice.id, notice)
+                if (earlier != null && earlier !== notice) shared += notice.id
             }
         }
-        erasing.join()
-        runBlocking { controller.invalidateAll() }
+        fun worker(body: (Int) -> Unit): () -> Unit = {
+            try {
+                repeat(Rounds) {
+                    body(it)
+                    sample()
+                }
+            } finally {
+                running.decrementAndGet()
+            }
+        }
+        val undoer = worker {
+            controller.show(R.string.transaction_deleted) { true }
+            controller.current?.let { runBlocking { controller.undo(it) } }
+        }
+        race(
+            worker { controller.notify(NoticeType.Error, "first-$it") },
+            worker { controller.notify(NoticeType.Error, "second-$it") },
+            // undo() takes ids too, outside post(): this is where an unsynchronized counter is handed out twice.
+            undoer,
+            undoer,
+            worker { if (it % ErasePeriod == 0) runBlocking { controller.invalidateAll() } },
+            {
+                while (running.get() > 0) {
+                    sample()
+                    Thread.yield()
+                }
+            },
+        )
 
-        controller.notices.shouldBeEmpty()
+        shared.toList() shouldBe emptyList()
+        // Not vacuous: many different notices went through the list while it was being watched.
+        (seen.size > Rounds) shouldBe true
+    }
+
+    @Test
+    fun `an Undo shown through showSince is never one from before the last erase`() {
+        val epochOf = ConcurrentHashMap<Long, Long>()
+        val stale = ConcurrentLinkedQueue<String>()
+        val accepted = AtomicInteger()
+        val posting = AtomicBoolean(true)
+
+        // An Undo on screen must have been posted in the current epoch: an erase empties the list and ends the epoch.
+        fun check() = synchronized(controller) {
+            val now = controller.epoch
+            controller.notices.filter { it.hasAction }.forEach { notice ->
+                val posted = epochOf[notice.id]
+                if (posted != null && posted != now) stale += "Undo ${notice.id} posted in epoch $posted, now $now"
+            }
+        }
+        race(
+            {
+                repeat(Rounds * 4) {
+                    val since = controller.epoch
+                    if (controller.showSince(since, R.string.transaction_deleted) { true }) {
+                        accepted.incrementAndGet()
+                        // Only this thread posts Undos, so the one on screen is ours unless an erase took it.
+                        synchronized(controller) { controller.current }?.let { epochOf[it.id] = since }
+                    }
+                    check()
+                }
+                posting.set(false)
+            },
+            { repeat(Rounds * 4) { runBlocking { controller.invalidateAll() } } },
+            { while (posting.get()) check() },
+        )
+
+        stale.toList() shouldBe emptyList()
+        (accepted.get() > 0) shouldBe true // some were shown, so the check above had something to look at
     }
 
     @Test

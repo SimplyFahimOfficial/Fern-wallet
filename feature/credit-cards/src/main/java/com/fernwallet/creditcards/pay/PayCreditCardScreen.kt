@@ -41,6 +41,7 @@ import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.spokenMask
 import java.math.BigDecimal
 
 @Composable
@@ -213,6 +214,7 @@ private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
     if (options.isEmpty()) return
     val privacy = LocalAmountPrivacy.current
     val hidden = privacy.balanceHidden
+    val spokenHidden = stringResource(R.string.amount_hidden)
     Row(
         modifier = Modifier
             .horizontalScroll(rememberScrollState())
@@ -220,8 +222,11 @@ private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEach { (label, value) ->
+            val text = "$label · ${if (hidden) HiddenAmount else value.money(state.currency)}"
             ChoiceChip(
-                text = "$label · ${if (hidden) HiddenAmount else value.money(state.currency)}",
+                text = text,
+                // TalkBack reads "Statement · Amount hidden", not the dots.
+                modifier = Modifier.spokenMask(text, spokenHidden),
                 // Highlighted when the typed amount equals it: that would tell what a hidden figure is.
                 selected = !hidden && CardFormValidator.parseAmount(state.amount)?.compareTo(value) == 0,
                 // Filling the field would put the number on screen: a hidden chip shows it first.

@@ -2,6 +2,7 @@ package com.fernwallet.creditcards
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,6 +17,7 @@ import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.ui.amount.AmountPrivacy
 import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.testing.PaparazziRenderTest
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
@@ -55,6 +57,15 @@ class CreditCardPrivacyTest : PaparazziRenderTest() {
         return "$text|$description"
     }
 
+    private fun SemanticsNode.shownText(): String =
+        config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
+
+    /** Nodes that show dots and have no spoken replacement for them: TalkBack would read "bullet bullet...". */
+    private fun List<SemanticsNode>.readAsDots(): List<String> = filter { node ->
+        val spoken = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+        "\u2022" in node.shownText() && (spoken == null || "\u2022" in spoken)
+    }.map { it.shownText() }
+
     private fun List<SemanticsNode>.everything(): String = joinToString("\n") { it.words() }
 
     /** Renders the Pay screen with [privacy] and returns what is on it, and the events it sent. */
@@ -81,6 +92,9 @@ class CreditCardPrivacyTest : PaparazziRenderTest() {
         val all = nodes.everything()
         listOf("1,234", "4,321", "77.77").forEach { all.contains(it) shouldBe false }
         events.filterIsInstance<PayEvent.Amount>() shouldBe emptyList()
+        // Every hidden figure on the screen, the chips included, is spoken as "Amount hidden".
+        nodes.count { "\u2022" in it.shownText() } shouldBeGreaterThan 0
+        nodes.readAsDots() shouldBe emptyList()
     }
 
     @Test
@@ -106,6 +120,18 @@ class CreditCardPrivacyTest : PaparazziRenderTest() {
         nodes.first { it.words().startsWith("Statement") }.config[SemanticsProperties.Selected] shouldBe false
         events.filterIsInstance<PayEvent.Amount>() shouldBe emptyList()
         privacy.peekingBalance shouldBe true
+    }
+
+    @Test
+    fun `a hidden quick amount is spoken with its label, and is still a selectable button that can be tapped`() {
+        val (nodes, _) = pay(AmountPrivacy(hideBalance = true), state())
+
+        val chip = nodes.first { it.shownText().startsWith("Statement") }
+        chip.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() shouldBe
+            "Statement \u00b7 Amount hidden"
+        chip.config.getOrNull(SemanticsProperties.Role) shouldBe Role.RadioButton
+        chip.config.getOrNull(SemanticsProperties.Selected) shouldBe false
+        (chip.config.getOrNull(SemanticsActions.OnClick) != null) shouldBe true
     }
 
     @Test

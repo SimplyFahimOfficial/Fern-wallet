@@ -255,7 +255,8 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
                 selectedDescription = selectedText.withSpokenMask(spokenHidden),
                 previousLabel = stringResource(R.string.insights_previous_month),
                 nextLabel = stringResource(R.string.insights_next_month),
-                format = { if (incomeHidden) HiddenAmount else compactAmount(it) },
+                // The axis shows the larger of income and expenses, so it follows both (and the net).
+                format = { if (netHidden) HiddenAmount else compactAmount(it) },
             )
             Readout(selectedText, selectedText.withSpokenMask(spokenHidden))
             Note(stringResource(R.string.insights_cash_flow_note))
