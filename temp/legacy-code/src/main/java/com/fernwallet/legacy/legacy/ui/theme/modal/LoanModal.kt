@@ -171,7 +171,8 @@ fun BoxWithConstraintsScope.LoanModal(
                     when (issues.first().field) {
                         FormField.Name -> nameFocus.requestFocus()
                         FormField.Amount -> amountModalVisible = true
-                        FormField.Account -> Unit // the account row is on screen; its message says what to do
+                        // The account row is on screen; its message says what to do. A loan has no other field.
+                        else -> Unit
                     }
                     return@ModalAddSave
                 }

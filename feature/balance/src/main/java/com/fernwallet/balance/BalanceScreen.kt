@@ -63,6 +63,8 @@ import com.fernwallet.legacy.utils.format
 import com.fernwallet.navigation.BalanceScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.component.FernTopBar
 import com.fernwallet.ui.component.chart.ChartLine
 import com.fernwallet.ui.component.chart.TrendBarChart
@@ -146,6 +148,13 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
     fun money(
         value: BigDecimal
     ): String = if (hidden) HiddenAmount else "${value.toDouble().format(currency)} $currency"
+    // "Hide income" also covers what is worked out from income: with the income shown and the net or the
+    // expenses next to it, the hidden one would follow.
+    val privacy = LocalAmountPrivacy.current
+    val incomeHidden = hidden || privacy.incomeHidden
+    val netHidden = hidden || privacy.netHidden
+    fun incomeMoney(value: BigDecimal): String = if (incomeHidden) HiddenAmount else money(value)
+    fun netMoney(value: BigDecimal): String = if (netHidden) HiddenAmount else money(value)
     val selected = state.selected.coerceIn(0, points.lastIndex)
     val point = points[selected]
 
@@ -211,9 +220,9 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
             val selectedText = stringResource(
                 R.string.insights_selected_cash_flow,
                 labels[selected],
-                money(point.income),
+                incomeMoney(point.income),
                 money(point.expenses),
-                money(net),
+                netMoney(net),
             )
             TrendBarChart(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -226,7 +235,7 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
                 selectedDescription = selectedText,
                 previousLabel = stringResource(R.string.insights_previous_month),
                 nextLabel = stringResource(R.string.insights_next_month),
-                format = { if (hidden) HiddenAmount else compactAmount(it) },
+                format = { if (incomeHidden) HiddenAmount else compactAmount(it) },
             )
             Readout(selectedText)
             Note(stringResource(R.string.insights_cash_flow_note))
@@ -236,7 +245,13 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
         item { SectionTitle(R.string.insights_month_by_month) }
         itemsIndexed(points.asReversed(), key = { _, month -> month.bucket.index }) { reversed, row ->
             val index = points.lastIndex - reversed
-            MonthRow(labels[index], row, index == selected, ::money) { onEvent(BalanceEvent.OnSelect(index)) }
+            MonthRow(
+                labels[index],
+                row,
+                index == selected,
+                ::money,
+                ::incomeMoney
+            ) { onEvent(BalanceEvent.OnSelect(index)) }
         }
         item { MissingRatesNotice(currencies = insights.missingRates.toImmutableList()) }
     }
@@ -390,13 +405,14 @@ private fun MonthRow(
     point: TrendPoint,
     selected: Boolean,
     money: (BigDecimal) -> String,
+    incomeMoney: (BigDecimal) -> String,
     onClick: () -> Unit
 ) {
     val text = stringResource(
         R.string.insights_month_row,
         label,
         money(point.netWorth),
-        money(point.income),
+        incomeMoney(point.income),
         money(point.expenses),
     )
     Row(
@@ -420,7 +436,7 @@ private fun MonthRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(money(point.netWorth), style = MaterialTheme.typography.bodyMedium)
             Text(
-                "${money(point.income)} / ${money(point.expenses)}",
+                "${incomeMoney(point.income)} / ${money(point.expenses)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

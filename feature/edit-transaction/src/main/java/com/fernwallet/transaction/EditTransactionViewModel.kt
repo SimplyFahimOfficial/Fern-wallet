@@ -84,8 +84,10 @@ import javax.inject.Inject
 import com.fernwallet.data.DataObserver
 import com.fernwallet.data.DataWriteEvent
 import com.fernwallet.data.db.DbTransactionRunner
+import com.fernwallet.domain.forms.FormIssue
+import com.fernwallet.domain.forms.FormValidators
 import com.fernwallet.legacy.LogoutLogic
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -122,7 +124,7 @@ class EditTransactionViewModel @Inject constructor(
     private val timeProvider: TimeProvider,
     private val dateTimePicker: DateTimePicker,
     private val creditCardRepository: CreditCardRepository,
-    private val undoController: UndoController,
+    private val undoController: NoticeController,
     private val dataObserver: DataObserver,
     private val transactionRunner: DbTransactionRunner,
     private val logoutLogic: LogoutLogic,
@@ -160,6 +162,9 @@ class EditTransactionViewModel @Inject constructor(
     private var backgroundProcessingStarted by mutableStateOf(false)
 
     private var customExchangeRateState by mutableStateOf(CustomExchangeRateState())
+
+    /** What stopped the last Save, shown under the amount until the user changes something. */
+    private var formIssues by mutableStateOf<List<FormIssue>>(emptyList())
 
     private var loadedTransaction: Transaction? = null
     private var editMode = false
@@ -305,6 +310,7 @@ class EditTransactionViewModel @Inject constructor(
             displayLoanHelper = getDisplayLoanHelper(),
             backgroundProcessingStarted = getBackgroundProcessingStarted(),
             customExchangeRateState = getCustomExchangeRateState(),
+            formError = formIssues.firstOrNull()?.error,
             tags = getTags(),
             transactionAssociatedTags = getTransactionAssociatedTags()
         )
@@ -411,6 +417,8 @@ class EditTransactionViewModel @Inject constructor(
 
     @Suppress("CyclomaticComplexMethod")
     override fun onEvent(event: EditTransactionViewEvent) {
+        // Anything the user changes may have fixed what was said.
+        if (event.mayFixFormIssue()) formIssues = emptyList()
         when (event) {
             is EditTransactionViewEvent.CreateAccount -> createAccount(event.data)
             is EditTransactionViewEvent.CreateCategory -> createCategory(event.data)
@@ -802,7 +810,7 @@ class EditTransactionViewModel @Inject constructor(
             Timber.e(e, "Saving the transaction failed; nothing was changed")
             false
         }
-        if (!saved) toaster.show(R.string.save_failed)
+        if (!saved) toaster.error(R.string.save_failed)
         return saved
     }
 
@@ -941,43 +949,26 @@ class EditTransactionViewModel @Inject constructor(
         }
     }
 
-    // Comment for push
-    @Suppress("ReturnCount")
+    // The reason is said under the amount (see the screen), not in a toast that is gone by the time it is read.
     private fun validTransaction(): Boolean {
-        if (hasChosenSameSourceAndDestinationAccountToTransfer()) {
-            viewModelScope.launch {
-                toaster.show(R.string.msg_source_account_destination_account_same_for_transfer)
-            }
-            return false
-        }
-        if (hasNotChosenAccountToTransfer()) {
-            viewModelScope.launch {
-                toaster.show(R.string.msg_select_account_to_transfer)
-            }
-            return false
-        }
-
-        if (amount == 0.0) {
-            viewModelScope.launch { toaster.show(R.string.save_enter_amount) }
-            return false
-        }
-        // A transfer between currencies needs a rate: without one, the destination amount would be 1:1.
-        if (transactionType == TransactionType.TRANSFER && customExchangeRateState.showCard &&
-            customExchangeRateState.convertedAmount == null
-        ) {
-            viewModelScope.launch { toaster.show(R.string.save_enter_exchange_rate) }
-            return false
-        }
-
-        return true
+        formIssues = FormValidators.transaction(
+            amount = amount,
+            isTransfer = transactionType == TransactionType.TRANSFER,
+            toAccountMissing = toAccount == null,
+            sameAccounts = toAccount == account,
+            rateMissing = customExchangeRateState.showCard && customExchangeRateState.convertedAmount == null,
+        )
+        return formIssues.isEmpty()
     }
 
-    private fun hasNotChosenAccountToTransfer(): Boolean {
-        return transactionType == TransactionType.TRANSFER && toAccount == null
-    }
-
-    private fun hasChosenSameSourceAndDestinationAccountToTransfer(): Boolean {
-        return transactionType == TransactionType.TRANSFER && toAccount == account
+    private fun EditTransactionViewEvent.mayFixFormIssue(): Boolean = when (this) {
+        is EditTransactionViewEvent.OnAmountChanged,
+        is EditTransactionViewEvent.OnAccountChanged,
+        is EditTransactionViewEvent.OnToAccountChanged,
+        is EditTransactionViewEvent.OnSetTransactionType,
+        is EditTransactionViewEvent.UpdateExchangeRate,
+        EditTransactionViewEvent.SwapAccounts -> true
+        else -> false
     }
 
     // Saves run one at a time (edit mode saves on every change); one that closes the screen, or a

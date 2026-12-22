@@ -21,13 +21,15 @@ fun AmountCurrencyB2Row(
     amount: Double,
     currency: String,
     amountFontWeight: FontWeight = FontWeight.ExtraBold,
-    textColor: Color = UI.colors.pureInverse
+    textColor: Color = UI.colors.pureInverse,
+    hidden: Boolean = false,
 ) {
     FernAmount(
         amount = amount.format(currency),
         currency = currency,
         amountStyle = UI.typo.nB2.copy(fontWeight = amountFontWeight),
         color = textColor,
+        hidden = hidden,
     )
 }
 
@@ -37,13 +39,15 @@ fun AmountCurrencyB1Row(
     amount: Double,
     currency: String,
     amountFontWeight: FontWeight = FontWeight.Bold,
-    textColor: Color = UI.colors.pureInverse
+    textColor: Color = UI.colors.pureInverse,
+    hidden: Boolean = false,
 ) {
     AmountCurrencyB1(
         amount = amount,
         currency = currency,
         amountFontWeight = amountFontWeight,
-        textColor = textColor
+        textColor = textColor,
+        hidden = hidden,
     )
 }
 
@@ -54,7 +58,9 @@ fun AmountCurrencyB1(
     currency: String,
     amountFontWeight: FontWeight = FontWeight.Bold,
     textColor: Color = UI.colors.pureInverse,
-    shortenBigNumbers: Boolean = false
+    shortenBigNumbers: Boolean = false,
+    hidden: Boolean = false,
+    onReveal: (() -> Unit)? = null,
 ) {
     val shortAmount = shortenBigNumbers && shouldShortAmount(amount)
     FernAmount(
@@ -63,6 +69,8 @@ fun AmountCurrencyB1(
         amountStyle = UI.typo.nB1.copy(fontWeight = amountFontWeight),
         color = textColor,
         amountModifier = Modifier.testTag("amount_currency_b1"),
+        hidden = hidden,
+        onReveal = onReveal,
     )
 }
 

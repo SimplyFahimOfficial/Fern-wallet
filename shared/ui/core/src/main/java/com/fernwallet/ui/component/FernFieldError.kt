@@ -47,6 +47,10 @@ fun FormError.messageRes(): Int = when (this) {
     FormError.NameRequired -> R.string.form_error_name_required
     FormError.AccountRequired -> R.string.form_error_account_required
     FormError.AmountRequired -> R.string.save_enter_amount
+    FormError.SameTransferAccounts -> R.string.msg_source_account_destination_account_same_for_transfer
+    FormError.ToAccountRequired -> R.string.msg_select_account_to_transfer
+    FormError.ExchangeRateRequired -> R.string.save_enter_exchange_rate
+    FormError.ScheduleRequired -> R.string.save_choose_start_and_interval
 }
 
 /** The same, for an editor's [FormError]: resolves the text here, so callers pass the error they have. */

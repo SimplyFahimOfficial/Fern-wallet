@@ -39,6 +39,8 @@ import com.fernwallet.domain.creditcard.CardStatement
 import com.fernwallet.navigation.CreditCardStatementScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 import java.math.BigDecimal
 
 @Composable
@@ -171,7 +173,13 @@ private fun IssuerComparison(difference: BigDecimal, currency: String) {
         )
     } else {
         Column {
-            val amount = difference.abs().money(currency)
+            val amount = if (LocalAmountPrivacy.current.balanceHidden) {
+                HiddenAmount
+            } else {
+                difference.abs().money(
+                    currency
+                )
+            }
             Text(
                 text = if (difference.signum() > 0) {
                     stringResource(R.string.cc_bank_higher, amount)

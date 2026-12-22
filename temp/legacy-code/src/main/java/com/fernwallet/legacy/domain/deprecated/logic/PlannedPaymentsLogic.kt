@@ -26,7 +26,7 @@ import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.legacy.datamodel.PlannedPaymentRule
 import com.fernwallet.legacy.datamodel.temp.toLegacyDomain
 import com.fernwallet.ui.R
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import com.fernwallet.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.fernwallet.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
@@ -52,7 +52,7 @@ class PlannedPaymentsLogic @Inject constructor(
     private val timeProvider: TimeProvider,
     private val transactionRunner: DbTransactionRunner,
     private val toaster: Toaster,
-    private val undoController: UndoController,
+    private val undoController: NoticeController,
     private val dataObserver: DataObserver,
     private val notifications: CreditCardNotifications,
 ) {
@@ -295,7 +295,7 @@ class PlannedPaymentsLogic @Inject constructor(
     }
 
     private suspend fun failed(): Boolean {
-        toaster.show(R.string.save_failed)
+        toaster.error(R.string.save_failed)
         return false
     }
 }

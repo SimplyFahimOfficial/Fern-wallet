@@ -82,6 +82,8 @@ import androidx.compose.ui.platform.LocalView
 import com.fernwallet.design.system.motion.FernHaptics
 import com.fernwallet.design.system.motion.pressScale
 import androidx.compose.ui.semantics.Role
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.hiddenAmount
 
 // Larger surfaces shrink less, so a pressed card reads as pressed, not as moving.
 private const val CardPressedScale = 0.98f
@@ -322,7 +324,8 @@ fun CashFlowInfo(
         )
 
         val cashflow = monthlyIncome - monthlyExpenses
-        if (cashflow != 0.0 && !hideBalance) {
+        // Income minus expenses: with either hidden, the visible part would give the hidden one away.
+        if (cashflow != 0.0 && !hideBalance && !hideIncome) {
             Spacer(Modifier.height(12.dp))
 
             CashflowChip(
@@ -394,7 +397,7 @@ private fun HomeBalanceAmountDisplay(
         ) {
             val style = UI.typo.nH1.style(fontWeight = FontWeight.ExtraBold, color = UI.colors.pureInverse)
             if (hidden) {
-                Text(text = "$currency ****", style = style)
+                Text(modifier = Modifier.hiddenAmount(), text = "$currency $HiddenAmount", style = style)
             } else {
                 // Exact amounts of 7+ digits don't fit at 40sp on a phone: step down instead of wrapping.
                 val fitted = if (format(balance).length > ExactBalanceMaxChars) style.copy(fontSize = 30.sp) else style
@@ -468,6 +471,7 @@ private fun IncomeExpenses(
             label = stringResource(R.string.income),
             currency = currency,
             amount = monthlyIncome,
+            hidden = hideIncome,
             testTag = "home_card_income"
         ) {
             if (hideIncome) {
@@ -489,6 +493,7 @@ private fun IncomeExpenses(
             label = stringResource(R.string.expenses),
             currency = currency,
             amount = monthlyExpenses.absoluteValue,
+            hidden = false,
             testTag = "home_card_expense",
         ) {
             nav.navigateTo(
@@ -516,6 +521,7 @@ private fun RowScope.HeaderCard(
     label: String,
     currency: String,
     amount: Double,
+    hidden: Boolean,
     testTag: String,
     onClick: () -> Unit,
 ) {
@@ -560,12 +566,22 @@ private fun RowScope.HeaderCard(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             val short = shouldShortAmount(amount)
+            val style = UI.typo.nB1.style(fontWeight = FontWeight.Bold, color = UI.colors.pureInverse)
+            if (hidden) {
+                // Not composed with the real value, so nothing can count up or be read while it is hidden.
+                Text(
+                    modifier = Modifier.alignByBaseline().hiddenAmount(),
+                    text = HiddenAmount,
+                    style = style,
+                )
+            } else {
             AnimatedAmountText(
                 modifier = Modifier.alignByBaseline(),
                 amount = amount,
                 format = { value: Double -> if (short) shortenAmount(value) else value.format(currency) },
-                style = UI.typo.nB1.style(fontWeight = FontWeight.Bold, color = UI.colors.pureInverse),
+                    style = style,
             )
+            }
             Spacer(Modifier.width(4.dp))
             Text(
                 modifier = Modifier.alignByBaseline(),

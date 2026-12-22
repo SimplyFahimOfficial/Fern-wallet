@@ -59,6 +59,9 @@ import com.fernwallet.navigation.PieChartStatisticScreen
 import com.fernwallet.navigation.ReportScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.hiddenAmount
 import com.fernwallet.ui.component.FernEmptyState
 import com.fernwallet.ui.rememberScrollPositionListState
 import com.fernwallet.wallet.domain.pure.data.IncomeExpensePair
@@ -197,12 +200,16 @@ private fun BoxWithConstraintsScope.UI(
 
             Spacer(Modifier.height(8.dp))
 
+            // The net (or the balance) is income minus expenses: it goes with either of them.
+            val privacy = LocalAmountPrivacy.current
             BalanceRow(
                 modifier = Modifier
                     .padding(start = 32.dp),
                 textColor = UI.colors.pureInverse,
                 currency = state.baseCurrency,
                 balance = state.balance,
+                hiddenMode = privacy.netHidden,
+                onReveal = privacy::revealNet,
                 balanceAmountPrefix = when {
                     state.balance > 0 -> "+"
                     else -> null
@@ -222,6 +229,7 @@ private fun BoxWithConstraintsScope.UI(
                     modifier = Modifier.padding(start = 32.dp, top = 4.dp),
                     balance = state.projectedBalance,
                     currency = state.baseCurrency,
+                    hidden = privacy.netHidden,
                 )
             }
 
@@ -389,10 +397,14 @@ private fun BoxWithConstraintsScope.UI(
 
 /** The net above if every planned transaction were paid (not a wallet balance either). */
 @Composable
-private fun ProjectedBalance(balance: Double, currency: String, modifier: Modifier = Modifier) {
+private fun ProjectedBalance(balance: Double, currency: String, hidden: Boolean, modifier: Modifier = Modifier) {
     Text(
-        modifier = modifier,
-        text = stringResource(R.string.reports_projected_balance, signedAmount(balance, currency), currency),
+        modifier = if (hidden) modifier.hiddenAmount() else modifier,
+        text = stringResource(
+            R.string.reports_projected_balance,
+            if (hidden) HiddenAmount else signedAmount(balance, currency),
+            currency,
+        ),
         style = UI.typo.c.style(color = UI.colors.gray),
     )
 }

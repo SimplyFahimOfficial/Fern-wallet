@@ -113,6 +113,7 @@ import kotlinx.collections.immutable.persistentListOf
 import java.math.BigDecimal
 import java.util.UUID
 import androidx.compose.ui.semantics.Role
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 
 @Composable
 fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
@@ -791,16 +792,22 @@ private fun Header(
             showCategoryModal = showCategoryModal
         )
 
+        // An account's balance is protected. A category's total is only income (and so protected as such)
+        // when it holds income.
+        val privacy = LocalAmountPrivacy.current
+        val balanceHidden = if (account != null) privacy.balanceHidden else privacy.incomeHidden && income > 0.0
+        val reveal = if (account != null) privacy::revealBalance else privacy::revealIncome
         BalanceRow(
             modifier = Modifier
                 .padding(start = 32.dp)
                 .testTag("balance")
                 .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
-                    onBalanceClick()
+                    if (balanceHidden) reveal() else onBalanceClick()
                 },
             textColor = contrastColor,
             currency = currency,
             balance = balance,
+            hiddenMode = balanceHidden,
             balanceAmountPrefix = if (category != null) {
                 balancePrefix(
                     income = income,
@@ -818,11 +825,12 @@ private fun Header(
                     .graphicsLayer { alpha = if (balanceBaseCurrency == null) 0f else 1f }
                     .padding(start = 32.dp)
                     .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
-                        onBalanceClick()
+                        if (balanceHidden) reveal() else onBalanceClick()
                     },
                 textColor = accountPaint?.secondaryInk ?: itemColor.dynamicContrast(),
                 currency = baseCurrency,
                 balance = balanceBaseCurrency ?: 0.0,
+                hiddenMode = balanceHidden,
                 balanceAmountPrefix = if (category != null) {
                     balancePrefix(
                         income = income,

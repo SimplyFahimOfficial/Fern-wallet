@@ -179,7 +179,7 @@ class InsightsScreenTest {
             .fetchSemanticsNodes().joinToString { it.config[SemanticsProperties.ContentDescription].joinToString() }
         allDescriptions.contains("10,900") shouldBe false
         allDescriptions.contains("9,800") shouldBe false
-        allDescriptions.contains("\u2022\u2022\u2022") shouldBe true
+        allDescriptions.contains("\u2022\u2022\u2022\u2022") shouldBe true
     }
 
     @Test

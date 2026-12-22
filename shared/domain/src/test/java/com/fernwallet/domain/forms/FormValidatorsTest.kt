@@ -55,4 +55,37 @@ class FormValidatorsTest {
         issues.errorFor(FormField.Account) shouldBe FormError.AccountRequired
         issues.errorFor(FormField.Amount) shouldBe null
     }
+
+    @Test
+    fun `a transfer says what is wrong with its accounts first, then the amount, then the rate`() {
+        FormValidators.transaction(
+            amount = 0.0, isTransfer = true, toAccountMissing = true, sameAccounts = false, rateMissing = true,
+        ).map { it.error } shouldBe listOf(
+            FormError.ToAccountRequired,
+            FormError.AmountRequired,
+            FormError.ExchangeRateRequired,
+        )
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = true, toAccountMissing = false, sameAccounts = true, rateMissing = false,
+        ) shouldBe listOf(FormIssue(FormField.ToAccount, FormError.SameTransferAccounts))
+    }
+
+    @Test
+    fun `an income or an expense only needs an amount, whatever the transfer fields say`() {
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = false, toAccountMissing = true, sameAccounts = true, rateMissing = true,
+        ) shouldBe emptyList()
+        FormValidators.transaction(
+            amount = 0.0, isTransfer = false, toAccountMissing = false, sameAccounts = false, rateMissing = false,
+        ) shouldBe listOf(FormIssue(FormField.Amount, FormError.AmountRequired))
+    }
+
+    @Test
+    fun `a planned payment needs an amount and a schedule`() {
+        FormValidators.plannedPayment(amount = 0.0, hasSchedule = false).map { it.field } shouldBe
+            listOf(FormField.Amount, FormField.Schedule)
+        FormValidators.plannedPayment(amount = 9.0, hasSchedule = true) shouldBe emptyList()
+        FormValidators.plannedPayment(amount = 9.0, hasSchedule = false).errorFor(FormField.Schedule) shouldBe
+            FormError.ScheduleRequired
+    }
 }

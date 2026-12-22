@@ -324,7 +324,7 @@ class ImportViewModel @Inject constructor(
                 }
                 finish(screen, onboardingViewModel)
             } else {
-                toaster.show(R.string.undo_import_failed)
+                toaster.error(R.string.undo_import_failed)
                 _importStep.value = ImportStep.RESULT
             }
         }

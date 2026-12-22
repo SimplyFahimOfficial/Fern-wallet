@@ -22,7 +22,7 @@ import com.fernwallet.data.repository.fake.fakeRepositoryMemoFactory
 import com.fernwallet.data.repository.mapper.AccountMapper
 import com.fernwallet.data.repository.mapper.TagMapper
 import com.fernwallet.data.repository.mapper.TransactionMapper
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import com.fernwallet.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import io.mockk.every
@@ -46,11 +46,11 @@ class PlannedPaymentsFixture(val context: Context, val db: FernRoomDatabase) {
     val clock = Clock(Instant.parse("2027-03-10T08:00:00Z"))
     val prefs = SharedPrefs(context)
 
-    /** What the logic offered Undo for: a message and its action (UndoController itself is tested elsewhere). */
+    /** What the logic offered Undo for: a message and its action (NoticeController itself is tested elsewhere). */
     class Offer(val text: Int, val undo: suspend () -> Unit)
 
     val offers = mutableListOf<Offer>()
-    val undo: UndoController = mockk(relaxed = true) {
+    val undo: NoticeController = mockk(relaxed = true) {
         every { show(any(), any(), any()) } answers { offers += Offer(firstArg(), thirdArg()) }
     }
     val notifications = CreditCardNotifications(context, prefs)

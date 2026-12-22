@@ -32,6 +32,8 @@ import com.fernwallet.design.system.appearance.get
 import com.fernwallet.domain.insights.InsightsResult
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.component.chart.ChartLine
 import com.fernwallet.ui.component.chart.TrendLineChart
 import com.fernwallet.ui.component.chart.compactAmount
@@ -54,7 +56,9 @@ internal fun InsightsCard(
     val now = points.last()
     val currency = insights.baseCurrency
     fun money(value: BigDecimal) =
-        if (hidden) "\u2022\u2022\u2022" else "${value.toDouble().format(currency)} $currency"
+        if (hidden) HiddenAmount else "${value.toDouble().format(currency)} $currency"
+    val incomeHidden = hidden || LocalAmountPrivacy.current.incomeHidden
+    fun incomeMoney(value: BigDecimal) = if (incomeHidden) HiddenAmount else money(value)
     val zone = LocalTimeProvider.current.getZoneId()
     val labels = remember(points) {
         val formatter = DateTimeFormatter.ofPattern("LLL yy", Locale.getDefault())
@@ -104,7 +108,7 @@ internal fun InsightsCard(
                 selectedDescription = selectedText,
                 previousLabel = stringResource(R.string.insights_previous_month),
                 nextLabel = stringResource(R.string.insights_next_month),
-                format = { if (hidden) "\u2022\u2022\u2022" else compactAmount(it) },
+                format = { if (hidden) HiddenAmount else compactAmount(it) },
                 height = 120.dp,
             )
             Text(
@@ -114,7 +118,11 @@ internal fun InsightsCard(
             )
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = stringResource(R.string.insights_card_this_month, money(now.income), money(now.expenses)),
+                    text = stringResource(
+                        R.string.insights_card_this_month,
+                        incomeMoney(now.income),
+                        money(now.expenses)
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

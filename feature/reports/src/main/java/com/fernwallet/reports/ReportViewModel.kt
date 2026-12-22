@@ -524,7 +524,7 @@ class ReportViewModel @Inject constructor(
                             )
                         }
                     ).fold(
-                        ifLeft = { toaster.show(R.string.export_failed) },
+                        ifLeft = { toaster.error(R.string.export_failed) },
                         ifRight = { (context as RootScreen).shareCSVFile(fileUri = fileUri) },
                     )
                 }

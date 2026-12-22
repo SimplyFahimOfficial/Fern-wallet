@@ -37,6 +37,8 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.domain.creditcard.StatementStatus
 import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.hiddenAmount
 import java.time.LocalDate
 
 /** Card row in the Accounts list: who issued it, what's owed, what's left, when it's due. */
@@ -117,7 +119,8 @@ fun CreditCardTile(
                     style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = if (hideAmounts) HIDDEN else tile.outstanding.abs().money(tile.currency),
+                    modifier = if (hideAmounts) Modifier.hiddenAmount() else Modifier,
+                    text = if (hideAmounts) HiddenAmount else tile.outstanding.abs().money(tile.currency),
                     style = UI.typo.nB1.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
                 )
             }
@@ -197,10 +200,10 @@ fun DueChip(
         StatementStatus.NOTHING_DUE -> stringResource(R.string.cc_status_nothing_due)
         StatementStatus.OVERDUE -> stringResource(
             R.string.cc_overdue_amount,
-            if (hideAmounts) HIDDEN else due.remaining.money(currency)
+            if (hideAmounts) HiddenAmount else due.remaining.money(currency)
         )
         else -> {
-            val amount = if (hideAmounts) HIDDEN else due.remaining.money(currency)
+            val amount = if (hideAmounts) HiddenAmount else due.remaining.money(currency)
             due.dueDate?.let {
                 if (it == today) {
                     stringResource(R.string.cc_due_today_amount, amount)
@@ -220,7 +223,6 @@ fun DueChip(
     )
 }
 
-private const val HIDDEN = "••••"
 private const val TintAlpha = 0.12f
 private const val TintAlphaClosed = 0.06f
 private const val WashEndFraction = 0.35f

@@ -58,7 +58,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.yield
 import java.nio.file.Files
 import com.fernwallet.ui.R
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import com.fernwallet.wallet.domain.deprecated.logic.PlannedPaymentsLogic
 import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import io.kotest.matchers.string.shouldContain
@@ -182,7 +182,7 @@ class AtomicWritesRoomTest {
             timeProvider = clock,
             transactionRunner = RoomDbTransactionRunner(db),
             toaster = toaster,
-            undoController = UndoController(),
+            undoController = NoticeController(),
             dataObserver = DataObserver(),
             notifications = CreditCardNotifications(context, SharedPrefs(context)),
         )
@@ -206,7 +206,7 @@ class AtomicWritesRoomTest {
         db.transactionDao.findById(planned.id) shouldBe planned
         db.plannedPaymentRuleDao.findById(oneTimeRule.id) shouldBe oneTimeRule
         updated shouldBe false
-        coVerify { toaster.show(R.string.save_failed) }
+        coVerify { toaster.error(R.string.save_failed) }
     }
 
     @Test
@@ -298,7 +298,7 @@ class AtomicWritesRoomTest {
         userDao = userDao,
         exchangeRatesWriter = db.writeExchangeRatesDao,
         mediaFiles = mediaFiles,
-        undoController = UndoController(),
+        undoController = NoticeController(),
         autoBackup = mockk(relaxed = true),
     )
 
@@ -536,7 +536,7 @@ class AtomicWritesRoomTest {
 
     @Test
     fun undoShownBeforeAWipe_isRefused(): Unit = runBlocking {
-        val undo = UndoController()
+        val undo = NoticeController()
         var restored = false
         undo.show(R.string.transaction_deleted) { restored = true }
         val message = undo.current!!

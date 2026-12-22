@@ -31,8 +31,8 @@ import com.fernwallet.data.transfer.OrphanTransferChoice
 import com.fernwallet.data.transfer.OrphanTransfers
 import com.fernwallet.legacy.utils.toSummary
 import com.fernwallet.ui.R
+import com.fernwallet.ui.notice.NoticeController
 import com.fernwallet.ui.transfers.OrphanTransfersDialog
-import com.fernwallet.ui.undo.UndoController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filter
@@ -138,7 +138,7 @@ private fun AttentionNotice(
 @HiltViewModel
 class OrphanTransfersRecoveryViewModel @Inject constructor(
     private val backupDataUseCase: BackupDataUseCase,
-    private val undoController: UndoController,
+    private val undoController: NoticeController,
     private val toaster: Toaster,
     private val resourceProvider: ResourceProvider,
     dataObserver: DataObserver,
@@ -258,12 +258,12 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
             if (repair != null) {
                 orphans = null
                 undoController.show(text = R.string.orphan_recovery_done) {
-                    if (!backupDataUseCase.undoOrphanRepair(repair)) toaster.show(R.string.orphan_recovery_undo_failed)
+                    if (!backupDataUseCase.undoOrphanRepair(repair)) toaster.error(R.string.orphan_recovery_undo_failed)
                     reload()
                 }
             } else {
                 // Stale preview or a failed write: nothing changed. Show what is there now.
-                toaster.show(R.string.orphan_recovery_failed)
+                toaster.error(R.string.orphan_recovery_failed)
                 reload()
             }
         }

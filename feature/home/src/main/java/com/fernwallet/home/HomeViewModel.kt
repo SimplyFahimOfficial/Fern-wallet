@@ -72,9 +72,9 @@ import com.fernwallet.base.legacy.refreshWidget
 import com.fernwallet.data.model.TransactionId
 import com.fernwallet.data.repository.TransactionRepository
 import com.fernwallet.ui.R
-import com.fernwallet.ui.undo.UndoController
 import com.fernwallet.widget.balance.WalletBalanceWidgetReceiver
 import com.fernwallet.data.DataWriteEvent
+import com.fernwallet.ui.notice.NoticeController
 
 @Stable
 @HiltViewModel
@@ -103,7 +103,7 @@ class HomeViewModel @Inject constructor(
     private val timeConverter: TimeConverter,
     private val dataObserver: DataObserver,
     private val transactionRepo: TransactionRepository,
-    private val undoController: UndoController,
+    private val undoController: NoticeController,
     private val sharedPrefs: SharedPrefs,
     private val supportCardsDataSource: SupportCardsDataSource,
     @ApplicationContext appContext: Context,

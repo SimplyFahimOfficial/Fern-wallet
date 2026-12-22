@@ -266,6 +266,7 @@ fun BoxWithConstraintsScope.HomeUi(
         balance = uiState.balance.toDouble(),
         currency = baseCurrency,
         buffer = uiState.buffer.amount.toDouble(),
+        hideBalance = uiState.hideBalance,
         onSwitchTheme = {
             onEvent(HomeEvent.SwitchTheme)
         },
@@ -545,6 +546,8 @@ fun BoxWithConstraintsScope.HomeSampleUi(
     tabSelected: Boolean = true,
     // The optional one-line rows (DSN-03), with enough sample rows to show how many fit.
     compactRows: Boolean = false,
+    // "Hide balance" and "Hide income" both on.
+    hidden: Boolean = false,
 ) {
     val everyday = com.fernwallet.legacy.datamodel.Account(
         name = "Everyday",
@@ -642,8 +645,8 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                     expanded = false,
                 ),
                 period = TimePeriod(month = Month.monthsList()[2], year = 2025),
-                hideBalance = false,
-                hideIncome = false,
+                hideBalance = hidden,
+                hideIncome = hidden,
                 expanded = true,
                 celebrateSavingsGoal = false,
                 supportCards = if (overlay == HomeSampleOverlay.MoreMenuCardsDismissed) {
@@ -676,12 +679,17 @@ private fun BoxWithConstraintsScope.PreviewHomeTab(isDark: Boolean = false) {
 /** For screenshot testing */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
-fun HomeUiTest(isDark: Boolean, overlay: HomeSampleOverlay = HomeSampleOverlay.None, compactRows: Boolean = false) {
+fun HomeUiTest(
+    isDark: Boolean,
+    overlay: HomeSampleOverlay = HomeSampleOverlay.None,
+    compactRows: Boolean = false,
+    hidden: Boolean = false,
+) {
     val theme = when (isDark) {
         true -> Theme.DARK
         false -> Theme.LIGHT
     }
     FernWalletPreview(theme) {
-        HomeSampleUi(overlay = overlay, compactRows = compactRows)
+        HomeSampleUi(overlay = overlay, compactRows = compactRows, hidden = hidden)
     }
 }

@@ -1,9 +1,17 @@
 package com.fernwallet.domain.forms
 
 /** The fields an editor can mark invalid, in the order they appear on screen (INT-03). */
-enum class FormField { Name, Account, Amount }
+enum class FormField { Name, Account, Amount, ToAccount, Rate, Schedule }
 
-enum class FormError { NameRequired, AccountRequired, AmountRequired }
+enum class FormError {
+    NameRequired,
+    AccountRequired,
+    AmountRequired,
+    SameTransferAccounts,
+    ToAccountRequired,
+    ExchangeRateRequired,
+    ScheduleRequired,
+}
 
 data class FormIssue(val field: FormField, val error: FormError)
 
@@ -27,6 +35,30 @@ object FormValidators {
     fun loanRecord(amount: Double, hasAccount: Boolean): List<FormIssue> = listOfNotNull(
         accountIssue(hasAccount),
         amountIssue(amount),
+    )
+
+    /**
+     * A transaction, in the order the editor shows it: the transfer's accounts, the amount, then the rate a
+     * transfer between currencies needs (without one the destination amount would be 1:1).
+     */
+    @Suppress("LongParameterList")
+    fun transaction(
+        amount: Double,
+        isTransfer: Boolean,
+        toAccountMissing: Boolean,
+        sameAccounts: Boolean,
+        rateMissing: Boolean,
+    ): List<FormIssue> = listOfNotNull(
+        if (isTransfer && sameAccounts) FormIssue(FormField.ToAccount, FormError.SameTransferAccounts) else null,
+        if (isTransfer && toAccountMissing) FormIssue(FormField.ToAccount, FormError.ToAccountRequired) else null,
+        amountIssue(amount),
+        if (isTransfer && rateMissing) FormIssue(FormField.Rate, FormError.ExchangeRateRequired) else null,
+    )
+
+    /** A planned payment needs an amount and a schedule (a start date, and an interval when it repeats). */
+    fun plannedPayment(amount: Double, hasSchedule: Boolean): List<FormIssue> = listOfNotNull(
+        amountIssue(amount),
+        if (!hasSchedule) FormIssue(FormField.Schedule, FormError.ScheduleRequired) else null,
     )
 
     private fun nameIssue(name: String): FormIssue? =

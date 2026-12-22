@@ -37,6 +37,8 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.navigation.PayCreditCardScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 
 @Composable
 fun PayCreditCardScreenImpl(screen: PayCreditCardScreen) {
@@ -185,6 +187,7 @@ private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
         state.outstanding.takeIf { it.signum() > 0 }?.let { stringResource(R.string.cc_quick_full) to it },
     ).distinctBy { it.second.stripTrailingZeros() }
     if (options.isEmpty()) return
+    val hidden = LocalAmountPrivacy.current.balanceHidden
     Row(
         modifier = Modifier
             .horizontalScroll(rememberScrollState())
@@ -193,7 +196,7 @@ private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
     ) {
         options.forEach { (label, value) ->
             ChoiceChip(
-                text = "$label · ${value.money(state.currency)}",
+                text = "$label · ${if (hidden) HiddenAmount else value.money(state.currency)}",
                 selected = CardFormValidator.parseAmount(state.amount)?.compareTo(value) == 0,
                 onClick = { onEvent(PayEvent.Amount(CardFormValidator.formatAmount(value))) }
             )

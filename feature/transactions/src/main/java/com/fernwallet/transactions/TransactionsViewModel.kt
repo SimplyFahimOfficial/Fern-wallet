@@ -840,7 +840,7 @@ class TransactionsViewModel @Inject constructor(
                     throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Account deletion failed; nothing was changed")
-                    toaster.show(R.string.orphan_recovery_failed)
+                    toaster.error(R.string.orphan_recovery_failed)
                 } finally {
                     deletion.finished()
                 }
@@ -855,7 +855,7 @@ class TransactionsViewModel @Inject constructor(
             } catch (e: Exception) {
                 // One database transaction: it rolled back, and the screen stays open on the category.
                 Timber.e(e, "Category deletion failed; nothing was changed")
-                toaster.show(R.string.orphan_recovery_failed)
+                toaster.error(R.string.orphan_recovery_failed)
             }
         }
     }
