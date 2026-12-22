@@ -65,30 +65,37 @@ internal class GuardedHttp(
     private val budget: FetchBudget = FetchBudget(),
 ) {
     /**
-     * GETs [first], following up to [Limits.Redirects] redirects. [allow] says whether an address may be
-     * contacted at all and throws [ImportException] (with the site to ask the user about) when not.
-     * Images may be up to [Limits.ImageBytes]; anything else (a page) is cut at [Limits.HtmlBytes].
+     * GETs [first], following up to [Limits.Redirects] redirects in all. [followed] is how many redirects the chain
+     * already used before [first] (a resume after consent or a retry starts at the hop that stopped, not at zero).
+     * [allow] says whether an address may be contacted at all and throws [ImportException] (with the site to ask
+     * the user about) when not. Images may be up to [Limits.ImageBytes]; anything else (a page) is cut at
+     * [Limits.HtmlBytes].
      */
-    suspend fun get(first: HttpUrl, allow: (HttpUrl) -> Unit): Fetched {
+    suspend fun get(first: HttpUrl, allow: (HttpUrl) -> Unit, followed: Int = 0): Fetched {
         var url = first
-        repeat(Limits.Redirects + 1) {
-            when (val step = hop(url, allow)) {
+        var used = followed
+        while (true) {
+            when (val step = hop(url, allow, used)) {
                 is Step.Body -> return Fetched(url, step.bytes)
-                is Step.Redirect ->
+                is Step.Redirect -> {
+                    if (++used > Limits.Redirects) throw ImportException(ImportError.TooManyRedirects)
                     url = url.resolve(step.location) ?: throw ImportException(ImportError.InvalidAddress)
+                }
             }
         }
-        throw ImportException(ImportError.TooManyRedirects)
     }
 
-    /** One request of the chain. A refusal or failure remembers this hop, so a later consent or retry resumes here. */
-    private suspend fun hop(url: HttpUrl, allow: (HttpUrl) -> Unit): Step {
+    /**
+     * One request of the chain, reached after [used] redirects. A refusal or failure remembers this hop and that
+     * count, so a later consent or retry resumes here with the redirects that are left.
+     */
+    private suspend fun hop(url: HttpUrl, allow: (HttpUrl) -> Unit, used: Int): Step {
         ImportUrls.ensureSafe(url)
         return try {
             allow(url)
             request(url)
         } catch (e: ImportException) {
-            throw e.failedAt(url)
+            throw e.failedAt(url, used)
         }
     }
 

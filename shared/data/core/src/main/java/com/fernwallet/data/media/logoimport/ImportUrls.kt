@@ -31,9 +31,14 @@ class ImportException(val error: ImportError, val host: String? = null) : java.i
     internal var at: HttpUrl? = null
         private set
 
-    /** This failure, remembered as happening at [url] (the first address wins if it was already set). */
-    internal fun failedAt(url: HttpUrl): ImportException = ImportException(error, host).also {
+    /** How many redirects were followed to reach [at]; a resume there continues from this count, not from zero. */
+    internal var redirects: Int = 0
+        private set
+
+    /** This failure, remembered as happening at [url] after [followed] redirects (the first address wins). */
+    internal fun failedAt(url: HttpUrl, followed: Int): ImportException = ImportException(error, host).also {
         it.at = at ?: url
+        it.redirects = if (at == null) followed else redirects
         it.initCause(this)
     }
 }

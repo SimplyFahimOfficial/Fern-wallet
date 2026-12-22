@@ -70,14 +70,15 @@ class LogoImportSession internal constructor(
 
     /**
      * An image to download. [resume] is where an earlier attempt stopped, after redirects: the failing host's
-     * address, so a retry or a consent asks that host and does not walk the whole chain again.
+     * address, so a retry or a consent asks that host and does not walk the whole chain again. [redirects] is how
+     * many of the chain's redirects that attempt already used; the limit is for the whole chain, not per attempt.
      */
-    private class ImageTask(val hint: LogoHint, val resume: HttpUrl? = null) : Task {
+    private class ImageTask(val hint: LogoHint, val resume: HttpUrl? = null, val redirects: Int = 0) : Task {
         override val key: String = hint.url.toString()
         val start: HttpUrl get() = resume ?: hint.url
     }
 
-    private class ManifestTask(val url: HttpUrl) : Task {
+    private class ManifestTask(val url: HttpUrl, val redirects: Int = 0) : Task {
         override val key: String = "manifest:$url"
     }
 
@@ -145,6 +146,9 @@ class LogoImportSession internal constructor(
         block()
     }
 
+    /** The redirects used when [e] stopped this task: counted at the hop that failed, else as before this try. */
+    private fun ImageTask.redirectsAfter(e: ImportException): Int = if (e.at != null) e.redirects else redirects
+
     private fun ImageTask.host(): String = ImportUrls.consentHost(start.host)
 
     @Suppress("ReturnCount", "ThrowsCount") // each early exit is a distinct outcome of the discovery
@@ -190,7 +194,7 @@ class LogoImportSession internal constructor(
     private suspend fun extend(tasks: List<Task>): LogoDiscovery {
         val before = loaded.size
         val manifestImages = tasks.filterIsInstance<ManifestTask>()
-            .flatMap { manifestHints(it.url) }.let(::dispatch).map { ImageTask(it) }
+            .flatMap { manifestHints(it.url, it.redirects) }.let(::dispatch).map { ImageTask(it) }
         loadTasks(tasks.filterIsInstance<ImageTask>() + manifestImages)
         return snapshot(note = if (loaded.size > before) null else runError ?: ImportError.NoImages)
     }
@@ -223,13 +227,15 @@ class LogoImportSession internal constructor(
      * host that needs consent waits for it (resuming where it was refused); one that is missing or broken only means
      * fewer candidates. Cancelling leaves a waiting manifest where it is.
      */
-    private suspend fun manifestHints(manifestUrl: HttpUrl): List<LogoHint> = try {
-        val manifest = withinDeadline { download(manifestUrl) }
+    private suspend fun manifestHints(manifestUrl: HttpUrl, redirects: Int = 0): List<LogoHint> = try {
+        val manifest = withinDeadline { download(manifestUrl, redirects = redirects) }
         unwait(ManifestTask(manifestUrl).key)
         LogoHints.fromManifest(String(manifest.bytes, Charsets.UTF_8), manifest.url)
     } catch (e: ImportException) {
         unwait(ManifestTask(manifestUrl).key)
-        if (e.error == ImportError.ExternalSite) wait(e.host.orEmpty(), ManifestTask(e.at ?: manifestUrl))
+        if (e.error == ImportError.ExternalSite) {
+            wait(e.host.orEmpty(), ManifestTask(e.at ?: manifestUrl, if (e.at != null) e.redirects else redirects))
+        }
         emptyList()
     }
 
@@ -250,9 +256,9 @@ class LogoImportSession internal constructor(
         }
     }
 
-    private suspend fun download(url: HttpUrl, key: String = url.toString()): Fetched {
+    private suspend fun download(url: HttpUrl, key: String = url.toString(), redirects: Int = 0): Fetched {
         downloads[key]?.let { return it }
-        return http.get(url, ::allowed).also { downloads[key] = it }
+        return http.get(url, ::allowed, redirects).also { downloads[key] = it }
     }
 
     /**
@@ -308,7 +314,7 @@ class LogoImportSession internal constructor(
         val key = task.key
         if (key in failed || loaded.containsKey(key)) return unwait(key)
         val fetched = try {
-            download(task.start, key)
+            download(task.start, key, task.redirects)
         } catch (e: ImportException) {
             noteFailure(task, e)
             if (task.hint.source == LogoSource.Direct && e.error != ImportError.ExternalSite) throw e
@@ -334,10 +340,10 @@ class LogoImportSession internal constructor(
         when {
             e.error == ImportError.ExternalSite -> {
                 retrying.remove(key)
-                wait(e.host.orEmpty(), ImageTask(task.hint, e.at ?: task.resume))
+                wait(e.host.orEmpty(), ImageTask(task.hint, e.at ?: task.resume, task.redirectsAfter(e)))
             }
             e.error in Transient && (attempts.merge(key, 1, Int::plus) ?: 1) < MaxAttempts ->
-                retrying[key] = ImageTask(task.hint, e.at ?: task.resume)
+                retrying[key] = ImageTask(task.hint, e.at ?: task.resume, task.redirectsAfter(e))
             else -> {
                 retrying.remove(key)
                 failed += key

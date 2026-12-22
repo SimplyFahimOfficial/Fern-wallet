@@ -2,6 +2,7 @@
 
 package com.fernwallet.data.media.logoimport
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
@@ -319,6 +320,137 @@ class LogoImportConsentTest {
         retried.retryHosts shouldBe emptyList()
         web.requests.count { "www.example.com/logo.png" in it } shouldBe 1
         web.requests.count { it.endsWith("/l/logo.png") } shouldBe 2 // the failure, then the retry; the refusal was no request
+    }
+
+    private val a = "https://cdn.a-example.net"
+    private val b = "https://cdn.b-example.org"
+
+    private fun json(url: String, body: String) {
+        web.routes[url] = FakeWeb.Reply(body = body.toByteArray(), type = "application/json")
+    }
+
+    // ---- the three-redirect limit counts every hop, across consents, resumes and retries ----
+
+    @Test
+    fun `an image may use three redirects in total across two consented hosts`() {
+        pageWith("""<link rel="apple-touch-icon" href="/logo.png">""")
+        web.redirect("https://www.example.com/logo.png", "$a/1") // redirect 1, then a is asked about
+        web.redirect("$a/1", "$b/2") // 2, then b is asked about
+        web.redirect("$b/2", "$b/3") // 3
+        web.image("$b/3", TestImages.png(180))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }.externalHosts shouldBe listOf("cdn.a-example.net")
+
+        runBlocking { session.allow("cdn.a-example.net") }.externalHosts shouldBe listOf("cdn.b-example.org")
+        val done = runBlocking { session.allow("cdn.b-example.org") }
+
+        done.candidates shouldHaveSize 1
+    }
+
+    @Test
+    fun `a fourth redirect fails even when each earlier redirect was a separate consent`() {
+        pageWith("""<link rel="apple-touch-icon" href="/logo.png">""")
+        web.redirect("https://www.example.com/logo.png", "$a/1")
+        web.redirect("$a/1", "$b/2")
+        web.redirect("$b/2", "$b/3")
+        web.redirect("$b/3", "$b/4") // the fourth
+        web.image("$b/4", TestImages.png(180))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+        runBlocking { session.allow("cdn.a-example.net") }
+
+        val done = runBlocking { session.allow("cdn.b-example.org") }
+
+        done.candidates shouldBe emptyList()
+        done.note shouldBe ImportError.TooManyRedirects
+        web.requests.none { it == "$b/4" } shouldBe true // refused before it was requested
+    }
+
+    @Test
+    fun `a manifest keeps its redirect count when it waits for consent`() {
+        pageWith("""<link rel="manifest" href="/m.json">""")
+        web.redirect("https://www.example.com/m.json", "$a/1")
+        web.redirect("$a/1", "$b/2")
+        web.redirect("$b/2", "$b/3")
+        web.redirect("$b/3", "$b/4") // the fourth
+        json("$b/4", """{"icons":[{"src":"/i.png","sizes":"192x192"}]}""")
+        web.image("$b/i.png", TestImages.png(192))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+        runBlocking { session.allow("cdn.a-example.net") }
+
+        val done = runBlocking { session.allow("cdn.b-example.org") }
+
+        done.candidates shouldBe emptyList()
+        web.requests.none { it == "$b/4" } shouldBe true
+    }
+
+    @Test
+    fun `a manifest may use three redirects in total across two consented hosts`() {
+        pageWith("""<link rel="manifest" href="/m.json">""")
+        web.redirect("https://www.example.com/m.json", "$a/1")
+        web.redirect("$a/1", "$b/2")
+        web.redirect("$b/2", "$b/3")
+        json("$b/3", """{"icons":[{"src":"/i.png","sizes":"192x192"}]}""")
+        web.image("$b/i.png", TestImages.png(192))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+        runBlocking { session.allow("cdn.a-example.net") }
+
+        runBlocking { session.allow("cdn.b-example.org") }.candidates.map { it.source } shouldBe listOf(LogoSource.Manifest)
+    }
+
+    @Test
+    fun `a retry resumes with the redirects already used`() {
+        pageWith("""<link rel="apple-touch-icon" href="/logo.png">""")
+        web.redirect("https://www.example.com/logo.png", "$a/1") // redirect 1
+        web.redirect("$a/1", "$a/2") // 2
+        web.redirect("$a/2", "$a/3") // 3, answered only on the second try
+        web.redirect("$a/3", "$a/4") // the fourth
+        web.image("$a/4", TestImages.png(180))
+        web.failing["$a/2"] = 1
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+        runBlocking { session.allow("cdn.a-example.net") }.retryHosts shouldBe listOf("cdn.a-example.net")
+
+        val retried = runBlocking { session.allow("cdn.a-example.net") }
+
+        retried.candidates shouldBe emptyList()
+        retried.note shouldBe ImportError.TooManyRedirects
+        web.requests.none { it == "$a/4" } shouldBe true
+    }
+
+    @Test
+    fun `a redirected first page counts the redirects of every consent`() {
+        web.redirect("https://example.com/", "$a/1")
+        web.redirect("$a/1", "$b/2")
+        web.redirect("$b/2", "$b/3")
+        web.redirect("$b/3", "$b/4") // the fourth
+        web.html("$b/4", """<link rel="apple-touch-icon" href="/a.png">""")
+        val session = web.session()
+        runBlocking { session.discover("example.com") }.externalHosts shouldBe listOf("cdn.a-example.net")
+        runBlocking { session.allow("cdn.a-example.net") }.externalHosts shouldBe listOf("cdn.b-example.org")
+
+        shouldThrow<ImportException> { runBlocking { session.allow("cdn.b-example.org") } }.error shouldBe
+            ImportError.TooManyRedirects
+        web.requests.none { it == "$b/4" } shouldBe true
+    }
+
+    @Test
+    fun `cancelling after a redirected page was read leaves its icons to resume`() {
+        web.redirect("https://example.com/", "https://brand.io/", 301)
+        web.html("https://brand.io/", """<link rel="apple-touch-icon" href="/a.png">""")
+        web.image("https://brand.io/a.png", TestImages.png(180))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }.externalHosts shouldBe listOf("brand.io")
+
+        // The page is read and discovery moved on; the cancel comes while its icon downloads.
+        cancelWhileRequesting("https://brand.io/a.png") { session.allow("brand.io") }
+        val resumed = runBlocking { session.allow("brand.io") }
+
+        resumed.candidates shouldHaveSize 1
+        resumed.externalHosts shouldBe emptyList()
+        web.requests.count { it == "https://brand.io/" } shouldBe 1 // the page is read once, not again on resume
     }
 
     @Test
