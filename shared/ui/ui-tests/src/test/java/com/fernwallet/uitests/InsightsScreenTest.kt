@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -34,6 +35,9 @@ import com.fernwallet.domain.insights.InsightsSpan
 import com.fernwallet.domain.insights.TrendPoint
 import com.fernwallet.domain.insights.TrendSeries
 import com.fernwallet.legacy.FernWalletPreview
+import com.fernwallet.ui.amount.AmountPrivacy
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.ProvideAmountPrivacy
 import com.fernwallet.ui.component.chart.ChartMotion
 import com.fernwallet.ui.component.chart.ChartMotionEffect
 import io.kotest.assertions.withClue
@@ -179,7 +183,80 @@ class InsightsScreenTest {
             .fetchSemanticsNodes().joinToString { it.config[SemanticsProperties.ContentDescription].joinToString() }
         allDescriptions.contains("10,900") shouldBe false
         allDescriptions.contains("9,800") shouldBe false
-        allDescriptions.contains("\u2022\u2022\u2022") shouldBe true
+        // Spoken as "Amount hidden", never as four bullet characters.
+        allDescriptions.contains("Amount hidden") shouldBe true
+        allDescriptions.contains("\u2022") shouldBe false
+    }
+
+    private fun showWithSettings(
+        hideBalance: Boolean,
+        hideIncome: Boolean,
+        state: BalanceState,
+        events: MutableList<BalanceEvent> = mutableListOf(),
+    ): MutableList<BalanceEvent> {
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                ProvideAmountPrivacy(hideBalance, hideIncome) {
+                    InsightsScreenForTest(state) { event -> events += event }
+                }
+            }
+        }
+        return events
+    }
+
+    private fun anyAmountOnScreen(): Boolean = rule.onAllNodesWithText("9,800", substring = true).fetchSemanticsNodes()
+        .isNotEmpty()
+
+    @Test
+    fun `with the setting on, the eye shows every figure for a moment and the next tap hides them again`() {
+        val events = showWithSettings(hideBalance = true, hideIncome = true, state = base)
+        anyAmountOnScreen() shouldBe false
+
+        rule.onNodeWithContentDescription("Show amounts").performClick()
+        rule.waitForIdle()
+        anyAmountOnScreen() shouldBe true
+
+        rule.onNodeWithContentDescription("Hide amounts").performClick()
+        rule.waitForIdle()
+        anyAmountOnScreen() shouldBe false
+        events shouldBe emptyList() // the screen's own switch is not involved
+    }
+
+    @Test
+    fun `the eye of a screen hidden by its own switch asks for the switch, and also ends a setting's hiding`() {
+        val events = showWithSettings(hideBalance = true, hideIncome = false, state = base.copy(hidden = true))
+
+        rule.onNodeWithContentDescription("Show amounts").performClick()
+
+        events shouldBe listOf(BalanceEvent.OnToggleHidden)
+    }
+
+    @Test
+    fun `with no setting the eye is the screen's own switch`() {
+        val events = showWithSettings(hideBalance = false, hideIncome = false, state = base)
+
+        rule.onNodeWithContentDescription("Hide amounts").performClick()
+
+        events shouldBe listOf(BalanceEvent.OnToggleHidden)
+    }
+
+    @Test
+    fun `a tap on a hidden amount anywhere shows the net worth here too, one state for every screen`() {
+        lateinit var privacy: AmountPrivacy
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                ProvideAmountPrivacy(hideBalance = true, hideIncome = true) {
+                    privacy = LocalAmountPrivacy.current
+                    InsightsScreenForTest(base)
+                }
+            }
+        }
+        anyAmountOnScreen() shouldBe false
+
+        rule.runOnIdle { privacy.revealNet() } // what Home's balance or a chart on another screen does
+        rule.waitForIdle()
+        anyAmountOnScreen() shouldBe true
+        rule.onNodeWithContentDescription("Hide amounts").assertExistsCompat()
     }
 
     @Test

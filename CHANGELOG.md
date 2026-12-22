@@ -5,6 +5,32 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Hidden amounts, notices and inline errors (redesign PR 1)
+- **"Hide balance" and "Hide income" now apply everywhere, with one mask (••••).** Before, "Hide income" only blocked
+  tapping the income card, and "Hide balance" covered Home, Insights and the widget but not the Accounts tab, an
+  account's page, credit card screens, the More menu or Reports. Now a hidden balance is masked on all of those, and
+  so is anything that gives it away: what is left to spend (and its battery and the goal confetti), a card's limit and
+  utilisation bar, the Reports net and projection. Hidden income is masked on Home, an account's page, Reports,
+  Insights and the widget, and so is income minus expenses. Tap a hidden amount to show it for 5 seconds. TalkBack
+  says "Amount hidden", never the digits or the dots. Ordinary transactions stay visible.
+- **One place for messages.** What used to be a system toast is now a pill at the bottom of the screen: a failure
+  ("Save failed", "Delete failed", a failed export) stays until dismissed, shakes once and can be closed with its ×,
+  other messages leave after four seconds, and the same message again counts ("3 times"). "Transaction deleted · Undo"
+  is the same pill: tap Undo and it turns into "Undone" in place. Undo behaves as before (runs once, refused after
+  "Delete all data"). "Undone" now appears only when everything was restored: if an Undo restores nothing, only part,
+  or fails, the pill goes (or says "Undo failed"). While the app is locked or in the background messages are still
+  system toasts.
+- **Hidden amounts, completed.** A hidden balance also hides what all cards owe (Accounts), the Pay screen's
+  prefilled amount, its quick amounts and the overpayment excess, and the savings goal's battery while it is edited.
+  Due dates stay readable. One tap shows every protected figure on every screen, and the eye on Home and Insights
+  follows the same state.
+- **Cash flow is green when positive and red when negative** on Home and in the Insights bars (it was grey).
+- **A transfer with a missing account says so before "same account"** (a missing account is never "the same").
+- **Save says what is missing under the amount** (and under the schedule for a planned payment) instead of in a
+  toast that is gone before it is read.
+- The master plan allows selective glass on navigation and controls (`DSN-10`, section 6.4); nothing of it is built yet.
+- New motion springs `enter`, `morph` and `shake` in `FernMotion`, and `velocityStretch`.
+
 ### Final legacy-branding cleanup
 - README no longer claims that the Kotlin sources keep their old package names, and stale upstream wording in the
   architecture guide, audit notes and a code comment is gone. A CI test (`scripts/ci/tests/test_legacy_branding.py`)

@@ -304,7 +304,7 @@ class SettingsViewModel @Inject constructor(
         ) { fileUri ->
             viewModelScope.launch {
                 exportCsvUseCase.exportToFile(outputFile = fileUri).fold(
-                    ifLeft = { toaster.show(R.string.export_failed) },
+                    ifLeft = { toaster.error(R.string.export_failed) },
                     ifRight = { rootScreen.shareCSVFile(fileUri = fileUri) },
                 )
             }
@@ -359,7 +359,7 @@ class SettingsViewModel @Inject constructor(
                     // The file was just made for this backup and is unusable: don't leave it as a backup
                     // that isn't one.
                     deleteUnusableFile(fileUri)
-                    toaster.show(
+                    toaster.error(
                         if (failure.tooLarge) R.string.backup_export_too_large else R.string.backup_export_failed
                     )
                     return@launch
@@ -460,6 +460,7 @@ class SettingsViewModel @Inject constructor(
 
         viewModelScope.launch {
             sharedPrefs.putBoolean(SharedPrefs.HIDE_INCOME, isHideIncome)
+            refreshWidget(WalletBalanceWidgetReceiver::class.java) // the widget follows "Hide income"
         }
     }
 
@@ -500,7 +501,7 @@ class SettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Deleting all data failed")
                 // Unfinished: the wipe screen covers the app and offers Try again. Otherwise nothing was erased.
-                if (logoutLogic.state.value == null) toaster.show(R.string.delete_failed)
+                if (logoutLogic.state.value == null) toaster.error(R.string.delete_failed)
             } finally {
                 refreshWidget(WalletBalanceWidgetReceiver::class.java)
             }

@@ -43,6 +43,10 @@ import com.fernwallet.wallet.ui.theme.modal.edit.AccountModalData
 import com.fernwallet.wallet.ui.theme.modal.edit.CategoryModalData
 import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
+import com.fernwallet.domain.forms.FormField
+import com.fernwallet.domain.forms.FormIssue
+import com.fernwallet.domain.forms.FormValidators
+import com.fernwallet.domain.forms.errorFor
 import kotlinx.coroutines.Job
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -97,6 +101,9 @@ class EditPlannedViewModel @Inject constructor(
     private var deleteTransactionModalVisible by mutableStateOf(false)
     private var transactionTypeModalVisible by mutableStateOf(false)
     private var amountModalVisible by mutableStateOf(false)
+
+    /** What stopped the last Save, shown under the amount and the schedule until the user changes something. */
+    private var formIssues by mutableStateOf<List<FormIssue>>(emptyList())
     private var recurringRuleModalData by mutableStateOf<RecurringRuleModalData?>(null)
     private var categoryModalData by mutableStateOf<CategoryModalData?>(null)
     private var accountModalData by mutableStateOf<AccountModalData?>(null)
@@ -131,7 +138,9 @@ class EditPlannedViewModel @Inject constructor(
             descriptionModalVisible = getDescriptionModalVisibility(),
             amountModalVisible = getAmountModalVisibility(),
             transactionTypeModalVisible = getTransactionTypeModalVisibility(),
-            recurringRuleModalData = getRecurringRuleModalData()
+            recurringRuleModalData = getRecurringRuleModalData(),
+            amountError = formIssues.errorFor(FormField.Amount),
+            scheduleError = formIssues.errorFor(FormField.Schedule),
         )
     }
 
@@ -241,6 +250,16 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     override fun onEvent(event: EditPlannedScreenEvent) {
+        // Changing the amount or the schedule may have fixed what was said about it.
+        when (event) {
+            is EditPlannedScreenEvent.OnAmountChanged ->
+                formIssues = formIssues.filterNot { it.field == FormField.Amount }
+
+            is EditPlannedScreenEvent.OnRuleChanged ->
+                formIssues = formIssues.filterNot { it.field == FormField.Schedule }
+
+            else -> Unit
+        }
         when (event) {
             is EditPlannedScreenEvent.OnSave -> save()
             is EditPlannedScreenEvent.OnDelete -> delete()
@@ -513,13 +532,13 @@ class EditPlannedViewModel @Inject constructor(
             val saved = try {
                 // Refused if "Delete all data" ran, or is running, since the user asked to save.
                 saveLock.withLock { ioThread { saveInternal(since) } }.also {
-                    if (!it) toaster.show(R.string.save_failed)
+                    if (!it) toaster.error(R.string.save_failed)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Saving the planned payment failed; nothing was changed")
-                toaster.show(R.string.save_failed)
+                toaster.error(R.string.save_failed)
                 false
             }
             // Before closing, so a process that dies in between can't restore a draft of what was saved.
@@ -563,14 +582,11 @@ class EditPlannedViewModel @Inject constructor(
             return false
         }
 
-        if (amount == 0.0) {
-            viewModelScope.launch { toaster.show(R.string.save_enter_amount) }
-            return false
-        }
-
-        val valid = if (oneTime) validateOneTime() else validateRecurring()
-        if (!valid) viewModelScope.launch { toaster.show(R.string.save_choose_start_and_interval) }
-        return valid
+        formIssues = FormValidators.plannedPayment(
+            amount = amount,
+            hasSchedule = if (oneTime) validateOneTime() else validateRecurring(),
+        )
+        return formIssues.isEmpty()
     }
 
     private fun validateOneTime(): Boolean {
@@ -603,7 +619,7 @@ class EditPlannedViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Deleting the planned payment failed; nothing was changed")
-                toaster.show(R.string.delete_failed)
+                toaster.error(R.string.delete_failed)
             }
         }
     }

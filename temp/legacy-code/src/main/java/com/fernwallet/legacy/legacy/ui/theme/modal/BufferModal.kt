@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.wallet.ui.theme.components.BufferBattery
 import com.fernwallet.wallet.ui.theme.modal.edit.AmountModal
 import java.util.*
@@ -55,6 +56,8 @@ fun BoxWithConstraintsScope.BufferModal(
             balance = modal?.balance ?: 0.0,
             currency = modal?.currency ?: "",
             backgroundNotFilled = UI.colors.medium,
+            // Left to spend and the fill are balance minus the goal: still hidden while the goal is edited here.
+            hidden = LocalAmountPrivacy.current.balanceHidden,
         )
 
         Spacer(Modifier.height(24.dp))

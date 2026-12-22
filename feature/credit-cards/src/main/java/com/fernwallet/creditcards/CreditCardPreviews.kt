@@ -323,6 +323,7 @@ fun PayCreditCardUiTest(isDark: Boolean) {
                 currency = "INR",
                 outstanding = CardSamples.overview.outstanding,
                 remainingDue = statement?.remainingDue,
+                suggestedAmount = statement?.remainingDue,
                 minimumDueRemaining = null,
                 sources = persistentListOf(
                     PaySource(UUID(5, 1), "Salary account", "INR"),

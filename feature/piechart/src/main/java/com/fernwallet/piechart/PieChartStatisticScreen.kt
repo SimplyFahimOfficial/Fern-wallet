@@ -62,6 +62,7 @@ import com.fernwallet.navigation.TransactionsScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.component.FernEmptyState
 import com.fernwallet.ui.rememberScrollPositionListState
 import com.fernwallet.wallet.ui.theme.Gray
@@ -124,6 +125,10 @@ private fun BoxWithConstraintsScope.UI(
         label = "percent expanded"
     )
 
+    // Income is what "Hide income" protects; the expense chart is ordinary transactions.
+    val privacy = LocalAmountPrivacy.current
+    val hidden = state.transactionType == TransactionType.INCOME && privacy.incomeHidden
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -137,6 +142,8 @@ private fun BoxWithConstraintsScope.UI(
                 percentExpanded = percentExpanded,
                 currency = state.baseCurrency,
                 amount = state.totalAmount,
+                // Null when nothing is hidden: the amount is then shown as it is.
+                onReveal = privacy::revealIncome.takeIf { hidden },
                 onShowMonthModal = {
                     onEvent(PieChartStatisticEvent.OnShowMonthModal(state.period))
                 },
@@ -185,6 +192,8 @@ private fun BoxWithConstraintsScope.UI(
                     .alpha(percentExpanded),
                 currency = state.baseCurrency,
                 balance = state.totalAmount,
+                hiddenMode = hidden,
+                onReveal = privacy::revealIncome,
                 currencyUpfront = false,
                 currencyFontSize = 30.sp
             )
@@ -230,6 +239,7 @@ private fun BoxWithConstraintsScope.UI(
                 }
 
                 CategoryAmountCard(
+                    hidden = hidden,
                     categoryAmount = item,
                     currency = state.baseCurrency,
                     totalAmount = state.totalAmount,
@@ -270,6 +280,7 @@ private fun Header(
 
     currency: String,
     amount: Double,
+    onReveal: (() -> Unit)?,
 
     onShowMonthModal: () -> Unit,
     onSelectNextMonth: () -> Unit,
@@ -302,6 +313,8 @@ private fun Header(
                     .alpha(1f - percentExpanded),
                 currency = currency,
                 balance = amount,
+                hiddenMode = onReveal != null,
+                onReveal = onReveal,
             )
         }
 
@@ -369,6 +382,7 @@ private fun Header(
 
 @Composable
 private fun CategoryAmountCard(
+    hidden: Boolean,
     categoryAmount: CategoryAmount,
     currency: String,
     totalAmount: Double,
@@ -470,7 +484,8 @@ private fun CategoryAmountCard(
                 amount = amount,
                 currency = currency,
                 textColor = textColor,
-                amountFontWeight = FontWeight.ExtraBold
+                amountFontWeight = FontWeight.ExtraBold,
+                hidden = hidden,
             )
         }
     }

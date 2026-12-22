@@ -26,7 +26,7 @@ import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.legacy.datamodel.PlannedPaymentRule
 import com.fernwallet.legacy.datamodel.temp.toLegacyDomain
 import com.fernwallet.ui.R
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardNotifications
 import com.fernwallet.wallet.domain.deprecated.logic.currency.ExchangeRatesLogic
 import com.fernwallet.wallet.domain.deprecated.logic.currency.sumByDoublePlannedInBaseCurrency
@@ -52,7 +52,7 @@ class PlannedPaymentsLogic @Inject constructor(
     private val timeProvider: TimeProvider,
     private val transactionRunner: DbTransactionRunner,
     private val toaster: Toaster,
-    private val undoController: UndoController,
+    private val undoController: NoticeController,
     private val dataObserver: DataObserver,
     private val notifications: CreditCardNotifications,
 ) {
@@ -278,24 +278,29 @@ class PlannedPaymentsLogic @Inject constructor(
      * Puts the skipped rows back as they were, in one transaction. A row that is back already is left
      * alone, and nothing returns for a rule that was deleted meanwhile.
      */
-    private suspend fun undoSkip(skipped: List<Skipped>) {
-        transactionRunner.run { skipped.forEach { restore(it) } }
+    /** True if every skipped row came back; one whose rule was deleted meanwhile is said so and counts as not. */
+    private suspend fun undoSkip(skipped: List<Skipped>): Boolean {
+        val restored = transactionRunner.run { skipped.map { restore(it) } }
         dataObserver.post(DataWriteEvent.TransactionsChanged)
+        val all = restored.all { it }
+        if (!all) toaster.show(R.string.planned_undo_incomplete)
+        return all
     }
 
-    private suspend fun restore(s: Skipped) {
+    private suspend fun restore(s: Skipped): Boolean {
         val ruleId = s.row.recurringRuleId
         if (s.oneTimeRule != null && plannedPaymentRuleDao.findById(s.oneTimeRule.id) == null) {
             plannedPaymentRuleWriter.save(s.oneTimeRule)
         } else if (s.oneTimeRule == null && ruleId != null && plannedPaymentRuleDao.findById(ruleId) == null) {
-            return // its rule was deleted meanwhile: the row would be an orphan
+            return false // its rule was deleted meanwhile: the row would be an orphan
         }
         val current = transactionDao.findById(s.row.id)
         if (current == null || current.isDeleted) transactionWriter.save(s.row)
+        return true
     }
 
     private suspend fun failed(): Boolean {
-        toaster.show(R.string.save_failed)
+        toaster.error(R.string.save_failed)
         return false
     }
 }

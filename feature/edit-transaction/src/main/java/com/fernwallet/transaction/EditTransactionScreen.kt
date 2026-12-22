@@ -64,6 +64,8 @@ import com.fernwallet.design.l0_system.Orange
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.design.utils.hideKeyboard
+import com.fernwallet.domain.forms.FormError
+import com.fernwallet.domain.forms.FormValidators
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.data.EditTransactionDisplayLoan
 import com.fernwallet.legacy.datamodel.Account
@@ -81,6 +83,7 @@ import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.navigation.sharedKey
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
+import com.fernwallet.ui.component.messageRes
 import com.fernwallet.wallet.domain.data.CustomExchangeRateState
 import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
@@ -143,6 +146,8 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         loanData = uiState.displayLoanHelper,
         backgroundProcessing = uiState.backgroundProcessingStarted,
         customExchangeRateState = uiState.customExchangeRateState,
+        amountError = uiState.amountError,
+        accountError = uiState.accountError,
 
         categories = uiState.categories,
         accounts = uiState.accounts,
@@ -263,6 +268,8 @@ private fun BoxWithConstraintsScope.UI(
     backgroundProcessing: Boolean = false,
     hasChanges: Boolean = false,
     onSwapAccounts: () -> Unit = {},
+    amountError: FormError? = null,
+    accountError: FormError? = null,
 ) {
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
@@ -497,14 +504,19 @@ private fun BoxWithConstraintsScope.UI(
         currency = baseCurrency,
         convertedAmount = customExchangeRateState.convertedAmount,
         convertedAmountCurrencyCode = customExchangeRateState.toCurrencyCode,
+        error = amountError?.let { stringResource(it.messageRes()) },
+        accountError = accountError?.let { stringResource(it.messageRes()) },
 
         onSwapAccounts = onSwapAccounts,
         ActionButton = {
-            // shortcut: mirrors the ViewModel's validTransaction() so feedback matches; keep in sync.
-            val canSave = amount > 0.0 && (
-                transactionType != TransactionType.TRANSFER ||
-                    (account != null && toAccount != null && account.id != toAccount.id)
-                )
+            // The ViewModel's rules, so the haptic matches what Save does.
+            val canSave = FormValidators.transaction(
+                amount = amount,
+                isTransfer = transactionType == TransactionType.TRANSFER,
+                fromAccountId = account?.id,
+                toAccountId = toAccount?.id,
+                rateMissing = customExchangeRateState.showCard && customExchangeRateState.convertedAmount == null,
+            ).isEmpty()
             val view = LocalView.current
             var saving by remember { mutableStateOf(false) }
             // Save closes the screen; if it didn't (e.g. a ViewModel-side refusal), come back.

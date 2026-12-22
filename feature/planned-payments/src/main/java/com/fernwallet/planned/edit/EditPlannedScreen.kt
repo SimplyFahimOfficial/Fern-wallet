@@ -35,6 +35,8 @@ import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.edit.core.Category
 import com.fernwallet.legacy.ui.component.edit.core.Description
+import com.fernwallet.ui.component.FernFieldError
+import com.fernwallet.ui.component.messageRes
 import com.fernwallet.wallet.ui.edit.core.EditBottomSheet
 import com.fernwallet.wallet.ui.edit.core.Title
 import com.fernwallet.wallet.ui.edit.core.Toolbar
@@ -184,6 +186,8 @@ private fun BoxWithConstraintsScope.UI(
             }
         )
 
+        FernFieldError(error = state.scheduleError)
+
         Spacer(Modifier.height(12.dp))
 
         Description(
@@ -225,6 +229,7 @@ private fun BoxWithConstraintsScope.UI(
         toAccount = null,
         amount = state.amount,
         currency = state.currency,
+        error = state.amountError?.let { stringResource(it.messageRes()) },
 
         ActionButton = {
             ModalSet(
@@ -449,7 +454,9 @@ private fun Preview() {
                 deleteTransactionModalVisible = false,
                 recurringRuleModalData = null,
                 transactionTypeModalVisible = false,
-                amountModalVisible = false
+                amountModalVisible = false,
+                amountError = null,
+                scheduleError = null,
             )
         ) {}
     }

@@ -63,6 +63,10 @@ import com.fernwallet.legacy.utils.format
 import com.fernwallet.navigation.BalanceScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.spokenMask
+import com.fernwallet.ui.amount.withSpokenMask
 import com.fernwallet.ui.component.FernTopBar
 import com.fernwallet.ui.component.chart.ChartLine
 import com.fernwallet.ui.component.chart.TrendBarChart
@@ -93,16 +97,31 @@ internal fun InsightsUi(
     onEvent: (BalanceEvent) -> Unit,
     onBack: () -> Unit,
 ) {
+    val privacy = LocalAmountPrivacy.current
+    // Hidden by this screen's own switch or by the settings (and not shown for a moment).
+    val anyHidden = state.hidden || privacy.netHidden
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         FernTopBar(
             title = stringResource(R.string.insights_title),
             onBack = onBack,
             actions = {
-                IconButton(onClick = { onEvent(BalanceEvent.OnToggleHidden) }) {
+                IconButton(
+                    onClick = {
+                        when {
+                            anyHidden -> {
+                                privacy.revealNet()
+                                if (state.hidden) onEvent(BalanceEvent.OnToggleHidden)
+                            }
+                            // Shown for a moment by a setting: hide again. Otherwise this screen's own switch.
+                            privacy.peekingBalance || privacy.peekingIncome -> privacy.concealAll()
+                            else -> onEvent(BalanceEvent.OnToggleHidden)
+                        }
+                    }
+                ) {
                     Icon(
-                        painter = painterResource(if (state.hidden) R.drawable.ic_visible else R.drawable.ic_hide_m),
+                        painter = painterResource(if (anyHidden) R.drawable.ic_visible else R.drawable.ic_hide_m),
                         contentDescription = stringResource(
-                            if (state.hidden) R.string.insights_show_amounts else R.string.insights_hide_amounts
+                            if (anyHidden) R.string.insights_show_amounts else R.string.insights_hide_amounts
                         ),
                     )
                 }
@@ -142,10 +161,18 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
     val locale = remember { Locale.getDefault() }
     val labels = remember(points) { points.map { monthLabel(it.bucket.start, zone, locale) } }
     val currency = insights.baseCurrency
-    val hidden = state.hidden
+    // "Hide income" also covers what is worked out from income: with the income shown and the net or the
+    // expenses next to it, the hidden one would follow.
+    val privacy = LocalAmountPrivacy.current
+    val hidden = state.hidden || privacy.balanceHidden
     fun money(
         value: BigDecimal
     ): String = if (hidden) HiddenAmount else "${value.toDouble().format(currency)} $currency"
+    val spokenHidden = stringResource(R.string.amount_hidden)
+    val incomeHidden = state.hidden || privacy.incomeHidden
+    val netHidden = state.hidden || privacy.netHidden
+    fun incomeMoney(value: BigDecimal): String = if (incomeHidden) HiddenAmount else money(value)
+    fun netMoney(value: BigDecimal): String = if (netHidden) HiddenAmount else money(value)
     val selected = state.selected.coerceIn(0, points.lastIndex)
     val point = points[selected]
 
@@ -191,16 +218,18 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
                 xLabels = labels,
                 selected = selected,
                 onSelect = { onEvent(BalanceEvent.OnSelect(it)) },
-                summary = stringResource(
-                    R.string.insights_chart_net_worth_summary,
-                    points.size, money(points.first().netWorth), money(points.last().netWorth),
-                ) + " " + netWorth,
-                selectedDescription = selectedText,
+                summary = (
+                    stringResource(
+                        R.string.insights_chart_net_worth_summary,
+                        points.size, money(points.first().netWorth), money(points.last().netWorth),
+                    ) + " " + netWorth
+                    ).withSpokenMask(spokenHidden),
+                selectedDescription = selectedText.withSpokenMask(spokenHidden),
                 previousLabel = stringResource(R.string.insights_previous_month),
                 nextLabel = stringResource(R.string.insights_next_month),
                 format = { if (hidden) HiddenAmount else compactAmount(it) },
             )
-            Readout(selectedText)
+            Readout(selectedText, selectedText.withSpokenMask(spokenHidden))
         }
         if (insights.series.convertedAtCurrentRates) {
             item { Note(stringResource(R.string.insights_valuation_note)) }
@@ -211,9 +240,9 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
             val selectedText = stringResource(
                 R.string.insights_selected_cash_flow,
                 labels[selected],
-                money(point.income),
+                incomeMoney(point.income),
                 money(point.expenses),
-                money(net),
+                netMoney(net),
             )
             TrendBarChart(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -223,12 +252,13 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
                 selected = selected,
                 onSelect = { onEvent(BalanceEvent.OnSelect(it)) },
                 summary = stringResource(R.string.insights_chart_cash_flow_summary, points.size),
-                selectedDescription = selectedText,
+                selectedDescription = selectedText.withSpokenMask(spokenHidden),
                 previousLabel = stringResource(R.string.insights_previous_month),
                 nextLabel = stringResource(R.string.insights_next_month),
-                format = { if (hidden) HiddenAmount else compactAmount(it) },
+                // The axis shows the larger of income and expenses, so it follows both (and the net).
+                format = { if (netHidden) HiddenAmount else compactAmount(it) },
             )
-            Readout(selectedText)
+            Readout(selectedText, selectedText.withSpokenMask(spokenHidden))
             Note(stringResource(R.string.insights_cash_flow_note))
         }
         item { SectionTitle(R.string.insights_categories_title) }
@@ -236,7 +266,13 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
         item { SectionTitle(R.string.insights_month_by_month) }
         itemsIndexed(points.asReversed(), key = { _, month -> month.bucket.index }) { reversed, row ->
             val index = points.lastIndex - reversed
-            MonthRow(labels[index], row, index == selected, ::money) { onEvent(BalanceEvent.OnSelect(index)) }
+            MonthRow(
+                labels[index],
+                row,
+                index == selected,
+                ::money,
+                ::incomeMoney
+            ) { onEvent(BalanceEvent.OnSelect(index)) }
         }
         item { MissingRatesNotice(currencies = insights.missingRates.toImmutableList()) }
     }
@@ -252,7 +288,9 @@ private fun spanLabel(span: InsightsSpan): Int = when (span) {
 private fun Summary(insights: InsightsResult, now: TrendPoint, money: (BigDecimal) -> String) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(stringResource(R.string.insights_net_worth), style = MaterialTheme.typography.labelLarge)
+        val spoken = stringResource(R.string.amount_hidden)
         Text(
+            modifier = Modifier.spokenMask(money(now.netWorth), spoken),
             text = money(now.netWorth),
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
@@ -269,9 +307,10 @@ private fun Summary(insights: InsightsResult, now: TrendPoint, money: (BigDecima
                 FernTheme.palette.smallText(FernTheme.palette.expenseInk()),
             )
         }
+        val afterPlanned = stringResource(R.string.insights_after_planned, money(insights.netWorthAfterPlanned))
         Text(
-            modifier = Modifier.padding(top = 8.dp),
-            text = stringResource(R.string.insights_after_planned, money(insights.netWorthAfterPlanned)),
+            modifier = Modifier.padding(top = 8.dp).spokenMask(afterPlanned, spoken),
+            text = afterPlanned,
             style = MaterialTheme.typography.bodyMedium,
             color = FernTheme.palette.smallText(ColorToken.Upcoming),
         )
@@ -282,7 +321,12 @@ private fun Summary(insights: InsightsResult, now: TrendPoint, money: (BigDecima
 private fun Figure(label: Int, value: String, color: Color) {
     Column {
         Text(stringResource(label), style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = color)
+        Text(
+            modifier = Modifier.spokenMask(value, stringResource(R.string.amount_hidden)),
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = color,
+        )
     }
 }
 
@@ -297,12 +341,15 @@ private fun SectionTitle(text: Int) {
 
 /** The selected month in words; a live region, so TalkBack says it when a month is picked. */
 @Composable
-private fun Readout(text: String) {
+private fun Readout(text: String, spoken: String) {
     Text(
         modifier = Modifier.padding(
             horizontal = 16.dp,
             vertical = 8.dp
-        ).semantics { liveRegion = LiveRegionMode.Polite },
+        ).semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = spoken
+        },
         text = text,
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -390,15 +437,16 @@ private fun MonthRow(
     point: TrendPoint,
     selected: Boolean,
     money: (BigDecimal) -> String,
+    incomeMoney: (BigDecimal) -> String,
     onClick: () -> Unit
 ) {
     val text = stringResource(
         R.string.insights_month_row,
         label,
         money(point.netWorth),
-        money(point.income),
+        incomeMoney(point.income),
         money(point.expenses),
-    )
+    ).withSpokenMask(stringResource(R.string.amount_hidden))
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -420,7 +468,7 @@ private fun MonthRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(money(point.netWorth), style = MaterialTheme.typography.bodyMedium)
             Text(
-                "${money(point.income)} / ${money(point.expenses)}",
+                "${incomeMoney(point.income)} / ${money(point.expenses)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

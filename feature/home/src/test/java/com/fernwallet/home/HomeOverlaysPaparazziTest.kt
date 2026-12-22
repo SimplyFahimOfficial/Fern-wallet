@@ -27,6 +27,13 @@ class HomeOverlaysPaparazziTest(
     }
 
     @Test
+    fun `snapshot more menu with the balance hidden shows no amount left to spend`() {
+        snapshot(theme) {
+            HomeUiTest(theme == PaparazziTheme.Dark, overlay = HomeSampleOverlay.MoreMenu, hidden = true)
+        }
+    }
+
+    @Test
     fun `snapshot more menu after the one-time cards are dismissed`() {
         snapshot(theme) {
             HomeUiTest(theme == PaparazziTheme.Dark, overlay = HomeSampleOverlay.MoreMenuCardsDismissed)

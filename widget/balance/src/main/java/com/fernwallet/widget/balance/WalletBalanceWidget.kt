@@ -39,6 +39,7 @@ import com.fernwallet.legacy.data.model.TimePeriod
 import com.fernwallet.legacy.data.model.toCloseTimeRange
 import com.fernwallet.legacy.utils.shortenAmount
 import com.fernwallet.ui.amount.AmountFormat
+import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.wallet.domain.action.settings.SettingsAct
 import com.fernwallet.widgets.WidgetBase
 import dagger.assisted.Assisted
@@ -59,6 +60,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlinx.coroutines.flow.flowOf
 
 const val THOUSAND = 1000
 
@@ -74,6 +76,8 @@ object PrefsKey {
 class WalletBalanceWidget(
     private val getAppStarter: () -> AppStarter,
     private val hidesAmounts: Flow<Boolean>,
+    // "Hide income" masks the income figure only; the balance and the expenses stay (they don't give it away).
+    private val hidesIncome: Flow<Boolean> = flowOf(false),
 ) : GlanceAppWidget() {
     @Composable
     fun formatBalance(balance: Double): String {
@@ -92,9 +96,11 @@ class WalletBalanceWidget(
         // worker publishes (or after the process died mid-update) and a setting changed while the
         // widget is composing must both hide the amounts at once.
         val initiallyHidden = hidesAmounts.first()
+        val initiallyIncomeHidden = hidesIncome.first()
         provideContent {
             // Not collectAsStateWithLifecycle: a Glance session has no lifecycle owner and ends on its own.
             val hidden by hidesAmounts.collectAsState(initiallyHidden)
+            val incomeHidden by hidesIncome.collectAsState(initiallyIncomeHidden)
             val prefs = currentState<Preferences>()
             val appLocked = hidden || (prefs[booleanPreferencesKey(PrefsKey.APP_LOCKED)] ?: false)
             val balance = prefs[doublePreferencesKey(PrefsKey.BALANCE)] ?: 0.00
@@ -107,7 +113,7 @@ class WalletBalanceWidget(
                 appLocked = appLocked,
                 balance = formatBalance(balance),
                 currency = currency,
-                income = shortenAmount(income),
+                income = if (incomeHidden) HiddenAmount else shortenAmount(income),
                 expense = shortenAmount(expense),
                 missingRates = missingRates,
                 onIncomeClick = {
@@ -140,6 +146,7 @@ open class WalletBalanceWidgetReceiver : GlanceAppWidgetReceiver() {
         getAppStarter = { appStarter },
         // Lazy: this property is built before Hilt injects sharedPrefs.
         hidesAmounts = flow { emitAll(sharedPrefs.hidesAmountsFlow()) },
+        hidesIncome = flow { emitAll(sharedPrefs.hidesIncomeFlow()) },
     )
 
     @Inject
@@ -204,6 +211,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
     private val widget = WalletBalanceWidget(
         getAppStarter = { appStarter },
         hidesAmounts = sharedPrefs.hidesAmountsFlow(),
+        hidesIncome = sharedPrefs.hidesIncomeFlow(),
     )
 
     @Suppress("TooGenericExceptionCaught")
@@ -244,6 +252,8 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
         // stored, so nothing old can show if the setting changes later.
         val hidden = com.fernwallet.legacy.utils.ioThread { widgetHidesAmounts(sharedPrefs) }
         val amounts = if (hidden) null else calculateAmounts()
+        // Like the balance, a hidden income is not stored: nothing old shows if the setting changes later.
+        val incomeHidden = com.fernwallet.legacy.utils.ioThread { widgetHidesIncome(sharedPrefs) }
 
         // Under the wipe lock: a wipe that started or finished since [since] means these numbers are old.
         logoutLogic.unlessWiping(since) {
@@ -257,7 +267,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
                         amounts?.takeUnless { hiddenNow }?.let {
                             this[stringPreferencesKey(PrefsKey.CURRENCY)] = it.currency
                             this[doublePreferencesKey(PrefsKey.BALANCE)] = it.balance
-                            this[doublePreferencesKey(PrefsKey.INCOME)] = it.income
+                            if (!incomeHidden) this[doublePreferencesKey(PrefsKey.INCOME)] = it.income
                             this[doublePreferencesKey(PrefsKey.EXPENSE)] = it.expense
                             it.missingRates?.let { codes -> this[stringPreferencesKey(PrefsKey.MISSING_RATES)] = codes }
                         }
@@ -342,6 +352,18 @@ fun SharedPrefs.hidesAmountsFlow(): Flow<Boolean> {
 /** The balance widget shows no amounts while the app lock or "Hide balance" is on (SEC-09). */
 fun widgetHidesAmounts(prefs: SharedPrefs): Boolean =
     prefs.appLockEnabled() || prefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
+
+/** [widgetHidesIncome], now and after every preference change. */
+fun SharedPrefs.hidesIncomeFlow(): Flow<Boolean> {
+    val prefs = this
+    return changes()
+        .map { widgetHidesIncome(prefs) }
+        .onStart { emit(widgetHidesIncome(prefs)) }
+        .distinctUntilChanged()
+}
+
+/** The balance widget masks the income while "Hide income" is on. */
+fun widgetHidesIncome(prefs: SharedPrefs): Boolean = prefs.getBoolean(SharedPrefs.HIDE_INCOME, false)
 
 /** At most [MaxCodes] currency codes, then "+N": the widget line stays short at its smallest size. */
 internal fun boundedCodes(codes: List<String>): String =

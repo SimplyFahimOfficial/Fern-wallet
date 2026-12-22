@@ -49,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.hiddenAmount
 import com.fernwallet.ui.component.FernLoading
 import com.fernwallet.wallet.ui.theme.Fern
 
@@ -155,7 +158,12 @@ fun AmountLine(
     emphasize: Boolean = false,
     valueColor: Color = UI.colors.pureInverse,
     note: String? = null,
+    // False for a value that is not an amount (a due date): hiding it would only get in the way.
+    maskable: Boolean = true,
 ) {
+    // Every amount on a card's screens is a balance or built from one (what is owed, due, left, the limit).
+    val privacy = LocalAmountPrivacy.current
+    val hidden = maskable && privacy.balanceHidden
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -176,7 +184,8 @@ fun AmountLine(
         }
         Spacer(Modifier.width(12.dp))
         Text(
-            text = value,
+            modifier = if (hidden) Modifier.hiddenAmount(privacy::revealBalance) else Modifier,
+            text = if (hidden) HiddenAmount else value,
             textAlign = TextAlign.End,
             style = (if (emphasize) UI.typo.nB1 else UI.typo.nB2).style(
                 color = valueColor,

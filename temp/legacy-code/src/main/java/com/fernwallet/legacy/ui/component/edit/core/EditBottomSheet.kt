@@ -110,6 +110,7 @@ import com.fernwallet.legacy.utils.bottomInsetPadding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import androidx.compose.ui.semantics.Role
+import com.fernwallet.ui.component.FernFieldError
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 const val SWIPE_UP_EXPANDED_THRESHOLD = 200
@@ -196,6 +197,9 @@ fun BoxWithConstraintsScope.EditBottomSheet(
     convertedAmount: Double? = null,
     convertedAmountCurrencyCode: String? = null,
     onSwapAccounts: () -> Unit = {},
+    // Why Save did nothing, said under the amount (and under the accounts); it goes when the user changes something.
+    error: String? = null,
+    accountError: String? = null,
 ) {
     val rootView = LocalView.current
     var keyboardShown by remember { mutableStateOf(false) }
@@ -306,6 +310,7 @@ fun BoxWithConstraintsScope.EditBottomSheet(
             onAddNewAccount = onAddNewAccount,
             onSwapAccounts = onSwapAccounts,
         )
+        FernFieldError(message = accountError)
 
         val spacerAboveAmount = lerp(40, 16, percentCollapsed)
         Spacer(Modifier.height(spacerAboveAmount.dp))
@@ -337,6 +342,7 @@ fun BoxWithConstraintsScope.EditBottomSheet(
                 internalExpanded = true
             },
         )
+        FernFieldError(message = error)
 
         val lastSpacer = lerp(20f, 8f, percentCollapsed)
         if (lastSpacer > 0) {

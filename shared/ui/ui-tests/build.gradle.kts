@@ -22,6 +22,7 @@ dependencies {
         }
     }
 
+    testImplementation(projects.feature.accounts)
     testImplementation(projects.feature.balance)
     testImplementation(projects.feature.creditCards)
     testImplementation(projects.feature.budgets)

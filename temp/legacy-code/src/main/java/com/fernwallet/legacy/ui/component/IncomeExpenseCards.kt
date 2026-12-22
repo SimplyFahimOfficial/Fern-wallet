@@ -31,6 +31,9 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.utils.drawColoredShadow
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.hiddenAmount
 import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.ui.theme.Gradient
 import com.fernwallet.wallet.ui.theme.MediumBlack
@@ -55,6 +58,7 @@ fun IncomeExpensesCards(
     expenseHeaderCardClicked: () -> Unit = {},
     onAddTransaction: (TransactionType) -> Unit = {},
 ) {
+    val privacy = LocalAmountPrivacy.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -70,9 +74,11 @@ fun IncomeExpensesCards(
                 .count { it.type == TransactionType.INCOME },
             addButtonText = if (hasAddButtons) stringResource(R.string.add_income) else null,
             isIncome = true,
+            hidden = privacy.incomeHidden,
 
             itemColor = itemColor,
-            onHeaderCardClicked = { incomeHeaderCardClicked() }
+            // A hidden income is shown for a moment by tapping it, like on Home; the chart opens once it is shown.
+            onHeaderCardClicked = { if (privacy.incomeHidden) privacy.revealIncome() else incomeHeaderCardClicked() }
         ) {
             onAddTransaction(TransactionType.INCOME)
         }
@@ -111,6 +117,7 @@ private fun RowScope.HeaderCard(
     addButtonText: String?,
 
     itemColor: Color,
+    hidden: Boolean = false,
 
     onHeaderCardClicked: () -> Unit = {},
     onAddClick: () -> Unit
@@ -147,8 +154,8 @@ private fun RowScope.HeaderCard(
         Spacer(Modifier.height(12.dp))
 
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
-            text = amount.format(currencyCode),
+            modifier = Modifier.padding(horizontal = 24.dp).then(if (hidden) Modifier.hiddenAmount() else Modifier),
+            text = if (hidden) HiddenAmount else amount.format(currencyCode),
             style = UI.typo.nB1.style(
                 color = contrastColor,
                 fontWeight = FontWeight.ExtraBold

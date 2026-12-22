@@ -13,7 +13,6 @@ import com.fernwallet.domain.insights.TrendPoint
 import com.fernwallet.domain.insights.TrendSeries
 import com.fernwallet.legacy.FernWalletCtx
 import com.fernwallet.wallet.domain.action.settings.BaseCurrencyAct
-import com.fernwallet.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
@@ -72,7 +71,6 @@ class BalanceViewModelTest {
             insightsUseCase = useCase,
             baseCurrencyAct = mockk<BaseCurrencyAct> { coEvery { this@mockk(Unit) } returns "USD" },
             categoryRepository = mockk<CategoryRepository> { coEvery { findAll() } returns emptyList() },
-            shouldHideBalanceAct = mockk<ShouldHideBalanceAct> { coEvery { this@mockk(Unit) } returns true },
             fernContext = mockk<FernWalletCtx> { every { startDayOfMonth } returns 1 },
             dispatchers = dispatchers,
         )
@@ -139,16 +137,19 @@ class BalanceViewModelTest {
     }
 
     @Test
-    fun `amounts start hidden when the user hides the balance, and the eye shows them`() = runTest(dispatcher) {
-        coEvery { useCase.load(any(), any(), any()) } returns result(1)
+    fun `the screen's own eye hides and shows its amounts, and starts shown (the settings are AmountPrivacy's)`() =
+        runTest(dispatcher) {
+            coEvery { useCase.load(any(), any(), any()) } returns result(1)
 
-        viewModel.start()
-        advanceUntilIdle()
-        state().hidden shouldBe true
+            viewModel.start()
+            advanceUntilIdle()
+            state().hidden shouldBe false
 
-        viewModel.onEvent(BalanceEvent.OnToggleHidden)
-        state().hidden shouldBe false
-    }
+            viewModel.onEvent(BalanceEvent.OnToggleHidden)
+            state().hidden shouldBe true
+            viewModel.onEvent(BalanceEvent.OnToggleHidden)
+            state().hidden shouldBe false
+        }
 
     @Test
     fun `the same span again does not load again`() = runTest(dispatcher) {

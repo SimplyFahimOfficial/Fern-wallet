@@ -11,7 +11,7 @@ import com.fernwallet.domain.bulk.BulkSkip
 import com.fernwallet.domain.bulk.BulkTransactionEditor
 import com.fernwallet.domain.insights.RateTable
 import com.fernwallet.ui.R
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -23,7 +23,7 @@ import javax.inject.Inject
  */
 class BulkActions @Inject constructor(
     private val editor: BulkTransactionEditor,
-    private val undoController: UndoController,
+    private val undoController: NoticeController,
     private val dataObserver: DataObserver,
     private val resources: ResourceProvider,
     private val toaster: Toaster,
@@ -61,6 +61,8 @@ class BulkActions @Inject constructor(
                     if (result.conflicts > 0) {
                         toaster.show(resources.getString(R.string.bulk_undo_conflicts, result.conflicts))
                     }
+                    // Only a full restoration is "Undone"; with conflicts the message above is the answer.
+                    result.conflicts == 0
                 }
             }
             dataObserver.post(DataWriteEvent.TransactionsChanged)

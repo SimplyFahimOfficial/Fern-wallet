@@ -61,7 +61,6 @@ class ReportRefreshTest {
         amountContextLoader = mockk(relaxed = true),
         savedFilterStore = mockk(relaxed = true),
         insightsUseCase = insights,
-        shouldHideBalanceAct = mockk(relaxed = true),
         bulkActions = mockk(relaxed = true),
         dataObserver = observer,
         exportCsvUseCase = mockk(relaxed = true),

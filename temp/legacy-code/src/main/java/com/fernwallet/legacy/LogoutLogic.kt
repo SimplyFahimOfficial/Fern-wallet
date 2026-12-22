@@ -17,7 +17,7 @@ import com.fernwallet.data.db.dao.write.WriteExchangeRatesDao
 import com.fernwallet.data.media.AccountMediaFiles
 import com.fernwallet.navigation.Navigation
 import com.fernwallet.navigation.OnboardingScreen
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -57,7 +57,7 @@ class LogoutLogic @Inject constructor(
     private val userDao: UserDao,
     private val exchangeRatesWriter: WriteExchangeRatesDao,
     private val mediaFiles: AccountMediaFiles,
-    private val undoController: UndoController,
+    private val undoController: NoticeController,
     private val autoBackup: AutoBackupController,
     private val walletStorage: WalletStorage = WalletStorage(context),
 ) {

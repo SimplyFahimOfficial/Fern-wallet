@@ -33,6 +33,9 @@ fun IncomeExpensesRow(
     expensesLabel: String = stringResource(R.string.expenses_uppercase),
     center: Boolean = true,
     dividerSpacer: Dp? = null,
+    incomeHidden: Boolean = false,
+    expensesHidden: Boolean = false,
+    onReveal: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -47,7 +50,9 @@ fun IncomeExpensesRow(
             label = incomeLabel,
             amount = income,
             currency = currency,
-            center = center
+            center = center,
+            hidden = incomeHidden,
+            onReveal = onReveal,
         )
 
         if (center) {
@@ -79,7 +84,9 @@ fun IncomeExpensesRow(
             label = expensesLabel,
             amount = expenses,
             currency = currency,
-            center = center
+            center = center,
+            hidden = expensesHidden,
+            onReveal = onReveal,
         )
 
         if (center) {
@@ -94,7 +101,9 @@ private fun LabelAmountColumn(
     amount: Double,
     currency: String,
     textColor: Color,
-    center: Boolean
+    center: Boolean,
+    hidden: Boolean,
+    onReveal: (() -> Unit)?,
 ) {
     Column(
         horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start
@@ -115,7 +124,9 @@ private fun LabelAmountColumn(
             AmountCurrencyB1(
                 textColor = textColor,
                 amount = amount,
-                currency = currency
+                currency = currency,
+                hidden = hidden,
+                onReveal = onReveal,
             )
         }
     }

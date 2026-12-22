@@ -23,9 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +39,8 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.domain.creditcard.StatementStatus
 import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.hiddenAmount
 import java.time.LocalDate
 
 /** Card row in the Accounts list: who issued it, what's owed, what's left, when it's due. */
@@ -117,7 +121,8 @@ fun CreditCardTile(
                     style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Bold)
                 )
                 Text(
-                    text = if (hideAmounts) HIDDEN else tile.outstanding.abs().money(tile.currency),
+                    modifier = if (hideAmounts) Modifier.hiddenAmount() else Modifier,
+                    text = if (hideAmounts) HiddenAmount else tile.outstanding.abs().money(tile.currency),
                     style = UI.typo.nB1.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
                 )
             }
@@ -192,35 +197,37 @@ fun DueChip(
     modifier: Modifier = Modifier,
 ) {
     val tone = due.tone
-    val text = when (due.status) {
-        StatementStatus.PAID -> stringResource(R.string.cc_status_paid)
-        StatementStatus.NOTHING_DUE -> stringResource(R.string.cc_status_nothing_due)
-        StatementStatus.OVERDUE -> stringResource(
-            R.string.cc_overdue_amount,
-            if (hideAmounts) HIDDEN else due.remaining.money(currency)
-        )
-        else -> {
-            val amount = if (hideAmounts) HIDDEN else due.remaining.money(currency)
-            due.dueDate?.let {
-                if (it == today) {
-                    stringResource(R.string.cc_due_today_amount, amount)
-                } else {
-                    stringResource(R.string.cc_due_on_amount, it.shortDate(today), amount)
-                }
-            } ?: stringResource(R.string.cc_due_amount, amount)
-        }
+
+    val resources = LocalContext.current.resources
+
+    // The sentence for an amount text; the due date in it is not an amount and stays. Not a composable, so it can
+    // be called for both the shown and the spoken text.
+    fun sentence(amount: String): String = when (due.status) {
+        StatementStatus.PAID -> resources.getString(R.string.cc_status_paid)
+        StatementStatus.NOTHING_DUE -> resources.getString(R.string.cc_status_nothing_due)
+        StatementStatus.OVERDUE -> resources.getString(R.string.cc_overdue_amount, amount)
+        else -> due.dueDate?.let {
+            if (it == today) {
+                resources.getString(R.string.cc_due_today_amount, amount)
+            } else {
+                resources.getString(R.string.cc_due_on_amount, it.shortDate(today), amount)
+            }
+        } ?: resources.getString(R.string.cc_due_amount, amount)
     }
+    val text = sentence(if (hideAmounts) HiddenAmount else due.remaining.money(currency))
+    // TalkBack says "Amount hidden", not the dots.
+    val spoken = if (hideAmounts) sentence(stringResource(R.string.amount_hidden)) else text
     Text(
         modifier = modifier
             .clip(CircleShape)
             .background(tone.color(UI.colors).copy(alpha = 0.12f))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .semantics { contentDescription = spoken },
         text = text,
         style = UI.typo.c.style(color = tone.color(UI.colors), fontWeight = FontWeight.ExtraBold)
     )
 }
 
-private const val HIDDEN = "••••"
 private const val TintAlpha = 0.12f
 private const val TintAlphaClosed = 0.06f
 private const val WashEndFraction = 0.35f

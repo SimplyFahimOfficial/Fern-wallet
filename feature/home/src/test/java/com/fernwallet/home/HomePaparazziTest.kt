@@ -20,6 +20,13 @@ class HomePaparazziTest(
     }
 
     @Test
+    fun `snapshot Home Screen with the balance and the income hidden`() {
+        snapshot(theme) {
+            HomeUiTest(theme == PaparazziTheme.Dark, hidden = true)
+        }
+    }
+
+    @Test
     fun `snapshot Home Screen with compact rows`() {
         snapshot(theme) {
             HomeUiTest(theme == PaparazziTheme.Dark, compactRows = true)

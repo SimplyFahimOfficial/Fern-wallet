@@ -13,8 +13,8 @@ import com.fernwallet.domain.bulk.BulkOutcome
 import com.fernwallet.domain.bulk.BulkTransactionEditor
 import com.fernwallet.domain.bulk.BulkUndo
 import com.fernwallet.domain.bulk.UndoResult
+import com.fernwallet.ui.notice.NoticeController
 import com.fernwallet.ui.selection.BulkActions
-import com.fernwallet.ui.undo.UndoController
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
@@ -39,7 +39,7 @@ import java.util.UUID
 @OptIn(ExperimentalCoroutinesApi::class)
 class BulkActionsTest {
     private val editor = mockk<BulkTransactionEditor>()
-    private val controller = UndoController()
+    private val controller = NoticeController()
     private val observer = DataObserver()
     private val toaster = mockk<Toaster>(relaxed = true)
     private val resources = mockk<ResourceProvider> {

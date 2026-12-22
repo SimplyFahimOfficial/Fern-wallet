@@ -3,6 +3,7 @@ package com.fernwallet.planned.edit
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.data.model.Category
 import com.fernwallet.data.model.IntervalType
+import com.fernwallet.domain.forms.FormError
 import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.wallet.ui.theme.modal.RecurringRuleModalData
 import com.fernwallet.wallet.ui.theme.modal.edit.AccountModalData
@@ -33,5 +34,7 @@ data class EditPlannedScreenState(
     val accountModalData: AccountModalData?,
     val recurringRuleModalData: RecurringRuleModalData?,
     val transactionTypeModalVisible: Boolean,
-    val amountModalVisible: Boolean
+    val amountModalVisible: Boolean,
+    val amountError: FormError?,
+    val scheduleError: FormError?,
 )
