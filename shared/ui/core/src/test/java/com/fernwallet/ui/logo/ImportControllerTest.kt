@@ -358,6 +358,36 @@ class ImportControllerTest {
     }
 
     @Test
+    fun `when the last retry expires with no image left the empty result is applied and nothing stale stays`() {
+        val c = fetched { found(retry = listOf("cdn.bank.example")) } // a search that found only something to retry
+        c.phase shouldBe ImportPhase.Results
+        c.discovery!!.retryHosts shouldBe listOf("cdn.bank.example")
+        importers.single().next = { found(note = ImportError.Network) } // the third attempt failed: nothing is left
+
+        c.allow("cdn.bank.example")
+
+        c.phase shouldBe ImportPhase.Results
+        c.discovery!!.retryHosts shouldBe emptyList()
+        c.discovery!!.externalHosts shouldBe emptyList()
+        c.results!!.previews shouldBe emptyList()
+        c.selectedId shouldBe null
+        c.selectedBytes() shouldBe null
+        c.error shouldBe ImportError.Network
+        importers.single().closed shouldBe false // Search again is still possible and closes it
+    }
+
+    @Test
+    fun `an empty extension answer without a reason still says there were no images`() {
+        val c = fetched { found(retry = listOf("cdn.bank.example")) }
+        importers.single().next = { found() }
+
+        c.allow("cdn.bank.example")
+
+        c.discovery!!.retryHosts shouldBe emptyList()
+        c.error shouldBe ImportError.NoImages
+    }
+
+    @Test
     fun `the next successful extension clears the error`() {
         val c = fetched { found("a", retry = listOf("cdn.bank.example")) }
         importers.single().next = { found("a", retry = listOf("cdn.bank.example"), note = ImportError.Network) }

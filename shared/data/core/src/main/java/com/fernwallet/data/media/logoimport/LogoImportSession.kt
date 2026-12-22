@@ -68,8 +68,13 @@ class LogoImportSession internal constructor(
         val key: String
     }
 
-    private class ImageTask(val hint: LogoHint) : Task {
+    /**
+     * An image to download. [resume] is where an earlier attempt stopped, after redirects: the failing host's
+     * address, so a retry or a consent asks that host and does not walk the whole chain again.
+     */
+    private class ImageTask(val hint: LogoHint, val resume: HttpUrl? = null) : Task {
         override val key: String = hint.url.toString()
+        val start: HttpUrl get() = resume ?: hint.url
     }
 
     private class ManifestTask(val url: HttpUrl) : Task {
@@ -103,8 +108,7 @@ class LogoImportSession internal constructor(
     /** Still the first search: only the host its first page redirected to can be allowed. */
     private suspend fun allowRootHost(chosen: String): LogoDiscovery {
         if (chosen != rootHost) return snapshot()
-        approved += chosen
-        rootHost = null
+        approved += chosen // rootHost stays until the page is fetched, so a cancel or an error can be resumed
         return run { find() }
     }
 
@@ -113,7 +117,7 @@ class LogoImportSession internal constructor(
         val tasks = waiting[chosen].orEmpty() + retrying.values.filter { it.host() == chosen }
         if (tasks.isEmpty()) return snapshot()
         approved += chosen
-        return run { extend(chosen, tasks) }
+        return run { extend(tasks) }
     }
 
     override fun close() {
@@ -141,7 +145,7 @@ class LogoImportSession internal constructor(
         block()
     }
 
-    private fun ImageTask.host(): String = ImportUrls.consentHost(hint.url.host)
+    private fun ImageTask.host(): String = ImportUrls.consentHost(start.host)
 
     @Suppress("ReturnCount", "ThrowsCount") // each early exit is a distinct outcome of the discovery
     private suspend fun find(): LogoDiscovery {
@@ -155,8 +159,9 @@ class LogoImportSession internal constructor(
             return snapshot()
         }
         started = true
+        rootHost = null
         downloads[root.url.toString()] = root // a redirected page is read again under its final address
-        loadHints(listOf(LogoHint(root.url, LogoSource.Direct)))
+        loadTasks(listOf(ImageTask(LogoHint(root.url, LogoSource.Direct))))
         if (loaded.isNotEmpty()) return snapshot()
         if (ImageSniffer.looksLikeSvg(root.bytes)) throw ImportException(ImportError.NotSupported)
         // Something that is neither a page nor an image (a GIF, an AVIF, a PDF) has nothing to discover.
@@ -165,8 +170,12 @@ class LogoImportSession internal constructor(
         val page = LogoHints.fromHtml(String(root.bytes, Charsets.UTF_8), root.url)
         val hints = page.hints + page.manifest?.let { manifestHints(it) }.orEmpty()
         val own = dispatch(hints)
-        loadHints(own.filter { it.source != LogoSource.OpenGraph })
-        if (loaded.size < OpenGraphBelow) loadHints(own.filter { it.source == LogoSource.OpenGraph })
+        loadTasks(own.filter { it.source != LogoSource.OpenGraph }.map { ImageTask(it) })
+        if (loaded.size < OpenGraphBelow) {
+            loadTasks(
+                own.filter { it.source == LogoSource.OpenGraph }.map { ImageTask(it) }
+            )
+        }
         val found = snapshot()
         if (found.candidates.isEmpty() && found.externalHosts.isEmpty() && found.retryHosts.isEmpty()) {
             throw ImportException(if (expired()) ImportError.Timeout else ImportError.NoImages)
@@ -174,13 +183,15 @@ class LogoImportSession internal constructor(
         return found
     }
 
-    /** Runs the tasks of [host], which the user just allowed (or asked to try again), and no others. */
-    private suspend fun extend(host: String, tasks: List<Task>): LogoDiscovery {
-        waiting.remove(host)
+    /**
+     * Runs the tasks of [host], which the user just allowed (or asked to try again), and no others. A task leaves
+     * its queue only when it is settled, so cancelling here leaves every unfinished one to resume.
+     */
+    private suspend fun extend(tasks: List<Task>): LogoDiscovery {
         val before = loaded.size
-        val images = tasks.filterIsInstance<ImageTask>().map { it.hint }
-        val manifestHints = tasks.filterIsInstance<ManifestTask>().flatMap { manifestHints(it.url) }
-        loadHints(images + dispatch(manifestHints))
+        val manifestImages = tasks.filterIsInstance<ManifestTask>()
+            .flatMap { manifestHints(it.url) }.let(::dispatch).map { ImageTask(it) }
+        loadTasks(tasks.filterIsInstance<ImageTask>() + manifestImages)
         return snapshot(note = if (loaded.size > before) null else runError ?: ImportError.NoImages)
     }
 
@@ -190,6 +201,11 @@ class LogoImportSession internal constructor(
             .partition { ImportUrls.consentHost(it.url.host) in approved }
         other.forEach { wait(ImportUrls.consentHost(it.url.host), ImageTask(it)) }
         return own
+    }
+
+    private fun unwait(key: String) {
+        waiting.values.forEach { queue -> queue.removeAll { it.key == key } }
+        waiting.entries.removeIf { it.value.isEmpty() }
     }
 
     private fun wait(host: String, task: Task) {
@@ -204,13 +220,19 @@ class LogoImportSession internal constructor(
         note = note,
     )
 
-    /** The icons a manifest lists, resolved against the address the manifest was actually served from. */
+    /**
+     * The icons a manifest lists, resolved against the address the manifest was actually served from. A manifest on a
+     * host that needs consent waits for it (resuming where it was refused); one that is missing or broken only means
+     * fewer candidates. Cancelling leaves a waiting manifest where it is.
+     */
     private suspend fun manifestHints(manifestUrl: HttpUrl): List<LogoHint> = try {
         val manifest = withinDeadline { download(manifestUrl) }
+        unwait(ManifestTask(manifestUrl).key)
         LogoHints.fromManifest(String(manifest.bytes, Charsets.UTF_8), manifest.url)
     } catch (e: ImportException) {
-        if (e.error == ImportError.ExternalSite) wait(e.host.orEmpty(), ManifestTask(manifestUrl))
-        emptyList() // a missing or broken manifest only means fewer candidates
+        unwait(ManifestTask(manifestUrl).key)
+        if (e.error == ImportError.ExternalSite) wait(e.host.orEmpty(), ManifestTask(e.at ?: manifestUrl))
+        emptyList()
     }
 
     private fun allowed(url: HttpUrl) {
@@ -230,74 +252,82 @@ class LogoImportSession internal constructor(
         }
     }
 
-    private suspend fun download(url: HttpUrl): Fetched {
-        val key = url.toString()
+    private suspend fun download(url: HttpUrl, key: String = url.toString()): Fetched {
         downloads[key]?.let { return it }
         return http.get(url, ::allowed).also { downloads[key] = it }
     }
 
     /**
-     * At most [MaxDownloads] images, the most promising first and a few per source, fetched two at a time. Each one
-     * is kept the moment it is ready, so a deadline that ends the rest keeps what already arrived; the ones the
-     * deadline cut off can be tried again.
+     * At most [MaxDownloads] images, each address once, the most promising first and a few per source, fetched two
+     * at a time. Each one is kept the moment it is ready, so a deadline that ends the rest keeps what already
+     * arrived; the ones the deadline cut off can be tried again.
      */
-    private suspend fun loadHints(hints: List<LogoHint>) {
-        val chosen = hints.groupBy { it.source }.values
-            .flatMap { group -> group.sortedByDescending { it.size }.take(PerSource) }
-            .sortedByDescending { it.source.weight }
+    private suspend fun loadTasks(tasks: List<ImageTask>) {
+        val chosen = tasks
+            .sortedWith(compareByDescending<ImageTask> { it.hint.source.weight }.thenByDescending { it.resume != null })
+            .distinctBy { it.key }
+            .groupBy { it.hint.source }.values
+            .flatMap { group -> group.sortedByDescending { it.hint.size }.take(PerSource) }
+            .sortedByDescending { it.hint.source.weight }
             .take(MaxDownloads)
+        // What the caps left out is dropped for good, not kept waiting for a consent that would change nothing.
+        tasks.filter { task -> chosen.none { it.key == task.key } }.forEach { unwait(it.key) }
         val settled: MutableSet<String> = ConcurrentHashMap.newKeySet()
         val remaining = (deadline - System.nanoTime()) / NanosPerMilli
         if (remaining > 0) {
             withTimeoutOrNull(remaining) {
                 coroutineScope {
-                    chosen.forEach { hint ->
+                    chosen.forEach { task ->
                         launch {
-                            loadHint(hint)
-                            settled += hint.url.toString()
+                            loadImage(task)
+                            settled += task.key
                         }
                     }
                 }
             }
         }
-        chosen.filter { it.url.toString() !in settled && it.source != LogoSource.Direct }.forEach {
-            retrying[it.url.toString()] = ImageTask(it) // cut off by the deadline, not failed: no attempt is used up
+        chosen.filter { it.key !in settled && it.hint.source != LogoSource.Direct }.forEach {
+            unwait(it.key)
+            retrying[it.key] = it // cut off by the deadline, not failed: no attempt is used up
             runError = ImportError.Timeout
         }
     }
 
     /** Downloads one image and files the outcome: loaded, waiting for consent, to retry, or final. */
-    private suspend fun loadHint(hint: LogoHint) {
-        val key = hint.url.toString()
-        if (key in failed || loaded.containsKey(key)) return
+    private suspend fun loadImage(task: ImageTask) {
+        val key = task.key
+        if (key in failed || loaded.containsKey(key)) return unwait(key)
         val fetched = try {
-            download(hint.url)
+            download(task.start, key)
         } catch (e: ImportException) {
-            noteFailure(hint, e)
-            if (hint.source == LogoSource.Direct && e.error != ImportError.ExternalSite) throw e
+            noteFailure(task, e)
+            if (task.hint.source == LogoSource.Direct && e.error != ImportError.ExternalSite) throw e
             return
         }
         retrying.remove(key)
-        val candidate = candidateOf(hint, fetched.bytes)
+        unwait(key)
+        val candidate = candidateOf(task.hint, fetched.bytes)
         if (candidate != null) loaded[key] = candidate else failed += key
     }
 
     /**
      * What a failed download means for later: an image that redirects to another host waits for consent to that
      * host; a failure that may pass (no connection, a timeout) can be tried again by the user, [MaxAttempts] times per
-     * address at most and always inside the session's byte budget and deadline; anything else is final. Exhausted
+     * address at most and always inside the session's byte budget and deadline; anything else is final. Both remember
+     * the hop that failed or was refused, so consent and retries are about that host and resume there. Exhausted
      * attempts remove the retry at once.
      */
-    private fun noteFailure(hint: LogoHint, e: ImportException) {
-        val key = hint.url.toString()
+    private fun noteFailure(task: ImageTask, e: ImportException) {
+        val key = task.key
         runError = if (e.error == ImportError.ExternalSite) runError else e.error
+        unwait(key)
         when {
             e.error == ImportError.ExternalSite -> {
                 retrying.remove(key)
-                wait(e.host.orEmpty(), ImageTask(hint))
+                wait(e.host.orEmpty(), ImageTask(task.hint, e.at ?: task.resume))
             }
             e.error in Transient && (attempts.merge(key, 1, Int::plus) ?: 1) < MaxAttempts ->
-                retrying[key] = ImageTask(hint)
+                retrying[key] = ImageTask(task.hint, e.at ?: task.resume)
             else -> {
                 retrying.remove(key)
                 failed += key

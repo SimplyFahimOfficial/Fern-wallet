@@ -26,7 +26,17 @@ enum class ImportError {
 }
 
 /** [host] is only set for [ImportError.ExternalSite]: the host that needs the user's confirmation. */
-class ImportException(val error: ImportError, val host: String? = null) : java.io.IOException(error.name)
+class ImportException(val error: ImportError, val host: String? = null) : java.io.IOException(error.name) {
+    /** The address of the request that failed or was refused: after redirects, the hop, not the first address. */
+    internal var at: HttpUrl? = null
+        private set
+
+    /** This failure, remembered as happening at [url] (the first address wins if it was already set). */
+    internal fun failedAt(url: HttpUrl): ImportException = ImportException(error, host).also {
+        it.at = at ?: url
+        it.initCause(this)
+    }
+}
 
 /** What counts as an address Fern may contact during a logo import. Pure functions, no I/O. */
 internal object ImportUrls {

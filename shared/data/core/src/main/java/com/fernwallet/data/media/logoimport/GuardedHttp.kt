@@ -72,15 +72,24 @@ internal class GuardedHttp(
     suspend fun get(first: HttpUrl, allow: (HttpUrl) -> Unit): Fetched {
         var url = first
         repeat(Limits.Redirects + 1) {
-            ImportUrls.ensureSafe(url)
-            allow(url)
-            when (val step = request(url)) {
+            when (val step = hop(url, allow)) {
                 is Step.Body -> return Fetched(url, step.bytes)
                 is Step.Redirect ->
                     url = url.resolve(step.location) ?: throw ImportException(ImportError.InvalidAddress)
             }
         }
         throw ImportException(ImportError.TooManyRedirects)
+    }
+
+    /** One request of the chain. A refusal or failure remembers this hop, so a later consent or retry resumes here. */
+    private suspend fun hop(url: HttpUrl, allow: (HttpUrl) -> Unit): Step {
+        ImportUrls.ensureSafe(url)
+        return try {
+            allow(url)
+            request(url)
+        } catch (e: ImportException) {
+            throw e.failedAt(url)
+        }
     }
 
     fun close() {

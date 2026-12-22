@@ -148,14 +148,15 @@ internal class ImportController(
     }
 
     private suspend fun show(found: LogoDiscovery) {
-        if (found.candidates.isEmpty() && found.externalHosts.isEmpty() && found.retryHosts.isEmpty()) {
-            return fail(ImportError.NoImages)
-        }
+        val empty = found.candidates.isEmpty() && found.externalHosts.isEmpty() && found.retryHosts.isEmpty()
+        // A first search that found nothing goes back to the input. An extension's empty answer is applied as it is:
+        // the actions that expired (a last retry, a host with nothing left) must not stay on screen.
+        if (empty && results == null) return fail(ImportError.NoImages)
         val previews = withContext(previewContext) { found.candidates.map(makePreview) }
         // An extension re-ranks the images; the selected one stays selected if still offered (same id, same bytes).
         val kept = selectedId?.takeIf { id -> found.candidates.any { it.id == id } }
         results = ImportResults(found, previews, kept ?: found.candidates.firstOrNull()?.id)
-        error = found.note // why an extension added nothing; what was found before is still in [found]
+        error = found.note ?: ImportError.NoImages.takeIf { empty } // why an extension added nothing
         phase = ImportPhase.Results
     }
 

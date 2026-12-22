@@ -48,9 +48,10 @@ Fern requests Android's `INTERNET` permission for one thing: **Account logo (or 
     discarded at once when a search fails, finds nothing or is cancelled before it found anything, and when you tap
     **Search again** or **Fetch** again, or close the sheet (Back, a tap outside it, or using an image). While you are
     already looking at results and then allow another host or try one again, **cancelling or a failure keeps the
-    earlier results and what was downloaded for them in memory**, so you can still choose among them. Trying a host
-    again asks only that host, a few times at most, with the same size and time limits and only after you tap; a
-    retry that has used up its attempts disappears from the sheet. If the app is closed or killed, memory is gone.
+    earlier results, what was downloaded for them and the host's unfinished downloads in memory**, so you can still
+    choose among them and the same button resumes where it stopped. Trying a host again asks only that host (for an
+    image that was redirected, the host it was sent to), a few times at most, with the same size and time limits and
+    only after you tap; a retry that has used up its attempts disappears from the sheet. If the app is closed or killed, memory is gone.
 - Removing or replacing the logo works as for any custom image.
 
 - **Exchange rates** are the ones you enter (Settings → Exchange rates). Rates that versions before
