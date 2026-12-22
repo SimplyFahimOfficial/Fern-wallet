@@ -275,7 +275,10 @@ class LogoImportConsentTest {
         web.image("https://cdn.assets-example.net/i.png", TestImages.png(192))
         val session = web.session()
         runBlocking { session.discover("example.com") }
-        repeat(4) { cancelWhileRequesting("https://cdn.assets-example.net/i.png") { session.allow("cdn.assets-example.net") } }
+        val icon = "https://cdn.assets-example.net/i.png"
+        repeat(4) {
+            cancelWhileRequesting(icon) { session.allow("cdn.assets-example.net") }
+        }
 
         runBlocking { session.allow("cdn.assets-example.net") }.candidates shouldHaveSize 1 // more cancels than MaxAttempts
     }

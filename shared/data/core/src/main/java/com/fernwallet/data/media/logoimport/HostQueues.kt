@@ -34,5 +34,7 @@ internal class HostQueues<T : Any>(private val keyOf: (T) -> String) {
         }
     }
 
-    fun clear() = queues.clear()
+    fun clear() {
+        queues.clear()
+    }
 }

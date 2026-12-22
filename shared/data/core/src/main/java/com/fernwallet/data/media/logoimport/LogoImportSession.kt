@@ -203,9 +203,13 @@ class LogoImportSession internal constructor(
         return own
     }
 
-    private fun unwait(key: String) = waiting.remove(key)
+    private fun unwait(key: String) {
+        waiting.remove(key)
+    }
 
-    private fun wait(host: String, task: Task) = waiting.add(host, task)
+    private fun wait(host: String, task: Task) {
+        waiting.add(host, task)
+    }
 
     private fun snapshot(note: ImportError? = null): LogoDiscovery = LogoDiscovery(
         candidates = ranked(loaded.values.toList()),
