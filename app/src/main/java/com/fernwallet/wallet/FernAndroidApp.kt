@@ -9,6 +9,7 @@ import com.fernwallet.base.legacy.appContext
 import com.fernwallet.base.storage.StorageIdentity
 import com.fernwallet.data.backup.auto.AutoBackupScheduler
 import com.fernwallet.data.db.FernRoomDatabase
+import com.fernwallet.ui.logo.OfflineImages
 import com.fernwallet.wallet.domain.deprecated.logic.notification.PlannedPaymentReminders
 import com.fernwallet.widget.balance.WalletBalanceWidgetWorker
 import dagger.hilt.android.HiltAndroidApp
@@ -61,6 +62,7 @@ class FernAndroidApp : Application(), Configuration.Provider {
         StorageIdentity.names(this)
         super.onCreate()
         appContext = this
+        OfflineImages.install(this) // INTERNET exists for the logo import only: images never load from an address
 
         // PERF-05: Room reports a write once it's committed, whichever code path made it (loans, card
         // payments, imports, planned payments...), so the balance widget no longer depends on each

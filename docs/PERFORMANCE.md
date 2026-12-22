@@ -1,5 +1,7 @@
 # Performance
 
+> **Status note.** The one-time logo import ([PRIVACY.md](../PRIVACY.md)) added the `INTERNET` permission. Statements below that say "no `INTERNET`" describe the build they were measured on; the current policy is `.github/apk-policy.json`.
+
 How Fern Wallet's performance is measured, what was measured so far, and what was not. Written for
 master plan PR-04 (`PERF-07`, `PERF-01`, `MOT-07`, `PERF-08` size reporting, `PERF-06` stability
 configuration). Rule for this file: a number appears only if it was measured, with the conditions

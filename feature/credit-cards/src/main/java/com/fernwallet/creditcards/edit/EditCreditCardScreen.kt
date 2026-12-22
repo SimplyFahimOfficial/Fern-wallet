@@ -1,46 +1,12 @@
 package com.fernwallet.creditcards.edit
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextOverflow
-import com.fernwallet.creditcards.ui.SecondaryButton
-import com.fernwallet.creditcards.ui.accountColor
-import com.fernwallet.data.model.AccountAppearance
-import com.fernwallet.data.model.AccountBackgroundStyle
-import com.fernwallet.legacy.ui.component.account.AccountBackgroundSheet
-import com.fernwallet.legacy.ui.component.account.rememberImagePicker
-import com.fernwallet.ui.design.CardDesigns
-import com.fernwallet.ui.design.DesignGroup
-import com.fernwallet.ui.logo.AccountLogo
-import com.fernwallet.ui.logo.BankCatalog
-import com.fernwallet.ui.logo.Logos
-import com.fernwallet.ui.logo.BankSelectorSheet
-import com.fernwallet.wallet.domain.data.FernCurrency
-import com.fernwallet.wallet.ui.theme.Red
-import com.fernwallet.wallet.ui.theme.modal.AppearanceBox
-import com.fernwallet.wallet.ui.theme.modal.AppearanceBoxRow
-import com.fernwallet.wallet.ui.theme.modal.CardBoxPreview
-import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
-import com.fernwallet.wallet.ui.theme.modal.IconBoxPreview
-import com.fernwallet.wallet.ui.theme.modal.IconLogoPickerModal
-import com.fernwallet.wallet.ui.theme.modal.LogoOptions
-import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
-import java.util.Currency
-import java.util.UUID
-import com.fernwallet.ui.notifications.NotificationsOffNotice
-import com.fernwallet.ui.notifications.rememberNotificationPermissionRequest
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -62,10 +28,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -74,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fernwallet.creditcards.ui.CardLoading
@@ -85,22 +59,50 @@ import com.fernwallet.creditcards.ui.Disclaimer
 import com.fernwallet.creditcards.ui.FormField
 import com.fernwallet.creditcards.ui.IssuerMonogram
 import com.fernwallet.creditcards.ui.PrimaryButton
+import com.fernwallet.creditcards.ui.SecondaryButton
 import com.fernwallet.creditcards.ui.SectionTitle
 import com.fernwallet.creditcards.ui.VerticalSpace
+import com.fernwallet.creditcards.ui.accountColor
 import com.fernwallet.creditcards.ui.mediumDate
 import com.fernwallet.creditcards.ui.palette
 import com.fernwallet.data.creditcard.CatalogueProduct
+import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.data.model.creditcard.CardAppearance
 import com.fernwallet.data.model.creditcard.CardNetwork
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
+import com.fernwallet.legacy.ui.component.account.AccountBackgroundSheet
+import com.fernwallet.legacy.ui.component.account.rememberImagePicker
 import com.fernwallet.navigation.EditCreditCardScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.design.CardDesigns
+import com.fernwallet.ui.design.DesignGroup
+import com.fernwallet.ui.logo.AccountLogo
+import com.fernwallet.ui.logo.BankCatalog
+import com.fernwallet.ui.logo.BankSelectorSheet
+import com.fernwallet.ui.logo.ImportLogoFromUrlSheet
+import com.fernwallet.ui.logo.ImportTarget
+import com.fernwallet.ui.logo.Logos
+import com.fernwallet.ui.notifications.NotificationsOffNotice
+import com.fernwallet.ui.notifications.rememberNotificationPermissionRequest
+import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.ui.theme.Fern
+import com.fernwallet.wallet.ui.theme.Red
+import com.fernwallet.wallet.ui.theme.modal.AppearanceBox
+import com.fernwallet.wallet.ui.theme.modal.AppearanceBoxRow
+import com.fernwallet.wallet.ui.theme.modal.CardBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
+import com.fernwallet.wallet.ui.theme.modal.IconBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.IconLogoPickerModal
+import com.fernwallet.wallet.ui.theme.modal.LogoOptions
+import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Currency
+import java.util.UUID
 
 @Composable
 fun EditCreditCardScreenImpl(screen: EditCreditCardScreen) {
@@ -129,6 +131,7 @@ fun EditCreditCardUi(
     var currencyModal by remember { mutableStateOf(false) }
     var iconPicker by remember { mutableStateOf(false) }
     var backgroundSheet by remember { mutableStateOf(false) }
+    var urlImportSheet by remember { mutableStateOf(false) }
     val currencyId = remember { UUID.randomUUID() }
     val pickerId = remember { UUID.randomUUID() }
     val pickImage = rememberImagePicker { uri -> onEvent(EditCardEvent.ImportImage(uri)) }
@@ -224,6 +227,7 @@ fun EditCreditCardUi(
                 fallback = pickerSelectionOf(form.icon, form.art.copy(customLogoPath = null)),
                 onPickImage = pickImage,
                 onRemoveImage = { onEvent(EditCardEvent.RemoveImage) },
+                onImportUrl = { urlImportSheet = true },
             ),
             dismiss = {
                 iconPicker = false
@@ -246,6 +250,18 @@ fun EditCreditCardUi(
                 onEvent(EditCardEvent.UseCustomBank(typed))
             },
             onDismiss = { bankSheet = false },
+        )
+    }
+    if (urlImportSheet) {
+        ImportLogoFromUrlSheet(
+            target = ImportTarget.Logo,
+            accountName = form.nickname,
+            accountColor = form.appearance.accountColor(),
+            onConfirm = { bytes ->
+                urlImportSheet = false
+                onEvent(EditCardEvent.ImportDownloadedImage(bytes))
+            },
+            onDismiss = { urlImportSheet = false },
         )
     }
     if (backgroundSheet) {

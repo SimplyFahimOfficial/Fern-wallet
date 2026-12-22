@@ -28,7 +28,7 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 - 🎯 **Plan ahead.** One-time and recurring planned payments, budgets, loans and a savings goal.
 - 📊 **Insights.** Reports, pie-chart statistics and search.
 - 💱 **Multi-currency.** Exchange rates you set yourself, with the date you last changed each one.
-- ✈️ **Offline, always.** No internet permission and no network code: your data never leaves the device unless you export it.
+- ✈️ **Offline by design.** No sync, accounts, analytics or background network access. The only network feature is an optional one-time logo import you start yourself; your data never leaves the device unless you export it.
 - 🔄 **Your data, portable.** Backup and restore to a ZIP file with account images and settings, optionally password protected (AES-256), automatic backups to a folder you choose, plus CSV import from Ivy Wallet, Money Manager, Wallet by BudgetBakers, Spendee, Monefy, 1Money, BlueCoins, KTW Money Manager, Fortune City and Financisto.
 - 🧩 **Quick access.** Home-screen widgets, app shortcuts and a Quick Settings tile.
 - 🔒 **Privacy.** App lock with biometrics or device credential, hide balances, and no analytics or crash reporting.
@@ -83,7 +83,7 @@ cd Fern-wallet
 | `release` | `com.fernwallet.app` | `SIGNING_*` environment variables; unsigned when they are not set | published builds |
 | `benchmarkRelease`, `nonMinifiedRelease` | `com.fernwallet.app.benchmark` | public debug key | benchmarks and baseline profile generation ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); they contain a data-seeding entry point, never distribute |
 
-Every build type comes in two distribution flavors that share the application ID and all code (and the key that signs them here): `foss` (the APK of GitHub and F-Droid, `:app:assembleFossRelease`) and `play` (the bundle for Google Play, `:app:bundlePlayRelease`). Neither contains a proprietary Google library or the `INTERNET` permission; the build fails if one gets in. Details: [docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md).
+Every build type comes in two distribution flavors that share the application ID and all code (and the key that signs them here): `foss` (the APK of GitHub and F-Droid, `:app:assembleFossRelease`) and `play` (the bundle for Google Play, `:app:bundlePlayRelease`). Neither contains a proprietary Google library, and the build fails if one gets in. Both request the `INTERNET` permission for one thing only, the user-started one-time logo import ([PRIVACY.md](PRIVACY.md)); the APK policy check fails any other permission. Details: [docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md).
 
 Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_CD.md](docs/CI_CD.md) and [docs/CI-Troubleshooting.md](docs/CI-Troubleshooting.md). Contributions are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/Guidelines.md](docs/Guidelines.md).
 
