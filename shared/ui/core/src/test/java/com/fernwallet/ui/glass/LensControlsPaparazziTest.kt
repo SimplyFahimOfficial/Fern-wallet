@@ -30,12 +30,14 @@ enum class LensMode(val dark: Boolean, val trueBlack: Boolean) {
 }
 
 enum class LensVariant(val rtl: Boolean, val fontScale: Float) {
-    Default(false, 1f), Rtl(true, 1f), Font2x(false, 2f)
+    Default(false, 1f)
 }
 
 /**
- * The drawn lens controls at rest, in the three themes, right-to-left and at 200% font. What these show is the
- * resting look: a lens held by a finger or caught mid-spring is not a still image (the JVM tests cover behaviour).
+ * The drawn lens controls at rest, in the three themes. What these show is the resting look: a lens held by a finger
+ * or caught mid-spring is not a still image. Right-to-left and 200% font are asserted by `LensControlsTest`
+ * (ui-tests): a Paparazzi variant with either made the system-bar icons of later Paparazzi tests in this module
+ * render differently on about every other run, so there are none.
  */
 @RunWith(TestParameterInjector::class)
 class LensControlsPaparazziTest(
@@ -45,7 +47,7 @@ class LensControlsPaparazziTest(
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_6_PRO.copy(fontScale = variant.fontScale),
-        showSystemUi = false,
+        showSystemUi = true,
         maxPercentDifference = 0.001,
     )
 
