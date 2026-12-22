@@ -1,9 +1,14 @@
 package com.fernwallet.design.system.motion
 
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.VectorConverter
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.floats.shouldBeGreaterThan
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import kotlin.math.abs
 import org.junit.After
 import org.junit.Test
 
@@ -52,5 +57,44 @@ class MotionSpecsTest {
         }
         Spring.StiffnessLow shouldBe 200f
         Spring.StiffnessVeryLow shouldBe 50f
+    }
+
+    @Test
+    fun `the notice springs have the damping and response they are named for`() {
+        // stiffness = (2 pi / response)^2
+        FernMotion.Springs.enter<Float>().let {
+            it.dampingRatio shouldBe 0.75f
+            it.stiffness shouldBe (322.3f plusOrMinus 0.5f)
+        }
+        FernMotion.Springs.morph<Float>().let {
+            it.dampingRatio shouldBe 0.8f
+            it.stiffness shouldBe (341.5f plusOrMinus 0.5f)
+        }
+        FernMotion.Springs.shake<Float>().let {
+            it.dampingRatio shouldBe 0.3f
+            it.stiffness shouldBe (503.5f plusOrMinus 0.5f)
+        }
+    }
+
+    @Test
+    fun `a spring started from rest with a velocity swings out and comes back, which is what a shake needs`() {
+        val spec = FernMotion.Springs.shake<Float>()
+        val converter = Float.VectorConverter
+        val animation = spec.vectorize(converter)
+        val zero = AnimationVector1D(0f)
+        val kick = AnimationVector1D(500f)
+        val samples = (0..60).map { animation.getValueFromNanos(it * 10_000_000L, zero, zero, kick).value }
+
+        samples.max() shouldBeGreaterThan 3f
+        samples.min() shouldBeLessThan -0.5f // swings back the other way
+        abs(samples.last()) shouldBeLessThan 1f // and is nearly still after 600 ms
+    }
+
+    @Test
+    fun `stretch is none at rest, grows with speed in either direction and stops at its cap`() {
+        FernMotion.velocityStretch(0f) shouldBe 0f
+        FernMotion.velocityStretch(300f) shouldBe 0.05f
+        FernMotion.velocityStretch(-300f) shouldBe FernMotion.velocityStretch(300f)
+        FernMotion.velocityStretch(1_000_000f) shouldBe FernMotion.MaxVelocityStretch
     }
 }
