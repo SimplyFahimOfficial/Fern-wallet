@@ -155,6 +155,7 @@ internal class ImportController(
         // An extension re-ranks the images; the selected one stays selected if still offered (same id, same bytes).
         val kept = selectedId?.takeIf { id -> found.candidates.any { it.id == id } }
         results = ImportResults(found, previews, kept ?: found.candidates.firstOrNull()?.id)
+        error = found.note // why an extension added nothing; what was found before is still in [found]
         phase = ImportPhase.Results
     }
 

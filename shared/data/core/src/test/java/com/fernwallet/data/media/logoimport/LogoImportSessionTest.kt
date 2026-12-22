@@ -442,8 +442,10 @@ class LogoImportSessionTest {
         val before = web.requests.size
 
         session.close()
-        // The input is gone with the rest: there is nothing to continue.
-        shouldThrow<ImportException> { runBlocking { session.allow("anything.example") } }
+        // Everything is gone with the session: nothing is left to continue, and no host can be allowed.
+        val after = runBlocking { session.allow("anything.example") }
+        after.candidates shouldBe emptyList()
+        after.externalHosts shouldBe emptyList()
 
         web.requests.size shouldBe before
     }
@@ -510,13 +512,12 @@ class LogoImportSessionTest {
 
         runBlocking { session.allow("cdn.assets-example.net") }.retryHosts shouldBe listOf("cdn.assets-example.net")
         runBlocking { session.allow("cdn.assets-example.net") }.retryHosts shouldBe listOf("cdn.assets-example.net")
-        // The third failure is final: nothing is offered to retry, and nothing more is requested.
-        shouldThrow<ImportException> {
-            runBlocking { session.allow("cdn.assets-example.net") }
-        }.error shouldBe ImportError.NoImages
-        shouldThrow<ImportException> {
-            runBlocking { session.allow("cdn.assets-example.net") }
-        }.error shouldBe ImportError.NoImages
+        // The third failure is final: the retry is gone at once, with the reason, and nothing more is requested.
+        val exhausted = runBlocking { session.allow("cdn.assets-example.net") }
+        exhausted.retryHosts shouldBe emptyList()
+        exhausted.externalHosts shouldBe emptyList()
+        exhausted.note shouldBe ImportError.Network
+        runBlocking { session.allow("cdn.assets-example.net") }.retryHosts shouldBe emptyList()
 
         web.requests.count { it.endsWith("/a.png") } shouldBe 3
     }
@@ -550,5 +551,101 @@ class LogoImportSessionTest {
         runBlocking { session.allow("example.com") }
 
         web.requests.count { it.endsWith("/a.png") } shouldBe 1
+    }
+
+    private fun pageWith(vararg heads: String) = site(*heads)
+
+    @Test
+    fun `trying one host again leaves every other host and its attempts alone`() {
+        pageWith(
+            """<link rel="apple-touch-icon" href="/a.png">""",
+            """<link rel="icon" sizes="64x64" href="https://cdn1.assets-example.net/one.png">""",
+            """<link rel="icon" sizes="96x96" href="https://cdn2.assets-example.net/two.png">""",
+        )
+        web.image("https://cdn1.assets-example.net/one.png", TestImages.png(64, seed = 1))
+        web.image("https://cdn2.assets-example.net/two.png", TestImages.png(96, seed = 2))
+        web.failing["https://www.example.com/a.png"] = Int.MAX_VALUE
+        web.failing["https://cdn1.assets-example.net/one.png"] = Int.MAX_VALUE
+        val session = web.session()
+
+        val first = runBlocking { session.discover("example.com") }
+        first.retryHosts shouldBe listOf("example.com")
+        first.externalHosts shouldBe listOf("cdn1.assets-example.net", "cdn2.assets-example.net")
+
+        val afterCdn1 = runBlocking { session.allow("cdn1.assets-example.net") }
+        afterCdn1.retryHosts shouldBe listOf("cdn1.assets-example.net", "example.com")
+        afterCdn1.externalHosts shouldBe listOf("cdn2.assets-example.net") // still waiting for its own consent
+        web.requests.none { "cdn2" in it } shouldBe true
+        web.requests.count { it.endsWith("/a.png") } shouldBe 1 // the typed host's attempt was not spent
+
+        runBlocking { session.allow("cdn1.assets-example.net") }
+        web.requests.count { it.endsWith("/one.png") } shouldBe 2
+        web.requests.count { it.endsWith("/a.png") } shouldBe 1
+
+        runBlocking { session.allow("example.com") }
+        web.requests.count { it.endsWith("/a.png") } shouldBe 2
+        web.requests.count { it.endsWith("/one.png") } shouldBe 2 // cdn1 was not asked for this time
+        web.requests.none { "cdn2" in it } shouldBe true
+    }
+
+    @Test
+    fun `an allowed host that fails keeps what was found before, and an exhausted retry goes away with a reason`() {
+        pageWith(
+            """<link rel="apple-touch-icon" href="/local.png">""",
+            """<link rel="apple-touch-icon" sizes="152x152" href="https://cdn.assets-example.net/b152.png">""",
+            """<link rel="apple-touch-icon" sizes="180x180" href="https://cdn.assets-example.net/b180.png">""",
+        )
+        web.image("https://www.example.com/local.png", TestImages.png(120, seed = 9))
+        web.failing["https://cdn.assets-example.net/b152.png"] = Int.MAX_VALUE
+        web.failing["https://cdn.assets-example.net/b180.png"] = Int.MAX_VALUE
+        val session = web.session()
+        val first = runBlocking { session.discover("example.com") }
+        val localId = first.candidates.single().id
+
+        repeat(2) {
+            val failed = runBlocking { session.allow("cdn.assets-example.net") }
+            failed.candidates.map { it.id } shouldBe listOf(localId) // the working image is still offered
+            failed.retryHosts shouldBe listOf("cdn.assets-example.net")
+            failed.note shouldBe ImportError.Network
+        }
+        val exhausted = runBlocking { session.allow("cdn.assets-example.net") }
+
+        exhausted.candidates.map { it.id } shouldBe listOf(localId)
+        exhausted.retryHosts shouldBe emptyList()
+        exhausted.note shouldBe ImportError.Network
+        web.requests.count { it.endsWith("/b152.png") } shouldBe 3
+    }
+
+    @Test
+    fun `an allowed host whose image is unusable adds nothing and says so`() {
+        pageWith(
+            """<link rel="apple-touch-icon" href="/local.png">""",
+            """<link rel="icon" sizes="64x64" href="https://cdn.assets-example.net/bad.png">""",
+        )
+        web.image("https://www.example.com/local.png", TestImages.png(120))
+        web.image("https://cdn.assets-example.net/bad.png", "<html>not an image</html>".toByteArray())
+        val session = web.session()
+        val first = runBlocking { session.discover("example.com") }
+
+        val after = runBlocking { session.allow("cdn.assets-example.net") }
+
+        after.candidates.map { it.id } shouldBe first.candidates.map { it.id }
+        after.note shouldBe ImportError.NoImages
+        after.externalHosts shouldBe emptyList()
+        after.retryHosts shouldBe emptyList()
+    }
+
+    @Test
+    fun `a host nobody asked about cannot be allowed in advance`() {
+        pageWith("""<link rel="apple-touch-icon" href="/a.png">""")
+        web.image("https://www.example.com/a.png", TestImages.png(180))
+        web.image("https://elsewhere.example.org/x.png", TestImages.png(180, seed = 3))
+        val session = web.session()
+        runBlocking { session.discover("example.com") }
+
+        val after = runBlocking { session.allow("elsewhere.example.org") }
+
+        after.candidates shouldHaveSize 1
+        web.requests.none { "elsewhere" in it } shouldBe true
     }
 }

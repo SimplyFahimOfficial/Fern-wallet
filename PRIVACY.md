@@ -39,16 +39,18 @@ Fern requests Android's `INTERNET` permission for one thing: **Account logo (or 
 - No other part of the app uses the network. Account images, logos and backgrounds load from files only: the app's
   image loader refuses every connection, and a test fails the build if other code uses a network API.
 - Only the single image you confirm is saved, decoded and re-encoded (metadata removed) in the app's private storage, like an
-  image picked from your device. It then works offline, survives restarts and updates, and is part of backups. The address,
-  the page and the other candidates are held in memory only, never written to storage, and nothing about them is
-  stored. When they are discarded:
-  - a search that fails, finds nothing or is cancelled before it found anything discards them at once;
-  - **if you are already looking at results and then allow another host (or try one again), cancelling or a failure
-    keeps the earlier results, the address and the pages and images downloaded so far in memory**, so you can choose
-    among them or try again, and the already-allowed host can be asked again (a few times at most; the same size and
-    time limits apply). Nothing leaves the device and the host is not contacted again unless you tap;
-  - **Search again**, a new **Fetch** and closing the sheet (Back, a tap outside it, or using an image) discard all of
-    it. If the app is closed or killed meanwhile, memory is simply gone.
+  image picked from your device. It then works offline, survives restarts and updates, and is part of backups.
+  Two different things are held while the sheet is open, and neither is ever written to storage:
+  - **What you typed.** The address stays in the text field of the open sheet, so you can correct or reuse it after an
+    error, a cancel or "Search again". It is plain text in memory, and it goes when the sheet closes. It is not saved
+    with the account, in backups or in the app's settings.
+  - **What came from the network** (the importer's copy of the address, the pages and the candidate images). It is
+    discarded at once when a search fails, finds nothing or is cancelled before it found anything, and when you tap
+    **Search again** or **Fetch** again, or close the sheet (Back, a tap outside it, or using an image). While you are
+    already looking at results and then allow another host or try one again, **cancelling or a failure keeps the
+    earlier results and what was downloaded for them in memory**, so you can still choose among them. Trying a host
+    again asks only that host, a few times at most, with the same size and time limits and only after you tap; a
+    retry that has used up its attempts disappears from the sheet. If the app is closed or killed, memory is gone.
 - Removing or replacing the logo works as for any custom image.
 
 - **Exchange rates** are the ones you enter (Settings → Exchange rates). Rates that versions before

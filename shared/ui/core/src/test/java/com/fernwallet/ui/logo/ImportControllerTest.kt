@@ -88,8 +88,12 @@ class ImportControllerTest {
     private fun candidate(seed: String): LogoCandidate =
         LogoCandidate(seed, seed.toByteArray(), ImageInfo(ImageFormat.Png, 64, 64, true), LogoSource.AppleTouch, 1)
 
-    private fun found(vararg seeds: String, external: List<String> = emptyList(), retry: List<String> = emptyList()) =
-        LogoDiscovery(seeds.map(::candidate), external, retry)
+    private fun found(
+        vararg seeds: String,
+        external: List<String> = emptyList(),
+        retry: List<String> = emptyList(),
+        note: ImportError? = null,
+    ) = LogoDiscovery(seeds.map(::candidate), external, retry, note)
 
     @Test
     fun `nothing starts until fetch, and a blank address never does`() {
@@ -320,6 +324,51 @@ class ImportControllerTest {
         importers.single().closed shouldBe true
         c.results shouldBe null
         c.selectedBytes() shouldBe null
+    }
+
+    @Test
+    fun `an extension that adds nothing shows its reason and keeps the images, thumbnails and selection`() {
+        val c = fetched { found("a", "b", external = listOf("cdn.bank.example")) }
+        c.select("b")
+        importers.single().next = { found("a", "b", retry = listOf("cdn.bank.example"), note = ImportError.Network) }
+
+        c.allow("cdn.bank.example")
+
+        c.phase shouldBe ImportPhase.Results
+        c.error shouldBe ImportError.Network
+        c.results!!.previews.map { it.id } shouldBe listOf("a", "b")
+        c.selectedId shouldBe "b"
+        c.discovery!!.retryHosts shouldBe listOf("cdn.bank.example")
+    }
+
+    @Test
+    fun `an exhausted retry disappears at once, with the error, and the other host's action stays`() {
+        val c = fetched { found("a", retry = listOf("cdn1.bank.example"), external = listOf("cdn2.bank.example")) }
+        importers.single().next = {
+            found("a", external = listOf("cdn2.bank.example"), retry = emptyList(), note = ImportError.Timeout)
+        }
+
+        c.allow("cdn1.bank.example")
+
+        c.discovery!!.retryHosts shouldBe emptyList()
+        c.discovery!!.externalHosts shouldBe listOf("cdn2.bank.example")
+        c.error shouldBe ImportError.Timeout
+        c.selectedId shouldBe "a"
+        importers.single().calls shouldBe listOf("discover:bank.example", "allow:cdn1.bank.example")
+    }
+
+    @Test
+    fun `the next successful extension clears the error`() {
+        val c = fetched { found("a", retry = listOf("cdn.bank.example")) }
+        importers.single().next = { found("a", retry = listOf("cdn.bank.example"), note = ImportError.Network) }
+        c.allow("cdn.bank.example")
+        c.error shouldBe ImportError.Network
+
+        importers.single().next = { found("b", "a") }
+        c.allow("cdn.bank.example")
+
+        c.error shouldBe null
+        c.results!!.previews.map { it.id } shouldBe listOf("b", "a")
     }
 
     private fun waitFor(condition: () -> Boolean) {
