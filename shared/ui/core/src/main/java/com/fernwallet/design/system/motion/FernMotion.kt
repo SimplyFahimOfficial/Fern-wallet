@@ -85,6 +85,15 @@ object FernMotion {
         /** A small, visible bounce for a selection landing (nav icons, sliding thumbs). */
         fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.55f, response = 0.3f)
 
+        /** Something arriving that the user didn't ask to move (a notice): settles with a small, calm overshoot. */
+        fun <T> enter(): SpringSpec<T> = spring(dampingRatio = 0.75f, response = 0.35f)
+
+        /** A container taking the size of new content (width, height): follows the content, barely overshoots. */
+        fun <T> morph(): SpringSpec<T> = spring(dampingRatio = 0.8f, response = 0.34f)
+
+        /** A refusal: swings both ways and settles within a few hundred ms. Start it with a velocity, from rest. */
+        fun <T> shake(): SpringSpec<T> = spring(dampingRatio = 0.3f, response = 0.28f)
+
         /** Stiffness steps of [landing], from quick to slow (Compose's own constants, plus one slower). */
         object Stiffness {
             const val Fast = 2000f
@@ -130,6 +139,14 @@ object FernMotion {
      */
     fun projectedDistance(velocity: Float, decelerationRate: Float = ScrollDecelerationRate): Float =
         velocity / MillisPerSecond * decelerationRate / (1f - decelerationRate)
+
+    /**
+     * How much something stretches along its direction of travel while it moves fast, from its velocity
+     * (px per second): 0 at rest, at most [MaxVelocityStretch]. Scale it by `1 + stretch` along the motion and
+     * by `1 - 0.7 * stretch` across it, so it keeps its volume. Only for things that are not money.
+     */
+    fun velocityStretch(velocity: Float): Float =
+        (kotlin.math.abs(velocity) / StretchVelocity).coerceAtMost(MaxVelocityStretch)
 
     /** For things that must move at a constant rate (the confetti fall). */
     fun <T> linear(durationMillis: Int): FiniteAnimationSpec<T> = tween(durationMillis, easing = LinearEasing)
@@ -241,5 +258,7 @@ object FernMotion {
     private const val SlideFraction = 0.08f
     private const val FadeOutDuration = 90
     private const val ScrollDecelerationRate = 0.998f
+    private const val StretchVelocity = 6000f
+    const val MaxVelocityStretch = 0.08f
     private const val MillisPerSecond = 1000f
 }

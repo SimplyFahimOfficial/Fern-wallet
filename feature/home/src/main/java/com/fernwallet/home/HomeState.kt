@@ -31,8 +31,6 @@ data class HomeState(
     val overdue: LegacyDueSection,
 
     val customerJourneyCards: ImmutableList<CustomerJourneyCardModel>,
-    val hideBalance: Boolean,
-    val hideIncome: Boolean,
     val expanded: Boolean,
     /** The savings goal is reached and this goal amount hasn't been celebrated yet. */
     val celebrateSavingsGoal: Boolean,

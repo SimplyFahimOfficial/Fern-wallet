@@ -11,6 +11,3 @@ import java.util.Locale
  */
 internal fun monthLabel(start: Instant, zone: ZoneId, locale: Locale): String =
     DateTimeFormatter.ofPattern("LLL yy", locale).format(start.atZone(zone))
-
-/** Dots instead of an amount while the user's "Hide balance" is on. */
-internal const val HiddenAmount = "\u2022\u2022\u2022"

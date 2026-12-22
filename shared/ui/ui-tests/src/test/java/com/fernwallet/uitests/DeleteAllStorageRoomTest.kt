@@ -18,7 +18,7 @@ import com.fernwallet.data.db.entity.AccountEntity
 import com.fernwallet.navigation.Navigation
 import com.fernwallet.legacy.LogoutLogic
 import com.fernwallet.legacy.WipeState
-import com.fernwallet.ui.undo.UndoController
+import com.fernwallet.ui.notice.NoticeController
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
@@ -77,7 +77,7 @@ class DeleteAllStorageRoomTest {
         userDao = db.userDao,
         exchangeRatesWriter = db.writeExchangeRatesDao,
         mediaFiles = mockk(relaxed = true),
-        undoController = UndoController(),
+        undoController = NoticeController(),
         autoBackup = mockk(relaxed = true),
         walletStorage = walletStorage,
     )

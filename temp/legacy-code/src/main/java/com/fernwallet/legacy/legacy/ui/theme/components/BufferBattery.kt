@@ -48,15 +48,17 @@ fun BufferBattery(
     modifier: Modifier = Modifier,
     backgroundNotFilled: Color = UI.colors.pure,
     animateIn: Boolean = false,
+    // Shows nothing of the balance: no amount, no fill, and "left to spend" whether or not the goal is exceeded.
+    hidden: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    val bufferExceeded = balance < buffer
+    val bufferExceeded = !hidden && balance < buffer
 
     val leftToSpend = balance - buffer
-    val bufferExceededPercent = if (balance != 0.0) {
-        (balance - leftToSpend) / balance
-    } else {
-        1.0
+    val bufferExceededPercent = when {
+        hidden -> 0.0
+        balance != 0.0 -> (balance - leftToSpend) / balance
+        else -> 1.0
     }
 
     val textColor = when {
@@ -146,7 +148,8 @@ fun BufferBattery(
             AmountCurrencyB2Row(
                 amount = abs(leftToSpend),
                 currency = currency,
-                textColor = textColor
+                textColor = textColor,
+                hidden = hidden,
             )
         }
     }

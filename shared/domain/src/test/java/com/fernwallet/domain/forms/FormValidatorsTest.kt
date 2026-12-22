@@ -3,6 +3,7 @@ package com.fernwallet.domain.forms
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import org.junit.Test
+import java.util.UUID
 
 class FormValidatorsTest {
     @Test
@@ -54,5 +55,60 @@ class FormValidatorsTest {
         issues.errorFor(FormField.Name) shouldBe FormError.NameRequired
         issues.errorFor(FormField.Account) shouldBe FormError.AccountRequired
         issues.errorFor(FormField.Amount) shouldBe null
+    }
+
+    private val a = UUID.randomUUID()
+    private val b = UUID.randomUUID()
+
+    @Test
+    fun `a transfer says what is wrong with its accounts first, then the amount, then the rate`() {
+        FormValidators.transaction(
+            amount = 0.0, isTransfer = true, fromAccountId = a, toAccountId = null, rateMissing = true,
+        ).map { it.error } shouldBe listOf(
+            FormError.ToAccountRequired,
+            FormError.AmountRequired,
+            FormError.ExchangeRateRequired,
+        )
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = true, fromAccountId = a, toAccountId = a, rateMissing = false,
+        ) shouldBe listOf(FormIssue(FormField.ToAccount, FormError.SameTransferAccounts))
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = true, fromAccountId = a, toAccountId = b, rateMissing = false,
+        ) shouldBe emptyList()
+    }
+
+    @Test
+    fun `a missing account is reported before the same account, also when both are missing`() {
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = true, fromAccountId = null, toAccountId = null, rateMissing = false,
+        ) shouldBe listOf(
+            FormIssue(FormField.Account, FormError.AccountRequired),
+            FormIssue(FormField.ToAccount, FormError.ToAccountRequired),
+        )
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = true, fromAccountId = null, toAccountId = b, rateMissing = false,
+        ) shouldBe listOf(FormIssue(FormField.Account, FormError.AccountRequired))
+    }
+
+    @Test
+    fun `an income or an expense only needs an amount, whatever the transfer fields say`() {
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = false, fromAccountId = null, toAccountId = null, rateMissing = true,
+        ) shouldBe emptyList()
+        FormValidators.transaction(
+            amount = 5.0, isTransfer = false, fromAccountId = a, toAccountId = a, rateMissing = true,
+        ) shouldBe emptyList()
+        FormValidators.transaction(
+            amount = 0.0, isTransfer = false, fromAccountId = a, toAccountId = b, rateMissing = false,
+        ) shouldBe listOf(FormIssue(FormField.Amount, FormError.AmountRequired))
+    }
+
+    @Test
+    fun `a planned payment needs an amount and a schedule`() {
+        FormValidators.plannedPayment(amount = 0.0, hasSchedule = false).map { it.field } shouldBe
+            listOf(FormField.Amount, FormField.Schedule)
+        FormValidators.plannedPayment(amount = 9.0, hasSchedule = true) shouldBe emptyList()
+        FormValidators.plannedPayment(amount = 9.0, hasSchedule = false).errorFor(FormField.Schedule) shouldBe
+            FormError.ScheduleRequired
     }
 }

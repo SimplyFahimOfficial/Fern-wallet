@@ -39,6 +39,8 @@ import com.fernwallet.domain.creditcard.CardStatement
 import com.fernwallet.navigation.CreditCardStatementScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
 import java.math.BigDecimal
 
 @Composable
@@ -152,6 +154,7 @@ private fun Breakdown(state: StatementState, s: CardStatement) {
         AmountLine(
             label = stringResource(R.string.cc_due_date),
             value = s.dueDate?.mediumDate() ?: stringResource(R.string.cc_not_set),
+            maskable = false,
             note = when {
                 s.dueDate == null -> stringResource(R.string.cc_set_due_rule_hint)
                 s.dueDateFromIssuer -> stringResource(R.string.cc_from_issuer)
@@ -168,10 +171,17 @@ private fun IssuerComparison(difference: BigDecimal, currency: String) {
         AmountLine(
             label = stringResource(R.string.cc_compared_with_records),
             value = stringResource(R.string.cc_matched),
+            maskable = false,
         )
     } else {
         Column {
-            val amount = difference.abs().money(currency)
+            val amount = if (LocalAmountPrivacy.current.balanceHidden) {
+                HiddenAmount
+            } else {
+                difference.abs().money(
+                    currency
+                )
+            }
             Text(
                 text = if (difference.signum() > 0) {
                     stringResource(R.string.cc_bank_higher, amount)

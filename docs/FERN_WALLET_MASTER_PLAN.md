@@ -34,7 +34,7 @@ The main risks are not in the new code. They are in the inherited core that ever
 9. **The UI toolkit is six minor versions behind**: Compose 1.7.8 and Material 3 1.2.1, against stable 1.13.1 and 1.5.0. Material 3 Expressive, stable shared transitions and newer performance work all sit behind that upgrade. `targetSdk` 34 also blocks Google Play, which the owner plans as a future channel, so API 36 is P1 and a gate for the first Play release. (`PLAT-01`, `PLAT-02`)
 10. **Three design systems draw the app.** The newest screens (credit cards, Appearance, Help) are calm and consistent; the inherited ones (Categories, Loans, Exchange rates, Reports) use four different back/close patterns and hard-coded purple and magenta actions. (`DSN-01`, `DSN-02`)
 
-The plan fixes money and data first, then privacy and performance, then upgrades the toolkit, then unifies the design language screen by screen, and only then adds features. It proposes 15 pull requests. It rejects a navigation rewrite, default database encryption, cloud or AI features, and blur-heavy "glass" styling, with reasons in section 19.
+The plan fixes money and data first, then privacy and performance, then upgrades the toolkit, then unifies the design language screen by screen, and only then adds features. It proposes 15 pull requests. It rejects a navigation rewrite, default database encryption, cloud or AI features, and "glass" as a style for content, with reasons in section 19. Selective Liquid Glass on navigation and controls is allowed under the conditions in section 6.4.
 
 ---
 
@@ -194,8 +194,8 @@ Seven rules:
 2. **Colour means something.** Fern green is for action and selection. Income, expense, transfer, upcoming and overdue keep their palette tokens. Account and category colours become small accents (an icon chip, a 4 dp bar, a tinted container at low alpha), not the whole card. Two deliberate exceptions stay: credit-card art and a background the user picked for an account.
 3. **One chrome.** A top bar with a back arrow at the top start for pushed screens. A close "X" only for tasks that open as a modal. Primary action at the bottom, in the accent colour.
 4. **One shape scale.** 8, 12, 16, 24 dp and full. Cards 16, sheets 28 on the top corners, buttons and chips full.
-5. **Depth by tone.** Surfaces step in tone (`Background`, `Card`, `Elevated` already exist as palette tokens). Coloured glows and drop shadows go.
-6. **Motion explains.** Keep the existing rule in `FernMotion`: short, decelerating, no bounce on routine financial actions.
+5. **Depth by tone.** Surfaces step in tone (`Background`, `Card`, `Elevated` already exist as palette tokens). Coloured glows and drop shadows go. The one exception is glass on navigation and floating controls (section 6.4), where depth comes from a lit rim and a soft shadow, never from a coloured glow.
+6. **Motion explains.** Keep the existing rule in `FernMotion`: short, decelerating, no bounce on routine financial actions. Chrome and notices (the floating bar, menus, selection indicators, notices) may use the springs `FernMotion.Springs.enter`, `morph` and `shake`. An amount, a balance or a form never overshoots.
 7. **Expressive in a few chosen places only.** Material 3 Expressive components are stable in Material 3 1.5.0. Use them where they replace custom code that does the same job (button groups for the income / expense / transfer switch, the FAB menu, loading indicator, split and toggle buttons), and nowhere just for novelty.
 
 ### 6.2 Tokens
@@ -236,13 +236,23 @@ Notes:
 
 ### 6.4 Translucency, blur and "glass"
 
-Evaluated and limited on purpose.
+Allowed selectively, on conditions. This replaces the earlier decision to allow one optional bar scrim and no dependency.
 
-- `Modifier.blur` and `RenderEffect` need API 31; `minSdk` is 28. Every blurred surface would need a non-blurred fallback, so every such surface has to look right twice.
+What the earlier evaluation found, and still holds:
+
+- `Modifier.blur` and `RenderEffect` need API 31; `minSdk` is 28. Every glass surface needs a plain fallback, so every such surface has to look right twice.
 - Blur behind text lowers contrast in a way that depends on the content underneath. For amounts that is a correctness risk, not a style choice.
 - Real-time blur over a scrolling list costs GPU time on every frame. The devices that most need help are the ones that pay most.
 
-Decision: no blur behind amounts or forms. One optional use is acceptable after measurement: the bottom bar and top bar scrims over scrolling content, API 31+ only, with the current gradient scrim as the fallback and as the result when "Remove animations" or a new "Reduce transparency" setting is on. This is `DSN-10`, P3. A dependency (for example Haze, Apache-2.0) is not justified for one surface; use `RenderEffect` directly if it is ever built.
+Decision:
+
+1. **Where.** Glass is for chrome and transient controls: the floating navigation bar and FAB, the FAB menu and its backdrop, floating menus and popovers, a floating search bar, segmented controls, switches, date selectors and sheet headers. Content is never glass: not amounts, not transaction rows, not cards, not forms. Those stay on opaque surfaces from the palette.
+2. **How.** A control whose background is its own content (a segmented control, a switch, a date selector) draws its own lens (rim, soft shadow, a magnified copy of its label) and captures nothing. A surface over scrolling content uses one backdrop source per screen, with no glass inside another glass and no glass in list items. A dependency is allowed for that: Haze (Apache-2.0), pinned, wrapped in one file so it can be replaced by the platform's own backdrop blur once that is stable in Compose. Its real API and its compatibility with the app's Compose, Kotlin and SDK versions are verified before it is adopted.
+3. **Tiers, chosen automatically.** Opaque colour with a drawn rim on API 28 to 30, and whenever "Reduce transparency" is on, the device reports low RAM, battery saver is on, or the device is hot. Blur and tint on API 31 and 32. Blur, refraction and a lit rim on API 33 and later. "Remove animations" stops the motion, not the glass. Every tier has the same layout and the same motion.
+4. **Privacy.** Glass samples only what is on the same screen. Nothing is captured from behind the lock screen, from another screen or from recents. A hidden amount is never behind glass.
+5. **Measured, not assumed.** A baseline is recorded on the current build first (frame time, idle frames, graphics memory, startup). Glass ships only if it stays inside the budget in section 23 on a low-end device; where it does not, that tier falls back. Numbers in the performance document are marked as measured or as projected.
+
+This is `DSN-10`.
 
 ### 6.5 Design findings
 
@@ -366,8 +376,8 @@ Decision: no blur behind amounts or forms. One optional use is acceptable after 
 - **Acceptance criteria**: Each shipped locale is at least 95 percent translated or is removed; an RTL golden exists for Home, Edit transaction and Settings before `supportsRtl` is turned on.
 - **Tests**: A CI check that reports translation coverage per locale; RTL goldens.
 
-#### DSN-10 Optional blurred bar scrims
-- **Priority / Category / Evidence**: P3 / Visual polish / Proposal requiring measurement. See 6.4. Build only after `PERF-07` exists and only if frame-time cost on a low-end device is within the budget in section 23.
+#### DSN-10 Selective glass on navigation and controls
+- **Priority / Category / Evidence**: P2 / Visual polish / Approved direction, conditional. See 6.4. Build with a recorded baseline first, tiers and a "Reduce transparency" switch, and only keep a tier if its frame-time and memory cost on a low-end device is within the budget in section 23.
 
 ---
 
@@ -1579,7 +1589,7 @@ Rule: prefer what the platform and AndroidX already provide. Every row is either
 | Reading bank SMS or notifications to create transactions | Rejected | Needs sensitive permissions that Google Play restricts, parses private messages, and is brittle per bank and language. |
 | Cloud or on-device AI for categorisation, insights or chat | Rejected | Cloud breaks the privacy promise; on-device models add tens of megabytes and unpredictable results to an app whose value is exact numbers. Deterministic rules (`NEW-12`) cover the useful part. |
 | Analytics or automatic crash reporting | Rejected | Removed on purpose. A local, user-shared crash log (`REL-02`) replaces it. |
-| "Liquid glass" or blur as a general surface style | Rejected | Section 6.4: needs API 31, costs GPU time on every scrolled frame, and lowers contrast behind amounts. One optional bar scrim only. |
+| "Liquid glass" or blur as a style for content | Rejected | Section 6.4: lowers contrast behind amounts and costs GPU time on every scrolled frame. Glass is allowed only on navigation and controls, with tiers, a baseline and a budget (`DSN-10`). |
 | Material 3 Expressive everywhere, expressive motion scheme as default | Rejected | Overshoot and bold shape changes on routine money actions conflict with the app's calm tone. Use selected components with the standard scheme. |
 | Lottie or Rive animations | Rejected | A runtime and binary assets for effects that four small animated vectors cover. |
 | A charting library added up front | Rejected | The custom charts work. `NEW-03` was built on them in PR-12 and showed no gap; see its status for what would change that. |
@@ -1615,8 +1625,8 @@ Rule: prefer what the platform and AndroidX already provide. Every row is either
 |---|---|
 | **P0** | `FIN-01` conversion scale; `FIN-02` orphan transfers and refused backups |
 | **P1** | `FIN-03`, `FIN-04`, `FIN-05`, `FIN-06`; `SEC-01`, `SEC-02`; `REL-01`; `PERF-01`, `PERF-02`, `PERF-03`, `PERF-07`; `ARCH-01`, `ARCH-02`; `PLAT-01`, `PLAT-02` (gate for the first Google Play release, a future channel); `INT-01`; `TST-01`, `TST-02`; `NEW-01`, `NEW-02`; `DSN-08` (once API 36 is targeted) |
-| **P2** | `FIN-07`, `FIN-08`, `FIN-09`; `SEC-03` to `SEC-07`, `SEC-08` (A); `SUP-02`; `PERF-04`, `PERF-05`, `PERF-06`, `PERF-09`, `PERF-10`; `ARCH-03`, `ARCH-04`, `ARCH-05`; `DSN-01` to `DSN-07`, `DSN-09`; `MOT-01` to `MOT-05`, `MOT-07`; `INT-02` to `INT-05`, `INT-07`, `INT-08`; `ICO-01`, `ICO-03`, `ICO-04`; `TST-03` to `TST-07`; `REL-02`; `NEW-03` to `NEW-08` |
-| **P3** | `FIN-10`; `SEC-08` (B), `SEC-09`; `SUP-01`; `PERF-08`; `ARCH-06`; `DSN-10`; `MOT-06`; `INT-06`; `ICO-02`, `ICO-05`, `ICO-06`, `ICO-07`; `REL-03`; `NEW-09` to `NEW-18` |
+| **P2** | `FIN-07`, `FIN-08`, `FIN-09`; `SEC-03` to `SEC-07`, `SEC-08` (A); `SUP-02`; `PERF-04`, `PERF-05`, `PERF-06`, `PERF-09`, `PERF-10`; `ARCH-03`, `ARCH-04`, `ARCH-05`; `DSN-01` to `DSN-07`, `DSN-09`, `DSN-10`; `MOT-01` to `MOT-05`, `MOT-07`; `INT-02` to `INT-05`, `INT-07`, `INT-08`; `ICO-01`, `ICO-03`, `ICO-04`; `TST-03` to `TST-07`; `REL-02`; `NEW-03` to `NEW-08` |
+| **P3** | `FIN-10`; `SEC-08` (B), `SEC-09`; `SUP-01`; `PERF-08`; `ARCH-06`; `MOT-06`; `INT-06`; `ICO-02`, `ICO-05`, `ICO-06`, `ICO-07`; `REL-03`; `NEW-09` to `NEW-18` |
 
 ### 20.2 Phases
 
@@ -2179,7 +2189,7 @@ Design
 
 Libraries and assets
 - Vico: https://github.com/patrykandpatrick/vico/releases
-- Haze (evaluated, not recommended): https://github.com/chrisbanes/haze and https://chrisbanes.github.io/haze/latest/blur/platforms/
+- Haze (allowed for glass on navigation and controls, section 6.4): https://github.com/chrisbanes/haze and https://chrisbanes.github.io/haze/latest/blur/platforms/
 - Lucide licence: https://lucide.dev/license
 - Simple Icons licence: https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md
 - Cashew: https://github.com/jameskokoska/Cashew

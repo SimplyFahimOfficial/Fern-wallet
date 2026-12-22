@@ -129,6 +129,8 @@ fun BoxWithConstraintsScope.MoreMenu(
     onBufferClick: () -> Unit,
     onCurrencyClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // Left to spend is balance minus the goal, and the battery's fill is their ratio: both give the balance away.
+    hideBalance: Boolean = false,
     plannedDue: Int = 0,
     topCategory: TopCategory? = null,
     supportCards: SupportCardsUi = SupportCardsUi.Hidden,
@@ -227,6 +229,7 @@ fun BoxWithConstraintsScope.MoreMenu(
                 balance = balance,
                 buffer = buffer,
                 currency = currency,
+                hideBalance = hideBalance,
                 onBufferClick = onBufferClick,
                 onCurrencyClick = onCurrencyClick,
                 plannedDue = plannedDue,
@@ -405,6 +408,7 @@ private fun ColumnScope.Content(
     balance: Double,
     buffer: Double,
     currency: String,
+    hideBalance: Boolean,
     theme: Theme,
 
     onSwitchTheme: () -> Unit,
@@ -443,6 +447,7 @@ private fun ColumnScope.Content(
         buffer = buffer,
         currency = currency,
         balance = balance,
+        hideBalance = hideBalance,
         onBufferClick = onBufferClick,
         celebrate = celebrateGoal,
         onCelebrated = onGoalCelebrated,
@@ -653,6 +658,7 @@ private fun ColumnScope.Buffer(
     buffer: Double,
     currency: String,
     balance: Double,
+    hideBalance: Boolean,
     onBufferClick: () -> Unit,
     celebrate: Boolean,
     onCelebrated: () -> Unit,
@@ -696,11 +702,13 @@ private fun ColumnScope.Buffer(
             buffer = buffer,
             currency = currency,
             balance = balance,
+            hidden = hideBalance,
             animateIn = animateIn,
         ) {
             onBufferClick()
         }
-        if (celebrate) {
+        // Confetti means the goal was reached, which says something about the balance: it waits until shown.
+        if (celebrate && !hideBalance) {
             Confetti(modifier = Modifier.matchParentSize(), onFinished = onCelebrated)
         }
     }

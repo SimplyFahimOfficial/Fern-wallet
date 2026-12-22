@@ -69,6 +69,9 @@ import com.fernwallet.navigation.navigation
 import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.hiddenAmount
 import com.fernwallet.ui.rememberScrollPositionListState
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.components.BalanceRow
@@ -165,12 +168,17 @@ private fun BoxWithConstraintsScope.UI(
             if (!state.hideTotalBalance) {
                 Column {
                     Spacer(Modifier.height(16.dp))
+                    // Both numbers are balances, not income and expenses.
+                    val privacy = LocalAmountPrivacy.current
                     IncomeExpensesRow(
                         currency = state.baseCurrency,
                         incomeLabel = stringResource(id = R.string.total_balance),
                         income = state.totalBalanceWithoutExcluded.toDoubleOrNull() ?: 0.00,
                         expensesLabel = stringResource(id = R.string.total_balance_excluded),
-                        expenses = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.00
+                        expenses = state.totalBalanceWithExcluded.toDoubleOrNull() ?: 0.00,
+                        incomeHidden = privacy.balanceHidden,
+                        expensesHidden = privacy.balanceHidden,
+                        onReveal = privacy::revealBalance,
                     )
                 }
                 MissingRatesNotice(currencies = state.missingRates)
@@ -240,6 +248,22 @@ private fun BoxWithConstraintsScope.UI(
     }
 }
 
+/** What all the cards owe. A balance: hidden with the rest, shown by a tap. */
+@Composable
+fun CardsOutstandingTotal(total: Double, currency: String, modifier: Modifier = Modifier) {
+    val privacy = LocalAmountPrivacy.current
+    val hidden = privacy.balanceHidden
+    val style = UI.typo.nC.style(color = UI.colors.gray)
+    Row(modifier) {
+        Text(text = "${stringResource(R.string.cc_total_outstanding)}: ", style = style)
+        Text(
+            modifier = if (hidden) Modifier.hiddenAmount(privacy::revealBalance) else Modifier,
+            text = if (hidden) HiddenAmount else "${total.format(currency)} $currency",
+            style = style,
+        )
+    }
+}
+
 private fun LazyListScope.creditCardsSection(
     state: AccountsState,
     onAddCard: () -> Unit,
@@ -259,11 +283,7 @@ private fun LazyListScope.creditCardsSection(
                 )
                 val total = state.cardsOutstandingTotal
                 if (total != null && !state.hideTotalBalance) {
-                    Text(
-                        text = "${stringResource(R.string.cc_total_outstanding)}: " +
-                            "${total.format(state.baseCurrency)} ${state.baseCurrency}",
-                        style = UI.typo.nC.style(color = UI.colors.gray)
-                    )
+                    CardsOutstandingTotal(total = total, currency = state.baseCurrency)
                 }
             }
             Text(
@@ -289,7 +309,7 @@ private fun LazyListScope.creditCardsSection(
         CreditCardTile(
             tile = tile,
             today = state.today,
-            hideAmounts = false,
+            hideAmounts = LocalAmountPrivacy.current.balanceHidden,
             onClick = { onCardClick(tile.accountId) },
             containerKey = SharedKeys.creditCard(tile.accountId),
         )
@@ -339,12 +359,15 @@ private fun AccountCard(
         if (!compactModeEnabled) {
             Spacer(Modifier.height(12.dp))
 
+            val privacy = LocalAmountPrivacy.current
             IncomeExpensesRow(
                 currency = currency,
                 incomeLabel = stringResource(R.string.month_income),
                 income = accountData.monthlyIncome,
                 expensesLabel = stringResource(R.string.month_expenses),
-                expenses = accountData.monthlyExpenses
+                expenses = accountData.monthlyExpenses,
+                incomeHidden = privacy.incomeHidden,
+                onReveal = privacy::revealIncome,
             )
 
             Spacer(Modifier.height(12.dp))
@@ -410,15 +433,19 @@ private fun AccountHeader(
 
         Spacer(Modifier.height(4.dp))
 
+        val privacy = LocalAmountPrivacy.current
+        // A hidden balance is shown for a moment by tapping it; once shown, the tap opens the account.
+        val onBalanceTap = if (privacy.balanceHidden) privacy::revealBalance else onBalanceClick
         BalanceRow(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
-                    onBalanceClick()
+                    onBalanceTap()
                 },
             textColor = contrastColor,
             currency = currency,
             balance = accountData.balance,
+            hiddenMode = privacy.balanceHidden,
 
             balanceFontSize = 30.sp,
             currencyFontSize = 30.sp,
@@ -431,12 +458,13 @@ private fun AccountHeader(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
-                        onBalanceClick()
+                        onBalanceTap()
                     }
                     .testTag("baseCurrencyEquivalent"),
                 textColor = paint.secondaryInk,
                 currency = baseCurrency,
                 balance = accountData.balanceBaseCurrency!!,
+                hiddenMode = privacy.balanceHidden,
                 currencyUpfront = false
             )
         }

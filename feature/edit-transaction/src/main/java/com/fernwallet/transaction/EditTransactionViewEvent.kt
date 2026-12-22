@@ -5,6 +5,7 @@ import com.fernwallet.base.model.TransactionType
 import com.fernwallet.data.model.Category
 import com.fernwallet.data.model.Tag
 import com.fernwallet.data.model.TagId
+import com.fernwallet.domain.forms.FormError
 import com.fernwallet.legacy.data.EditTransactionDisplayLoan
 import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.wallet.domain.data.CustomExchangeRateState
@@ -34,6 +35,9 @@ data class EditTransactionViewState(
     val displayLoanHelper: EditTransactionDisplayLoan,
     val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
+    /** What stopped the last Save, until the user changes something: under the amount, and under the accounts. */
+    val amountError: FormError?,
+    val accountError: FormError?,
     val tags: ImmutableList<Tag>,
     val transactionAssociatedTags: ImmutableList<TagId>
 )

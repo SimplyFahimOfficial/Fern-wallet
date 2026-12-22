@@ -114,6 +114,13 @@ val GradientFern: Gradient
 @Composable
 fun incomeTextColor(): Color = FernTheme.palette[ColorToken.Income].readableOn(UI.colors.pure, TextContrast)
 
+/**
+ * Expense colour for *text* (negative cash flow): the user's expense colour, deepened or lightened until it reads on
+ * the surface, the same way as [incomeTextColor].
+ */
+@Composable
+fun expenseTextColor(): Color = FernTheme.palette[ColorToken.Expense].readableOn(UI.colors.pure, TextContrast)
+
 /** Semantic colour for account transfers (distinct from the brand and from income). */
 val TransferBlue: Color
     @Composable get() = FernTheme.palette[ColorToken.Transfer].readableOn(UI.colors.pure)

@@ -52,8 +52,16 @@ class BalanceWidgetRenderTest {
     @After
     fun restoreLocale() = Locale.setDefault(defaultLocale)
 
-    private fun texts(hidden: Boolean, locked: Boolean = false): List<String> = runBlocking {
-        val widget = WalletBalanceWidget(getAppStarter = { error("not clicked") }, hidesAmounts = flowOf(hidden))
+    private fun texts(
+        hidden: Boolean,
+        locked: Boolean = false,
+        incomeHidden: Boolean = false,
+    ): List<String> = runBlocking {
+        val widget = WalletBalanceWidget(
+            getAppStarter = { error("not clicked") },
+            hidesAmounts = flowOf(hidden),
+            hidesIncome = flowOf(incomeHidden),
+        )
         val state = preferencesOf(
             booleanPreferencesKey(PrefsKey.APP_LOCKED) to locked,
             doublePreferencesKey(PrefsKey.BALANCE) to 12.5,
@@ -78,6 +86,16 @@ class BalanceWidgetRenderTest {
         all shouldContain "12.5"
         all shouldContain "200 EUR"
         all shouldContain "50 EUR"
+    }
+
+    @Test
+    fun hiddenIncomeShowsDotsAndKeepsTheBalanceAndTheExpenses() {
+        val all = texts(hidden = false, incomeHidden = true)
+
+        all shouldContain "12.5"
+        all shouldContain "50 EUR"
+        all shouldContain "\u2022\u2022\u2022\u2022 EUR"
+        all.forEach { it shouldNotContain "200" }
     }
 
     @Test

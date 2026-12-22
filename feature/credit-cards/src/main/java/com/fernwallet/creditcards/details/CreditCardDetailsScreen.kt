@@ -67,6 +67,9 @@ import com.fernwallet.navigation.navigation
 import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.navigation.sharedKey
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.hiddenAmount
 import com.fernwallet.wallet.ui.theme.Red
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -193,8 +196,11 @@ private fun SummaryCard(overview: CardOverview, currency: String) {
             text = stringResource(if (creditBalance) R.string.cc_credit_balance else R.string.cc_outstanding),
             style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Bold)
         )
+        val privacy = LocalAmountPrivacy.current
+        val hidden = privacy.balanceHidden
         Text(
-            text = overview.outstanding.abs().money(currency),
+            modifier = if (hidden) Modifier.hiddenAmount(privacy::revealBalance) else Modifier,
+            text = if (hidden) HiddenAmount else overview.outstanding.abs().money(currency),
             style = UI.typo.nH2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
         )
         if (creditBalance) {
@@ -207,7 +213,8 @@ private fun SummaryCard(overview: CardOverview, currency: String) {
         val available = overview.availableCredit
         if (limit != null && available != null) {
             VerticalSpace(12.dp)
-            UtilisationBar(utilisation = overview.utilisation?.toFloat()?.coerceIn(0f, 1f) ?: 0f)
+            // The bar is outstanding / limit: it shows the balance as well as the number does.
+            if (!hidden) UtilisationBar(utilisation = overview.utilisation?.toFloat()?.coerceIn(0f, 1f) ?: 0f)
             VerticalSpace(8.dp)
             AmountLine(
                 label = stringResource(R.string.cc_available_credit),
@@ -281,7 +288,7 @@ private fun BillCard(state: CardDetailsState, overview: CardOverview, onEvent: (
                 ),
                 currency = state.currency,
                 today = state.today,
-                hideAmounts = false,
+                hideAmounts = LocalAmountPrivacy.current.balanceHidden,
             )
         }
         VerticalSpace(8.dp)
@@ -310,6 +317,7 @@ private fun BillCard(state: CardDetailsState, overview: CardOverview, onEvent: (
         AmountLine(
             label = stringResource(R.string.cc_due_date),
             value = statement.dueDate?.shortDate(state.today) ?: stringResource(R.string.cc_not_set),
+            maskable = false,
             note = when {
                 statement.dueDate == null -> stringResource(R.string.cc_set_due_rule_hint)
                 statement.dueDateFromIssuer -> stringResource(R.string.cc_from_issuer)
@@ -375,8 +383,11 @@ private fun LazyListScope.statementsSection(
                     style = UI.typo.nC.style(color = statusColor(statement, UI.colors))
                 )
             }
+            val privacy = LocalAmountPrivacy.current
+            val hidden = privacy.balanceHidden
             Text(
-                text = statement.amountDue.money(state.currency),
+                modifier = if (hidden) Modifier.hiddenAmount(privacy::revealBalance) else Modifier,
+                text = if (hidden) HiddenAmount else statement.amountDue.money(state.currency),
                 style = UI.typo.nB2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
             )
         }

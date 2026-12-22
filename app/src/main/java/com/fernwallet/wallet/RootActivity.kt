@@ -56,6 +56,7 @@ import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import com.fernwallet.FernNavGraph
+import com.fernwallet.base.Toaster
 import com.fernwallet.base.legacy.SharedPrefs
 import com.fernwallet.base.legacy.Theme
 import com.fernwallet.base.time.TimeConverter
@@ -89,10 +90,11 @@ import com.fernwallet.navigation.NavigationSavedState
 import com.fernwallet.navigation.ScreenViewModelStores
 import com.fernwallet.ui.CenteredContentColumn
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.ProvideAmountPrivacy
+import com.fernwallet.ui.notice.NoticeController
+import com.fernwallet.ui.notice.NoticeHost
 import com.fernwallet.ui.time.TimeFormatter
 import com.fernwallet.ui.time.impl.DateTimePicker
-import com.fernwallet.ui.undo.UndoController
-import com.fernwallet.ui.undo.UndoSnackbarHost
 import com.fernwallet.wallet.ui.applocked.AppLockedScreen
 import com.fernwallet.widget.balance.WalletBalanceWidgetReceiver
 import com.fernwallet.widget.transaction.AddTransactionWidget
@@ -104,6 +106,9 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 @AndroidEntryPoint
 @Suppress("TooManyFunctions")
@@ -127,7 +132,10 @@ class RootActivity : AppCompatActivity(), RootScreen {
     lateinit var dateTimePicker: DateTimePicker
 
     @Inject
-    lateinit var undoController: UndoController
+    lateinit var undoController: NoticeController
+
+    @Inject
+    lateinit var toaster: Toaster
 
     @Inject
     lateinit var accountMediaStore: AccountMediaStore
@@ -222,7 +230,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 palette = rootPalette(isSystemInDarkTheme),
             ) {
                 dateTimePicker.Content()
-                if (appLocked == false) UndoOverlay(undoController)
+                if (appLocked == false) NoticeOverlay(undoController, toaster)
             }
         }
     }
@@ -255,6 +263,14 @@ class RootActivity : AppCompatActivity(), RootScreen {
         val compactRows by remember {
             features.compactTransactionRows.enabledFlow(applicationContext)
         }.collectAsStateWithLifecycle(initialValue = false)
+        // Read once for the first frame, so a hidden amount is never drawn before the flow's first value.
+        val hides by remember {
+            sharedPrefs.changes()
+                .onStart { emit(null) }
+                .map { hideSettings() }
+                .distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = hideSettings())
+        ProvideAmountPrivacy(hideBalance = hides.first, hideIncome = hides.second) {
         CompositionLocalProvider(
             LocalAccountMediaStore provides accountMediaStore,
             LocalAccountColorsInTransactions provides (accountColors == true),
@@ -262,6 +278,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
             content = content,
         )
     }
+    }
+
+    private fun hideSettings(): Pair<Boolean, Boolean> = Pair(
+        sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false),
+        sharedPrefs.getBoolean(SharedPrefs.HIDE_INCOME, false),
+    )
 
     // The back stack goes into the saved state as text of ids (ARCH-03), and comes back after the
     // system killed the process; a plain recreation keeps it in memory.
@@ -755,12 +777,13 @@ private fun WipeScreen(unfinished: Boolean, onRetry: () -> Unit) {
     }
 }
 
-// Above every screen, so "Transaction deleted · Undo" stays after its screen closes.
+// Above every screen, so "Transaction deleted · Undo" stays after its screen closes. Only composed while the app is
+// unlocked: the lock screen shows nothing from the wallet, and Toaster then falls back to system toasts.
 @Composable
 @Suppress("FunctionNaming") // composable
-private fun UndoOverlay(controller: UndoController) {
+private fun NoticeOverlay(controller: NoticeController, toaster: Toaster) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        UndoSnackbarHost(controller = controller)
+        NoticeHost(controller = controller, requests = toaster.requests)
     }
 }
 

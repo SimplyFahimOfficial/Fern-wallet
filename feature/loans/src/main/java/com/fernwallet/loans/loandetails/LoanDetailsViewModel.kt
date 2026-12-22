@@ -430,7 +430,7 @@ class LoanDetailsViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Deleting the loan failed; nothing was changed")
                 deleting = false
-                toaster.show(R.string.delete_failed)
+                toaster.error(R.string.delete_failed)
             } finally {
                 TestIdlingResource.decrement()
             }

@@ -22,6 +22,8 @@ import com.fernwallet.legacy.FernWalletComponentPreview
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.shortenAmount
 import com.fernwallet.legacy.utils.shouldShortAmount
+import com.fernwallet.ui.amount.HiddenAmount
+import com.fernwallet.ui.amount.hiddenAmount
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
@@ -34,6 +36,7 @@ fun BalanceRowMedium(
     currencyUpfront: Boolean = true,
     shortenBigNumbers: Boolean = false,
     hiddenMode: Boolean = false,
+    onReveal: (() -> Unit)? = null,
 ) {
     BalanceRow(
         modifier = modifier,
@@ -42,6 +45,7 @@ fun BalanceRowMedium(
         currency = currency,
         balance = balance,
         hiddenMode = hiddenMode,
+        onReveal = onReveal,
         spacerCurrency = 12.dp,
         currencyFontSize = 24.sp,
         balanceFontSize = 26.sp,
@@ -62,6 +66,7 @@ fun BalanceRowMini(
     currencyUpfront: Boolean = true,
     shortenBigNumbers: Boolean = false,
     hiddenMode: Boolean = false,
+    onReveal: (() -> Unit)? = null,
     doubleRowDisplay: Boolean = false,
 ) {
     BalanceRow(
@@ -71,6 +76,7 @@ fun BalanceRowMini(
         currency = currency,
         balance = balance,
         hiddenMode = hiddenMode,
+        onReveal = onReveal,
         spacerCurrency = 8.dp,
         currencyFontSize = 20.sp,
         balanceFontSize = 22.sp,
@@ -89,6 +95,7 @@ fun BalanceRow(
     modifier: Modifier = Modifier,
     textColor: Color = UI.colors.pureInverse,
     hiddenMode: Boolean = false,
+    onReveal: (() -> Unit)? = null,
     spacerCurrency: Dp = 12.dp,
     currencyFontSize: TextUnit? = null,
     balanceFontSize: TextUnit? = null,
@@ -123,7 +130,7 @@ fun BalanceRow(
 
             if (!doubleRowDisplay) {
                 val balanceText = when {
-                    hiddenMode -> "****"
+                    hiddenMode -> HiddenAmount
                     balanceAmountPrefix != null -> "$balanceAmountPrefix$integerPartFormatted"
                     else -> integerPartFormatted
                 }
@@ -135,6 +142,7 @@ fun BalanceRow(
                 }
 
                 Text(
+                    modifier = if (hiddenMode) Modifier.hiddenAmount(onReveal) else Modifier,
                     text = balanceCurrencyText,
                     style = if (balanceFontSize == null) {
                         UI.typo.nH1.style(
@@ -157,8 +165,9 @@ fun BalanceRow(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
+                    modifier = if (hiddenMode) Modifier.hiddenAmount(onReveal) else Modifier,
                     text = when {
-                        hiddenMode -> "****"
+                        hiddenMode -> HiddenAmount
                         balanceAmountPrefix != null -> "$balanceAmountPrefix$integerPartFormatted"
                         else -> integerPartFormatted
                     },
