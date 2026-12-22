@@ -57,6 +57,22 @@ Release notes for published builds are generated on the
   longer cropped to a square: it keeps its proportions, colours and transparency (still at most 256 px, stored
   privately, nothing uploaded). Images saved before stay as they were.
 
+### Import an account logo from a website (one time)
+- **Account logo and card background → Custom image → Import from URL.** Type or paste a website or a direct image
+  address and tap Fetch. Fern looks for Apple Touch icons, web app manifest icons, favicons, structured-data logos, logo
+  images and (last) Open Graph images on that site, shows up to 8, and saves only the one you confirm, like an image
+  picked from the device (works offline, in backups, replace and remove as before). It is offered in the account
+  editor's picker (under Custom image), in the credit card editor's picker and in the account's card background.
+  The picker says "Choose from device" and "Replace from device" for its image buttons.
+- **Consent is for one exact host.** The address you enter is contacted; another host, a sub-domain or a redirect to
+  another domain is shown first and contacted only after you allow that host. The image loader of the app refuses
+  every connection, so no image is ever shown from an address. If a host you allowed doesn't answer, "Try again"
+  contacts only that host once more (three attempts per image at most; the button goes away with an error when they
+  are used up); a failed or cancelled extension keeps the images, previews and selection you already had.
+- **The `INTERNET` permission is back, for this feature only.** It runs only after you tap Fetch, over https to public
+  addresses, with no cookies, referrer, cache, background refresh or telemetry. Addresses are never stored. Details and
+  limits are in PRIVACY.md.
+
 ### Rebranding of the source (no behaviour change)
 - All `com.ivy.*` packages are now `com.fernwallet.*`, `Ivy*` classes, resources, Gradle convention plugins and CI
   tools are `Fern*` / `fern.*`, and the "Ivy Classic" appearance preset is shown as "Violet". The application ID,

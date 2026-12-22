@@ -71,6 +71,7 @@ fun AccountBackgroundSheet(
     modifier: Modifier = Modifier,
     // A credit card has no "account colour" or "none" background: it starts from a design.
     plainStyles: Boolean = true,
+    onImportUrl: (() -> Unit)? = null,
 ) {
     // Every control but the gallery makes a custom background, which replaces a design.
     val custom: (AccountAppearance) -> Unit = { onChange(it.copy(backgroundDesign = null)) }
@@ -101,7 +102,8 @@ fun AccountBackgroundSheet(
                 AccountBackgroundStyle.entries
                     .filter { style ->
                         val plain = style == AccountBackgroundStyle.None || style == AccountBackgroundStyle.Solid
-                        (plainStyles || !plain) && (onPickImage != null || style != AccountBackgroundStyle.Image)
+                        (plainStyles || !plain) &&
+                            (onPickImage != null || onImportUrl != null || style != AccountBackgroundStyle.Image)
                     }
                     .forEach { style ->
                         FilterChip(
@@ -115,7 +117,7 @@ fun AccountBackgroundSheet(
             if (appearance.backgroundDesign == null) {
                 when (appearance.backgroundStyle) {
                     AccountBackgroundStyle.Gradient -> GradientControls(appearance, custom)
-                    AccountBackgroundStyle.Image -> ImageControls(appearance, custom, onPickImage)
+                    AccountBackgroundStyle.Image -> ImageControls(appearance, custom, onPickImage, onImportUrl)
                     AccountBackgroundStyle.None, AccountBackgroundStyle.Solid -> Unit
                 }
             }
@@ -225,13 +227,21 @@ private fun ImageControls(
     appearance: AccountAppearance,
     onChange: (AccountAppearance) -> Unit,
     onPickImage: (() -> Unit)?,
+    onImportUrl: (() -> Unit)?,
 ): Unit = Column {
     val hasImage = appearance.backgroundImagePath != null
-    if (onPickImage != null) {
-        if (hasImage) {
-            OutlinedButton(onClick = onPickImage) { Text(stringResource(R.string.account_background_replace_image)) }
-        } else {
-            Button(onClick = onPickImage) { Text(stringResource(R.string.account_background_choose_image)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (onPickImage != null) {
+            if (hasImage) {
+                OutlinedButton(
+                    onClick = onPickImage
+                ) { Text(stringResource(R.string.account_background_replace_image)) }
+            } else {
+                Button(onClick = onPickImage) { Text(stringResource(R.string.account_background_choose_image)) }
+            }
+        }
+        if (onImportUrl != null) {
+            OutlinedButton(onClick = onImportUrl) { Text(stringResource(R.string.logo_import_url)) }
         }
     }
     Spacer(Modifier.height(12.dp))

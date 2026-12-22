@@ -25,7 +25,7 @@ import. Publishing the Fern-signed APK through F-Droid instead needs reproducibl
 | No prebuilt binaries in `app/` | none (audit workflow) |
 | No signing secrets needed | done: without `SIGNING_*` the release APK is unsigned |
 | No encrypted dependency block | done: `dependenciesInfo.includeInApk = false` |
-| No network permission | done, enforced by `scripts/ci/check_apk_policy.py` |
+| Network permission | `INTERNET` for the one-time logo import only (user-started, no background use); any other permission fails `scripts/ci/check_apk_policy.py` |
 | Build recipe | draft: `fdroid/com.fernwallet.app.yml` (no `Builds:` entry before the first release tag) |
 | `fdroid lint` / `fdroid build` / scanner | **not run** |
 | Asset licences | done: the Iconsax icons were replaced (PR-16), see `ICON_LICENSES.md` |

@@ -197,6 +197,38 @@ class ForbiddenPermissionTest(ScriptTestCase):
                                  expected)
 
 
+class AabAllowlistTest(ScriptTestCase):
+    def bundle(self, *permissions: str) -> str:
+        import zipfile
+        path = os.path.join(self.tmp, "app.aab")
+        with zipfile.ZipFile(path, "w") as aab:
+            aab.writestr("base/manifest/AndroidManifest.xml",
+                         b"".join(b"\x0a\x1buses-permission\x12" + p.encode() + b"\x00" for p in permissions))
+        return path
+
+    def test_allowlisted_permissions_pass(self):
+        path = self.bundle("android.permission.INTERNET", "android.permission.VIBRATE")
+        allowed = {"android.permission.INTERNET": "import", "android.permission.VIBRATE": "haptics"}
+        self.assertEqual(check_apk_policy.aab_unlisted_permissions(path, allowed), [])
+
+    def test_a_permission_only_the_bundle_has_is_found(self):
+        path = self.bundle("android.permission.VIBRATE", "android.permission.CAMERA", "android.permission.READ_CONTACTS")
+        allowed = {"android.permission.VIBRATE": "haptics"}
+        self.assertEqual(check_apk_policy.aab_unlisted_permissions(path, allowed),
+                         ["android.permission.CAMERA", "android.permission.READ_CONTACTS"])
+
+    def test_component_guard_permissions_are_allowed_too(self):
+        policy = {"permissions": {"android.permission.VIBRATE": "x"},
+                  "exported_components": {"a.Job": {"permission": "android.permission.BIND_JOB_SERVICE"},
+                                          "a.Main": {"reason": "no guard"}}}
+        path = self.bundle("android.permission.VIBRATE", "android.permission.BIND_JOB_SERVICE")
+        self.assertEqual(check_apk_policy.aab_unlisted_permissions(path, check_apk_policy.aab_allowed_permissions(policy)), [])
+
+    def test_internet_is_unlisted_when_the_policy_does_not_allow_it(self):
+        path = self.bundle("android.permission.INTERNET")
+        self.assertEqual(check_apk_policy.aab_unlisted_permissions(path, {}), ["android.permission.INTERNET"])
+
+
 class MainTest(ScriptTestCase):
     def fake_aapt2(self, xmltree: str) -> str:
         """An executable named aapt2 that prints canned `dump xmltree` / `dump badging` output."""

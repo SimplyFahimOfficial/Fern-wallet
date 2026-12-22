@@ -48,9 +48,10 @@ import com.fernwallet.data.repository.fake.fakeRepositoryMemoFactory
 import com.fernwallet.data.repository.mapper.AccountMapper
 import com.fernwallet.data.repository.mapper.CreditCardMapper
 import com.fernwallet.legacy.FernWalletPreview
-import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
 import com.fernwallet.navigation.EditCreditCardScreen
 import com.fernwallet.navigation.Navigation
+import com.fernwallet.ui.logo.LocalLogoImporterFactory
+import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.coEvery
@@ -191,7 +192,10 @@ class CreditCardEditorFlowTest {
         if (!hosted) {
             hosted = true
             rule.setContent {
-                CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+                CompositionLocalProvider(
+                    LocalActivityResultRegistryOwner provides registryOwner,
+                    LocalLogoImporterFactory provides { FakeLogoImporter() },
+                ) {
                     FernWalletPreview(Theme.LIGHT) {
                         current?.let { shown ->
                             key(shown) { EditCreditCardUi(state = shown.uiState(), onEvent = shown::onEvent) }
@@ -273,6 +277,30 @@ class CreditCardEditorFlowTest {
         val id = saveCard()
         runBlocking { cards.findByAccountId(id)!!.bankId } shouldBe "standard-chartered-bank"
         runBlocking { accounts.findById(id)!!.appearance.logoKey } shouldBe "scbindia"
+    }
+
+    @Test
+    fun `a logo imported from a website is saved with the card like a picked image`() {
+        open()
+        searchBank("rbl")
+        tap("bank_rblbank")
+        rule.onNodeWithTag("card_nickname", useUnmergedTree = true).performTextInput("From the web")
+        tap("card_icon_box")
+        tap("picker_import_url")
+        rule.onNodeWithTag("logo_url_input", useUnmergedTree = true).performTextInput("bank.example")
+        tap("logo_url_fetch")
+        rule.waitUntil(timeoutMillis = 10_000) { count("logo_url_use") > 0 }
+        tap("logo_url_use")
+        rule.waitUntil(timeoutMillis = 10_000) { count("picker_replace_image") > 0 }
+        tap("picker_custom_image")
+        tap("choose_icon_save")
+
+        val id = saveCard()
+
+        val path = runBlocking { accounts.findById(id)!!.appearance.customLogoPath }
+        path shouldNotBe null
+        File(path!!).isFile shouldBe true
+        File(path).parentFile shouldBe com.fernwallet.base.media.AccountMedia.dir(rule.activity)
     }
 
     @Test

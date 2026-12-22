@@ -176,7 +176,7 @@ jobs:
               || { echo "::error::$flavor release APK is not signed with the key from SIGNING_STORE_FILE; check signingConfigs.release"; exit 1; }
           done
 
-      - name: APK policy (both flavors; permissions incl. no INTERNET in APK and AAB, exported components, debuggable, cleartext, backup, saved icons)
+      - name: APK policy (both flavors; permissions incl. nothing but the allowlisted INTERNET in APK and AAB, exported components, debuggable, cleartext, backup, saved icons)
         run: |
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)"
           for flavor in foss play; do

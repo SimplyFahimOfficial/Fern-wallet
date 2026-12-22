@@ -2,7 +2,7 @@
 
 Status: implemented in PR-11 (`FIN-09`, `NEW-01`, `SEC-08` proposal A, `REL-03`). Code: `shared/data/core/.../backup/`
 (`BackupArchive`, `BackupCrypto`, `BackupImages`, `BackupPreferences`, `BackupDataUseCase`) and `.../backup/auto/`.
-Everything here is local: Fern Wallet has no `INTERNET` permission (the release APK policy check fails if one appears).
+Everything here is local: backups never use the network. (Fern requests `INTERNET` only for the one-time logo import, which is not part of backup or restore.)
 
 ## 1. Format versions
 

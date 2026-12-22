@@ -1,17 +1,6 @@
 package com.fernwallet.wallet.ui.theme.modal.edit
 
-import androidx.compose.foundation.layout.size
-import com.fernwallet.data.model.AccountBackgroundStyle
-import com.fernwallet.legacy.ui.component.account.AccountBackgroundSheet
-import com.fernwallet.legacy.ui.component.account.IconBackgroundSheet
 import android.widget.Toast
-import com.fernwallet.legacy.ui.component.account.rememberImagePicker
-import androidx.compose.runtime.rememberCoroutineScope
-import com.fernwallet.data.model.AccountAppearance
-import com.fernwallet.legacy.ui.component.account.LocalAccountMediaStore
-import com.fernwallet.ui.logo.AccountLogo
-import com.fernwallet.ui.logo.hasAccountLogo
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -19,12 +8,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,37 +29,48 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.datamodel.Account
+import com.fernwallet.legacy.ui.component.account.AccountBackgroundSheet
+import com.fernwallet.legacy.ui.component.account.IconBackgroundSheet
+import com.fernwallet.legacy.ui.component.account.LocalAccountMediaStore
+import com.fernwallet.legacy.ui.component.account.rememberImagePicker
 import com.fernwallet.legacy.utils.isNotNullOrBlank
 import com.fernwallet.legacy.utils.onScreenStart
 import com.fernwallet.legacy.utils.selectEndTextFieldValue
 import com.fernwallet.legacy.utils.toLowerCaseLocal
 import com.fernwallet.legacy.utils.toUpperCaseLocal
 import com.fernwallet.ui.R
+import com.fernwallet.ui.logo.AccountLogo
+import com.fernwallet.ui.logo.ImportLogoFromUrlSheet
+import com.fernwallet.ui.logo.ImportTarget
+import com.fernwallet.ui.logo.hasAccountLogo
 import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
-import com.fernwallet.wallet.ui.theme.Gray
-import com.fernwallet.wallet.ui.theme.dynamicContrast
 import com.fernwallet.wallet.ui.theme.Fern
+import com.fernwallet.wallet.ui.theme.Gray
 import com.fernwallet.wallet.ui.theme.components.FernCheckboxWithText
+import com.fernwallet.wallet.ui.theme.dynamicContrast
 import com.fernwallet.wallet.ui.theme.modal.AppearanceBox
 import com.fernwallet.wallet.ui.theme.modal.AppearanceBoxRow
 import com.fernwallet.wallet.ui.theme.modal.CardBoxPreview
 import com.fernwallet.wallet.ui.theme.modal.ColorBoxPreview
+import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
+import com.fernwallet.wallet.ui.theme.modal.FernModal
 import com.fernwallet.wallet.ui.theme.modal.IconBoxPreview
 import com.fernwallet.wallet.ui.theme.modal.IconLogoPickerModal
 import com.fernwallet.wallet.ui.theme.modal.LogoOptions
-import com.fernwallet.wallet.ui.theme.modal.PickerSelection
-import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
-import com.fernwallet.wallet.ui.theme.modal.with
-import com.fernwallet.wallet.ui.theme.modal.CurrencyModal
-import com.fernwallet.wallet.ui.theme.modal.FernModal
 import com.fernwallet.wallet.ui.theme.modal.ModalAddSave
 import com.fernwallet.wallet.ui.theme.modal.ModalAmountSection
 import com.fernwallet.wallet.ui.theme.modal.ModalTitle
+import com.fernwallet.wallet.ui.theme.modal.PickerSelection
+import com.fernwallet.wallet.ui.theme.modal.pickerSelectionOf
+import com.fernwallet.wallet.ui.theme.modal.with
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
@@ -119,6 +121,7 @@ fun BoxWithConstraintsScope.AccountModal(
     var pendingImage by remember(modal) { mutableStateOf(appearance.customLogoPath) }
     var backgroundSheetVisible by remember(modal) { mutableStateOf(false) }
     var iconBackgroundSheetVisible by remember(modal) { mutableStateOf(false) }
+    var urlImportTarget by remember(modal) { mutableStateOf<ImportTarget?>(null) }
 
     var amountModalVisible by remember { mutableStateOf(false) }
     var currencyModalVisible by remember { mutableStateOf(false) }
@@ -347,6 +350,14 @@ fun BoxWithConstraintsScope.AccountModal(
             surface = UI.colors.medium,
             onChange = { appearance = it },
             onPickImage = pickBackground,
+            onImportUrl = if (mediaStore != null) {
+                {
+                    backgroundSheetVisible = false // one sheet at a time; it comes back when the import ends
+                    urlImportTarget = ImportTarget.Background
+                }
+            } else {
+                null
+            },
             onDismiss = { backgroundSheetVisible = false },
         )
     }
@@ -365,6 +376,42 @@ fun BoxWithConstraintsScope.AccountModal(
                 color = picked
             },
             onDismiss = { iconBackgroundSheetVisible = false },
+        )
+    }
+
+    // One-time import of a logo or background from a website; started from the picker or the background sheet.
+    urlImportTarget?.let { target ->
+        ImportLogoFromUrlSheet(
+            target = target,
+            accountName = nameTextFieldValue.text,
+            accountColor = color,
+            onConfirm = { bytes ->
+                urlImportTarget = null
+                scope.launch {
+                    val path = if (target == ImportTarget.Logo) {
+                        mediaStore?.importLogo(bytes)
+                    } else {
+                        mediaStore?.importBackground(bytes)
+                    }
+                    if (path == null) {
+                        Toast.makeText(context, R.string.logo_url_save_failed, Toast.LENGTH_SHORT).show()
+                    } else if (target == ImportTarget.Logo) {
+                        importedFiles += path
+                        pendingImage = path // offered in the picker like a picked image, kept when it is chosen
+                    } else {
+                        importedFiles += path
+                        appearance = appearance.copy(
+                            backgroundStyle = AccountBackgroundStyle.Image,
+                            backgroundImagePath = path,
+                        )
+                    }
+                }
+                if (target == ImportTarget.Background) backgroundSheetVisible = true
+            },
+            onDismiss = {
+                urlImportTarget = null
+                if (target == ImportTarget.Background) backgroundSheetVisible = true
+            },
         )
     }
 
@@ -395,6 +442,7 @@ fun BoxWithConstraintsScope.AccountModal(
             fallback = pickerSelectionOf(icon ?: "account", appearance.copy(customLogoPath = null)),
             onPickImage = pickLogo,
             onRemoveImage = { pendingImage = null },
+            onImportUrl = if (mediaStore != null) ({ urlImportTarget = ImportTarget.Logo }) else null,
         ),
         dismiss = {
             chooseIconModalVisible = false

@@ -101,9 +101,10 @@ manifest that actually ships, after all library manifests are merged, against
 - **"exported … is not in the allowlist"**: a component became reachable by other apps. Set
   `android:exported="false"` (or `tools:node="remove"` for an unwanted library component), or review it and add it
   to `exported_components` with the permission that guards it.
-- **"permission android.permission.INTERNET is forbidden"** or **"the app bundle requests …"**: Fern Wallet is
-  permanently offline. Remove the code or library that needs the network. If a library only declares the
-  permission, remove it in `app/src/main/AndroidManifest.xml` with `tools:node="remove"`, as is done for WorkManager's.
+- **"permission android.permission.ACCESS_NETWORK_STATE is forbidden"** or **"the app bundle requests …"**: Fern Wallet
+  only uses the network for the one-time logo import (`INTERNET`, allowlisted in `apk-policy.json`). Remove the code or
+  library that adds the other permission. If a library only declares it, remove it in
+  `app/src/main/AndroidManifest.xml` with `tools:node="remove"`, as is done for WorkManager's.
 - **"N saved-icon drawables were removed by the resource shrinker"**: a category or account stores its icon by name
   and the app looks it up with `Resources.getIdentifier`, which the shrinker can't see. `app/src/main/res/raw/keep.xml`
   keeps every `ic_vue_*` and `ic_custom_*` drawable; the keep rule was removed or a new icon family needs adding to it.

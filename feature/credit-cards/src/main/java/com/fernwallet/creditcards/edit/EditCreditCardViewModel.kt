@@ -1,19 +1,16 @@
 package com.fernwallet.creditcards.edit
 
-import com.fernwallet.data.model.AccountAppearance
-import com.fernwallet.data.model.AccountBackgroundStyle
-import com.fernwallet.data.model.creditcard.CardAppearance
-import com.fernwallet.ui.design.CardDesigns
-import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.snapshotFlow
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.fernwallet.base.time.INSTANT_MAX_SAFE
 import com.fernwallet.base.time.INSTANT_MIN_SAFE
@@ -25,8 +22,11 @@ import com.fernwallet.data.creditcard.CatalogueProduct
 import com.fernwallet.data.db.DbTransactionRunner
 import com.fernwallet.data.media.AccountMediaStore
 import com.fernwallet.data.model.Account
+import com.fernwallet.data.model.AccountAppearance
+import com.fernwallet.data.model.AccountBackgroundStyle
 import com.fernwallet.data.model.AccountId
 import com.fernwallet.data.model.AccountType
+import com.fernwallet.data.model.creditcard.CardAppearance
 import com.fernwallet.data.model.creditcard.CardNetwork
 import com.fernwallet.data.model.creditcard.DueDateRule
 import com.fernwallet.data.model.primitive.ColorInt
@@ -41,16 +41,16 @@ import com.fernwallet.navigation.CreditCardDetailsScreen
 import com.fernwallet.navigation.EditCreditCardScreen
 import com.fernwallet.navigation.Navigation
 import com.fernwallet.ui.ComposeViewModel
+import com.fernwallet.ui.design.CardDesigns
 import com.fernwallet.ui.logo.LogoSpec
 import com.fernwallet.wallet.domain.deprecated.logic.notification.CreditCardReminderScheduler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import androidx.lifecycle.SavedStateHandle
-import kotlinx.coroutines.Job
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.UUID
@@ -96,6 +96,9 @@ sealed interface EditCardEvent {
 
     /** An image chosen in the system Photo Picker for the card's icon. */
     data class ImportImage(val uri: Uri) : EditCardEvent
+
+    /** An image the user confirmed in the one-time import from a website, for the card's icon. */
+    class ImportDownloadedImage(val bytes: ByteArray) : EditCardEvent
     data object RemoveImage : EditCardEvent
 
     /** The picker closed: an image imported but not chosen is no longer offered. */
@@ -301,7 +304,8 @@ class EditCreditCardViewModel @Inject constructor(
             EditCardEvent.ChangeProduct -> form = form.copy(productId = null, useCustomProduct = false)
             is EditCardEvent.Update -> form = event.transform(form)
             is EditCardEvent.SelectListedBank -> selectListedBank(event.bank)
-            is EditCardEvent.ImportImage -> importImage(event.uri)
+            is EditCardEvent.ImportImage -> importImage { mediaStore.importLogo(event.uri) }
+            is EditCardEvent.ImportDownloadedImage -> importImage { mediaStore.importLogo(event.bytes) }
             EditCardEvent.RemoveImage -> importedImage = null
             EditCardEvent.SyncImage -> importedImage = form.art.customLogoPath
             EditCardEvent.ImageFailureShown -> imageImportFailed = false
@@ -318,9 +322,9 @@ class EditCreditCardViewModel @Inject constructor(
         errors = errors - CardFormField.BANK
     }
 
-    private fun importImage(uri: Uri) {
+    private fun importImage(import: suspend () -> String?) {
         viewModelScope.launch {
-            val path = mediaStore.importLogo(uri)
+            val path = import()
             if (path == null) {
                 imageImportFailed = true
             } else {

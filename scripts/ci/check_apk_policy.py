@@ -25,8 +25,11 @@ Checks:
   * package name, app label, versionCode/versionName (when given)
   * not debuggable, not testOnly, no cleartext traffic, Android backup disabled, no sharedUserId
   * every requested permission is allowlisted (new permissions fail; removed ones warn), and none of the
-    forbidden ones (INTERNET: Fern Wallet is offline) is requested
-  * with --aab: the bundle's manifest requests none of the forbidden permissions either
+    forbidden ones (ACCESS_NETWORK_STATE: Fern never reads the network state) is requested; INTERNET is allowlisted for
+    the one-time logo import only
+  * with --aab: the bundle's manifest requests no forbidden permission and names no android.permission.* that the
+    allowlist (or the guard permission of an allowlisted exported component) lacks, so the bundle can't carry a
+    permission the APK check never saw
   * with --drawables-dir: every drawable of that directory whose name starts with a family kept by
     app/src/main/res/raw/keep.xml (ic_vue_*, ic_custom_*) is still in the APK. Icons are stored by name and looked up at
     run time, so the resource shrinker removes them unless keep.xml keeps them; the families are read from that file, so
@@ -263,6 +266,24 @@ def aab_forbidden_permissions(aab: str, forbidden: dict) -> list[str]:
     return [perm for perm in forbidden if perm.encode() in manifest]
 
 
+def aab_allowed_permissions(policy: dict) -> set[str]:
+    """Requested permissions plus those guarding allowlisted exported components (BIND_JOB_SERVICE ...): a bundle's
+    manifest names both, and the policy lists the second kind per component."""
+    guards = {c["permission"] for c in policy.get("exported_components", {}).values() if c.get("permission")}
+    return set(policy.get("permissions", {})) | guards
+
+
+AAB_PERMISSION_RE = re.compile(rb"android\.permission\.[A-Z][A-Z0-9_]*")
+
+
+def aab_unlisted_permissions(aab: str, allowed: dict) -> list[str]:
+    """android.permission.* names in an app bundle's manifest that the policy does not allow, sorted."""
+    with zipfile.ZipFile(aab) as bundle:
+        manifest = bundle.read("base/manifest/AndroidManifest.xml")
+    named = {m.decode() for m in AAB_PERMISSION_RE.findall(manifest)}
+    return sorted(named - set(allowed))
+
+
 # Icons are saved by name and resolved with Resources.getIdentifier, which the resource shrinker cannot see.
 # app/src/main/res/raw/keep.xml keeps them with tools:keep="@drawable/ic_vue_*,@drawable/ic_custom_*": the same globs
 # are the families checked here, so a family added to one place is covered in the other.
@@ -322,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--label", help="expected application label")
     ap.add_argument("--version-code")
     ap.add_argument("--version-name")
-    ap.add_argument("--aab", help="also check this app bundle for forbidden permissions")
+    ap.add_argument("--aab", help="also check this app bundle for forbidden and unlisted permissions")
     ap.add_argument("--drawables-dir", help="source drawable directory; its ic_vue_*/ic_custom_* icons must be in the APK")
     args = ap.parse_args(argv)
 
@@ -339,6 +360,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.aab:
             for perm in aab_forbidden_permissions(args.aab, policy.get("forbidden_permissions", {})):
                 report.errors.append(f"the app bundle requests {perm}, which is forbidden")
+            for perm in aab_unlisted_permissions(args.aab, aab_allowed_permissions(policy)):
+                if perm not in policy.get("forbidden_permissions", {}):
+                    report.errors.append(f"the app bundle requests {perm}, which is not in the permission allowlist")
         if args.drawables_dir:
             expected_icons = icon_names_in_dir(args.drawables_dir)
             if not expected_icons:
