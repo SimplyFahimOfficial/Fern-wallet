@@ -142,7 +142,8 @@ private fun BoxWithConstraintsScope.UI(
                 percentExpanded = percentExpanded,
                 currency = state.baseCurrency,
                 amount = state.totalAmount,
-                hidden = hidden,
+                // Null when nothing is hidden: the amount is then shown as it is.
+                onReveal = privacy::revealIncome.takeIf { hidden },
                 onShowMonthModal = {
                     onEvent(PieChartStatisticEvent.OnShowMonthModal(state.period))
                 },
@@ -279,7 +280,7 @@ private fun Header(
 
     currency: String,
     amount: Double,
-    hidden: Boolean,
+    onReveal: (() -> Unit)?,
 
     onShowMonthModal: () -> Unit,
     onSelectNextMonth: () -> Unit,
@@ -312,7 +313,8 @@ private fun Header(
                     .alpha(1f - percentExpanded),
                 currency = currency,
                 balance = amount,
-                hiddenMode = hidden,
+                hiddenMode = onReveal != null,
+                onReveal = onReveal,
             )
         }
 

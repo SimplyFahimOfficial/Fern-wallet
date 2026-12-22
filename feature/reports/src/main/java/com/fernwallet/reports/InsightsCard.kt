@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +35,8 @@ import com.fernwallet.legacy.utils.format
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.hiddenAmount
+import com.fernwallet.ui.amount.withSpokenMask
 import com.fernwallet.ui.component.chart.ChartLine
 import com.fernwallet.ui.component.chart.TrendLineChart
 import com.fernwallet.ui.component.chart.compactAmount
@@ -49,6 +52,7 @@ import java.util.Locale
 internal fun InsightsCard(
     insights: InsightsResult,
     hidden: Boolean,
+    onReveal: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,6 +61,7 @@ internal fun InsightsCard(
     val currency = insights.baseCurrency
     fun money(value: BigDecimal) =
         if (hidden) HiddenAmount else "${value.toDouble().format(currency)} $currency"
+    val spokenHidden = stringResource(R.string.amount_hidden)
     val incomeHidden = hidden || LocalAmountPrivacy.current.incomeHidden
     fun incomeMoney(value: BigDecimal) = if (incomeHidden) HiddenAmount else money(value)
     val zone = LocalTimeProvider.current.getZoneId()
@@ -83,6 +88,7 @@ internal fun InsightsCard(
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.insights_card_title), style = MaterialTheme.typography.labelLarge)
                     Text(
+                        modifier = if (hidden) Modifier.hiddenAmount(onReveal) else Modifier,
                         text = money(now.netWorth),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
@@ -104,15 +110,18 @@ internal fun InsightsCard(
                     points.size,
                     money(points.first().netWorth),
                     money(now.netWorth),
-                ),
-                selectedDescription = selectedText,
+                ).withSpokenMask(spokenHidden),
+                selectedDescription = selectedText.withSpokenMask(spokenHidden),
                 previousLabel = stringResource(R.string.insights_previous_month),
                 nextLabel = stringResource(R.string.insights_next_month),
                 format = { if (hidden) HiddenAmount else compactAmount(it) },
                 height = 120.dp,
             )
             Text(
-                modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(top = 4.dp).semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    contentDescription = selectedText.withSpokenMask(spokenHidden)
+                },
                 text = selectedText,
                 style = MaterialTheme.typography.bodySmall,
             )

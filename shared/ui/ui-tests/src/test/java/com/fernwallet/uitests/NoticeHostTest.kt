@@ -3,6 +3,7 @@
 package com.fernwallet.uitests
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,6 +15,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernwallet.base.ToastRequest
@@ -105,7 +110,12 @@ class NoticeHostTest {
     fun `Undo runs once, then the same pill says Undone`() {
         var undone = 0
         show()
-        post { controller.show(R.string.transaction_deleted) { undone++ } }
+        post {
+            controller.show(R.string.transaction_deleted) {
+                undone++
+                true
+            }
+        }
         onText("Undo").assertExists()
         val slot = controller.notices.single().slot
 
@@ -170,6 +180,74 @@ class NoticeHostTest {
         rule.waitForIdle()
 
         onText("Backup saved").assertExists()
+    }
+
+    @Test
+    fun `an Undo that restored nothing makes the pill go, without saying Undone`() {
+        show()
+        post { controller.show(R.string.transaction_deleted) { false } }
+
+        onText("Undo").performClick()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+
+        controller.notices.shouldBeEmpty()
+        rule.onAllNodes(hasText("Undone"), useUnmergedTree = true).fetchSemanticsNodes().size shouldBe 0
+    }
+
+    @Test
+    fun `the close button of a failure has a name a screen reader can read`() {
+        show()
+        post { controller.notify(NoticeType.Error, "Save failed") }
+
+        rule.onAllNodes(
+            SemanticsMatcher("named Dismiss") {
+                it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Dismiss") == true &&
+                    it.config.getOrNull(SemanticsActions.OnClick) != null
+            },
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().size shouldBe 1
+    }
+
+    // ---- Lifecycle: a host that is not in front collects nothing, so Toaster keeps its system-toast fallback.
+
+    private class Owner : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this)
+        override val lifecycle: Lifecycle get() = registry
+    }
+
+    @Test
+    fun `a host collects only while started, and Toaster falls back to a toast the rest of the time`() {
+        val owner = Owner().also { it.registry.currentState = Lifecycle.State.STARTED }
+        val toaster = toaster()
+        rule.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                FernWalletPreview(Theme.LIGHT) { NoticeHost(controller = controller, requests = toaster.requests) }
+            }
+        }
+        rule.waitForIdle()
+        ShadowToast.reset()
+
+        runBlocking { toaster.error(R.string.save_failed) }
+        rule.waitForIdle()
+        onText("Save failed").assertExists()
+        ShadowToast.shownToastCount() shouldBe 0
+        controller.notices.map { it.id }.size shouldBe 1
+
+        rule.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+        rule.waitForIdle()
+        runBlocking { toaster.show("Exported in the background") }
+        ShadowToast.getTextOfLatestToast() shouldBe "Exported in the background"
+        controller.notices.map { it.text } shouldBe listOf("Save failed")
+
+        rule.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
+        rule.waitForIdle()
+        ShadowToast.reset()
+        runBlocking { toaster.show("Back in front") }
+        rule.waitForIdle()
+        ShadowToast.shownToastCount() shouldBe 0
+        controller.notices.map { it.text } shouldBe listOf("Save failed", "Back in front")
     }
 
     // ---- Toaster: in the host while one is listening, a system toast when none is (locked, in the background).

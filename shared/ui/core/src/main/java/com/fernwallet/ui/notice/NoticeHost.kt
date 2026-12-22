@@ -70,6 +70,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -128,7 +129,12 @@ fun NoticeHost(
     requests: Flow<ToastRequest>,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(controller, requests) { controller.collect(requests) }
+    // Only while the app is in front. Out of sight nobody reads a pill, and while this collects, Toaster sends here
+    // instead of making a system toast: a failure in the background would be missed.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(controller, requests, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { controller.collect(requests) }
+    }
     // Outlives each notice, so an Undo still runs to completion while its pill animates.
     val hostScope = rememberCoroutineScope()
     val rows = remember { mutableStateListOf<NoticeRow>() }
@@ -369,7 +375,9 @@ private fun NoticeClose(tint: Color, label: String, onClick: () -> Unit) {
         modifier = Modifier
             .size(PillHeight)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            // The cross is drawn, so it has no text: this is the name TalkBack reads (the label is the action).
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(12.dp)) {

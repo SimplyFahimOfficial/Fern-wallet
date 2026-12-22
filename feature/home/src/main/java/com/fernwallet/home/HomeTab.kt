@@ -65,6 +65,8 @@ import com.fernwallet.navigation.ReportScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.ProvideAmountPrivacy
 import com.fernwallet.ui.rememberScrollPositionListState
 import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.domain.data.TransactionHistoryDateDivider
@@ -143,6 +145,10 @@ fun BoxWithConstraintsScope.HomeUi(
     }
 
     val baseCurrency = uiState.baseData.baseCurrency
+    // One source for what is hidden and for showing it for a moment, shared with every other screen.
+    val privacy = LocalAmountPrivacy.current
+    val hideBalance = privacy.balanceHidden
+    val hideIncome = privacy.incomeHidden
 
     Column(
         modifier = modifier
@@ -180,7 +186,7 @@ fun BoxWithConstraintsScope.HomeUi(
             period = uiState.period,
             currency = baseCurrency,
             balance = uiState.balance.toDouble(),
-            hideBalance = uiState.hideBalance,
+            hideBalance = hideBalance,
 
             onShowMonthModal = {
                 choosePeriodModal = ChoosePeriodModalData(
@@ -190,9 +196,7 @@ fun BoxWithConstraintsScope.HomeUi(
             onBalanceClick = {
                 onEvent(HomeEvent.BalanceClick)
             },
-            onHiddenBalanceClick = {
-                onEvent(HomeEvent.HiddenBalanceClick)
-            },
+            onHiddenBalanceClick = privacy::revealBalance,
             onSelectNextMonth = {
                 onEvent(HomeEvent.SelectNextMonth)
             },
@@ -202,8 +206,8 @@ fun BoxWithConstraintsScope.HomeUi(
         )
 
         HomeLazyColumn(
-            hideBalance = uiState.hideBalance,
-            hideIncome = uiState.hideIncome,
+            hideBalance = hideBalance,
+            hideIncome = hideIncome,
             onSetExpand = {
                 onEvent(HomeEvent.SetExpanded(it))
             },
@@ -214,12 +218,8 @@ fun BoxWithConstraintsScope.HomeUi(
             onBalanceClick = {
                 onEvent(HomeEvent.BalanceClick)
             },
-            onHiddenBalanceClick = {
-                onEvent(HomeEvent.HiddenBalanceClick)
-            },
-            onHiddenIncomeClick = {
-                onEvent(HomeEvent.HiddenIncomeClick)
-            },
+            onHiddenBalanceClick = privacy::revealBalance,
+            onHiddenIncomeClick = privacy::revealIncome,
 
             period = uiState.period,
             listState = listState,
@@ -255,7 +255,10 @@ fun BoxWithConstraintsScope.HomeUi(
             },
             onBarsVisibleChange = onBarsVisibleChange,
             onDeleteTransaction = { onEvent(HomeEvent.DeleteTransaction(it)) },
-            onToggleHideBalance = { onEvent(HomeEvent.ToggleHideBalance) },
+            // While a hidden balance is shown for a moment the eye hides it again; otherwise it flips the setting.
+            onToggleHideBalance = {
+                if (privacy.peekingBalance) privacy.concealAll() else onEvent(HomeEvent.ToggleHideBalance)
+            },
             animateInitialHistory = animateInitialHistory,
         )
     }
@@ -266,7 +269,7 @@ fun BoxWithConstraintsScope.HomeUi(
         balance = uiState.balance.toDouble(),
         currency = baseCurrency,
         buffer = uiState.buffer.amount.toDouble(),
-        hideBalance = uiState.hideBalance,
+        hideBalance = hideBalance,
         onSwitchTheme = {
             onEvent(HomeEvent.SwitchTheme)
         },
@@ -546,8 +549,6 @@ fun BoxWithConstraintsScope.HomeSampleUi(
     tabSelected: Boolean = true,
     // The optional one-line rows (DSN-03), with enough sample rows to show how many fit.
     compactRows: Boolean = false,
-    // "Hide balance" and "Hide income" both on.
-    hidden: Boolean = false,
 ) {
     val everyday = com.fernwallet.legacy.datamodel.Account(
         name = "Everyday",
@@ -645,8 +646,6 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                     expanded = false,
                 ),
                 period = TimePeriod(month = Month.monthsList()[2], year = 2025),
-                hideBalance = hidden,
-                hideIncome = hidden,
                 expanded = true,
                 celebrateSavingsGoal = false,
                 supportCards = if (overlay == HomeSampleOverlay.MoreMenuCardsDismissed) {
@@ -690,6 +689,9 @@ fun HomeUiTest(
         false -> Theme.LIGHT
     }
     FernWalletPreview(theme) {
-        HomeSampleUi(overlay = overlay, compactRows = compactRows, hidden = hidden)
+        // "Hide balance" and "Hide income" both on, as the app provides them.
+        ProvideAmountPrivacy(hideBalance = hidden, hideIncome = hidden) {
+            HomeSampleUi(overlay = overlay, compactRows = compactRows)
+        }
     }
 }

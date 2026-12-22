@@ -35,8 +35,9 @@ data class EditTransactionViewState(
     val displayLoanHelper: EditTransactionDisplayLoan,
     val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
-    /** What stopped the last Save, until the user changes something. */
-    val formError: FormError?,
+    /** What stopped the last Save, until the user changes something: under the amount, and under the accounts. */
+    val amountError: FormError?,
+    val accountError: FormError?,
     val tags: ImmutableList<Tag>,
     val transactionAssociatedTags: ImmutableList<TagId>
 )

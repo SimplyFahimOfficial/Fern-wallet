@@ -1,5 +1,7 @@
 package com.fernwallet.domain.forms
 
+import java.util.UUID
+
 /** The fields an editor can mark invalid, in the order they appear on screen (INT-03). */
 enum class FormField { Name, Account, Amount, ToAccount, Rate, Schedule }
 
@@ -38,19 +40,25 @@ object FormValidators {
     )
 
     /**
-     * A transaction, in the order the editor shows it: the transfer's accounts, the amount, then the rate a
-     * transfer between currencies needs (without one the destination amount would be 1:1).
+     * A transaction, in the order the editor shows it. A transfer's accounts come first, and a missing account is
+     * said before "the same account" (two accounts that are both missing are not the same account, they are
+     * missing). Then the amount, then the rate a transfer between currencies needs (without one the destination
+     * amount would be 1:1). Accounts are compared by id: two loads of one account are one account.
      */
-    @Suppress("LongParameterList")
     fun transaction(
         amount: Double,
         isTransfer: Boolean,
-        toAccountMissing: Boolean,
-        sameAccounts: Boolean,
+        fromAccountId: UUID?,
+        toAccountId: UUID?,
         rateMissing: Boolean,
     ): List<FormIssue> = listOfNotNull(
-        if (isTransfer && sameAccounts) FormIssue(FormField.ToAccount, FormError.SameTransferAccounts) else null,
-        if (isTransfer && toAccountMissing) FormIssue(FormField.ToAccount, FormError.ToAccountRequired) else null,
+        if (isTransfer && fromAccountId == null) FormIssue(FormField.Account, FormError.AccountRequired) else null,
+        if (isTransfer && toAccountId == null) FormIssue(FormField.ToAccount, FormError.ToAccountRequired) else null,
+        if (isTransfer && fromAccountId != null && fromAccountId == toAccountId) {
+            FormIssue(FormField.ToAccount, FormError.SameTransferAccounts)
+        } else {
+            null
+        },
         amountIssue(amount),
         if (isTransfer && rateMissing) FormIssue(FormField.Rate, FormError.ExchangeRateRequired) else null,
     )

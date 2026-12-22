@@ -9,9 +9,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 /** What a screen can rely on when it posts a message: who replaces whom, what stays, and that Undo runs once. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,7 +62,7 @@ class NoticeControllerTest {
     fun `failures stay until dismissed, other messages and an Undo leave on their own`() {
         controller.notify(NoticeType.Error, "e")
         controller.notify(NoticeType.Info, "i")
-        controller.show(R.string.undo) {}
+        controller.show(R.string.undo) { true }
 
         controller.notices.map { it.timeoutMillis } shouldContainExactly listOf(0L, 4_000L, 5_000L)
     }
@@ -67,8 +70,8 @@ class NoticeControllerTest {
     @Test
     fun `a newer Undo replaces the older one but not a failure`() {
         controller.notify(NoticeType.Error, "e")
-        controller.show(R.string.transaction_deleted) {}
-        controller.show(R.string.planned_skipped) {}
+        controller.show(R.string.transaction_deleted) { true }
+        controller.show(R.string.planned_skipped) { true }
 
         controller.notices.map { it.textRes } shouldContainExactly listOf(0, R.string.planned_skipped)
         controller.current?.textRes shouldBe R.string.planned_skipped
@@ -77,7 +80,7 @@ class NoticeControllerTest {
     @Test
     fun `with too many messages failures are drawn first, the newest next, in the order they arrived`() {
         controller.notify(NoticeType.Error, "e1")
-        controller.show(R.string.undo) {}
+        controller.show(R.string.undo) { true }
         controller.notify(NoticeType.Info, "quick")
         controller.notify(NoticeType.Error, "e2")
 
@@ -106,6 +109,7 @@ class NoticeControllerTest {
             controller.show(R.string.transaction_deleted) {
                 undone++
                 gate.await()
+                true
             }
             val message = requireNotNull(controller.current)
 
@@ -127,7 +131,10 @@ class NoticeControllerTest {
     @Test
     fun `an Undo shown before all data was erased is refused`() = runTest {
         var restored = false
-        controller.show(R.string.transaction_deleted) { restored = true }
+        controller.show(R.string.transaction_deleted) {
+            restored = true
+            true
+        }
         val message = requireNotNull(controller.current)
 
         controller.invalidateAll()
@@ -142,15 +149,100 @@ class NoticeControllerTest {
         val before = controller.epoch
         controller.invalidateAllBlocking()
 
-        controller.showSince(before, R.string.transaction_deleted) {} shouldBe false
+        controller.showSince(before, R.string.transaction_deleted) { true } shouldBe false
         controller.notices.shouldBeEmpty()
     }
 
     @Test
-    fun `an Undo that fails leaves no spinner behind`() = runTest {
+    fun `an Undo that throws leaves no spinner, says it failed and does not crash`() = runTest {
         controller.show(R.string.transaction_deleted) { error("boom") }
 
-        runCatching { controller.undo(requireNotNull(controller.current)) }
+        controller.undo(requireNotNull(controller.current))
+
+        controller.notices.single().type shouldBe NoticeType.Error
+        controller.notices.single().textRes shouldBe R.string.undo_failed
+    }
+
+    @Test
+    fun `an Undo that restored nothing never says Undone, and leaves no spinner`() = runTest {
+        controller.show(R.string.transaction_deleted) { false }
+
+        controller.undo(requireNotNull(controller.current))
+
+        controller.notices.shouldBeEmpty()
+    }
+
+    @Test
+    fun `an Undo that is refused after an erase never says Undone`() = runTest {
+        controller.show(R.string.transaction_deleted) { true }
+        val message = requireNotNull(controller.current)
+        controller.invalidateAll()
+
+        controller.undo(message)
+
+        controller.notices.shouldBeEmpty()
+    }
+
+    @Test
+    fun `Undone is shown only once the Undo has returned true`() = runTest(UnconfinedTestDispatcher()) {
+        val gate = CompletableDeferred<Boolean>()
+        controller.show(R.string.transaction_deleted) { gate.await() }
+
+        val job = launch { controller.undo(requireNotNull(controller.current)) }
+        controller.notices.single().textRes shouldBe R.string.transaction_deleted
+        controller.notices.single().type shouldBe NoticeType.Loading
+
+        gate.complete(true)
+        job.join()
+        controller.notices.single().textRes shouldBe R.string.undone
+    }
+
+    @Test
+    fun `a failure that is posted again after a quick message is counted, not shown twice`() {
+        controller.notify(NoticeType.Error, "save failed")
+        controller.notify(NoticeType.Info, "quick")
+        controller.notify(NoticeType.Error, "save failed")
+        controller.notify(NoticeType.Error, "save failed")
+
+        controller.notices.filter { it.type == NoticeType.Error }.single().count shouldBe 3
+        controller.notices.size shouldBe 2
+    }
+
+    @Test
+    fun `ids stay unique when many threads post at once`() {
+        val threads = 8
+        val perThread = 250
+        val start = CountDownLatch(1)
+        val done = CountDownLatch(threads)
+        repeat(threads) { t ->
+            thread {
+                start.await()
+                repeat(perThread) { i -> controller.notify(NoticeType.Error, "e-$t-$i") }
+                done.countDown()
+            }
+        }
+        start.countDown()
+        done.await()
+
+        val ids = controller.notices.map { it.id }
+        ids.size shouldBe threads * perThread
+        ids.toSet().size shouldBe ids.size
+        controller.notices.map { it.slot }.toSet().size shouldBe ids.size
+    }
+
+    @Test
+    fun `showSince racing with erases never leaves an Undo of an erased change on screen`() {
+        val rounds = 300
+        val erasing = thread { repeat(rounds) { runBlocking { controller.invalidateAll() } } }
+        repeat(rounds) {
+            val since = controller.epoch
+            if (controller.showSince(since, R.string.transaction_deleted) { true }) {
+                // Shown: no erase fell between the check and the post, so a tap must run it or find it erased.
+                controller.current?.let { runBlocking { controller.undo(it) } }
+            }
+        }
+        erasing.join()
+        runBlocking { controller.invalidateAll() }
 
         controller.notices.shouldBeEmpty()
     }
@@ -167,5 +259,5 @@ class NoticeControllerTest {
         )
     }
 
-    private fun NoticeController.invalidateAllBlocking() = kotlinx.coroutines.runBlocking { invalidateAll() }
+    private fun NoticeController.invalidateAllBlocking() = runBlocking { invalidateAll() }
 }

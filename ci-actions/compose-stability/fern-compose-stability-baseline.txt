@@ -49,6 +49,7 @@ com.fernwallet.design.system.appearance.FernTheme.<get-palette>
 com.fernwallet.navigation.sharedContainer
 com.fernwallet.wallet.ui.theme.<get-GradientFern>
 com.fernwallet.wallet.ui.theme.incomeTextColor
+com.fernwallet.wallet.ui.theme.expenseTextColor
 com.fernwallet.wallet.ui.theme.<get-TransferBlue>
 com.fernwallet.wallet.ui.theme.<get-GradientTransfer>
 com.fernwallet.wallet.ui.theme.gradientIncome

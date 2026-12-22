@@ -12,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -39,6 +41,7 @@ import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
+import java.math.BigDecimal
 
 @Composable
 fun PayCreditCardScreenImpl(screen: PayCreditCardScreen) {
@@ -98,6 +101,7 @@ internal fun PayCreditCardUi(state: PayState, onEvent: (PayEvent) -> Unit) {
             }
 
             SectionTitle(stringResource(R.string.cc_amount))
+            SuggestAmount(state, onEvent)
             QuickAmounts(state, onEvent)
             FormField(
                 value = state.amount,
@@ -106,17 +110,7 @@ internal fun PayCreditCardUi(state: PayState, onEvent: (PayEvent) -> Unit) {
                 error = if (PayError.AMOUNT_INVALID in state.errors) stringResource(R.string.cc_error_amount) else null,
                 keyboardType = KeyboardType.Decimal,
             )
-            state.overpayment?.let {
-                InfoCard {
-                    Text(
-                        text = stringResource(R.string.cc_overpayment_warning, it.money(state.currency)),
-                        style = UI.typo.b2.style(
-                            color = DueTone.WARNING.color(UI.colors),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    )
-                }
-            }
+            state.overpayment?.let { OverpaymentWarning(excess = it, currency = state.currency) }
 
             SectionTitle(stringResource(R.string.cc_pay_from))
             if (state.sources.isEmpty()) {
@@ -179,6 +173,36 @@ internal fun PayCreditCardUi(state: PayState, onEvent: (PayEvent) -> Unit) {
     }
 }
 
+/** Starts the amount with the statement's remaining due, unless that is a hidden figure. */
+@Composable
+private fun SuggestAmount(state: PayState, onEvent: (PayEvent) -> Unit) {
+    val hideBalanceSetting = LocalAmountPrivacy.current.hideBalance
+    LaunchedEffect(state.suggestedAmount, hideBalanceSetting) {
+        val suggested = state.suggestedAmount
+        if (suggested != null && state.amount.isEmpty() && !hideBalanceSetting) {
+            onEvent(PayEvent.Amount(CardFormValidator.formatAmount(suggested)))
+        }
+    }
+}
+
+@Composable
+private fun OverpaymentWarning(excess: BigDecimal, currency: String) {
+    // The excess is the payment minus what is owed: shown, it would give the hidden balance away.
+    val hidden = LocalAmountPrivacy.current.balanceHidden
+    // Spoken without the dots: "...the extra Amount hidden will be...".
+    val spoken = stringResource(R.string.cc_overpayment_warning, stringResource(R.string.amount_hidden))
+    InfoCard {
+        Text(
+            modifier = if (hidden) Modifier.semantics { contentDescription = spoken } else Modifier,
+            text = stringResource(
+                R.string.cc_overpayment_warning,
+                if (hidden) HiddenAmount else excess.money(currency),
+            ),
+            style = UI.typo.b2.style(color = DueTone.WARNING.color(UI.colors), fontWeight = FontWeight.SemiBold)
+        )
+    }
+}
+
 @Composable
 private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
     val options = listOfNotNull(
@@ -187,7 +211,8 @@ private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
         state.outstanding.takeIf { it.signum() > 0 }?.let { stringResource(R.string.cc_quick_full) to it },
     ).distinctBy { it.second.stripTrailingZeros() }
     if (options.isEmpty()) return
-    val hidden = LocalAmountPrivacy.current.balanceHidden
+    val privacy = LocalAmountPrivacy.current
+    val hidden = privacy.balanceHidden
     Row(
         modifier = Modifier
             .horizontalScroll(rememberScrollState())
@@ -197,8 +222,16 @@ private fun QuickAmounts(state: PayState, onEvent: (PayEvent) -> Unit) {
         options.forEach { (label, value) ->
             ChoiceChip(
                 text = "$label · ${if (hidden) HiddenAmount else value.money(state.currency)}",
-                selected = CardFormValidator.parseAmount(state.amount)?.compareTo(value) == 0,
-                onClick = { onEvent(PayEvent.Amount(CardFormValidator.formatAmount(value))) }
+                // Highlighted when the typed amount equals it: that would tell what a hidden figure is.
+                selected = !hidden && CardFormValidator.parseAmount(state.amount)?.compareTo(value) == 0,
+                // Filling the field would put the number on screen: a hidden chip shows it first.
+                onClick = {
+                    if (hidden) {
+                        privacy.revealBalance()
+                    } else {
+                        onEvent(PayEvent.Amount(CardFormValidator.formatAmount(value)))
+                    }
+                }
             )
         }
     }

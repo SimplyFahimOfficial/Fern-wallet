@@ -258,8 +258,10 @@ class OrphanTransfersRecoveryViewModel @Inject constructor(
             if (repair != null) {
                 orphans = null
                 undoController.show(text = R.string.orphan_recovery_done) {
-                    if (!backupDataUseCase.undoOrphanRepair(repair)) toaster.error(R.string.orphan_recovery_undo_failed)
+                    val restored = backupDataUseCase.undoOrphanRepair(repair)
+                    if (!restored) toaster.error(R.string.orphan_recovery_undo_failed)
                     reload()
+                    restored
                 }
             } else {
                 // Stale preview or a failed write: nothing changed. Show what is there now.

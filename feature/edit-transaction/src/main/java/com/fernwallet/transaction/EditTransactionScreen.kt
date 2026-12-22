@@ -146,7 +146,8 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         loanData = uiState.displayLoanHelper,
         backgroundProcessing = uiState.backgroundProcessingStarted,
         customExchangeRateState = uiState.customExchangeRateState,
-        formError = uiState.formError,
+        amountError = uiState.amountError,
+        accountError = uiState.accountError,
 
         categories = uiState.categories,
         accounts = uiState.accounts,
@@ -267,7 +268,8 @@ private fun BoxWithConstraintsScope.UI(
     backgroundProcessing: Boolean = false,
     hasChanges: Boolean = false,
     onSwapAccounts: () -> Unit = {},
-    formError: FormError? = null,
+    amountError: FormError? = null,
+    accountError: FormError? = null,
 ) {
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
@@ -502,7 +504,8 @@ private fun BoxWithConstraintsScope.UI(
         currency = baseCurrency,
         convertedAmount = customExchangeRateState.convertedAmount,
         convertedAmountCurrencyCode = customExchangeRateState.toCurrencyCode,
-        error = formError?.let { stringResource(it.messageRes()) },
+        error = amountError?.let { stringResource(it.messageRes()) },
+        accountError = accountError?.let { stringResource(it.messageRes()) },
 
         onSwapAccounts = onSwapAccounts,
         ActionButton = {
@@ -510,8 +513,8 @@ private fun BoxWithConstraintsScope.UI(
             val canSave = FormValidators.transaction(
                 amount = amount,
                 isTransfer = transactionType == TransactionType.TRANSFER,
-                toAccountMissing = toAccount == null,
-                sameAccounts = toAccount == account,
+                fromAccountId = account?.id,
+                toAccountId = toAccount?.id,
                 rateMissing = customExchangeRateState.showCard && customExchangeRateState.convertedAmount == null,
             ).isEmpty()
             val view = LocalView.current

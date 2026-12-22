@@ -197,8 +197,9 @@ fun BoxWithConstraintsScope.EditBottomSheet(
     convertedAmount: Double? = null,
     convertedAmountCurrencyCode: String? = null,
     onSwapAccounts: () -> Unit = {},
-    // Why Save did nothing, said under the amount; it goes when the user changes something.
+    // Why Save did nothing, said under the amount (and under the accounts); it goes when the user changes something.
     error: String? = null,
+    accountError: String? = null,
 ) {
     val rootView = LocalView.current
     var keyboardShown by remember { mutableStateOf(false) }
@@ -309,6 +310,7 @@ fun BoxWithConstraintsScope.EditBottomSheet(
             onAddNewAccount = onAddNewAccount,
             onSwapAccounts = onSwapAccounts,
         )
+        FernFieldError(message = accountError)
 
         val spacerAboveAmount = lerp(40, 16, percentCollapsed)
         Spacer(Modifier.height(spacerAboveAmount.dp))

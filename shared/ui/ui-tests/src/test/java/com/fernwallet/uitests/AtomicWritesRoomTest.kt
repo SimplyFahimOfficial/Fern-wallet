@@ -538,7 +538,10 @@ class AtomicWritesRoomTest {
     fun undoShownBeforeAWipe_isRefused(): Unit = runBlocking {
         val undo = NoticeController()
         var restored = false
-        undo.show(R.string.transaction_deleted) { restored = true }
+        undo.show(R.string.transaction_deleted) {
+            restored = true
+            true
+        }
         val message = undo.current!!
 
         undo.invalidateAll()

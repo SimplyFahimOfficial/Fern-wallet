@@ -61,6 +61,8 @@ class BulkActions @Inject constructor(
                     if (result.conflicts > 0) {
                         toaster.show(resources.getString(R.string.bulk_undo_conflicts, result.conflicts))
                     }
+                    // Only a full restoration is "Undone"; with conflicts the message above is the answer.
+                    result.conflicts == 0
                 }
             }
             dataObserver.post(DataWriteEvent.TransactionsChanged)

@@ -32,7 +32,6 @@ import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.legacy.datamodel.Settings
 import com.fernwallet.legacy.datamodel.temp.toLegacyDomain
 import com.fernwallet.legacy.domain.action.settings.UpdateSettingsAct
-import com.fernwallet.legacy.domain.action.viewmodel.home.ShouldHideIncomeAct
 import com.fernwallet.legacy.domain.ledger.Ledger
 import com.fernwallet.legacy.domain.ledger.missingRatesOf
 import com.fernwallet.legacy.utils.dateNowUTC
@@ -48,7 +47,6 @@ import com.fernwallet.wallet.domain.action.settings.SettingsAct
 import com.fernwallet.wallet.domain.action.transaction.HistoryWithDateDivsAct
 import com.fernwallet.wallet.domain.action.viewmodel.home.HasTrnsAct
 import com.fernwallet.wallet.domain.action.viewmodel.home.OverdueAct
-import com.fernwallet.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import com.fernwallet.wallet.domain.action.viewmodel.home.UpcomingAct
 import com.fernwallet.wallet.domain.action.viewmodel.home.UpdateAccCacheAct
 import com.fernwallet.wallet.domain.action.viewmodel.home.UpdateCategoriesCacheAct
@@ -60,7 +58,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -93,8 +90,6 @@ class HomeViewModel @Inject constructor(
     private val overdueAct: OverdueAct,
     private val hasTrnsAct: HasTrnsAct,
     private val startDayOfMonthAct: StartDayOfMonthAct,
-    private val shouldHideBalanceAct: ShouldHideBalanceAct,
-    private val shouldHideIncomeAct: ShouldHideIncomeAct,
     private val updateSettingsAct: UpdateSettingsAct,
     private val updateAccCacheAct: UpdateAccCacheAct,
     private val updateCategoriesCacheAct: UpdateCategoriesCacheAct,
@@ -158,8 +153,6 @@ class HomeViewModel @Inject constructor(
     )
     private var customerJourneyCards by
     mutableStateOf<ImmutableList<CustomerJourneyCardModel>>(persistentListOf())
-    private var hideBalance by mutableStateOf(false)
-    private var hideIncome by mutableStateOf(false)
     private var expanded by mutableStateOf(true)
     private var celebrateSavingsGoal by mutableStateOf(false)
 
@@ -191,9 +184,7 @@ class HomeViewModel @Inject constructor(
             upcoming = getUpcoming(),
             overdue = getOverdue(),
             customerJourneyCards = getCustomerJourneyCards(),
-            hideBalance = getHideBalance(),
             expanded = getExpanded(),
-            hideIncome = getHideIncome(),
             celebrateSavingsGoal = celebrateSavingsGoal,
             supportCards = supportCardsUi(supportCardsPrefs, installStamp),
             isLoaded = isLoaded,
@@ -257,18 +248,8 @@ class HomeViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getHideBalance(): Boolean {
-        return hideBalance
-    }
-
-    @Composable
     private fun getExpanded(): Boolean {
         return expanded
-    }
-
-    @Composable
-    private fun getHideIncome(): Boolean {
-        return hideIncome
     }
 
     // One branch per event: the complexity is the dispatch table, not logic.
@@ -277,8 +258,6 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             when (event) {
                 HomeEvent.BalanceClick -> onBalanceClick()
-                HomeEvent.HiddenBalanceClick -> onHiddenBalanceClick()
-                HomeEvent.HiddenIncomeClick -> onHiddenIncomeClick()
                 is HomeEvent.PayOrGetPlanned -> payOrGetPlanned(event.transaction)
                 is HomeEvent.SkipPlanned -> skipPlanned(event.transaction)
                 is HomeEvent.SkipAllPlanned -> skipAllPlanned(event.transactions)
@@ -320,14 +299,10 @@ class HomeViewModel @Inject constructor(
         timePeriod: TimePeriod
     ): Unit = suspend {
         val settings = settingsAct(Unit)
-        val hideBalance = shouldHideBalanceAct(Unit)
-        val hideIncome = shouldHideIncomeAct(Unit)
 
         currentTheme = settings.theme
         name = settings.name
         period = timePeriod
-        this.hideBalance = hideBalance
-        this.hideIncome = hideIncome
 
         // This method is used to restore the theme when user imports locally backed up data
         fernContext.switchTheme(theme = settings.theme)
@@ -495,32 +470,18 @@ class HomeViewModel @Inject constructor(
             undoController.show(text = R.string.transaction_deleted) {
                 deleted.restore()
                 dataObserver.post(DataWriteEvent.TransactionsChanged)
+                true
             }
         }
     }
 
+    // The setting only; showing a hidden amount for a moment is `AmountPrivacy`'s, shared with every screen.
     private suspend fun toggleHideBalance() {
-        hideBalance = !hideBalance
-        ioThread { sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, hideBalance) }
+        ioThread {
+            val hidden = sharedPrefs.getBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, false)
+            sharedPrefs.putBoolean(SharedPrefs.HIDE_CURRENT_BALANCE, !hidden)
+        }
         refreshWidget(WalletBalanceWidgetReceiver::class.java) // the widget follows "Hide balance"
-    }
-
-    private suspend fun onHiddenBalanceClick() {
-        hideBalance = false
-
-        // Showing Balance fow 5s
-        delay(5000)
-
-        hideBalance = true
-    }
-
-    private suspend fun onHiddenIncomeClick() {
-        hideIncome = false
-
-        // Showing Balance fow 5s
-        delay(5000)
-
-        hideIncome = true
     }
 
     private fun switchTheme() {

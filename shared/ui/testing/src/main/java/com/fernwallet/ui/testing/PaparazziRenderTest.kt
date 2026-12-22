@@ -1,11 +1,16 @@
 package com.fernwallet.ui.testing
 
 import android.view.View
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -48,6 +53,28 @@ open class PaparazziRenderTest(deviceConfig: DeviceConfig = DeviceConfig.PIXEL_6
         frames.clear()
         paparazzi.snapshot { content() }
         return frames.last()
+    }
+
+    /**
+     * The semantics nodes of [content] (the tree before merging), once it is laid out and its effects have run (a
+     * short run of frames). [whileLaidOut] runs with them each time it is laid out, so an action (a tap) can be
+     * performed while the screen is composed.
+     */
+    protected fun renderSemanticNodes(
+        whileLaidOut: (List<SemanticsNode>) -> Unit = {},
+        content: @Composable () -> Unit,
+    ): List<SemanticsNode> {
+        var nodes: List<SemanticsNode> = emptyList()
+        renderFrames(durationMillis = 200, fps = 10) {
+            val view = LocalView.current
+            Box(
+                Modifier.onGloballyPositioned {
+                    nodes = (view as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = false)
+                    if (nodes.isNotEmpty()) whileLaidOut(nodes)
+                }
+            ) { content() }
+        }
+        return nodes
     }
 
     /** Frames over [durationMillis], with animations and effects running: for transitions. */

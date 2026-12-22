@@ -46,7 +46,7 @@ class NoticePaparazziTest(
         text = text,
         count = count,
         actionLabel = if (undo) R.string.undo else 0,
-        onUndo = if (undo) ({}) else null,
+        onUndo = if (undo) ({ true }) else null,
         timeoutMillis = timeout,
     )
 

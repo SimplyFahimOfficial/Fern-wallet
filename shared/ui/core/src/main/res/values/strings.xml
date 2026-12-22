@@ -800,6 +800,8 @@
     <string name="backup_error_save_failed">Saving the imported data failed. Your existing data wasn\'t changed.</string>
     <string name="undo">Undo</string>
     <string name="undone">Undone</string>
+    <string name="undo_failed">Couldn\'t undo that.</string>
+    <string name="planned_undo_incomplete">Some planned payments could not be restored: their rule was deleted.</string>
     <string name="notice_dismiss">Dismiss</string>
     <string name="notice_with_count">%1$s (%2$d times)</string>
     <string name="close">Close</string>

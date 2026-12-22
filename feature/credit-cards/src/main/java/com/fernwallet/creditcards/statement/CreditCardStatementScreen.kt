@@ -154,6 +154,7 @@ private fun Breakdown(state: StatementState, s: CardStatement) {
         AmountLine(
             label = stringResource(R.string.cc_due_date),
             value = s.dueDate?.mediumDate() ?: stringResource(R.string.cc_not_set),
+            maskable = false,
             note = when {
                 s.dueDate == null -> stringResource(R.string.cc_set_due_rule_hint)
                 s.dueDateFromIssuer -> stringResource(R.string.cc_from_issuer)
@@ -170,6 +171,7 @@ private fun IssuerComparison(difference: BigDecimal, currency: String) {
         AmountLine(
             label = stringResource(R.string.cc_compared_with_records),
             value = stringResource(R.string.cc_matched),
+            maskable = false,
         )
     } else {
         Column {

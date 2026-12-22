@@ -84,8 +84,10 @@ import javax.inject.Inject
 import com.fernwallet.data.DataObserver
 import com.fernwallet.data.DataWriteEvent
 import com.fernwallet.data.db.DbTransactionRunner
+import com.fernwallet.domain.forms.FormField
 import com.fernwallet.domain.forms.FormIssue
 import com.fernwallet.domain.forms.FormValidators
+import com.fernwallet.domain.forms.errorFor
 import com.fernwallet.legacy.LogoutLogic
 import com.fernwallet.ui.notice.NoticeController
 import kotlinx.coroutines.CancellationException
@@ -310,7 +312,8 @@ class EditTransactionViewModel @Inject constructor(
             displayLoanHelper = getDisplayLoanHelper(),
             backgroundProcessingStarted = getBackgroundProcessingStarted(),
             customExchangeRateState = getCustomExchangeRateState(),
-            formError = formIssues.firstOrNull()?.error,
+            amountError = formIssues.errorFor(FormField.Amount) ?: formIssues.errorFor(FormField.Rate),
+            accountError = formIssues.errorFor(FormField.Account) ?: formIssues.errorFor(FormField.ToAccount),
             tags = getTags(),
             transactionAssociatedTags = getTransactionAssociatedTags()
         )
@@ -768,6 +771,7 @@ class EditTransactionViewModel @Inject constructor(
                     undoController.show(text = R.string.transaction_deleted) {
                         deleted.restore()
                         dataObserver.post(DataWriteEvent.TransactionsChanged)
+                        true
                     }
                 }
             }
@@ -954,8 +958,8 @@ class EditTransactionViewModel @Inject constructor(
         formIssues = FormValidators.transaction(
             amount = amount,
             isTransfer = transactionType == TransactionType.TRANSFER,
-            toAccountMissing = toAccount == null,
-            sameAccounts = toAccount == account,
+            fromAccountId = account?.id,
+            toAccountId = toAccount?.id,
             rateMissing = customExchangeRateState.showCard && customExchangeRateState.convertedAmount == null,
         )
         return formIssues.isEmpty()

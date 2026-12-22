@@ -2,8 +2,11 @@
 
 package com.fernwallet.uitests
 
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,8 +28,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernwallet.balance.BalanceState
 import com.fernwallet.balance.InsightsScreenForTest
 import com.fernwallet.base.legacy.Theme
+import com.fernwallet.accounts.CardsOutstandingTotal
 import com.fernwallet.creditcards.ui.AmountLine
 import com.fernwallet.data.insights.MonthBucket
+import com.fernwallet.home.CashFlowInfo
 import com.fernwallet.domain.insights.CategoryComparison
 import com.fernwallet.domain.insights.InsightsResult
 import com.fernwallet.domain.insights.TrendPoint
@@ -37,8 +42,12 @@ import com.fernwallet.ui.amount.AmountPrivacy
 import com.fernwallet.ui.amount.FernAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.amount.ProvideAmountPrivacy
+import com.fernwallet.ui.amount.spokenMask
+import com.fernwallet.ui.amount.withSpokenMask
 import com.fernwallet.wallet.ui.theme.components.BalanceRow
+import com.fernwallet.wallet.ui.theme.components.BalanceRowMini
 import com.fernwallet.wallet.ui.theme.components.BufferBattery
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -248,6 +257,147 @@ class AmountPrivacyTest {
         all.contains("4,321") shouldBe false
         all.contains("9,000") shouldBe false
         all.contains("Outstanding") shouldBe true // the labels stay
+    }
+
+    @Test
+    fun `one reveal shows every protected figure of its kind on every screen, and they hide together`() {
+        lateinit var privacy: AmountPrivacy
+        show(hideBalance = true, hideIncome = true) {
+            privacy = LocalAmountPrivacy.current
+            Column {
+                // Two "screens" that each ask the shared state, as Home, Insights and the charts do.
+                FernAmount("1,111.11", "EUR", TextStyle.Default, Color.Black, hidden = privacy.balanceHidden)
+                FernAmount("2,222.22", "EUR", TextStyle.Default, Color.Black, hidden = privacy.balanceHidden)
+                FernAmount("3,333.33", "EUR", TextStyle.Default, Color.Black, hidden = privacy.incomeHidden)
+            }
+        }
+        assertShowsOnly(mask = true, "1,111", "2,222", "3,333")
+
+        rule.runOnIdle { privacy.revealBalance() }
+        rule.waitForIdle()
+        val balanceOnly = everythingOnScreen()
+        balanceOnly.contains("1,111.11") shouldBe true
+        balanceOnly.contains("2,222.22") shouldBe true
+        balanceOnly.contains("3,333") shouldBe false // income is a separate setting
+        privacy.peekingBalance shouldBe true
+        privacy.peekingIncome shouldBe false
+
+        rule.runOnIdle { privacy.concealAll() }
+        rule.waitForIdle()
+        assertShowsOnly(mask = true, "1,111", "2,222", "3,333")
+        privacy.peekingBalance shouldBe false
+    }
+
+    @Test
+    fun `revealing something that is not hidden is not a peek`() {
+        val privacy = AmountPrivacy(hideBalance = false, hideIncome = false)
+        privacy.revealNet()
+        privacy.peekingBalance shouldBe false
+        privacy.peekingIncome shouldBe false
+    }
+
+    @Test
+    fun `a sentence with a hidden amount is spoken without the dots`() {
+        "Due on 15 Mar: ••••".withSpokenMask("Amount hidden") shouldBe "Due on 15 Mar: Amount hidden"
+        "Due on 15 Mar".withSpokenMask("Amount hidden") shouldBe "Due on 15 Mar"
+        show {
+            Text("Overdue: ••••", Modifier.spokenMask("Overdue: ••••", "Amount hidden"))
+        }
+        rule.onNodeWithContentDescription("Overdue: Amount hidden", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `a collapsed pie chart header shows the amount when it is tapped`() {
+        lateinit var privacy: AmountPrivacy
+        show(hideIncome = true) {
+            privacy = LocalAmountPrivacy.current
+            BalanceRowMini(
+                currency = "EUR",
+                balance = 3200.0,
+                hiddenMode = privacy.incomeHidden,
+                onReveal = privacy::revealIncome,
+            )
+        }
+        everythingOnScreen().contains("3,200") shouldBe false
+
+        rule.onNodeWithContentDescription("Amount hidden", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+
+        everythingOnScreen().contains("3,200") shouldBe true
+    }
+
+    @Test
+    fun `the total all cards owe is hidden with the balances and shown by a tap`() {
+        show(hideBalance = true) { CardsOutstandingTotal(total = 4321.0, currency = "EUR") }
+        val hiddenScreen = everythingOnScreen()
+        hiddenScreen.contains("4,321") shouldBe false
+        hiddenScreen.contains("Amount hidden") shouldBe true
+
+        rule.onNodeWithContentDescription("Amount hidden", useUnmergedTree = true).performClick()
+        rule.waitForIdle()
+
+        everythingOnScreen().contains("4,321") shouldBe true
+    }
+
+    @Test
+    fun `a due date is not an amount and stays readable beside hidden amounts`() {
+        show(hideBalance = true) {
+            Column {
+                AmountLine(label = "Due date", value = "15 Mar 2026", maskable = false)
+                AmountLine(label = "Remaining due", value = "1,234.56 EUR")
+            }
+        }
+
+        val all = everythingOnScreen()
+        all.contains("15 Mar 2026") shouldBe true
+        all.contains("1,234") shouldBe false
+    }
+
+    @OptIn(ExperimentalAnimationApi::class)
+    @Test
+    fun `Home figures that are counting up never show a digit once hidden, and appear at once when shown`() {
+        var hidden by mutableStateOf(false)
+        var income by mutableStateOf(3_200.0)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                CashFlowInfo(
+                    currency = "EUR",
+                    balance = 5_000.0,
+                    monthlyIncome = income,
+                    monthlyExpenses = 1_200.0,
+                    hideBalance = hidden,
+                    hideIncome = hidden,
+                    onHiddenIncomeClick = {},
+                    onOpenMoreMenu = {},
+                    onBalanceClick = {},
+                    onHiddenBalanceClick = {},
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        everythingOnScreen().contains("3,200") shouldBe true
+
+        // The income changes (a count-up starts) and, in the same moment, the amounts are hidden.
+        rule.runOnIdle {
+            income = 4_000.0
+            hidden = true
+        }
+        rule.waitForIdle() // lets the write reach the composition; the clock stays where it is
+        rule.mainClock.advanceTimeByFrame()
+        val digits = Regex("""\d,?\d{3}|\d+\.\d\d""")
+        repeat(40) {
+            rule.mainClock.advanceTimeByFrame()
+            // Expenses are not protected, so they stay; every other figure is a balance or income.
+            val protected = everythingOnScreen().replace("1,200.00", "")
+            withClue("frame $it: $protected") { digits.containsMatchIn(protected) shouldBe false }
+        }
+
+        rule.runOnIdle { hidden = false }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeByFrame()
+        // Shown at its real value at once: it does not count up from the figure it had before.
+        everythingOnScreen().contains("4,000") shouldBe true
     }
 
     // ---- The Insights screen: Hide income also covers what is worked out from income.

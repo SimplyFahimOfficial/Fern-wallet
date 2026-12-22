@@ -55,7 +55,7 @@ import com.fernwallet.legacy.utils.verticalSwipeListener
 import com.fernwallet.navigation.PieChartStatisticScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
-import com.fernwallet.wallet.ui.theme.Gray
+import com.fernwallet.wallet.ui.theme.expenseTextColor
 import com.fernwallet.wallet.ui.theme.incomeTextColor
 import com.fernwallet.wallet.ui.theme.components.BalanceRowMini
 import com.fernwallet.wallet.ui.theme.components.FernIcon
@@ -335,7 +335,8 @@ fun CashFlowInfo(
                     cashflow.format(currency),
                     currency,
                 ),
-                color = if (cashflow < 0) Gray else incomeTextColor(),
+                // Green when more came in than went out, red when more went out: the sign alone is easy to miss.
+                color = if (cashflow < 0) expenseTextColor() else incomeTextColor(),
                 onClick = onCashflowClick,
             )
 
@@ -378,7 +379,7 @@ private fun HomeBalanceAmountDisplay(
                     interactionSource = rememberInteractionSource(),
                     indication = null,
                     role = Role.Button,
-                    onClickLabel = if (hidden) null else toggleLabel,
+                    onClickLabel = if (hidden) stringResource(R.string.show_amount) else toggleLabel,
                     onLongClickLabel = detailsLabel,
                     onLongClick = onOpenDetails,
                     onClick = {

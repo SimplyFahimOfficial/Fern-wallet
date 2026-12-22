@@ -57,6 +57,8 @@ data class PayState(
     val currency: String,
     val outstanding: BigDecimal,
     val remainingDue: BigDecimal?,
+    /** What the amount field starts with: the statement's remaining due. The screen fills it in unless it is hidden. */
+    val suggestedAmount: BigDecimal?,
     val minimumDueRemaining: BigDecimal?,
     val sources: ImmutableList<PaySource>,
     val source: PaySource?,
@@ -126,9 +128,6 @@ class PayCreditCardViewModel @Inject constructor(
                 .filter { it.type == AccountType.ASSET && it.id !in closedCards }
                 .map { it.toSource() }
             source = sources.firstOrNull { it.currency == loaded?.account?.asset?.code } ?: sources.firstOrNull()
-            loaded?.overview?.latestStatement?.remainingDue?.takeIf { it.signum() > 0 }?.let {
-                updateAmount(CardFormValidator.formatAmount(it))
-            }
             loadFinished = true
         }
     }
@@ -148,6 +147,7 @@ class PayCreditCardViewModel @Inject constructor(
             currency = item?.account?.asset?.code.orEmpty(),
             outstanding = outstanding,
             remainingDue = statement?.remainingDue?.takeIf { it.signum() > 0 },
+            suggestedAmount = statement?.remainingDue?.takeIf { it.signum() > 0 },
             minimumDueRemaining = statement?.minimumDueRemaining?.takeIf { it.signum() > 0 },
             sources = sources.toImmutableList(),
             source = source,

@@ -158,10 +158,12 @@ fun AmountLine(
     emphasize: Boolean = false,
     valueColor: Color = UI.colors.pureInverse,
     note: String? = null,
+    // False for a value that is not an amount (a due date): hiding it would only get in the way.
+    maskable: Boolean = true,
 ) {
-    // Every figure on a card's screens is a balance or built from one (what is owed, due, left, the limit).
+    // Every amount on a card's screens is a balance or built from one (what is owed, due, left, the limit).
     val privacy = LocalAmountPrivacy.current
-    val hidden = privacy.balanceHidden
+    val hidden = maskable && privacy.balanceHidden
     Row(
         modifier = modifier
             .fillMaxWidth()

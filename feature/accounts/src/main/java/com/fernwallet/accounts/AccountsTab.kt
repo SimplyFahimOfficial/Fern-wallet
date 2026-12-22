@@ -69,7 +69,9 @@ import com.fernwallet.navigation.navigation
 import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
+import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
+import com.fernwallet.ui.amount.hiddenAmount
 import com.fernwallet.ui.rememberScrollPositionListState
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.components.BalanceRow
@@ -246,6 +248,22 @@ private fun BoxWithConstraintsScope.UI(
     }
 }
 
+/** What all the cards owe. A balance: hidden with the rest, shown by a tap. */
+@Composable
+fun CardsOutstandingTotal(total: Double, currency: String, modifier: Modifier = Modifier) {
+    val privacy = LocalAmountPrivacy.current
+    val hidden = privacy.balanceHidden
+    val style = UI.typo.nC.style(color = UI.colors.gray)
+    Row(modifier) {
+        Text(text = "${stringResource(R.string.cc_total_outstanding)}: ", style = style)
+        Text(
+            modifier = if (hidden) Modifier.hiddenAmount(privacy::revealBalance) else Modifier,
+            text = if (hidden) HiddenAmount else "${total.format(currency)} $currency",
+            style = style,
+        )
+    }
+}
+
 private fun LazyListScope.creditCardsSection(
     state: AccountsState,
     onAddCard: () -> Unit,
@@ -265,11 +283,7 @@ private fun LazyListScope.creditCardsSection(
                 )
                 val total = state.cardsOutstandingTotal
                 if (total != null && !state.hideTotalBalance) {
-                    Text(
-                        text = "${stringResource(R.string.cc_total_outstanding)}: " +
-                            "${total.format(state.baseCurrency)} ${state.baseCurrency}",
-                        style = UI.typo.nC.style(color = UI.colors.gray)
-                    )
+                    CardsOutstandingTotal(total = total, currency = state.baseCurrency)
                 }
             }
             Text(

@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
-import com.fernwallet.design.system.appearance.expenseInk
 import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.design.system.motion.MotionPreferences
@@ -197,7 +196,8 @@ fun TrendBarChart(
     ChartMotionEffect(motion, values)
     val palette = FernTheme.palette
     val incomeColor = palette[ColorToken.Income]
-    val expenseColor = palette[palette.expenseInk()]
+    // Cash flow: money in is green and money out is red, whatever the calmer colour other charts use for expenses.
+    val expenseColor = palette[ColorToken.Expense]
     val axis = palette[ColorToken.Outline]
     val text = palette[ColorToken.TextSecondary]
     val marker = palette[ColorToken.TextPrimary]

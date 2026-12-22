@@ -317,6 +317,7 @@ private fun BillCard(state: CardDetailsState, overview: CardOverview, onEvent: (
         AmountLine(
             label = stringResource(R.string.cc_due_date),
             value = statement.dueDate?.shortDate(state.today) ?: stringResource(R.string.cc_not_set),
+            maskable = false,
             note = when {
                 statement.dueDate == null -> stringResource(R.string.cc_set_due_rule_hint)
                 statement.dueDateFromIssuer -> stringResource(R.string.cc_from_issuer)

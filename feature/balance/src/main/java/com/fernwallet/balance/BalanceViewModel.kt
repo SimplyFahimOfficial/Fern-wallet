@@ -14,7 +14,6 @@ import com.fernwallet.domain.insights.InsightsResult
 import com.fernwallet.domain.insights.InsightsSpan
 import com.fernwallet.domain.insights.InsightsUseCase
 import com.fernwallet.legacy.FernWalletCtx
-import com.fernwallet.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import com.fernwallet.ui.ComposeViewModel
 import com.fernwallet.wallet.domain.action.settings.BaseCurrencyAct
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,7 +38,6 @@ class BalanceViewModel @Inject constructor(
     private val insightsUseCase: InsightsUseCase,
     private val baseCurrencyAct: BaseCurrencyAct,
     private val categoryRepository: CategoryRepository,
-    private val shouldHideBalanceAct: ShouldHideBalanceAct,
     private val fernContext: FernWalletCtx,
     private val dispatchers: DispatchersProvider,
 ) : ComposeViewModel<BalanceState, BalanceEvent>() {
@@ -50,6 +48,8 @@ class BalanceViewModel @Inject constructor(
     private var insights by mutableStateOf<InsightsResult?>(null)
     private var selected by mutableIntStateOf(0)
     private var categoryNames by mutableStateOf<ImmutableMap<java.util.UUID, String>>(persistentMapOf())
+
+    // This screen's own "hide amounts", on top of the settings (`AmountPrivacy`).
     private var hidden by mutableStateOf(false)
     private var loadJob: Job? = null
     private var loadCount = 0
@@ -61,7 +61,6 @@ class BalanceViewModel @Inject constructor(
     }
 
     internal suspend fun start() {
-        hidden = shouldHideBalanceAct(Unit)
         load()
     }
 

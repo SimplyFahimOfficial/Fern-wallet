@@ -38,7 +38,6 @@ import com.fernwallet.ui.selection.BulkActions
 import com.fernwallet.ui.selection.SelectionHost
 import com.fernwallet.domain.insights.InsightsSpan
 import com.fernwallet.domain.insights.InsightsUseCase
-import com.fernwallet.wallet.domain.action.viewmodel.home.ShouldHideBalanceAct
 import com.fernwallet.data.search.SavedFilter
 import com.fernwallet.data.search.SavedFilterStore
 import com.fernwallet.domain.RootScreen
@@ -92,7 +91,6 @@ class ReportViewModel @Inject constructor(
     private val amountContextLoader: AmountContextLoader,
     private val savedFilterStore: SavedFilterStore,
     private val insightsUseCase: InsightsUseCase,
-    private val shouldHideBalanceAct: ShouldHideBalanceAct,
     bulkActions: BulkActions,
     private val dataObserver: DataObserver,
     private val exportCsvUseCase: ExportCsvUseCase,
@@ -140,7 +138,6 @@ class ReportViewModel @Inject constructor(
     private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
     private var savedFilters by mutableStateOf<ImmutableList<SavedFilter>>(persistentListOf())
     private var insights by mutableStateOf<InsightsResult?>(null)
-    private var hideBalance by mutableStateOf(false)
 
     private val selection = SelectionHost(bulkActions, viewModelScope)
     private var tagSearchJob: Job? = null
@@ -203,7 +200,6 @@ class ReportViewModel @Inject constructor(
             missingRates = missingRates,
             savedFilters = savedFilters,
             insights = insights,
-            hideBalance = hideBalance,
             selectedIds = selection.ids,
             selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
@@ -276,7 +272,6 @@ class ReportViewModel @Inject constructor(
                 (listOf(unSpecifiedCategory) + categoryRepository.findAll()).toImmutableList()
             allTags = tagRepository.findAll().toImmutableList()
             savedFilters = savedFilterStore.all().toImmutableList()
-            hideBalance = shouldHideBalanceAct(Unit)
             // Reports opens on this month, with every account and category (a filter you refine, not an empty page).
             if (filter == null) setFilter(defaultFilter())
             refreshInsights() // after the report itself: the card must not delay it

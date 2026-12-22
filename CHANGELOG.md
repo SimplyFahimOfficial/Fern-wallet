@@ -17,7 +17,15 @@ Release notes for published builds are generated on the
   ("Save failed", "Delete failed", a failed export) stays until dismissed, shakes once and can be closed with its ×,
   other messages leave after four seconds, and the same message again counts ("3 times"). "Transaction deleted · Undo"
   is the same pill: tap Undo and it turns into "Undone" in place. Undo behaves as before (runs once, refused after
-  "Delete all data"). While the app is locked or in the background messages are still system toasts.
+  "Delete all data"). "Undone" now appears only when everything was restored: if an Undo restores nothing, only part,
+  or fails, the pill goes (or says "Undo failed"). While the app is locked or in the background messages are still
+  system toasts.
+- **Hidden amounts, completed.** A hidden balance also hides what all cards owe (Accounts), the Pay screen's
+  prefilled amount, its quick amounts and the overpayment excess, and the savings goal's battery while it is edited.
+  Due dates stay readable. One tap shows every protected figure on every screen, and the eye on Home and Insights
+  follows the same state.
+- **Cash flow is green when positive and red when negative** on Home and in the Insights bars (it was grey).
+- **A transfer with a missing account says so before "same account"** (a missing account is never "the same").
 - **Save says what is missing under the amount** (and under the schedule for a planned payment) instead of in a
   toast that is gone before it is read.
 - The master plan allows selective glass on navigation and controls (`DSN-10`, section 6.4); nothing of it is built yet.

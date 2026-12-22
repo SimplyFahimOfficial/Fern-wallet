@@ -21,17 +21,31 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import com.fernwallet.ui.R
 import kotlinx.coroutines.delay
 
 /** What a hidden amount shows, on every screen. The same four dots whatever the amount, so its length never leaks. */
 const val HiddenAmount = "••••"
 
+/**
+ * A sentence for a screen reader: each [HiddenAmount] says [spoken] ("Amount hidden", from `R.string.amount_hidden`)
+ * instead of four bullet characters. Not composable on purpose: it returns a value, so it would not be skippable.
+ */
+fun String.withSpokenMask(spoken: String): String = replace(HiddenAmount, spoken)
+
+/** For a Text whose content is or contains [HiddenAmount]: the screen reader says [spoken] instead of the dots. */
+fun Modifier.spokenMask(text: String, spoken: String): Modifier =
+    if (HiddenAmount in text) semantics { contentDescription = text.withSpokenMask(spoken) } else this
+
 private const val RevealMillis = 5_000L
 
 /**
  * The "Hide balance" and "Hide income" settings as the screens see them, plus the tap that shows a
  * hidden amount for five seconds (the same peek Home has always had).
+ *
+ * This is the only place a peek lives: Home, Insights, Reports, charts and the credit card screens all read it, so
+ * a tap on a hidden amount anywhere shows every protected figure of its kind everywhere, and they hide together.
  *
  * Ask the three `...Hidden` properties, never the settings: they already account for a peek. A screen
  * that shows a number derived from a protected one must hide it too ([netHidden], or the balance for
@@ -64,6 +78,18 @@ class AmountPrivacy(val hideBalance: Boolean = false, val hideIncome: Boolean = 
     fun revealNet() {
         revealBalance()
         revealIncome()
+    }
+
+    /** True while a hidden balance is being shown for a moment. */
+    val peekingBalance: Boolean get() = hideBalance && balanceRevealed
+
+    /** True while a hidden income is being shown for a moment. */
+    val peekingIncome: Boolean get() = hideIncome && incomeRevealed
+
+    /** Ends a peek at once: the same state as before the tap. */
+    fun concealAll() {
+        balanceRevealed = false
+        incomeRevealed = false
     }
 }
 

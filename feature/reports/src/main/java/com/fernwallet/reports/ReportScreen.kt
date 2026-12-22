@@ -170,7 +170,8 @@ private fun BoxWithConstraintsScope.UI(
             item(key = "insights_card") {
                 InsightsCard(
                     insights = insights,
-                    hidden = state.hideBalance,
+                    hidden = LocalAmountPrivacy.current.balanceHidden,
+                    onReveal = LocalAmountPrivacy.current::revealBalance,
                     onOpen = { nav.navigateTo(BalanceScreen) },
                 )
             }
