@@ -1,5 +1,6 @@
 package com.fernwallet.creditcards.edit
 
+import com.fernwallet.ui.glass.LensSwitch
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -22,8 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -41,9 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,6 +51,7 @@ import com.fernwallet.creditcards.ui.CardLoading
 import com.fernwallet.creditcards.ui.CardScreen
 import com.fernwallet.creditcards.ui.CardVisualData
 import com.fernwallet.creditcards.ui.ChoiceChip
+import com.fernwallet.ui.glass.LensDayPicker
 import com.fernwallet.creditcards.ui.CreditCardVisual
 import com.fernwallet.creditcards.ui.Disclaimer
 import com.fernwallet.creditcards.ui.FormField
@@ -569,27 +567,20 @@ private fun BillingSection(state: EditCardState, onEvent: (EditCardEvent) -> Uni
             text = stringResource(R.string.cc_statement_day),
             style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Bold)
         )
-        Row(
-            modifier = Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            ChoiceChip(
-                text = stringResource(R.string.cc_not_set),
-                selected = form.statementDay == null,
-                onClick = { update(onEvent) { it.copy(statementDay = null) } }
-            )
-            for (day in 1..CardForm.MAX_DAY_OF_MONTH) {
-                val dayDescription = stringResource(R.string.cc_statement_day_description, day)
-                ChoiceChip(
-                    modifier = Modifier.semantics { contentDescription = dayDescription },
-                    text = day.toString(),
-                    selected = form.statementDay == day,
-                    onClick = { update(onEvent) { it.copy(statementDay = day) } }
-                )
-            }
-        }
+        ChoiceChip(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            text = stringResource(R.string.cc_not_set),
+            selected = form.statementDay == null,
+            onClick = { update(onEvent) { it.copy(statementDay = null) } }
+        )
+        val resources = LocalContext.current.resources
+        LensDayPicker(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            selected = form.statementDay,
+            days = CardForm.MAX_DAY_OF_MONTH,
+            onSelect = { day -> update(onEvent) { it.copy(statementDay = day) } },
+            describe = { day -> resources.getString(R.string.cc_statement_day_description, day) },
+        )
         if ((form.statementDay ?: 0) > ShortMonthDay) {
             Disclaimer(stringResource(R.string.cc_statement_day_short_months))
         }
@@ -824,11 +815,7 @@ internal fun SwitchRow(
             description?.let { Text(it, style = UI.typo.nC.style(color = UI.colors.gray)) }
         }
         Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = null, // the whole row is the toggle
-            colors = SwitchDefaults.colors(checkedTrackColor = Fern)
-        )
+        LensSwitch(checked = checked, onCheckedChange = null) // the whole row is the toggle
     }
 }
 

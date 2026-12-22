@@ -97,4 +97,24 @@ class MotionSpecsTest {
         FernMotion.velocityStretch(-300f) shouldBe FernMotion.velocityStretch(300f)
         FernMotion.velocityStretch(1_000_000f) shouldBe FernMotion.MaxVelocityStretch
     }
+
+    @Test
+    fun `a staggered group starts in order, ends together and never leaves 0 to 1`() {
+        val starts = (0 until 4).map { index -> (0..100).first { FernMotion.staggered(it / 100f, index, 4) > 0f } }
+        (starts == starts.sorted() && starts.distinct().size == 4) shouldBe true
+        (0 until 4).forEach { index ->
+            FernMotion.staggered(0f, index, 4) shouldBe 0f
+            FernMotion.staggered(1f, index, 4) shouldBe 1f
+            // A spring that overshoots the group's progress must not carry an item past its end or before its start.
+            FernMotion.staggered(1.05f, index, 4) shouldBe 1f
+            FernMotion.staggered(-0.05f, index, 4) shouldBe 0f
+        }
+    }
+
+    @Test
+    fun `selection bounces normally and does not when animations are removed`() {
+        FernMotion.Springs.selection<Float>().dampingRatio shouldBe 0.55f
+        MotionPreferences.reduceMotion = true
+        FernMotion.Springs.selection<Float>().dampingRatio shouldBe 1f
+    }
 }

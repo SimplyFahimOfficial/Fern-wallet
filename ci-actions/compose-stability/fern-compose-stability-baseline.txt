@@ -62,3 +62,10 @@ com.fernwallet.legacy.ui.component.transaction.untitledText
 com.fernwallet.main.rememberTouchExplorationEnabled
 com.fernwallet.navigation.screenEnterSettled
 com.fernwallet.ui.notifications.rememberNotificationPermissionRequest
+com.fernwallet.ui.glass.glassLens
+com.fernwallet.ui.glass.glassSurface
+com.fernwallet.ui.glass.lensSelectable
+com.fernwallet.ui.glass.rememberDeviceGlassTier
+com.fernwallet.ui.glass.rememberGlassState
+com.fernwallet.ui.glass.rememberGlassTier
+com.fernwallet.ui.glass.rememberLensSelectionState

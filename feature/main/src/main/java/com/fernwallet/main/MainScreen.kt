@@ -9,6 +9,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fernwallet.accounts.AccountsTab
@@ -24,6 +25,9 @@ import com.fernwallet.navigation.EditPlannedScreen
 import com.fernwallet.navigation.EditTransactionScreen
 import com.fernwallet.navigation.MainScreen
 import com.fernwallet.navigation.navigation
+import com.fernwallet.ui.glass.glassSource
+import com.fernwallet.ui.glass.rememberGlassState
+import com.fernwallet.ui.glass.rememberGlassTier
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.fernwallet.wallet.ui.theme.modal.edit.AccountModal
 import com.fernwallet.wallet.ui.theme.modal.edit.AccountModalData
@@ -80,7 +84,11 @@ private fun BoxWithConstraintsScope.UI(
 ) {
     // Home hides the bar while scrolling down; any other tab always shows it.
     var homeBarsVisible by remember { mutableStateOf(true) }
+    // One backdrop for the screen: the tabs are what the bar's glass samples (nothing else, never the lock screen).
+    val glass = rememberGlassState()
+    val glassTier = rememberGlassTier()
     MainTabs(
+        sourceModifier = Modifier.glassSource(glass, glassTier),
         tab = tab,
         home = {
             HomeTab(
@@ -138,6 +146,8 @@ private fun BoxWithConstraintsScope.UI(
         barsVisible = tab != MainTab.HOME || homeBarsVisible,
         fabExtended = fabExtended,
         onFabLabelSeen = onFabLabelSeen,
+        glass = glass,
+        glassTier = glassTier,
     )
 
     if (addMenuVisible) {
