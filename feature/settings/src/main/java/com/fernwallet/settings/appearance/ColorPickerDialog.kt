@@ -12,11 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -82,7 +80,7 @@ internal fun ColorPickerDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(token.nameRes())) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 Text(
                     text = stringResource(token.descriptionRes()),
                     style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Medium),
@@ -113,17 +111,17 @@ internal fun ColorPickerDialog(
         confirmButton = {
             TextButton(
                 enabled = candidate != null && readable,
-                onClick = { onApply(candidate) },
+                onClick = { close { onApply(candidate) } },
             ) { Text(stringResource(R.string.appearance_apply)) }
         },
         dismissButton = {
             Row {
                 if (isCustomised) {
-                    TextButton(onClick = { onApply(null) }) {
+                    TextButton(onClick = { close { onApply(null) } }) {
                         Text(stringResource(R.string.appearance_use_preset_colour))
                     }
                 }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.appearance_cancel)) }
+                TextButton(onClick = { close(onDismiss) }) { Text(stringResource(R.string.appearance_cancel)) }
             }
         },
     )

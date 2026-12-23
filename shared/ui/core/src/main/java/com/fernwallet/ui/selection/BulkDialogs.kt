@@ -78,6 +78,8 @@ private fun PickOne(
 ) {
     FernAlertDialog(
         onDismissRequest = onDismiss,
+        // A lazy list bounds its own height and cannot sit inside a scrolling body.
+        scrollBody = false,
         title = { Text(title) },
         text = {
             Column {
@@ -88,7 +90,7 @@ private fun PickOne(
                     items(options, key = { it.key }) { option ->
                         TextButton(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            onClick = { onPick(option.key) }
+                            onClick = { close { onPick(option.key) } }
                         ) {
                             Text(modifier = Modifier.fillMaxWidth(), text = option.label)
                         }
@@ -107,6 +109,8 @@ private fun TagsDialog(tags: List<ChoiceOption>, onDismiss: () -> Unit, onConfir
     var remove by rememberSaveable { mutableStateOf(emptyList<String>()) }
     FernAlertDialog(
         onDismissRequest = onDismiss,
+        // A lazy list bounds its own height and cannot sit inside a scrolling body.
+        scrollBody = false,
         title = { Text(stringResource(R.string.selection_tags)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 400.dp)) {
@@ -129,7 +133,7 @@ private fun TagsDialog(tags: List<ChoiceOption>, onDismiss: () -> Unit, onConfir
         confirmButton = {
             TextButton(
                 enabled = add.isNotEmpty() || remove.isNotEmpty(),
-                onClick = { onConfirm(add.toSet(), remove.toSet()) }
+                onClick = { close { onConfirm(add.toSet(), remove.toSet()) } }
             ) {
                 Text(stringResource(R.string.filter_apply))
             }

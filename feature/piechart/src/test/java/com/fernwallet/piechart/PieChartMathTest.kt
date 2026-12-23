@@ -20,6 +20,11 @@ class PieChartMathTest {
         orderNum = 0.0,
     )
 
+    private fun PieSlice.lifted(dx: Float) = PieWedge(this, start, sweep, dx = dx)
+
+    private fun hit(slices: List<PieSlice>, x: Float, y: Float) =
+        pieHit(slices.map { it.asWedge() }, x, y, radius = 100f)?.slice
+
     private val food = category("Food")
     private val rent = category("Rent")
 
@@ -66,19 +71,19 @@ class PieChartMathTest {
         val result = slices(rent to 750.0, food to 250.0)
 
         // Right of centre is 90 degrees clockwise: inside the first (270 degree) wedge.
-        pieHit(result, x = 50f, y = 0f, radius = 100f)?.category shouldBe rent
+        hit(result, x = 50f, y = 0f)?.category shouldBe rent
         // Left of centre is 270 degrees: the start of the second wedge.
-        pieHit(result, x = -50f, y = 0f, radius = 100f)?.category shouldBe food
+        hit(result, x = -50f, y = 0f)?.category shouldBe food
         // Just left of twelve o'clock is the end of the second wedge.
-        pieHit(result, x = -1f, y = -50f, radius = 100f)?.category shouldBe food
+        hit(result, x = -1f, y = -50f)?.category shouldBe food
         // Just right of twelve o'clock is the start of the first.
-        pieHit(result, x = 1f, y = -50f, radius = 100f)?.category shouldBe rent
+        hit(result, x = 1f, y = -50f)?.category shouldBe rent
     }
 
     @Test
     fun `a touch outside the circle or on an empty chart hits nothing`() {
-        pieHit(slices(rent to 1.0), x = 150f, y = 0f, radius = 100f) shouldBe null
-        pieHit(slices(), x = 0f, y = 10f, radius = 100f) shouldBe null
+        hit(slices(rent to 1.0), x = 150f, y = 0f) shouldBe null
+        hit(slices(), x = 0f, y = 10f) shouldBe null
     }
 
     @Test
@@ -94,6 +99,19 @@ class PieChartMathTest {
         selection.lift("b", 1f) shouldBe 0f
     }
 
+    private fun PieLayout.assertTiles(t: Float) {
+        val wedges = arrange(t)
+        var end = 0f
+        for (wedge in wedges) {
+            wedge.start shouldBe (end plusOrMinus 1e-3f)
+            (wedge.sweep >= 0f) shouldBe true
+            end = wedge.start + wedge.sweep
+        }
+        end shouldBe (360f plusOrMinus 1e-2f)
+    }
+
+    private fun PieLayout.sweepOf(category: Category?, t: Float) = arrange(t).single { it.slice.category == category }
+
     @Test
     fun `new data eases from the wedges that were on screen, and a new wedge grows from nothing`() {
         val before = slices(rent to 50.0, food to 50.0)
@@ -101,11 +119,72 @@ class PieChartMathTest {
         val after = slices(rent to 75.0, food to 25.0, null to 25.0)
         layout.retarget(after, t = 1f)
 
-        val newRent = after.first { it.category == rent }
-        layout.sweep(newRent, 0f) shouldBe before[0].sweep
-        layout.sweep(newRent, 1f) shouldBe newRent.sweep
-        val added = after.first { it.category == null }
-        layout.sweep(added, 0f) shouldBe 0f
-        layout.sweep(added, 1f) shouldBe added.sweep
+        layout.sweepOf(rent, 0f).sweep shouldBe before[0].sweep
+        layout.sweepOf(rent, 1f).sweep shouldBe after.first { it.category == rent }.sweep
+        layout.sweepOf(null, 0f).sweep shouldBe 0f
+        layout.sweepOf(null, 1f).sweep shouldBe after.first { it.category == null }.sweep
+        for (t in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) layout.assertTiles(t)
+    }
+
+    @Test
+    fun `two categories that swap places never overlap or leave a gap on the way`() {
+        val a = category("A")
+        val b = category("B")
+        val layout = PieLayout(slices(a to 50.0, b to 50.0))
+        layout.retarget(slices(b to 50.0, a to 50.0), t = 1f)
+
+        for (i in 0..20) layout.assertTiles(i / 20f)
+        // The ends are exactly the old and the new picture.
+        layout.arrange(0f).map { it.slice.category } shouldBe listOf(a, b)
+        layout.arrange(1f).map { it.slice.category } shouldBe listOf(b, a)
+    }
+
+    @Test
+    fun `a full reversal of a ranking keeps the circle tiled at every step`() {
+        val cats = (1..6).map { category("C$it") }
+        val amounts = cats.map { it to (it.name.value.drop(1).toDouble() * 10) }
+        val layout = PieLayout(slices(*amounts.toTypedArray()))
+        layout.retarget(slices(*amounts.reversed().toTypedArray()), t = 1f)
+
+        for (i in 0..40) layout.assertTiles(i / 40f)
+    }
+
+    @Test
+    fun `a category that leaves shrinks to nothing, and retargeting mid-morph starts from what was shown`() {
+        val layout = PieLayout(slices(rent to 60.0, food to 40.0))
+        layout.retarget(slices(rent to 100.0), t = 1f)
+        layout.sweepOf(food, 0f).sweep shouldBe 144f
+        layout.sweepOf(food, 0.5f).sweep shouldBe (72f plusOrMinus 1e-3f)
+        layout.sweepOf(food, 1f).sweep shouldBe 0f
+
+        // Halfway through, new data arrives: the next morph begins from the half-way picture, still a full circle.
+        val halfway = layout.arrange(0.5f).associate { it.slice.category to it.sweep }
+        layout.retarget(slices(food to 50.0, rent to 50.0), t = 0.5f)
+        layout.sweepOf(rent, 0f).sweep shouldBe (halfway.getValue(rent) plusOrMinus 1e-3f)
+        layout.sweepOf(food, 0f).sweep shouldBe (halfway.getValue(food) plusOrMinus 1e-3f)
+        for (i in 0..10) layout.assertTiles(i / 10f)
+    }
+
+    @Test
+    fun `a touch lands on the wedge as painted, including a lifted one`() {
+        val result = slices(rent to 750.0, food to 250.0)
+        val painted = listOf(result[0].asWedge(), result[1].lifted(dx = -30f))
+
+        // 250 degrees is food's wedge; food is lifted 30px left, so the point just left of the old edge belongs to it.
+        pieHit(painted, x = -110f, y = 0f, radius = 100f)?.slice?.category shouldBe food
+        // Without the lift that point is outside the circle.
+        pieHit(result.map { it.asWedge() }, x = -110f, y = 0f, radius = 100f) shouldBe null
+        // The lifted wedge no longer covers the right-hand side of the centre.
+        pieHit(painted, x = 50f, y = 0f, radius = 100f)?.slice?.category shouldBe rent
+    }
+
+    @Test
+    fun `where a lifted wedge overlaps its neighbour the one drawn on top wins`() {
+        val result = slices(rent to 500.0, food to 500.0)
+        // Food (the second, drawn last) is lifted towards rent's side and covers a point both contain.
+        val painted = listOf(result[0].asWedge(), result[1].lifted(dx = 40f))
+        pieHit(painted, x = 20f, y = 0f, radius = 100f)?.slice?.category shouldBe food
+        // A point only rent's wedge reaches still lands on rent.
+        pieHit(painted, x = 50f, y = 50f, radius = 100f)?.slice?.category shouldBe rent
     }
 }

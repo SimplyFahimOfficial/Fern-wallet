@@ -28,7 +28,7 @@ fun TransactionTypeSelector(
     LensSegmentedControl(
         options = options,
         selected = type,
-        onSelect = onSelect,
+        onSelect = { if (it != type) onSelect(it) },
         label = { labels.getValue(it) },
         modifier = modifier.testTag("transaction_type_selector"),
     )

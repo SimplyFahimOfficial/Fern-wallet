@@ -270,7 +270,7 @@ private fun ConsentPasswordDialog(onConfirm: (CharArray) -> Unit, onDismiss: () 
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.auto_backup_consent_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 Text(
                     text = stringResource(R.string.auto_backup_consent_body),
                     style = UI.typo.b2.style(color = UI.colors.gray),
@@ -500,7 +500,7 @@ private fun ErrorDialog(error: AutoBackupError, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                onClick = onDismiss
+                onClick = { close(onDismiss) }
             ) { Text(stringResource(R.string.auto_backup_error_dismiss)) }
         },
     )

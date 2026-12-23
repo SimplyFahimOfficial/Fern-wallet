@@ -50,6 +50,8 @@ fun MultiChoiceDialog(
     FernAlertDialog(
         modifier = modifier,
         onDismissRequest = onDismiss,
+        // A lazy list bounds its own height and cannot sit inside a scrolling body.
+        scrollBody = false,
         title = { Text(title) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
@@ -77,7 +79,9 @@ fun MultiChoiceDialog(
             TextButton(onClick = { chosen = emptyList() }) { Text(stringResource(R.string.clear_all)) }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(chosen.toSet()) }) { Text(stringResource(R.string.filter_apply)) }
+            TextButton(onClick = { close { onConfirm(chosen.toSet()) } }) {
+                Text(stringResource(R.string.filter_apply))
+            }
         },
     )
 }
@@ -121,10 +125,12 @@ fun AmountRangeDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { onConfirm(AmountBounds(null, null)) }) { Text(stringResource(R.string.clear)) }
+            TextButton(onClick = { close { onConfirm(AmountBounds(null, null)) } }) {
+                Text(stringResource(R.string.clear))
+            }
         },
         confirmButton = {
-            TextButton(enabled = error == null, onClick = { onConfirm(AmountBounds(min, max)) }) {
+            TextButton(enabled = error == null, onClick = { close { onConfirm(AmountBounds(min, max)) } }) {
                 Text(stringResource(R.string.filter_apply))
             }
         },

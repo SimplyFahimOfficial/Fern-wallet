@@ -8,18 +8,27 @@ Release notes for published builds are generated on the
 ### Sheets, dialogs, editor type, cards, search, charts and lists (redesign PR 3)
 - **One bottom sheet.** The legacy modals and the former Material sheets (add account, bank picker, import from a
   website, card background, icon colour, appearance reset) share one drag, spring and scrim. A back swipe shrinks the
-  sheet and the scrim as you swipe; cancelling it springs the sheet back and closes nothing.
-- **One dialog.** Confirmations and forms scale and fade in over a fading scrim and leave the same way. A confirm runs
-  once, after the exit, however often it is tapped; cancelling, tapping outside and back never confirm.
+  sheet and the scrim as you swipe; cancelling it springs the sheet back and closes nothing. Pull the sheet itself
+  (the grab handle or content that does not scroll) or scrolling content that is at its top; a sheet the app keeps
+  after a dismissal comes back instead of staying invisible.
+- **One dialog.** Dialogs scale and fade in over a fading scrim. Tapping outside, Escape and back play the exit before
+  they report a dismissal, and so do the buttons of the three plain confirmations and of the dialogs that end with a
+  choice (filters, bulk actions, saved filters, colours, orphan transfers, undo import, backup done). A confirm runs
+  once, after the exit, however often it is tapped; cancelling, tapping outside and back never confirm. Dialogs that
+  carry a password, and forms that stay open while they save, still act at the tap, so a password is handed over at
+  that moment. A body taller than the screen (a long message, a large font) scrolls above its buttons.
 - **Transaction type is inline.** Income, Expense and Transfer (Income and Expense for planned payments) are a segmented
-  control under the toolbar instead of a sheet. Switching keeps what you typed; the "To" account row opens and closes.
+  control under the toolbar instead of a sheet. Switching keeps what you typed; choosing the type that is already selected does nothing, by touch, keyboard or
+  TalkBack; the "To" account row opens and closes.
 - **Shared elements.** Category cards grow into their transaction list and loan cards into the loan, like account,
   credit card and transaction cards.
-- **Cards.** Account and credit cards give a soft sheen under the finger and a small press; a long press opens a
+- **Cards.** Account and credit cards give a soft sheen under the finger that follows a quick tap at once, and a small press; a long press opens a
   menu with actions the screen already had (Open, Reorder, Edit card).
 - **Search.** The search field grows out of its icon; the clear button fades in with the first letter.
-- **Pie chart** is drawn with Compose: wedges sweep in, reshape with the data and lift when selected. Zero, negative
-  and missing amounts draw nothing; the description holds names and percentages only, so hidden amounts stay hidden.
+- **Pie chart** is drawn with Compose: wedges sweep in, reshape with the data and lift when selected. The wedges tile
+  the circle at every frame of a change (none overlap, none leave a gap), and a tap lands on the wedge as painted,
+  lifted or mid-animation. Zero, negative and missing amounts draw nothing. Every category is its own screen-reader
+  node with its name and percentage, however many there are; amounts are never described, so hidden amounts stay hidden.
 - **Lists.** Accounts, credit cards, categories, loans, budgets and recent searches animate insertions, removals and
   reordering, and only those (not scrolling).
 - **Removed** unused `FernLineChart`, `MonthPickerModal`, `FernSwitch` and the transaction type sheet.

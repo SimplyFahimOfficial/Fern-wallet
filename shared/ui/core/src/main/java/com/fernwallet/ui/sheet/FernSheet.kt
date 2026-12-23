@@ -4,6 +4,8 @@ import android.view.WindowManager
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,7 +100,8 @@ fun FernSheet(
     motion.dismissDistancePx = with(LocalDensity.current) { DismissDistance.toPx() }
     motion.isVisible = { !closing }
 
-    // Closes at once from whichever gesture committed (no wait for a recomposition), and only once.
+    // Closes at once from whichever gesture committed (no wait for a recomposition), and only once. This is the
+    // sheet's single exit: a drag release hands over to it and never animates the sheet's progress itself.
     val close = remember {
         {
             if (!closing) {
@@ -199,6 +202,15 @@ fun FernSheet(
                     }
                     // Swallows taps so the scrim behind never sees them.
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    // The grabber and content that cannot scroll are dragged directly; scrolling content hands its
+                    // overscroll to the nested connection below, so the two never both move the sheet.
+                    .draggable(
+                        state = motion.dragState,
+                        orientation = Orientation.Vertical,
+                        enabled = !closing,
+                        onDragStarted = { motion.startDrag() },
+                        onDragStopped = { velocity -> motion.endDrag(velocity) },
+                    )
                     .nestedScroll(motion.dragConnection)
                     .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
                     .imePadding()

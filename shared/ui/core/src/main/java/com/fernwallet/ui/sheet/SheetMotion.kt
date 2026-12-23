@@ -2,12 +2,14 @@ package com.fernwallet.ui.sheet
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -41,9 +43,16 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
     var dismissDistancePx = 0f
     var isVisible: () -> Boolean = { initiallyVisible }
 
-    /** The user committed to closing (flick, pull past the threshold, back, scrim tap); never a cancelled gesture. */
+    /**
+     * The user committed to closing (flick, pull past the threshold, back, scrim tap); never a cancelled gesture.
+     * The owner answers by calling [animateVisibility] with false (or by hiding the sheet): that is the only
+     * animation of the exit. A release only hands the sheet over, so two animations never fight for [progress].
+     */
     var onDismiss: () -> Unit = {}
     private var settleJob: Job? = null
+
+    // The finger's speed at release, spent by the exit that follows so the sheet keeps moving the way it was thrown.
+    private var exitVelocity = 0f
 
     fun offsetPx(height: Int): Float = height * (1f - progress.value) + dragPx
 
@@ -62,11 +71,20 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
             if (dragPx != 0f) scope.launch { settleDrag(target = 0f, velocity = 0f) }
             progress.animateTo(1f, FernMotion.Springs.surface(), initialVelocity = progress.velocity)
         } else {
-            progress.animateTo(0f, FernMotion.Springs.surface(), initialVelocity = progress.velocity)
+            val velocity = if (exitVelocity != 0f) exitVelocity else progress.velocity
+            exitVelocity = 0f
+            progress.animateTo(0f, FernMotion.Springs.surface(), initialVelocity = velocity)
             settleJob?.cancel()
             dragPx = 0f
         }
     }
+
+    /** Direct drag of the sheet's own surface (the grabber, content that does not scroll): only pulls down. */
+    val dragState = DraggableState { delta -> if (isVisible()) dragPx = max(0f, dragPx + delta) }
+
+    fun startDrag(): Unit = grab()
+
+    fun endDrag(velocity: Float): Unit = release(velocity)
 
     /**
      * Follows a predictive-back gesture ([fraction] is 0 at rest). A cancelled gesture (fraction back to 0)
@@ -101,13 +119,18 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
         val dismiss = shouldDismiss(dragPx, velocity, height, dismissDistancePx)
         settleJob = scope.launch {
             if (dismiss) {
-                // Hand the drag over to the closing spring, keeping the finger's velocity.
+                // Hand the drag over to the owner's exit, from where the finger left the sheet.
                 progress.snapTo((1f - dragPx / height).coerceIn(0f, 1f))
                 dragPx = 0f
+                exitVelocity = -velocity / height
                 onDismiss()
-                progress.animateTo(0f, FernMotion.Springs.surface(), initialVelocity = -velocity / height)
-                // The caller didn't hide the sheet (e.g. it can't be dismissed now): bring it back.
-                if (isVisible()) progress.animateTo(1f, FernMotion.Springs.surface())
+                // Still showing a couple of frames later: the owner kept the sheet (e.g. it can't be dismissed now).
+                withFrameNanos { }
+                withFrameNanos { }
+                if (isVisible()) {
+                    exitVelocity = 0f
+                    progress.animateTo(1f, FernMotion.Springs.surface())
+                }
             } else {
                 settleDrag(target = 0f, velocity = velocity)
             }

@@ -5,10 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -73,9 +71,7 @@ fun OrphanTransfersDialog(
         title = { Text(title) },
         text = {
             Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .selectableGroup(),
+                modifier = Modifier.selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(message)
@@ -116,10 +112,10 @@ fun OrphanTransfersDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = keep != null, onClick = { keep?.let(onConfirm) }) { Text(confirmText) }
+            TextButton(enabled = keep != null, onClick = { close { keep?.let(onConfirm) } }) { Text(confirmText) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(dismissText) }
+            TextButton(onClick = { close(onDismiss) }) { Text(dismissText) }
         },
     )
 }

@@ -184,8 +184,10 @@ internal fun SavedFiltersDialog(
                 saved.forEach { filter ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(modifier = Modifier.weight(1f), onClick = {
-                            onApply(filter)
-                        onDismiss()
+                            close {
+                                onApply(filter)
+                                onDismiss()
+                            }
                         }) {
                             Text(modifier = Modifier.fillMaxWidth(), text = filter.name)
                         }
@@ -211,8 +213,10 @@ internal fun SavedFiltersDialog(
         confirmButton = {
             if (canSave) {
                 TextButton(enabled = name.isNotBlank(), onClick = {
-                    onSave(name)
-                onDismiss()
+                    close {
+                        onSave(name)
+                        onDismiss()
+                    }
                 }) {
                     Text(stringResource(R.string.saved_filters_save_current))
                 }

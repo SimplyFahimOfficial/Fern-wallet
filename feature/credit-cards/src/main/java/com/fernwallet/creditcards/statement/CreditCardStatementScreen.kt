@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -202,7 +200,7 @@ private fun IssuerDialog(form: IssuerForm, state: StatementState, onEvent: (Stat
         onDismissRequest = { onEvent(StatementEvent.DismissIssuerValues) },
         title = { Text(stringResource(R.string.cc_issuer_values_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 Text(stringResource(R.string.cc_issuer_values_hint), style = UI.typo.nC.style(color = UI.colors.gray))
                 DateRow(
                     label = stringResource(R.string.cc_actual_closing_date),

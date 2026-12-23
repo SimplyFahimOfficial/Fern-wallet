@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.LocalContentColor
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +57,8 @@ private const val ScrimAlpha = 0.4f
 
 /**
  * Closing a [FernAlertDialog] from inside its content: plays the exit and then runs [after] (once, however many
- * times it is called). Use it for the buttons that end the dialog so they get the same exit as a tap on the scrim.
+ * times it is called while the exit plays). Use it for the buttons that end the dialog so they get the same exit as
+ * a tap on the scrim. If [after] leaves the dialog composed, it comes back after the exit instead of staying invisible.
  */
 fun interface DialogCloser {
     fun close(after: () -> Unit)
@@ -67,21 +71,25 @@ fun interface DialogCloser {
  * once the exit has played; with "Remove animations" the exit is instant. Slots, colours and shape are the Material
  * ones, so a dialog looks as before.
  *
- * @param content the card's slots, with the closer for buttons that end the dialog.
+ * The button and [text] slots run with a [DialogCloser]: a button that ends the dialog calls `close { ... }` so its
+ * action runs after the exit, like a tap outside. A button that keeps the dialog open (a "Clear" inside a form) just
+ * acts. A body taller than the card scrolls (a large font, a small window), with the buttons staying in view; pass
+ * [scrollBody] false when the body is a list that bounds its own height, because a lazy list cannot sit in a scroll.
  */
 @Composable
 fun FernAlertDialog(
     onDismissRequest: () -> Unit,
-    confirmButton: @Composable () -> Unit,
+    confirmButton: @Composable DialogCloser.() -> Unit,
     modifier: Modifier = Modifier,
-    dismissButton: (@Composable () -> Unit)? = null,
+    dismissButton: (@Composable DialogCloser.() -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
-    text: (@Composable () -> Unit)? = null,
+    text: (@Composable DialogCloser.() -> Unit)? = null,
+    scrollBody: Boolean = true,
 ) {
-    FernDialogHost(onDismissRequest) {
-        DialogCard(title, text, modifier) {
-            dismissButton?.invoke()
-            confirmButton()
+    FernDialogHost(onDismissRequest) { closer ->
+        DialogCard(title, text?.let { body -> @Composable { closer.body() } }, modifier, scrollBody) {
+            dismissButton?.invoke(closer)
+            confirmButton(closer)
         }
     }
 }
@@ -103,6 +111,8 @@ fun FernConfirmDialog(
     modifier: Modifier = Modifier,
     destructive: Boolean = false,
 ) {
+    // A confirmation is spent by its first tap, even if the caller keeps the dialog on screen afterwards.
+    var spent by remember { mutableStateOf(false) }
     FernDialogHost(onDismiss) { closer ->
         DialogCard(
             modifier = modifier,
@@ -110,7 +120,13 @@ fun FernConfirmDialog(
             text = { Text(message) },
         ) {
             TextButton(onClick = { closer.close(onDismiss) }) { Text(dismissLabel) }
-            TextButton(onClick = { closer.close(onConfirm) }) {
+            TextButton(
+                enabled = !spent,
+                onClick = {
+                    spent = true
+                    closer.close(onConfirm)
+                },
+            ) {
                 Text(
                     text = confirmLabel,
                     color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified,
@@ -134,6 +150,11 @@ private fun FernDialogHost(onDismissRequest: () -> Unit, content: @Composable (D
                 scope.launch {
                     shown.animateTo(0f, FernMotion.standard(FernMotion.Duration.Exit))
                     after()
+                    // Still composed a frame later: the caller kept the dialog, so it comes back, not stays invisible.
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    closing = false
+                    shown.animateTo(1f, FernMotion.standard(FernMotion.Duration.Medium))
                 }
             }
         }
@@ -205,6 +226,7 @@ private fun DialogCard(
     title: (@Composable () -> Unit)?,
     text: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    scrollBody: Boolean = true,
     buttons: @Composable () -> Unit,
 ) {
     Surface(
@@ -227,7 +249,13 @@ private fun DialogCard(
                 }
             }
             text?.let {
-                Box(Modifier.weight(1f, fill = false).padding(bottom = 24.dp)) {
+                // Capped by the card's height and scrolled when taller, so the buttons below never end up under it.
+                Box(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .then(if (scrollBody) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        .padding(bottom = 24.dp),
+                ) {
                     CompositionLocalProvider(
                         LocalTextStyle provides MaterialTheme.typography.bodyMedium,
                         LocalContentColor provides AlertDialogDefaults.textContentColor,

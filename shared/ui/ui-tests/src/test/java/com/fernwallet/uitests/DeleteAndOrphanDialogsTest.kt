@@ -69,6 +69,7 @@ class DeleteAndOrphanDialogsTest {
 
         rule.onNodeWithText(text(R.string.orphan_transfers_keep)).performClick()
         rule.onNodeWithText("Continue").assertIsEnabled().performClick()
+        rule.waitForIdle() // the exit plays before the answer is given
         answer shouldBe true
     }
 
@@ -79,6 +80,7 @@ class DeleteAndOrphanDialogsTest {
 
         rule.onNodeWithText(text(R.string.orphan_transfers_delete)).performClick()
         rule.onNodeWithText("Continue").performClick()
+        rule.waitForIdle()
         answer shouldBe false
     }
 
@@ -89,6 +91,7 @@ class DeleteAndOrphanDialogsTest {
 
         rule.onNodeWithText(text(R.string.orphan_transfers_keep)).assertDoesNotExist()
         rule.onNodeWithText("Continue").assertIsEnabled().performClick()
+        rule.waitForIdle()
         answer shouldBe false
     }
 
@@ -99,6 +102,7 @@ class DeleteAndOrphanDialogsTest {
         orphanDialog(settled = 2, onConfirm = { answer = it }, onDismiss = { dismissed++ })
 
         rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
         dismissed shouldBe 1
         answer shouldBe null
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -27,11 +28,14 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.data.model.Category
@@ -58,6 +62,7 @@ import java.util.UUID
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 const val PIE_CHART_RADIUS_DP = 128
@@ -96,15 +101,35 @@ internal fun pieSlices(amounts: List<CategoryAmount>): List<PieSlice> {
 private object NoCategoryKey
 
 /**
- * The wedge a touch at [x], [y] (relative to the circle's centre, y down) lands on, or null outside the circle or
- * on no wedge. Angles are measured clockwise from 12 o'clock.
+ * A wedge as it is on screen at one instant: where it starts and how far it sweeps (degrees, clockwise from 12
+ * o'clock), and how far the selection has lifted it off the centre ([dx], [dy] in pixels). Drawing and touch
+ * both read these, so what a finger lands on is what was painted there.
  */
-internal fun pieHit(slices: List<PieSlice>, x: Float, y: Float, radius: Float): PieSlice? {
-    if (hypot(x, y) > radius) return null
-    var degrees = Math.toDegrees(atan2(y.toDouble(), x.toDouble())).toFloat() + QuarterTurn
-    if (degrees < 0f) degrees += FullCircle
-    return slices.firstOrNull { degrees >= it.start && degrees < it.start + it.sweep }
-}
+@Stable
+internal class PieWedge(
+    val slice: PieSlice,
+    val start: Float,
+    val sweep: Float,
+    val dx: Float = 0f,
+    val dy: Float = 0f,
+)
+
+internal fun PieSlice.asWedge(): PieWedge = PieWedge(this, start, sweep)
+
+/**
+ * The wedge a touch at [x], [y] (relative to the circle's centre, y down) lands on, or null outside every wedge.
+ * A lifted wedge is tested at its lifted position, and where two overlap the one drawn last (on top) wins.
+ * Angles are measured clockwise from 12 o'clock.
+ */
+internal fun pieHit(wedges: List<PieWedge>, x: Float, y: Float, radius: Float): PieWedge? =
+    wedges.lastOrNull { wedge ->
+        val px = x - wedge.dx
+        val py = y - wedge.dy
+        if (hypot(px, py) > radius) return@lastOrNull false
+        var degrees = Math.toDegrees(atan2(py.toDouble(), px.toDouble())).toFloat() + QuarterTurn
+        if (degrees < 0f) degrees += FullCircle
+        degrees >= wedge.start && degrees < wedge.start + wedge.sweep
+    }
 
 private const val QuarterTurn = 90f
 
@@ -132,6 +157,7 @@ fun PieChart(
     val labels = remember(slices, unspecified) {
         slices.map { "${it.category?.name?.value ?: unspecified} ${percentText(it.percent)}" }
     }
+    val summary = remember(labels) { labels.joinToString(", ") }
     val latestClick by rememberUpdatedState(onCategoryClick)
 
     // Starts finished and sweeps in from the first effect, so a screenshot or preview shows the whole chart.
@@ -162,6 +188,11 @@ fun PieChart(
     }
 
     val lift = with(LocalDensity.current) { SelectedLift.toPx() }
+    val latestLift by rememberUpdatedState(lift)
+
+    // What is painted right now, for the drawing and for a touch alike.
+    fun displayed(): List<PieWedge> =
+        layout.wedges(morph.value, FullCircle * entry.value, selection, select.value, latestLift)
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
@@ -184,40 +215,32 @@ fun PieChart(
                     shape = CircleShape
                 )
                 .padding(all = 16.dp)
-                .semantics {
-                    contentDescription = labels.joinToString(", ")
-                    customActions = slices.mapIndexed { index, slice ->
-                        CustomAccessibilityAction(labels[index]) {
-                            latestClick(slice.category)
-                            true
-                        }
-                    }
-                }
-                .pointerInput(slices) {
+                // One summary for the chart. Every category is its own node below: a single node holds fewer than
+                // 32 custom actions, and a chart can have any number of categories.
+                .semantics { contentDescription = summary }
+                .pointerInput(Unit) {
                     detectTapGestures { tap ->
                         val radius = size.width / 2f
-                        latestClick(pieHit(slices, tap.x - radius, tap.y - size.height / 2f, radius)?.category)
+                        val hit = pieHit(displayed(), tap.x - radius, tap.y - size.height / 2f, radius)
+                        latestClick(hit?.slice?.category)
                     }
                 },
         ) {
-            val visible = FullCircle * entry.value
             val diameter = Size(size.minDimension, size.minDimension)
-            for (slice in layout.targets) {
-                val start = layout.start(slice, morph.value)
-                val sweep = (visible - start).coerceIn(0f, layout.sweep(slice, morph.value))
-                if (sweep <= 0f) continue
-                val raise = selection.lift(slice.key, select.value) * lift
-                val middle = Math.toRadians((start + sweep / 2f - QuarterTurn).toDouble())
+            for (wedge in displayed()) {
+                val key = wedge.slice.key
                 drawArc(
-                    color = colors[slice.key]?.copy(alpha = selection.alpha(slice.key, select.value)) ?: Gray,
-                    startAngle = start - QuarterTurn,
-                    sweepAngle = sweep,
+                    color = colors[key]?.copy(alpha = selection.alpha(key, select.value)) ?: Gray,
+                    startAngle = wedge.start - QuarterTurn,
+                    sweepAngle = wedge.sweep,
                     useCenter = true,
-                    topLeft = Offset(cos(middle).toFloat() * raise, sin(middle).toFloat() * raise),
+                    topLeft = Offset(wedge.dx, wedge.dy),
                     size = diameter,
                 )
             }
         }
+
+        CategoryNodes(slices, labels, selectedKey, latestClick)
 
         FernIcon(
             modifier = Modifier
@@ -236,28 +259,118 @@ private fun percentText(percent: Double): String = String.format(Locale.getDefau
 /**
  * The wedges being drawn and where each came from, so new data eases from what was on screen. Plain fields, read
  * while drawing: the morph's own animated value is what invalidates the drawing.
+ *
+ * The wedges always tile the circle. Each one eases its sweep and its rank (its place in the order around the
+ * circle), and every frame lays them out one after another in rank order, so their sweeps add up to a full turn
+ * at every moment: no wedge overlaps another and no part of the chart is left blank. A wedge that leaves shrinks
+ * to nothing instead of vanishing, a new one grows from nothing, and when two categories swap places they trade
+ * positions as their ranks cross (the arcs stay a partition; they are never dragged through each other).
  */
 @Stable
 internal class PieLayout(initial: List<PieSlice>) {
-    var targets: List<PieSlice> = initial
-        private set
-    private var from = HashMap<Any, FloatArray>()
+    private class Entry(
+        val slice: PieSlice,
+        val fromRank: Float,
+        val toRank: Float,
+        val fromSweep: Float,
+        val toSweep: Float,
+    ) {
+        fun rank(t: Float): Float = fromRank + (toRank - fromRank) * t
+        fun sweep(t: Float): Float = fromSweep + (toSweep - fromSweep) * t
+    }
+
+    private var entries: List<Entry> = initial.mapIndexed { i, s ->
+        Entry(s, i.toFloat(), i.toFloat(), s.sweep, s.sweep)
+    }
 
     /** [t] is how far the running morph had got; the next one starts from what that showed. */
     fun retarget(next: List<PieSlice>, t: Float) {
-        val shown = HashMap<Any, FloatArray>(targets.size)
-        for (old in targets) shown[old.key] = floatArrayOf(start(old, t), sweep(old, t))
-        from = shown
-        targets = next
+        val shown = entries.associateBy { it.slice.key }
+        val kept = next.mapIndexed { i, slice ->
+            val old = shown[slice.key]
+            Entry(
+                slice = slice,
+                fromRank = old?.rank(t) ?: i.toFloat(),
+                toRank = i.toFloat(),
+                fromSweep = old?.sweep(t) ?: 0f,
+                toSweep = slice.sweep,
+            )
+        }
+        val nextKeys = next.mapTo(HashSet()) { it.key }
+        val leaving = entries
+            .filter { it.slice.key !in nextKeys && it.sweep(t) > MinSweep }
+            .map { Entry(it.slice, it.rank(t), it.rank(t), it.sweep(t), 0f) }
+        entries = kept + leaving
     }
 
-    fun start(slice: PieSlice, t: Float): Float =
-        from[slice.key]?.let { it[0] + (slice.start - it[0]) * t } ?: slice.start
+    /** Every wedge at morph position [t], tiling the circle in rank order. */
+    fun arrange(t: Float): List<PieWedge> {
+        var start = 0f
+        return entries
+            .sortedWith(compareBy<Entry> { it.rank(t) }.thenBy { it.toRank })
+            .map { entry ->
+                val sweep = entry.sweep(t)
+                PieWedge(entry.slice, start, sweep).also { start += sweep }
+            }
+    }
 
-    // A wedge that wasn't there grows from nothing.
-    fun sweep(slice: PieSlice, t: Float): Float =
-        from[slice.key]?.let { it[1] + (slice.sweep - it[1]) * t } ?: (slice.sweep * t)
+    /**
+     * What is painted: [arrange]d wedges cut to the [visible] part of the circle (the first sweep-in), each lifted
+     * by [lift] pixels in proportion to how selected it is. Wedges with nothing to draw are left out.
+     */
+    fun wedges(t: Float, visible: Float, selection: PieSelection, select: Float, lift: Float): List<PieWedge> =
+        arrange(t).mapNotNull { wedge ->
+            val sweep = (visible - wedge.start).coerceIn(0f, wedge.sweep)
+            if (sweep <= 0f) return@mapNotNull null
+            val raise = selection.lift(wedge.slice.key, select) * lift
+            val middle = Math.toRadians((wedge.start + sweep / 2f - QuarterTurn).toDouble())
+            PieWedge(wedge.slice, wedge.start, sweep, cos(middle).toFloat() * raise, sin(middle).toFloat() * raise)
+        }
+
+    private companion object {
+        const val MinSweep = 0.01f
+    }
 }
+
+/**
+ * One node per category, so a screen reader reaches every wedge (name and percentage only, never an amount) and
+ * selects it with its click. Each sits at the wedge's centre as a minimum-size touch target; touch itself is
+ * handled by the chart's own tap, these only describe it.
+ */
+@Composable
+private fun CategoryNodes(
+    slices: List<PieSlice>,
+    labels: List<String>,
+    selectedKey: Any?,
+    onSelect: (Category?) -> Unit,
+) {
+    val radius = with(LocalDensity.current) { PIE_CHART_RADIUS_DP.dp.toPx() }
+    val target = with(LocalDensity.current) { NodeSize.roundToPx() }
+    Box(Modifier.size((PIE_CHART_RADIUS_DP * 2).dp)) {
+        slices.forEachIndexed { index, slice ->
+            val middle = Math.toRadians((slice.start + slice.sweep / 2f - QuarterTurn).toDouble())
+            val x = (radius + cos(middle) * radius * NodeRadiusFraction - target / 2f).roundToInt()
+            val y = (radius + sin(middle) * radius * NodeRadiusFraction - target / 2f).roundToInt()
+            Spacer(
+                Modifier
+                    .offset { IntOffset(x, y) }
+                    .size(NodeSize)
+                    .semantics {
+                        contentDescription = labels[index]
+                        role = Role.Button
+                        selected = slice.key == selectedKey
+                        onClick(label = labels[index]) {
+                            onSelect(slice.category)
+                            true
+                        }
+                    },
+            )
+        }
+    }
+}
+
+private val NodeSize = 48.dp
+private const val NodeRadiusFraction = 0.55f
 
 /** Which wedge is selected, now and before, to ease the dimming and the lift between the two. */
 @Stable

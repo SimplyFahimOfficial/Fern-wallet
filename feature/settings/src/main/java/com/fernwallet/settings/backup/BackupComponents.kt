@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -135,7 +133,7 @@ fun BackupExportDialog(
             )
         },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 Text(
                     text = stringResource(R.string.backup_export_intro),
                     style = UI.typo.b2.style(color = UI.colors.gray),
@@ -241,8 +239,12 @@ fun BackupSavedDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onShare) { Text(stringResource(R.string.backup_export_done_share)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_export_done_close)) } },
+        confirmButton = {
+            TextButton(onClick = { close(onShare) }) { Text(stringResource(R.string.backup_export_done_share)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { close(onDismiss) }) { Text(stringResource(R.string.backup_export_done_close)) }
+        },
     )
 }
 

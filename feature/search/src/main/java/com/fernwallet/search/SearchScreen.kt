@@ -469,7 +469,9 @@ private fun SaveDialog(dismiss: () -> Unit, onSave: (String) -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(stringResource(R.string.save)) }
+            TextButton(enabled = name.isNotBlank(), onClick = { close { onSave(name) } }) {
+                Text(stringResource(R.string.save))
+            }
         },
     )
 }
@@ -532,7 +534,7 @@ private fun PeriodDialog(dismiss: () -> Unit, onPick: (TimePeriod) -> Unit) {
         text = {
             Column {
                 presets.forEach { (label, period) ->
-                    TextButton(modifier = Modifier.fillMaxWidth(), onClick = { onPick(period) }) {
+                    TextButton(modifier = Modifier.fillMaxWidth(), onClick = { close { onPick(period) } }) {
                         Text(modifier = Modifier.fillMaxWidth(), text = stringResource(label))
                     }
                 }

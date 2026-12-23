@@ -29,15 +29,12 @@ import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.annotation.Config
 
 /**
  * Who owns a password, and when it is wiped. The dialogs wipe their own arrays as they leave the screen, which is
  * before the
  * file picker returns or the background change runs; what they hand over must be a copy that survives that.
  */
-// A phone-sized screen: the dialog keeps its margin, so on the default 470 dp one the switches sit under its buttons.
-@Config(qualifiers = "w393dp-h900dp-xhdpi")
 @RunWith(AndroidJUnit4::class)
 class BackupPasswordOwnershipTest {
     @get:Rule
@@ -59,9 +56,9 @@ class BackupPasswordOwnershipTest {
                 }
             }
         }
-        rule.onNodeWithTag("backup_protect_switch").performClick()
-        rule.onNodeWithTag("backup_password").performTextInput("correct horse")
-        rule.onNodeWithTag("backup_password_repeat").performTextInput("correct horse")
+        rule.onNodeWithTag("backup_protect_switch").performScrollTo().performClick()
+        rule.onNodeWithTag("backup_password").performScrollTo().performTextInput("correct horse")
+        rule.onNodeWithTag("backup_password_repeat").performScrollTo().performTextInput("correct horse")
 
         rule.onNodeWithText(text(R.string.backup_export_action)).performClick()
         rule.waitForIdle()
@@ -92,8 +89,8 @@ class BackupPasswordOwnershipTest {
             }
         }
         rule.onNodeWithTag("auto_backup_encryption_switch").performScrollTo().performClick()
-        rule.onNodeWithTag("backup_password").performTextInput("a long enough password")
-        rule.onNodeWithTag("backup_password_repeat").performTextInput("a long enough password")
+        rule.onNodeWithTag("backup_password").performScrollTo().performTextInput("a long enough password")
+        rule.onNodeWithTag("backup_password_repeat").performScrollTo().performTextInput("a long enough password")
 
         rule.onNodeWithText(text(R.string.auto_backup_consent_confirm)).performClick()
         rule.waitForIdle()
@@ -110,11 +107,11 @@ class BackupPasswordOwnershipTest {
                 Theme.LIGHT
             ) { BackupExportDialog(onDismiss = {}, onChoose = { request = it }) }
         }
-        rule.onNodeWithTag("backup_protect_switch").performClick()
+        rule.onNodeWithTag("backup_protect_switch").performScrollTo().performClick()
         val tooLong = "x".repeat(BackupCrypto.MAX_PASSWORD_LENGTH + 1)
 
-        rule.onNodeWithTag("backup_password").performTextInput(tooLong)
-        rule.onNodeWithTag("backup_password_repeat").performTextInput(tooLong)
+        rule.onNodeWithTag("backup_password").performScrollTo().performTextInput(tooLong)
+        rule.onNodeWithTag("backup_password_repeat").performScrollTo().performTextInput(tooLong)
 
         rule.onNodeWithText(text(R.string.backup_password_too_long, BackupCrypto.MAX_PASSWORD_LENGTH)).assertExists()
         rule.onNodeWithText(text(R.string.backup_export_action)).assertIsNotEnabled().performClick()
@@ -129,11 +126,11 @@ class BackupPasswordOwnershipTest {
                 Theme.LIGHT
             ) { BackupExportDialog(onDismiss = {}, onChoose = { request = it }) }
         }
-        rule.onNodeWithTag("backup_protect_switch").performClick()
+        rule.onNodeWithTag("backup_protect_switch").performScrollTo().performClick()
         val longest = "x".repeat(BackupCrypto.MAX_PASSWORD_LENGTH)
 
-        rule.onNodeWithTag("backup_password").performTextInput(longest)
-        rule.onNodeWithTag("backup_password_repeat").performTextInput(longest)
+        rule.onNodeWithTag("backup_password").performScrollTo().performTextInput(longest)
+        rule.onNodeWithTag("backup_password_repeat").performScrollTo().performTextInput(longest)
         rule.onNodeWithText(text(R.string.backup_export_action)).assertIsEnabled().performClick()
 
         request!!.password!!.size shouldBe BackupCrypto.MAX_PASSWORD_LENGTH
@@ -144,9 +141,9 @@ class BackupPasswordOwnershipTest {
         rule.setContent { FernWalletPreview(Theme.LIGHT) { BackupExportDialog(onDismiss = {}, onChoose = {}) } }
 
         rule.onNodeWithTag("backup_protected_previous_note").assertDoesNotExist()
-        rule.onNodeWithTag("backup_previous_switch").performClick()
+        rule.onNodeWithTag("backup_previous_switch").performScrollTo().performClick()
         rule.onNodeWithTag("backup_protected_previous_note").assertDoesNotExist() // the format alone is fine
-        rule.onNodeWithTag("backup_protect_switch").performClick()
+        rule.onNodeWithTag("backup_protect_switch").performScrollTo().performClick()
 
         rule.onNodeWithText(text(R.string.backup_export_protected_previous_note)).assertExists()
     }
@@ -173,6 +170,7 @@ class BackupPasswordOwnershipTest {
 
         rule.onNodeWithText(text(R.string.auto_backup_error_folder_access)).assertExists()
         rule.onNodeWithText(text(R.string.auto_backup_error_dismiss)).performClick()
+        rule.waitForIdle()
 
         dismissed shouldBe 1
         rule.onNodeWithTag("auto_backup_error").assertDoesNotExist()
