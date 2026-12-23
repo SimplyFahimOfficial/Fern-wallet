@@ -69,3 +69,7 @@ com.fernwallet.ui.glass.rememberDeviceGlassTier
 com.fernwallet.ui.glass.rememberGlassState
 com.fernwallet.ui.glass.rememberGlassTier
 com.fernwallet.ui.glass.rememberLensSelectionState
+com.fernwallet.main.rememberTabBarsVisibility
+com.fernwallet.ui.glass.rememberGlassBrushes
+com.fernwallet.ui.glass.hideBarsOnScroll
+com.fernwallet.ui.glass.lensFocusable

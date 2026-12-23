@@ -82,8 +82,8 @@ private fun BoxWithConstraintsScope.UI(
     fabExtended: Boolean = false,
     onFabLabelSeen: () -> Unit = {},
 ) {
-    // Home hides the bar while scrolling down; any other tab always shows it.
-    var homeBarsVisible by remember { mutableStateOf(true) }
+    // Home and Accounts hide the bar and + while reading down and show them on scroll up (one rule, one value).
+    val bars = rememberTabBarsVisibility(tab)
     // One backdrop for the screen: the tabs are what the bar's glass samples (nothing else, never the lock screen).
     val glass = rememberGlassState()
     val glassTier = rememberGlassTier()
@@ -94,10 +94,16 @@ private fun BoxWithConstraintsScope.UI(
             HomeTab(
                 modifier = it,
                 selected = tab == MainTab.HOME,
-                onBarsVisibleChange = { visible -> homeBarsVisible = visible },
+                onBarsVisibleChange = bars::onChange,
             )
         },
-        accounts = { AccountsTab(modifier = it, selected = tab == MainTab.ACCOUNTS) },
+        accounts = {
+            AccountsTab(
+                modifier = it,
+                selected = tab == MainTab.ACCOUNTS,
+                onBarsVisibleChange = bars::onChange,
+            )
+        },
     )
 
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
@@ -143,7 +149,7 @@ private fun BoxWithConstraintsScope.UI(
 
         // On the Accounts tab the + offers an account or a credit card.
         showAddAccountModal = { addMenuVisible = true },
-        barsVisible = tab != MainTab.HOME || homeBarsVisible,
+        barsVisible = bars.visible,
         fabExtended = fabExtended,
         onFabLabelSeen = onFabLabelSeen,
         glass = glass,

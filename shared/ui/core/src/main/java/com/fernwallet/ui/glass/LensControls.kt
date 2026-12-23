@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -71,8 +73,10 @@ import com.fernwallet.design.system.motion.MotionPreferences
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /*
  * Small controls drawn as glass lenses (plan 6.4: a control whose background is its own content draws its lens
@@ -82,7 +86,11 @@ import kotlinx.coroutines.launch
 private fun FernPalette.isDark(): Boolean = this[ColorToken.Background].isDarkTone()
 private const val TrackBorderAlpha = 0.6f
 
-/** Two to five short choices in one pill; the lens slides to the choice, or follows a finger across them. */
+/**
+ * Two to five short choices in one pill; the lens slides to the choice, or follows a finger across them.
+ * [selected] should be one of [options] (an unknown value shows the first one selected); [onSelect] must change it.
+ * Enter, Space and the D-pad centre select the focused option, a screen reader's click does too.
+ */
 @Composable
 fun <T> LensSegmentedControl(
     options: List<T>,
@@ -91,6 +99,8 @@ fun <T> LensSegmentedControl(
     label: (T) -> String,
     modifier: Modifier = Modifier,
 ) {
+    // Nothing to choose from: draw nothing rather than fail on the first touch.
+    if (options.isEmpty()) return
     val palette = FernTheme.palette
     val index = options.indexOf(selected).coerceAtLeast(0)
     val state = rememberLensSelectionState(index)
@@ -118,6 +128,7 @@ fun <T> LensSegmentedControl(
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .lensSegment(state, i, options.size)
+                    .lensFocusable { onSelect(option) }
                     // One node per option: "Month, radio button, selected" instead of an empty button next to a label.
                     .semantics(mergeDescendants = true) {
                         role = Role.RadioButton
@@ -176,6 +187,8 @@ fun LensSwitch(
     val currentChecked by rememberUpdatedState(checked)
     val currentChange by rememberUpdatedState(onCheckedChange)
     val interactive = onCheckedChange != null && enabled
+    val brushes = rememberGlassBrushes()
+    var dragStartedChecked by remember { mutableStateOf(checked) }
 
     LaunchedEffect(checked, releases) {
         if (!dragging) progress.animateTo(if (checked) 1f else 0f, FernMotion.Springs.selection())
@@ -199,7 +212,11 @@ fun LensSwitch(
     }
 
     val gestures = if (!interactive) {
-        Modifier
+        // Display only (a row around it is the control) or disabled: still say on or off, with no action.
+        Modifier.semantics {
+            toggleableState = ToggleableState(checked)
+            if (onCheckedChange != null) disabled()
+        }
     } else {
         val drag = rememberDraggableState { delta ->
             dragFraction = (dragFraction + (if (rtl) -delta else delta) / travelPx).coerceIn(0f, 1f)
@@ -223,12 +240,14 @@ fun LensSwitch(
                 orientation = Orientation.Horizontal,
                 onDragStarted = {
                     dragFraction = progress.value.coerceIn(0f, 1f)
+                    dragStartedChecked = currentChecked
                     dragging = true
                 },
                 onDragStopped = { velocity ->
                     val signed = if (rtl) -velocity else velocity
                     val projected = dragFraction + FernMotion.projectedDistance(signed) / travelPx
-                    val on = projected > SwitchOnThreshold
+                    // Changed from elsewhere while the finger was down: that newer value wins over this drag.
+                    val on = if (currentChecked != dragStartedChecked) currentChecked else projected > SwitchOnThreshold
                     progress.snapTo(dragFraction)
                     dragging = false
                     commit(on)
@@ -236,7 +255,8 @@ fun LensSwitch(
                     progress.animateTo(if (on) 1f else 0f, FernMotion.Springs.selection(), signed / travelPx)
                 },
             )
-            .semantics {
+            // Merged with the focus target inside, so the keyboard and a screen reader meet one node.
+            .semantics(mergeDescendants = true) {
                 role = Role.Switch
                 toggleableState = ToggleableState(checked)
                 onClick {
@@ -255,6 +275,7 @@ fun LensSwitch(
         Box(
             Modifier
                 .size(SwitchTrackWidth, SwitchTrackHeight)
+                .then(if (interactive) Modifier.lensFocusable { commit(!currentChecked) } else Modifier)
                 .drawBehind {
                     val p = (if (dragging) dragFraction else progress.value).coerceIn(0f, 1f)
                     val radius = size.height / 2f
@@ -287,6 +308,7 @@ fun LensSwitch(
                         fill = KnobFill,
                         dark = dark,
                         lift = heldNow,
+                        brushes = brushes,
                     )
                 }
         )
@@ -302,9 +324,11 @@ private const val HeldDayGrow = 1.2f
 /**
  * Pick a day of the month from a 7-column grid. A tap sends the lens to that day with the selection spring; a
  * long press picks it up and it follows the finger until release (a plain drag still scrolls the form around it).
- * [onSelect] must change [selected]. [describe] is each day's spoken name.
+ * Blank cells after the last day are not days: tapping one does nothing, and dragging over one keeps the last
+ * real day under the finger. [onSelect] must change [selected]. [describe] is each day's spoken name. Enter,
+ * Space and the D-pad centre pick the focused day. With no days the picker draws nothing.
  */
-@Suppress("CyclomaticComplexMethod", "LongMethod")
+@Suppress("CyclomaticComplexMethod", "LongMethod", "ComplexCondition")
 @Composable
 fun LensDayPicker(
     selected: Int?,
@@ -313,58 +337,56 @@ fun LensDayPicker(
     describe: (Int) -> String,
     modifier: Modifier = Modifier,
 ) {
+    if (days <= 0) return
     val palette = FernTheme.palette
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val dark = palette.isDark()
     val scope = rememberCoroutineScope()
     var gridSize by remember { mutableStateOf(IntSize.Zero) }
-    val cellHeight = with(androidx.compose.ui.platform.LocalDensity.current) { DayCellHeight.toPx() }
-    val cellWidth = gridSize.width / DayColumns.toFloat()
+    val minRowHeight = with(androidx.compose.ui.platform.LocalDensity.current) { DayCellHeight.toPx() }
     val rows = (days + DayColumns - 1) / DayColumns
+    // The grid's real size, not an assumed cell size: rows grow with the font size, and the lens and the touches
+    // have to follow the cells that are drawn.
+    val cellWidth = gridSize.width / DayColumns.toFloat()
+    val cellHeight = if (gridSize.height > 0) gridSize.height / rows.toFloat() else minRowHeight
     val centre = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val lift = remember { Animatable(0f) }
     var placed by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
     var dragAt by remember { mutableStateOf(Offset.Zero) }
     var hovered by remember { mutableIntStateOf(0) }
+    var dragStartedAt by remember { mutableStateOf<Int?>(null) }
     val currentSelected by rememberUpdatedState(selected)
     val currentOnSelect by rememberUpdatedState(onSelect)
 
-    fun centreOf(day: Int, width: Float = cellWidth): Offset {
+    fun centreOf(day: Int, width: Float, height: Float): Offset {
         val col = (day - 1) % DayColumns
         val shown = if (rtl) DayColumns - 1 - col else col
-        return Offset((shown + 0.5f) * width, ((day - 1) / DayColumns + 0.5f) * cellHeight)
+        return Offset((shown + 0.5f) * width, ((day - 1) / DayColumns + 0.5f) * height)
     }
 
+    // 0 for a blank cell (after the last day).
     fun dayAt(at: Offset): Int {
         val shown = (at.x / cellWidth).toInt().coerceIn(0, DayColumns - 1)
         val col = if (rtl) DayColumns - 1 - shown else shown
         val row = (at.y / cellHeight).toInt().coerceIn(0, rows - 1)
-        return (row * DayColumns + col + 1).coerceAtMost(days)
+        return (row * DayColumns + col + 1).takeIf { it <= days } ?: 0
     }
 
     LaunchedEffect(selected, gridSize, days) {
         val day = selected
-        if (day != null && cellWidth > 0f && !dragging) {
-            if (placed) {
-                centre.animateTo(
-                    centreOf(day),
-                    FernMotion.Springs.selection()
-                )
-            } else {
-                centre.snapTo(centreOf(day))
-            }
+        if (day != null && day in 1..days && cellWidth > 0f && !dragging) {
+            val target = centreOf(day, cellWidth, cellHeight)
+            if (placed) centre.animateTo(target, FernMotion.Springs.selection()) else centre.snapTo(target)
             placed = true
         } else if (day == null) {
             placed = false
         }
     }
     LaunchedEffect(dragging) {
-        lift.animateTo(
-            if (dragging) 1f else 0f,
-            if (dragging) FernMotion.Springs.press() else FernMotion.Springs.release()
-        )
+        val spec = if (dragging) FernMotion.Springs.press<Float>() else FernMotion.Springs.release()
+        lift.animateTo(if (dragging) 1f else 0f, spec)
     }
 
     Column(
@@ -376,25 +398,27 @@ fun LensDayPicker(
                 dark = dark,
                 lift = { lift.value },
                 rect = {
-                    // The node's own width, not the measured state: the first frame is already right.
+                    // The node's own size, not the measured state: the first frame is already right.
                     val drawCell = size.width / DayColumns
-                    if (drawCell <= 0f || (selected == null && !dragging)) {
+                    val drawRow = size.height / rows
+                    val day = selected
+                    if (drawCell <= 0f || drawRow <= 0f || (day == null && !dragging) ||
+                        (day != null && day !in 1..days && !dragging)
+                    ) {
                         null
                     } else {
                         // Until first placed the spring sits at 0,0: use the day's own cell (no flash).
                         val c = when {
                             dragging -> dragAt
                             placed -> centre.value
-                            else -> centreOf(selected!!, size.width / DayColumns)
+                            else -> centreOf(day!!, drawCell, drawRow)
                         }
-                        val base = min(drawCell, cellHeight) - 8.dp.toPx()
+                        val base = min(drawCell, drawRow) - 8.dp.toPx()
                         val grow = 1f + (HeldDayGrow - 1f) * lift.value.coerceIn(0f, 1f)
                         val v = if (MotionPreferences.reduceMotion || dragging) {
                             0f
                         } else {
-                            FernMotion.velocityStretch(
-                            centre.velocity.x + centre.velocity.y
-                        )
+                            FernMotion.velocityStretch(centre.velocity.x + centre.velocity.y)
                         }
                         val alongX = abs(centre.velocity.x) >= abs(centre.velocity.y)
                         val w = base * grow * (if (alongX) 1f + v else 1f - 0.7f * v)
@@ -403,47 +427,55 @@ fun LensDayPicker(
                     }
                 },
             )
-            .pointerInput(days, cellWidth, rtl) {
+            .pointerInput(days, cellWidth, cellHeight, rtl) {
                 detectTapGestures { at ->
                     val day = dayAt(at)
-                    if (day != currentSelected) {
+                    if (day != 0 && day != currentSelected) {
                         FernHaptics.detent(view)
                         currentOnSelect(day)
                     }
                 }
             }
-            .pointerInput(days, cellWidth, rtl) {
+            .pointerInput(days, cellWidth, cellHeight, rtl) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { at ->
-                        dragAt = at.clampTo(gridSize.width.toFloat(), cellHeight * rows)
-                        hovered = dayAt(dragAt)
+                        dragAt = at.clampTo(gridSize.width.toFloat(), gridSize.height.toFloat())
+                        hovered = dayAt(dragAt).takeIf { it != 0 } ?: currentSelected ?: 1
+                        dragStartedAt = currentSelected
                         FernHaptics.gestureCommit(view)
                         scope.launch { centre.snapTo(dragAt) }
                         dragging = true
                     },
                     onDrag = { change, _ ->
                         change.consume()
-                        dragAt = change.position.clampTo(gridSize.width.toFloat(), cellHeight * rows)
+                        dragAt = change.position.clampTo(gridSize.width.toFloat(), gridSize.height.toFloat())
+                        // A blank cell keeps the last real day under the finger.
                         val over = dayAt(dragAt)
-                        if (over != hovered) {
+                        if (over != 0 && over != hovered) {
                             hovered = over
                             FernHaptics.detent(view)
                         }
                     },
                     onDragEnd = {
                         val from = dragAt
+                        val day = hovered
+                        // Changed from elsewhere while the finger was down: that newer value wins over this drag.
+                        val stale = currentSelected != dragStartedAt
                         scope.launch {
                             centre.snapTo(from)
                             dragging = false
-                            if (hovered != currentSelected) currentOnSelect(hovered)
-                            centre.animateTo(centreOf(hovered), FernMotion.Springs.selection())
+                            val settleOn = if (stale) currentSelected ?: day else day
+                            if (!stale && day != currentSelected) currentOnSelect(day)
+                            centre.animateTo(centreOf(settleOn, cellWidth, cellHeight), FernMotion.Springs.selection())
                         }
                     },
                     onDragCancel = {
                         scope.launch {
                             centre.snapTo(dragAt)
                             dragging = false
-                            currentSelected?.let { centre.animateTo(centreOf(it), FernMotion.Springs.selection()) }
+                            currentSelected?.let {
+                                centre.animateTo(centreOf(it, cellWidth, cellHeight), FernMotion.Springs.selection())
+                            }
                         }
                     },
                 )
@@ -461,20 +493,27 @@ fun LensDayPicker(
                     ) {
                         if (day <= days) {
                             val description = describe(day)
-                            Text(
-                                text = day.toString(),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = palette[ColorToken.TextPrimary],
-                                modifier = Modifier.semantics {
-                                    role = Role.RadioButton
-                                    this.selected = day == selected
-                                    contentDescription = description
-                                    onClick {
-                                        currentOnSelect(day)
-                                        true
-                                    }
-                                },
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(DayCellHeight)
+                                    .lensFocusable { currentOnSelect(day) }
+                                    .semantics(mergeDescendants = true) {
+                                        role = Role.RadioButton
+                                        this.selected = day == selected
+                                        contentDescription = description
+                                        onClick {
+                                            currentOnSelect(day)
+                                            true
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = day.toString(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = palette[ColorToken.TextPrimary],
+                                )
+                            }
                         }
                     }
                 }
@@ -493,11 +532,15 @@ private const val ConfirmHoldMillis = 700L
 
 /**
  * Drag the lens to the end to run one deliberate action ([modifier] sets the width); let go early and it springs
- * back. For something a stray tap must not trigger. Assistive services get a normal click action instead of
- * the gesture.
- * [onConfirm] runs once per slide; after a short hold the lens returns so a failed action can be tried again.
+ * back. For something a stray tap must not trigger.
+ *
+ * Only a finger that is lifted past 90 % confirms. A gesture the system cancels (a call, a parent taking the
+ * touch, the screen turning off) never does, however far the lens had come: it springs back. Assistive services and
+ * keyboards (Enter, Space, the D-pad centre) get one explicit action instead of the gesture; a disabled slide
+ * exposes none. [onConfirm] runs once per slide; after a short hold the lens returns so a failed action can be
+ * tried again.
  */
-@Suppress("LongMethod")
+@Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun SlideToConfirm(
     label: String,
@@ -512,6 +555,7 @@ fun SlideToConfirm(
     val dark = palette.isDark()
     val scope = rememberCoroutineScope()
     val progress = remember { Animatable(0f) }
+    val brushes = rememberGlassBrushes()
     var dragFraction by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -526,17 +570,32 @@ fun SlideToConfirm(
         if (busy || !enabled) return
         busy = true
         scope.launch {
-            FernHaptics.success(view)
-            progress.animateTo(1f, FernMotion.Springs.surface())
-            currentConfirm()
-            delay(ConfirmHoldMillis)
-            armed = false
-            progress.animateTo(0f, FernMotion.Springs.surface())
-            busy = false
+            try {
+                FernHaptics.success(view)
+                progress.animateTo(1f, FernMotion.Springs.surface())
+                currentConfirm()
+                delay(ConfirmHoldMillis)
+                armed = false
+                progress.animateTo(0f, FernMotion.Springs.surface())
+            } finally {
+                // Also when the action threw or this composition left: never stay busy or filled.
+                busy = false
+                armed = false
+                withContext(NonCancellable) { progress.snapTo(0f) }
+            }
         }
     }
 
-    val drag = rememberDraggableState { delta ->
+    fun springBack() {
+        scope.launch {
+            progress.snapTo(dragFraction)
+            dragging = false
+            armed = false
+            progress.animateTo(0f, FernMotion.Springs.release())
+        }
+    }
+
+    fun slideBy(delta: Float) {
         dragFraction = (dragFraction + (if (rtl) -delta else delta) / travel).coerceIn(0f, 1f)
         val past = dragFraction >= ConfirmAt
         if (past != armed) {
@@ -550,37 +609,49 @@ fun SlideToConfirm(
         modifier = modifier
             .height(SlideHeight)
             .onSizeChanged { width = it.width.toFloat() }
+            .lensFocusable(enabled) { confirm() }
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = label
-                onClick(label) {
-                    confirm()
-                    true
+                if (enabled) {
+                    onClick(label) {
+                        confirm()
+                        true
+                    }
+                } else {
+                    disabled()
                 }
             }
             .then(
-                if (!enabled) {
+                if (!enabled || busy) {
                     Modifier
                 } else {
-                    Modifier.draggable(
-                        state = drag,
-                        orientation = Orientation.Horizontal,
-                        enabled = !busy,
-                        onDragStarted = {
-                            dragFraction = progress.value.coerceIn(0f, 1f)
-                            armed = false
-                            dragging = true
-                        },
-                        onDragStopped = {
-                            progress.snapTo(dragFraction)
-                            dragging = false
-                            if (dragFraction >= ConfirmAt) {
-                                confirm()
-                            } else {
-                                progress.animateTo(0f, FernMotion.Springs.release())
-                            }
-                        },
-                    )
+                    // A real pointer release confirms; a cancellation only springs back (never confirms).
+                    Modifier.pointerInput(travel, rtl) {
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                dragFraction = progress.value.coerceIn(0f, 1f)
+                                armed = false
+                                dragging = true
+                            },
+                            onDragEnd = {
+                                if (dragFraction >= ConfirmAt) {
+                                    scope.launch {
+                                        progress.snapTo(dragFraction)
+                                        dragging = false
+                                        confirm()
+                                    }
+                                } else {
+                                    springBack()
+                                }
+                            },
+                            onDragCancel = { springBack() },
+                            onHorizontalDrag = { change, delta ->
+                                change.consume()
+                                slideBy(delta)
+                            },
+                        )
+                    }
                 }
             )
             .drawBehind {
@@ -598,7 +669,13 @@ fun SlideToConfirm(
                 val fillWidth = if (rtl) size.width - left else left + thumb
                 drawRoundRect(color.copy(alpha = 0.28f), Offset(fillEdge, 0f), Size(fillWidth, size.height), corner)
                 val lens = Rect(left, inset, left + thumb, inset + thumb)
-                drawGlassLens(lens, fill = palette[ColorToken.Elevated], dark = dark, lift = if (dragging) 1f else 0f)
+                drawGlassLens(
+                    lens,
+                    fill = palette[ColorToken.Elevated],
+                    dark = dark,
+                    lift = if (dragging) 1f else 0f,
+                    brushes = brushes,
+                )
                 val mid = lens.center
                 val reach = thumb * 0.14f
                 val dir = if (rtl) -1f else 1f

@@ -482,12 +482,16 @@ Same machine, JDK 21, `./gradlew :app:assembleFossRelease --no-configuration-cac
 
 What the design guarantees, checked in code and tests (not timed):
 
-- At most one backdrop source and one blur or refraction effect per screen (the floating bar). The FAB, switches,
-  segmented controls, the day picker and slide-to-confirm are drawn lenses and capture nothing.
+- One shared backdrop state and one blur or refraction effect per screen (the floating bar). That effect reads
+  **two** source nodes: Home and Accounts each carry `glassSource`, once both have been visited, and both are placed
+  while the tabs cross-fade. So a measurement taken during a tab change includes both tabs' recording. The FAB,
+  switches, segmented controls, the day picker and slide-to-confirm are drawn lenses and capture nothing.
 - In the opaque tier (Android 11 and lower, battery saver, low RAM, thermal `MODERATE` or worse, high-contrast text)
   `glassSource` adds no modifier, so no capture or render effect exists. `GlassTierTest` pins the rule.
-- A moving lens allocates nothing per frame: one reused `Path`, geometry read in the draw phase, no recomposition while
-  it moves (animated values are read in `drawWithContent`/`drawBehind`).
+- A moving lens does not recompose (animated values are read in `drawWithContent`/`drawBehind`), reuses one clipping
+  `Path`, keeps the mean segment width instead of computing it, and keeps its gradients while its position and size do
+  not change (`GlassBrushes`). It is **not** allocation-free: every frame still makes a `Rect` and a `RoundRect`, and the
+  gradients are rebuilt while the lens height changes (held, stretched by speed). No allocation count was measured.
 - The bar renders and works in all three tiers under Robolectric (`FloatingBarTest`); that proves it does not crash and
   selects, not that it looks right or is fast.
 

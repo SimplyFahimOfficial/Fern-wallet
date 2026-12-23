@@ -8,10 +8,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +26,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -36,6 +43,7 @@ import com.fernwallet.design.system.motion.FernHaptics
 import com.fernwallet.ui.R
 import com.fernwallet.ui.component.ignoreSwipesFromEdges
 import com.fernwallet.wallet.ui.theme.components.FernIcon
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
 /**
@@ -53,24 +61,55 @@ internal fun SwipeableTransaction(
     content: @Composable () -> Unit,
 ) {
     val view = LocalView.current
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            when (value) {
-                // Editing opens a screen: the card springs back behind it.
-                SwipeToDismissBoxValue.StartToEnd -> {
-                    onEdit()
-                    false
-                }
+    val density = LocalDensity.current
+    val threshold = SwipeToDismissBoxDefaults.positionalThreshold
+    val currentOnEdit by rememberUpdatedState(onEdit)
+    val currentOnDelete by rememberUpdatedState(onDelete)
 
-                SwipeToDismissBoxValue.EndToStart -> {
-                    onDelete()
-                    true
-                }
+    // True from the moment a delete is asked for until the row is gone (it leaves the list, and this composition with
+    // it) or the settle time below ran out. A second request in between (a quick second swipe, a screen reader's
+    // action) must not delete again.
+    var deleting by remember { mutableStateOf(false) }
+    fun requestDelete(): Boolean {
+        if (deleting) return false
+        deleting = true
+        currentOnDelete()
+        return true
+    }
 
-                SwipeToDismissBoxValue.Settled -> true
-            }
-        },
-    )
+    // Not `rememberSwipeToDismissBoxState`: that one is `rememberSaveable`, and a lazy list keeps the saved state of a
+    // row that left it, keyed by the transaction id. Undo brings the same id back, so the card came back in the saved
+    // "swiped away" position: off screen, behind the red delete background, a black gap where the card was. This
+    // state belongs to the composition: a row that is removed and restored starts at rest, in its place.
+    val state = remember(density) {
+        SwipeToDismissBoxState(
+            initialValue = SwipeToDismissBoxValue.Settled,
+            density = density,
+            confirmValueChange = { value ->
+                when (value) {
+                    // Editing opens a screen: the card springs back behind it.
+                    SwipeToDismissBoxValue.StartToEnd -> {
+                        currentOnEdit()
+                        false
+                    }
+
+                    // The card leaves the screen; false if a delete is already under way.
+                    SwipeToDismissBoxValue.EndToStart -> requestDelete()
+
+                    SwipeToDismissBoxValue.Settled -> true
+                }
+            },
+            positionalThreshold = threshold,
+        )
+    }
+    // Still here after the settle time: the row was not removed (the delete failed, or was refused). Bring the card
+    // back instead of leaving an empty gap, and allow another try.
+    LaunchedEffect(deleting) {
+        if (!deleting) return@LaunchedEffect
+        delay(DeleteSettleMillis)
+        deleting = false
+        if (state.currentValue != SwipeToDismissBoxValue.Settled) state.reset()
+    }
     LaunchedEffect(state) {
         snapshotFlow { state.targetValue }.drop(1).collect { target ->
             if (target != SwipeToDismissBoxValue.Settled) FernHaptics.tick(view)
@@ -81,10 +120,9 @@ internal fun SwipeableTransaction(
     val deleteLabel = stringResource(R.string.delete)
     // The strips where the system's own back gesture starts: a swipe from there is not a row swipe (INT-05).
     val gestureInsets = WindowInsets.systemGestures
-    val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     SwipeToDismissBox(
-        modifier = Modifier.ignoreSwipesFromEdges(
+        modifier = Modifier.testTag("swipeable_transaction").ignoreSwipesFromEdges(
             startPx = { gestureInsets.getLeft(density, direction) },
             endPx = { gestureInsets.getRight(density, direction) },
         ).semantics {
@@ -94,8 +132,7 @@ internal fun SwipeableTransaction(
                     true
                 },
                 CustomAccessibilityAction(deleteLabel) {
-                    onDelete()
-                    true
+                    requestDelete()
                 },
             )
         },
@@ -131,6 +168,10 @@ internal fun SwipeableTransaction(
 
 /** The gap above a transaction card; the swipe reveal has to match it. */
 internal val CardTopPadding: Dp = 10.dp
+
+// How long a swiped-away card waits for its row to leave the list before it comes back (the delete failed).
+// A delete that works removes the row in a frame or two.
+const val DeleteSettleMillis = 900L
 
 // The colour is fully in by a third of the way, well before the commit point.
 private const val RevealSpeed = 3f

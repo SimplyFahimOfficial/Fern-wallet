@@ -325,7 +325,6 @@ class LensControlsTest {
         var confirmed = 0
         slide(enabled = false) { confirmed++ }
         rule.onNodeWithTag("slide").performTouchInput { swipeRight() }
-        rule.onNodeWithTag("slide").performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
         confirmed shouldBe 0
     }

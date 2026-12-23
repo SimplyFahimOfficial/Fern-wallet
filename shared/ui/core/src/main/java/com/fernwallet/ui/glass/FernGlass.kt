@@ -3,9 +3,12 @@
 package com.fernwallet.ui.glass
 
 import androidx.compose.foundation.background
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -35,14 +38,85 @@ import androidx.compose.foundation.shape.RoundedCornerShape
  * Fern's glass, in one place (master plan 6.4, DSN-10).
  *
  *  - A surface over scrolling content (the floating bar): [glassSurface], one [GlassState] per screen, backed by
- *    Haze. It samples only the subtree marked with [glassSource], never the window, so nothing from another
- *    screen, a sheet, the lock screen or recents can end up in it. Locked, the app shows `AppLockedScreen`
- *    instead of the screens, so there is no source to sample at all.
+ *    Haze. One effect (the bar) samples the subtrees marked with [glassSource]: Home and Accounts, so two source
+ *    nodes once both tabs have been visited, both of which can be placed while the tabs cross-fade. It samples
+ *    only those subtrees (`HazeInput.Sources`), never the window, so nothing from another screen, a sheet, the
+ *    lock screen or recents can end up in it. Locked, the app shows `AppLockedScreen` instead of the screens,
+ *    so there is no source to sample at all.
  *  - A control whose background is its own content (switch, segmented control, FAB, day picker): [drawGlassLens].
  *    Drawn, never captured.
  *
  * Haze is only imported here, so it can be swapped for the platform's backdrop API.
  */
+
+/**
+ * The gradients a lens draws with, kept while their position and size do not change, so a lens that only moves
+ * sideways (or rests) builds none per frame. While its height changes (held, stretched) they are rebuilt.
+ */
+@Stable
+class GlassBrushes {
+    private var rimTop = Float.NaN
+    private var rimHeight = Float.NaN
+    private var rimDark = false
+    private var rimBrush: Brush? = null
+
+    private var sheenTop = Float.NaN
+    private var sheenHeight = Float.NaN
+    private var sheenDark = false
+    private var sheenStrength = Float.NaN
+    private var sheenBrush: Brush? = null
+
+    @Suppress("ComplexCondition")
+    internal fun rim(top: Float, height: Float, dark: Boolean): Brush {
+        val cached = rimBrush
+        if (cached != null && rimTop == top && rimHeight == height && rimDark == dark) return cached
+        val bright = Color.White.copy(alpha = if (dark) 0.30f else 0.95f)
+        val edge = Color.Black.copy(alpha = if (dark) 0.40f else 0.12f)
+        return Brush.verticalGradient(listOf(bright, edge), startY = top, endY = top + height).also {
+            rimBrush = it
+            rimTop = top
+            rimHeight = height
+            rimDark = dark
+        }
+    }
+
+    @Suppress("ComplexCondition")
+    internal fun sheen(top: Float, height: Float, dark: Boolean, strength: Float): Brush {
+        val cached = sheenBrush
+        if (cached != null && sheenTop == top && sheenHeight == height && sheenDark == dark &&
+            sheenStrength == strength
+        ) {
+            return cached
+        }
+        val top0 = Color.White.copy(alpha = (if (dark) 0.16f else 0.55f) * strength)
+        return Brush.verticalGradient(listOf(top0, Color.Transparent), startY = top, endY = top + height).also {
+            sheenBrush = it
+            sheenTop = top
+            sheenHeight = height
+            sheenDark = dark
+            sheenStrength = strength
+        }
+    }
+}
+
+@Composable
+fun rememberGlassBrushes(): GlassBrushes = remember { GlassBrushes() }
+
+/**
+ * Haze picks its light or dark glass from the system's night mode, not from the app's theme. Fern lets the user
+ * force light or dark, so the glass below this follows the app's [dark] instead of the system.
+ */
+@Composable
+fun ProvideGlassAppearance(dark: Boolean, content: @Composable () -> Unit) {
+    val base = LocalConfiguration.current
+    val configuration = remember(base, dark) {
+        Configuration(base).apply {
+            val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        }
+    }
+    CompositionLocalProvider(LocalConfiguration provides configuration, content = content)
+}
 
 /** The backdrop shared by one screen's glass surfaces. */
 @Stable
@@ -82,6 +156,7 @@ fun Modifier.glassSurface(
 ): Modifier {
     val shape = RoundedCornerShape(cornerRadius)
     val dark = surface.isDarkTone()
+    val brushes = rememberGlassBrushes()
     val style = remember(surface, cornerRadius) {
         GlassStyle.regular.then {
             shape(shape)
@@ -99,7 +174,7 @@ fun Modifier.glassSurface(
     return when (tier) {
         GlassTier.Opaque -> lifted.background(surface, shape).drawWithContent {
             drawContent()
-            drawGlassRim(Offset.Zero, size, cornerRadius.toPx(), dark)
+            drawGlassRim(Offset.Zero, size, cornerRadius.toPx(), dark, brushes)
         }
         // Haze draws the rim and refraction itself.
         else -> lifted.hazeGlass(input = HazeInput.Sources(state.haze), style = style)
@@ -112,15 +187,15 @@ private const val DarkLuminance = 0.4f
 fun Color.isDarkTone(): Boolean = luminance() < DarkLuminance
 
 /** The lit rim: bright along the top edge, a dark hairline along the bottom, so a light bar still has an edge. */
-fun DrawScope.drawGlassRim(topLeft: Offset, size: Size, radius: Float, dark: Boolean) {
-    val bright = Color.White.copy(alpha = if (dark) 0.30f else 0.95f)
-    val edge = Color.Black.copy(alpha = if (dark) 0.40f else 0.12f)
+fun DrawScope.drawGlassRim(
+    topLeft: Offset,
+    size: Size,
+    radius: Float,
+    dark: Boolean,
+    brushes: GlassBrushes = GlassBrushes(),
+) {
     drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(bright, edge),
-            startY = topLeft.y,
-            endY = topLeft.y + size.height,
-        ),
+        brush = brushes.rim(topLeft.y, size.height, dark),
         topLeft = topLeft,
         size = size,
         cornerRadius = CornerRadius(radius),
@@ -142,6 +217,7 @@ fun DrawScope.drawGlassLens(
     shadow: Boolean = true,
     rim: Boolean = true,
     sheen: Float = 1f,
+    brushes: GlassBrushes = GlassBrushes(),
 ) {
     if (rect.width <= 0f || rect.height <= 0f) return
     if (shadow) {
@@ -158,16 +234,12 @@ fun DrawScope.drawGlassLens(
     }
     drawRoundRect(fill, rect.topLeft, rect.size, CornerRadius(radius))
     drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(Color.White.copy(alpha = (if (dark) 0.16f else 0.55f) * sheen), Color.Transparent),
-            startY = rect.top,
-            endY = rect.top + rect.height * SheenHeight,
-        ),
+        brush = brushes.sheen(rect.top, rect.height * SheenHeight, dark, sheen),
         topLeft = rect.topLeft,
         size = rect.size,
         cornerRadius = CornerRadius(radius),
     )
-    if (rim) drawGlassRim(rect.topLeft, rect.size, radius, dark)
+    if (rim) drawGlassRim(rect.topLeft, rect.size, radius, dark, brushes)
 }
 
 private const val ShadowLayers = 3
@@ -189,8 +261,9 @@ fun Modifier.glassLens(
     lift: () -> Float = { 0f },
     rect: DrawScope.() -> Rect?,
 ): Modifier {
-    // One Path per modifier instance, reused every frame (no allocation while the lens moves).
+    // One Path and one set of gradients per modifier instance, reused while the lens moves sideways.
     val path = remember { Path() }
+    val brushes = rememberGlassBrushes()
     return drawWithContent {
         val lens = rect()
         if (lens == null || lens.width <= 0f || lens.height <= 0f) {
@@ -199,13 +272,13 @@ fun Modifier.glassLens(
         }
         val held = lift()
         val radius = lens.minDimension / 2f
-        drawGlassLens(lens, fill, dark, lift = held, radius = radius, rim = false)
+        drawGlassLens(lens, fill, dark, lift = held, radius = radius, rim = false, brushes = brushes)
         path.rewind()
         path.addRoundRect(androidx.compose.ui.geometry.RoundRect(lens, CornerRadius(radius)))
         clipPath(path, ClipOp.Difference) { this@drawWithContent.drawContent() }
         clipPath(path) {
             scale(magnify, magnify, pivot = lens.center) { this@drawWithContent.drawContent() }
         }
-        drawGlassRim(lens.topLeft, lens.size, radius, dark)
+        drawGlassRim(lens.topLeft, lens.size, radius, dark, brushes)
     }
 }

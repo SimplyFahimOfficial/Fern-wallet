@@ -10,10 +10,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -51,10 +62,17 @@ class FloatingBarTest {
     private val selected = mutableListOf<MainTab>()
     private val added = mutableListOf<String>()
 
-    private fun bar(tier: GlassTier, start: MainTab = MainTab.HOME) {
+    private fun bar(
+        tier: GlassTier,
+        start: MainTab = MainTab.HOME,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         rule.setContent {
             FernWalletPreview(Theme.LIGHT) {
-                CompositionLocalProvider(LocalGlassTierOverride provides tier) {
+                CompositionLocalProvider(
+                    LocalGlassTierOverride provides tier,
+                    LocalLayoutDirection provides direction,
+                ) {
                     var tab by remember { mutableStateOf(start) }
                     val glass = rememberGlassState()
                     Box(Modifier.fillMaxSize().glassSource(glass, tier)) { Text("content under the bar") }
@@ -125,5 +143,60 @@ class FloatingBarTest {
         rule.onNodeWithTag("fab_add").performClick()
         rule.waitForIdle()
         added shouldBe listOf("account")
+    }
+
+    private fun tapBar(x: Float) {
+        rule.onNodeWithTag("floating_bar").performTouchInput { click(Offset(width * x, height / 2f)) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `a finger tap on the left half and on the right half of the bar picks Home and Accounts, once each`() {
+        bar(GlassTier.Opaque, start = MainTab.ACCOUNTS)
+        tapBar(0.18f)
+        selected shouldBe listOf(MainTab.HOME)
+        tapBar(0.82f)
+        selected shouldBe listOf(MainTab.HOME, MainTab.ACCOUNTS)
+    }
+
+    @Test
+    fun `in right-to-left Home is on the right and a finger tap follows`() {
+        bar(GlassTier.Opaque, start = MainTab.HOME, direction = LayoutDirection.Rtl)
+        tapBar(0.18f) // the left half is Accounts now
+        selected shouldBe listOf(MainTab.ACCOUNTS)
+        tapBar(0.82f)
+        selected shouldBe listOf(MainTab.ACCOUNTS, MainTab.HOME)
+    }
+
+    @Test
+    fun `a keyboard focuses a tab and Enter or Space picks it`() {
+        bar(GlassTier.Opaque)
+        rule.onNodeWithTag("accounts").requestFocus()
+        rule.onNodeWithTag("accounts").performKeyInput { pressKey(Key.Enter) }
+        rule.waitForIdle()
+        selected shouldBe listOf(MainTab.ACCOUNTS)
+        rule.onNodeWithTag("home").requestFocus()
+        rule.onNodeWithTag("home").performKeyInput { pressKey(Key.Spacebar) }
+        rule.waitForIdle()
+        selected shouldBe listOf(MainTab.ACCOUNTS, MainTab.HOME)
+    }
+
+    @Test
+    fun `while the add menu opens, an action that has not flown out yet takes no taps, then it does`() {
+        bar(GlassTier.Opaque)
+        val planned = context.getString(R.string.add_planned_payment)
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("fab_add").performClick()
+        rule.mainClock.advanceTimeByFrame()
+        // Not there for a screen reader yet, or there and disabled: never a live button.
+        rule.onAllNodesWithText(planned).fetchSemanticsNodes().forEach {
+            (SemanticsProperties.Disabled in it.config) shouldBe true
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        rule.onNodeWithText(planned).assertIsEnabled()
+        rule.onNodeWithText(planned).performClick()
+        rule.waitForIdle()
+        added shouldBe listOf("planned")
     }
 }

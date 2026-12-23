@@ -45,11 +45,18 @@ data class LensSegment(val rootLeft: Float, val width: Float)
 class LensSelectionState(initialIndex: Int = 0) {
     internal val settled = Animatable(initialIndex.toFloat())
     internal val lift = Animatable(0f)
-    internal var segments by mutableStateOf(emptyList<LensSegment>())
+
+    // One entry per segment, null until that segment has reported its position: nothing is invented for a segment
+    // that has not been measured, so the lens is simply not drawn (and a tap picks nothing) until all are known.
+    internal var segments by mutableStateOf(emptyList<LensSegment?>())
     internal var containerLeft by mutableFloatStateOf(0f)
     internal var pressed by mutableStateOf(false)
     internal var dragging by mutableStateOf(false)
     internal var dragFraction by mutableFloatStateOf(initialIndex.toFloat())
+
+    /** The mean segment width, kept when a segment reports so that moving the lens never has to compute it. */
+    internal var averageWidth = 1f
+        private set
 
     /** How far the lens is held, 0 to 1: it swells and its shadow deepens. */
     val held: Float get() = lift.value
@@ -60,17 +67,35 @@ class LensSelectionState(initialIndex: Int = 0) {
     internal fun setSegment(index: Int, count: Int, segment: LensSegment) {
         val current = segments
         if (current.size == count && current[index] == segment) return
-        segments = List(count) { if (it == index) segment else current.getOrNull(it) ?: segment }
+        val next = List(count) { if (it == index) segment else current.getOrNull(it) }
+        segments = next
+        var sum = 0f
+        var measured = 0
+        for (entry in next) {
+            if (entry != null) {
+                sum += entry.width
+                measured++
+            }
+        }
+        averageWidth = if (measured > 0 && sum > 0f) sum / measured else 1f
     }
 
-    internal val averageWidth: Float get() = segments.map { it.width }.average().toFloat().takeIf { it > 0f } ?: 1f
-
-    /** The segment under [x] (container coordinates), or the nearest one. */
-    internal fun indexAt(x: Float): Int = segments.indices.minByOrNull {
-        val s = segments[it]
-        val left = s.rootLeft - containerLeft
-        if (x in left..(left + s.width)) 0f else minOf(abs(x - left), abs(x - left - s.width)) + 1f
-    } ?: 0
+    /** The segment under [x] (container coordinates), or the nearest measured one; -1 until any is measured. */
+    internal fun indexAt(x: Float): Int {
+        var best = -1
+        var bestDistance = Float.MAX_VALUE
+        segments.forEachIndexed { i, s ->
+            if (s != null) {
+                val left = s.rootLeft - containerLeft
+                val distance = if (x in left..(left + s.width)) 0f else minOf(abs(x - left), abs(x - left - s.width))
+                if (distance < bestDistance) {
+                    best = i
+                    bestDistance = distance
+                }
+            }
+        }
+        return best
+    }
 
     /**
      * The lens in container coordinates, or null until every segment is measured. [inset] is the gap to the
@@ -78,18 +103,20 @@ class LensSelectionState(initialIndex: Int = 0) {
      */
     fun rect(height: Float, inset: Float): Rect? {
         val s = segments
-        if (s.isEmpty() || s.any { it.width <= 0f }) return null
+        if (!allMeasured(s)) return null
         val p = fraction
         val left: Float
         val width: Float
         if (s.size == 1) {
-            left = s[0].rootLeft
-            width = s[0].width
+            left = s[0]!!.rootLeft
+            width = s[0]!!.width
         } else {
             val i = floor(p).toInt().coerceIn(0, s.size - 2)
             val t = (p - i).coerceIn(-MaxEdgePull, 1f + MaxEdgePull)
-            left = s[i].rootLeft + (s[i + 1].rootLeft - s[i].rootLeft) * t
-            width = s[i].width + (s[i + 1].width - s[i].width) * t
+            val a = s[i]!!
+            val b = s[i + 1]!!
+            left = a.rootLeft + (b.rootLeft - a.rootLeft) * t
+            width = a.width + (b.width - a.width) * t
         }
         val held = lift.value.coerceIn(0f, 1f)
         val stretch = if (MotionPreferences.reduceMotion || dragging) {
@@ -101,6 +128,16 @@ class LensSelectionState(initialIndex: Int = 0) {
         val h = (height - 2 * inset) * (1f - StretchAcross * stretch) * (1f + HeldHeightGrow * held)
         val cx = left - containerLeft + width / 2f
         return Rect(cx - w / 2f, height / 2f - h / 2f, cx + w / 2f, height / 2f + h / 2f)
+    }
+
+    // A loop, not `all { }`: this runs every frame while the lens moves, and an iterator is garbage.
+    private fun allMeasured(s: List<LensSegment?>): Boolean {
+        var all = s.isNotEmpty()
+        for (i in s.indices) {
+            val entry = s[i]
+            if (entry == null || entry.width <= 0f) all = false
+        }
+        return all
     }
 
     private companion object {
@@ -152,8 +189,10 @@ fun Modifier.lensSelectable(
         val spec = if (held) FernMotion.Springs.press<Float>() else FernMotion.Springs.release()
         state.lift.animateTo(if (held) 1f else 0f, spec)
     }
-    if (!enabled) return this
+    // Nothing to select (an empty list) or not interactive: inert, never a crash on the first drag.
+    if (!enabled || count <= 0) return this
 
+    var dragStartedAt by remember { mutableIntStateOf(selected) }
     val drag = rememberDraggableState { delta ->
         val step = (if (rtl) -delta else delta) / state.averageWidth
         state.dragFraction = (state.dragFraction + step).coerceIn(-EdgePull, count - 1 + EdgePull)
@@ -173,7 +212,7 @@ fun Modifier.lensSelectable(
                 },
                 onTap = { offset ->
                     val index = state.indexAt(offset.x)
-                    if (index != currentSelected) {
+                    if (index >= 0 && index != currentSelected) {
                         FernHaptics.detent(view)
                         currentOnSelect(index)
                     }
@@ -187,16 +226,20 @@ fun Modifier.lensSelectable(
             onDragStarted = {
                 state.dragFraction = state.settled.value
                 lastDetent = currentSelected
+                dragStartedAt = currentSelected
                 state.dragging = true
             },
             onDragStopped = { velocity ->
                 val span = state.averageWidth
                 val signed = if (rtl) -velocity else velocity
                 val projected = state.dragFraction + FernMotion.projectedDistance(signed) / span
-                val target = projected.roundToInt().coerceIn(0, count - 1)
+                // If the owner changed the selection while the finger was down, the drag is stale: it must not
+                // overwrite the newer value, the lens goes to where the owner put it.
+                val stale = currentSelected != dragStartedAt
+                val target = if (stale) currentSelected else projected.roundToInt().coerceIn(0, count - 1)
                 state.settled.snapTo(state.dragFraction)
                 state.dragging = false
-                if (target != currentSelected) currentOnSelect(target)
+                if (!stale && target != currentSelected) currentOnSelect(target)
                 releases++
                 state.settled.animateTo(target.toFloat(), FernMotion.Springs.selection(), signed / span)
             },

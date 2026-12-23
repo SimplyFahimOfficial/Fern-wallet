@@ -17,6 +17,15 @@ Release notes for published builds are generated on the
 - **New controls:** a segmented control (Insights span), a switch (all settings, features and backup switches), a day
   picker (a credit card's statement day: tap, or long-press and slide) and slide-to-confirm (the final "delete all
   data" step). With a screen reader each is an ordinary button, radio button or switch.
+- **Home and Accounts behave the same:** the bar and the + hide while you read down either list and come back on a
+  scroll up or at the top (Accounts used to keep them always); a tab you switch to starts with them shown. The last
+  row of both lists now scrolls clear of the +.
+- **Fixed: an empty gap instead of the card after Undo.** A swipe-deleted transaction came back in its swiped-away
+  position because the list remembered the swipe by the transaction's id. It now returns whole, in its place, and a
+  delete that fails (or is asked for twice) no longer leaves a gap or deletes twice.
+- **Slide to confirm** only confirms when the finger is lifted past the end; a gesture the system cancels never
+  deletes anything. The tabs, segmented control, day picker, switches and the slide can be reached and activated with
+  a keyboard or D-pad again, and the empty cells of the day grid pick nothing.
 - Developers: Haze 2.3.0 added (Apache-2.0, Maven Central), +299 KB on the release APK. Tests: tier rule, contrast of
   the bar in every theme, lens behaviour (tap, drag, right-to-left, 200 % font, reduced motion), screenshots.
 
