@@ -1,5 +1,8 @@
 package com.fernwallet.loans.loan
 
+import com.fernwallet.ui.component.listItemMotion
+import com.fernwallet.navigation.sharedContainer
+import com.fernwallet.navigation.SharedKeys
 import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
@@ -127,17 +130,19 @@ private fun BoxWithConstraintsScope.UI(
         }
 
         LazyColumn(state = scrollState) {
-            items(loans) { item ->
-                Spacer(Modifier.height(16.dp))
+            items(loans, key = { it.loan.id }) { item ->
+                Column(listItemMotion()) {
+                    Spacer(Modifier.height(16.dp))
 
-                LoanItem(
-                    displayLoan = item
-                ) {
-                    nav.navigateTo(
-                        screen = LoanDetailsScreen(
-                            loanId = item.loan.id
+                    LoanItem(
+                        displayLoan = item
+                    ) {
+                        nav.navigateTo(
+                            screen = LoanDetailsScreen(
+                                loanId = item.loan.id
+                            )
                         )
-                    )
+                    }
                 }
             }
 
@@ -286,7 +291,11 @@ private fun LoanItem(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
+            // Grows into the loan's screen when opened.
+            .sharedContainer(SharedKeys.loan(loan.id), UI.shapes.r4)
             .clip(UI.shapes.r4)
+            // Opaque so nothing shows through while the card moves above the screens.
+            .background(UI.colors.pure)
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
             .testTag("loan_item")
             .clickable(

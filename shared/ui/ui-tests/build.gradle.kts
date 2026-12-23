@@ -28,6 +28,7 @@ dependencies {
     testImplementation(projects.feature.budgets)
     testImplementation(projects.feature.home)
     testImplementation(projects.feature.main)
+    testImplementation(projects.feature.piechart)
     testImplementation(projects.feature.reports)
     testImplementation(projects.feature.settings)
     testImplementation(projects.widget.addTransaction)

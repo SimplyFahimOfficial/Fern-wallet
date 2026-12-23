@@ -1,7 +1,6 @@
 package com.fernwallet.wallet.ui.theme.modal
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -28,15 +27,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import com.fernwallet.design.system.appearance.get
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -44,8 +41,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -53,13 +48,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
-import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.design.system.motion.MotionPreferences
 import com.fernwallet.design.utils.rememberInteractionSource
@@ -72,17 +65,15 @@ import com.fernwallet.legacy.utils.consumeClicks
 import com.fernwallet.legacy.utils.densityScope
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.navigation.navigation
+import com.fernwallet.ui.sheet.BottomCentre
+import com.fernwallet.ui.sheet.SheetMotion
+import com.fernwallet.ui.sheet.sheetDrag
 import com.fernwallet.ui.component.dismissOnEscape
 import com.fernwallet.wallet.ui.theme.components.ActionsRow
 import com.fernwallet.wallet.ui.theme.components.CloseButton
 import com.fernwallet.wallet.ui.theme.gradientCutBackgroundTop
 import com.fernwallet.wallet.ui.theme.mediumBlur
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import java.util.UUID
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
@@ -147,6 +138,12 @@ fun BoxScope.FernModal(
     LaunchedEffect(visible) {
         sheet.animateVisibility(visible)
     }
+    // The topmost modal follows a predictive back gesture (shrinks) and springs back when it is cancelled.
+    val nav = navigation()
+    LaunchedEffect(id, visible) {
+        if (!visible || id == null) return@LaunchedEffect
+        sheet.followBack { if (nav.lastModalBackHandlerId() == id) nav.modalBackProgress else 0f }
+    }
 
     val onScreen by remember { derivedStateOf { sheet.progress.value > 0f } }
 
@@ -172,6 +169,7 @@ fun BoxScope.FernModal(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .backShrink(sheet)
                 .onSizeChanged { sheet.sheetHeightPx = it.height }
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
@@ -198,6 +196,9 @@ fun BoxScope.FernModal(
                 }
                 .consumeClicks(rememberInteractionSource())
                 .dismissOnEscape { sheet.onDismiss() }
+                // The grab handle and a header that does not scroll are dragged directly; scrolling content hands its
+                // overscroll to the nested connection (a modal with no scroll state relies on this alone).
+                .sheetDrag(sheet, enabled = visible)
                 .nestedScroll(sheet.dragConnection)
                 .thenIf(scrollState != null) {
                     verticalScroll(scrollState!!)
@@ -260,105 +261,12 @@ private fun FadingActions(show: Boolean, content: @Composable (Modifier) -> Unit
 
 private const val GrabberAlpha = 0.4f
 
-/**
- * Sheet position: [progress] (0 hidden, 1 shown) for opening and closing, plus [dragPx], how far
- * the user has pulled the sheet down. Both are read only in layout/draw lambdas.
- */
-@Stable
-private class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) {
-    val progress = Animatable(if (initiallyVisible) 1f else 0f)
-    var dragPx by mutableFloatStateOf(0f)
-        private set
-    var sheetHeightPx by mutableIntStateOf(0)
-
-    // Height of the actions row without the keyboard/nav-bar inset: the sheet reserves it at its bottom.
-    var actionsRowHeightPx by mutableIntStateOf(0)
-    var dismissDistancePx = 0f
-    var isVisible: () -> Boolean = { initiallyVisible }
-    var onDismiss: () -> Unit = {}
-    private var settleJob: Job? = null
-
-    fun offsetPx(height: Int): Float = height * (1f - progress.value) + dragPx
-
-    fun scrimAlpha(): Float {
-        val height = sheetHeightPx
-        val dragFraction = if (height > 0) (dragPx / height).coerceIn(0f, 1f) else 0f
-        return progress.value.coerceIn(0f, 1f) * (1f - dragFraction)
-    }
-
-    suspend fun animateVisibility(visible: Boolean) {
-        if (visible) {
-            if (dragPx != 0f) scope.launch { settleDrag(target = 0f, velocity = 0f) }
-            progress.animateTo(1f, FernMotion.Springs.surface(), initialVelocity = progress.velocity)
-        } else {
-            progress.animateTo(0f, FernMotion.Springs.surface(), initialVelocity = progress.velocity)
-            settleJob?.cancel()
-            dragPx = 0f
-        }
-    }
-
-    private fun grab() {
-        settleJob?.cancel()
-        settleJob = null
-    }
-
-    private suspend fun settleDrag(target: Float, velocity: Float) {
-        animate(
-            initialValue = dragPx,
-            targetValue = target,
-            initialVelocity = velocity,
-            animationSpec = FernMotion.Springs.surface(),
-        ) { value, _ -> dragPx = value }
-    }
-
-    private fun release(velocity: Float) {
-        val height = sheetHeightPx.toFloat()
-        val projected = dragPx + FernMotion.projectedDistance(velocity)
-        val flickedUp = velocity < 0f
-        val dismiss = height > 0f && !flickedUp && projected > min(dismissDistancePx, height / 2f)
-        settleJob = scope.launch {
-            if (dismiss) {
-                // Hand the drag over to the closing spring, keeping the finger's velocity.
-                progress.snapTo((1f - dragPx / height).coerceIn(0f, 1f))
-                dragPx = 0f
-                onDismiss()
-                progress.animateTo(0f, FernMotion.Springs.surface(), initialVelocity = -velocity / height)
-                // The caller didn't hide the modal (e.g. it can't be dismissed now): bring it back.
-                if (isVisible()) progress.animateTo(1f, FernMotion.Springs.surface())
-            } else {
-                settleDrag(target = 0f, velocity = velocity)
-            }
-        }
-    }
-
-    val dragConnection = object : NestedScrollConnection {
-        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            // Pushing back up first lifts the pulled-down sheet, then scrolls the content.
-            if (source != NestedScrollSource.UserInput || available.y >= 0f || dragPx <= 0f) {
-                return Offset.Zero
-            }
-            grab()
-            val consumed = max(available.y, -dragPx)
-            dragPx += consumed
-            return Offset(0f, consumed)
-        }
-
-        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            // Content is at its top and the finger keeps pulling down: the sheet follows 1:1.
-            if (source != NestedScrollSource.UserInput || available.y <= 0f || !isVisible()) {
-                return Offset.Zero
-            }
-            grab()
-            dragPx += available.y
-            return Offset(0f, available.y)
-        }
-
-        override suspend fun onPreFling(available: Velocity): Velocity {
-            if (dragPx <= 0f) return Velocity.Zero
-            release(available.y)
-            return available
-        }
-    }
+// Shrinks around the bottom edge while a predictive back gesture is in flight (read at draw time).
+private fun Modifier.backShrink(sheet: SheetMotion): Modifier = graphicsLayer {
+    val scale = sheet.backScale()
+    scaleX = scale
+    scaleY = scale
+    transformOrigin = BottomCentre
 }
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
@@ -413,6 +321,7 @@ private fun ModalActionsRow(
     val density = LocalDensity.current
     ActionsRow(
         modifier = modifier
+            .backShrink(sheet)
             .onSizeChanged {
                 sheet.actionsRowHeightPx = it.height - bottomInsets.getBottom(density)
             }

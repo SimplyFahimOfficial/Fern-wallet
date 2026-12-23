@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -175,7 +175,7 @@ internal fun SavedFiltersDialog(
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.saved_filters)) },
         text = {
@@ -184,8 +184,10 @@ internal fun SavedFiltersDialog(
                 saved.forEach { filter ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(modifier = Modifier.weight(1f), onClick = {
-                            onApply(filter)
-                        onDismiss()
+                            close {
+                                onApply(filter)
+                                onDismiss()
+                            }
                         }) {
                             Text(modifier = Modifier.fillMaxWidth(), text = filter.name)
                         }
@@ -211,8 +213,10 @@ internal fun SavedFiltersDialog(
         confirmButton = {
             if (canSave) {
                 TextButton(enabled = name.isNotBlank(), onClick = {
-                    onSave(name)
-                onDismiss()
+                    close {
+                        onSave(name)
+                        onDismiss()
+                    }
                 }) {
                     Text(stringResource(R.string.saved_filters_save_current))
                 }

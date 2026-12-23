@@ -1,5 +1,8 @@
 package com.fernwallet.loans.loandetails
 
+import androidx.compose.ui.graphics.RectangleShape
+import com.fernwallet.navigation.SharedKeys
+import com.fernwallet.navigation.sharedContainer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -280,7 +283,8 @@ private fun Header(
     setStatusBarDarkTextCompat(darkText = !darkColor)
 
     Column(
-        modifier = Modifier.background(itemColor)
+        // The loan's card grows into this header.
+        modifier = Modifier.sharedContainer(SharedKeys.loan(loan.id), RectangleShape).background(itemColor)
     ) {
         Spacer(Modifier.height(20.dp))
 

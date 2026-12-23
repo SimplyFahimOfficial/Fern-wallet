@@ -93,7 +93,8 @@ private const val TrackBorderAlpha = 0.6f
 /**
  * Two to five short choices in one pill; the lens slides to the choice, or follows a finger across them.
  * [selected] should be one of [options] (an unknown value shows the first one selected); [onSelect] must change it.
- * Enter, Space and the D-pad centre select the focused option, a screen reader's click does too.
+ * Enter, Space and the D-pad centre select the focused option, a screen reader's click does too. Choosing the option
+ * that is already selected never calls [onSelect], from touch, keyboard or an accessibility click.
  */
 @Composable
 fun <T> LensSegmentedControl(
@@ -110,6 +111,9 @@ fun <T> LensSegmentedControl(
     val state = rememberLensSelectionState(index)
     val dark = palette.isDark()
     val inset = 4.dp
+    // The pointer paths already ignore the selected option; keyboard and accessibility clicks must too, because an
+    // owner reacts to every call (a save, an undo entry), not only to a change.
+    val selectIfChanged = { i: Int, option: T -> if (i != index) onSelect(option) }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -132,13 +136,13 @@ fun <T> LensSegmentedControl(
                     .weight(1f)
                     .heightIn(min = 48.dp)
                     .lensSegment(state, i, options.size)
-                    .lensFocusable { onSelect(option) }
+                    .lensFocusable { selectIfChanged(i, option) }
                     // One node per option: "Month, radio button, selected" instead of an empty button next to a label.
                     .semantics(mergeDescendants = true) {
                         role = Role.RadioButton
                         this.selected = i == index
                         onClick {
-                            onSelect(option)
+                            selectIfChanged(i, option)
                             true
                         }
                     }

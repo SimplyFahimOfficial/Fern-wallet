@@ -18,24 +18,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.fernwallet.base.model.TransactionType
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.asBrush
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.components.CloseButton
 import com.fernwallet.wallet.ui.theme.components.DeleteButton
-import com.fernwallet.wallet.ui.theme.components.FernOutlinedButton
 import java.util.UUID
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun Toolbar(
-    type: TransactionType,
     initialTransactionId: UUID?,
 
     onDeleteTrnModal: () -> Unit,
-    onChangeTransactionTypeModal: () -> Unit,
 
     showDuplicateButton: Boolean,
     onDuplicate: () -> Unit,
@@ -51,34 +47,6 @@ fun Toolbar(
         }
 
         Spacer(Modifier.weight(1f))
-
-        when (type) {
-            TransactionType.INCOME -> {
-                FernOutlinedButton(
-                    text = stringResource(R.string.income),
-                    iconStart = R.drawable.ic_income
-                ) {
-                    onChangeTransactionTypeModal()
-                }
-
-                Spacer(Modifier.width(12.dp))
-            }
-
-            TransactionType.EXPENSE -> {
-                FernOutlinedButton(
-                    text = stringResource(R.string.expense),
-                    iconStart = R.drawable.ic_expense
-                ) {
-                    onChangeTransactionTypeModal()
-                }
-
-                Spacer(Modifier.width(12.dp))
-            }
-
-            else -> {
-                // show nothing
-            }
-        }
 
         if (initialTransactionId != null) {
             if (showDuplicateButton) {

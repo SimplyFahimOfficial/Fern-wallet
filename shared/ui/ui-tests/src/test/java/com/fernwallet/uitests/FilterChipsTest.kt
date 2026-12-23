@@ -82,10 +82,12 @@ class FilterChipsTest {
 
         rule.onNodeWithText("Card").performClick()
         rule.onNodeWithText("Apply").performClick()
+        rule.waitForIdle() // the exit plays before the callback
         result shouldBe setOf("1", "2")
 
         rule.onNodeWithText("Clear all").performClick()
         rule.onNodeWithText("Apply").performClick()
+        rule.waitForIdle()
         result shouldBe emptySet()
     }
 

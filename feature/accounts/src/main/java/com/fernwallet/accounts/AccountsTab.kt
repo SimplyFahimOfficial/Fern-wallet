@@ -1,5 +1,16 @@
 package com.fernwallet.accounts
 
+import com.fernwallet.ui.component.listItemMotion
+import com.fernwallet.ui.glass.ContextAction
+import com.fernwallet.ui.glass.FernContextMenu
+import com.fernwallet.ui.glass.touchSheen
+import com.fernwallet.ui.glass.CardSquash
+import com.fernwallet.ui.glass.CardPressedScale
+import com.fernwallet.design.system.motion.pressScale
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
 import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.ui.component.account.AccountPaint
 import com.fernwallet.legacy.ui.component.account.accountBackground
@@ -207,12 +218,22 @@ private fun BoxWithConstraintsScope.UI(
             key = { it.account.id.value },
             contentType = { "account" },
         ) {
-            Spacer(Modifier.height(16.dp))
-            AccountCard(
-                baseCurrency = state.baseCurrency,
-                accountData = it,
-                compactModeEnabled = state.compactAccountsModeEnabled,
-                onBalanceClick = {
+            Column(listItemMotion()) {
+                Spacer(Modifier.height(16.dp))
+                AccountCard(
+                    baseCurrency = state.baseCurrency,
+                    accountData = it,
+                    compactModeEnabled = state.compactAccountsModeEnabled,
+                    onReorder = { onEvent(AccountsEvent.OnReorderModalVisible(reorderVisible = true)) },
+                    onBalanceClick = {
+                        nav.navigateTo(
+                            TransactionsScreen(
+                                accountId = it.account.id.value,
+                                categoryId = null
+                            )
+                        )
+                    }
+                ) {
                     nav.navigateTo(
                         TransactionsScreen(
                             accountId = it.account.id.value,
@@ -220,13 +241,6 @@ private fun BoxWithConstraintsScope.UI(
                         )
                     )
                 }
-            ) {
-                nav.navigateTo(
-                    TransactionsScreen(
-                        accountId = it.account.id.value,
-                        categoryId = null
-                    )
-                )
             }
         }
 
@@ -234,6 +248,7 @@ private fun BoxWithConstraintsScope.UI(
             state = state,
             onAddCard = { nav.navigateTo(EditCreditCardScreen(accountId = null)) },
             onCardClick = { nav.navigateTo(CreditCardDetailsScreen(it)) },
+            onCardEdit = { nav.navigateTo(EditCreditCardScreen(accountId = it)) },
         )
     }
 
@@ -281,6 +296,7 @@ private fun LazyListScope.creditCardsSection(
     state: AccountsState,
     onAddCard: () -> Unit,
     onCardClick: (UUID) -> Unit,
+    onCardEdit: (UUID) -> Unit,
 ) {
     item(key = "credit_cards_header") {
         Spacer(Modifier.height(24.dp))
@@ -318,14 +334,17 @@ private fun LazyListScope.creditCardsSection(
         }
     }
     items(state.creditCards, key = { "card-${it.accountId}" }, contentType = { "credit_card" }) { tile ->
-        Spacer(Modifier.height(12.dp))
-        CreditCardTile(
-            tile = tile,
-            today = state.today,
-            hideAmounts = LocalAmountPrivacy.current.balanceHidden,
-            onClick = { onCardClick(tile.accountId) },
-            containerKey = SharedKeys.creditCard(tile.accountId),
-        )
+        Column(listItemMotion()) {
+            Spacer(Modifier.height(12.dp))
+            CreditCardTile(
+                tile = tile,
+                today = state.today,
+                hideAmounts = LocalAmountPrivacy.current.balanceHidden,
+                onClick = { onCardClick(tile.accountId) },
+                onEdit = { onCardEdit(tile.accountId) },
+                containerKey = SharedKeys.creditCard(tile.accountId),
+            )
+        }
     }
 }
 
@@ -335,56 +354,75 @@ private fun AccountCard(
     accountData: AccountData,
     compactModeEnabled: Boolean,
     onBalanceClick: () -> Unit,
+    onReorder: () -> Unit,
     onClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            // Grows into the account's screen (its coloured header) when opened.
-            .sharedContainer(SharedKeys.account(accountData.account.id.value), UI.shapes.r4)
-            .clip(UI.shapes.r4)
-            // Opaque so nothing shows through while the card moves above the screens.
-            .background(UI.colors.pure)
-            .border(1.dp, UI.colors.medium, UI.shapes.r4)
-            .clickable(
-                onClick = onClick
-            )
-    ) {
-        val account = accountData.account
-        val surface = UI.colors.medium
-        val accountColor = account.color.value.toComposeColor()
-        val paint = remember(account.appearance, accountColor, surface) {
-            accountPaint(account.appearance, accountColor, surface)
-        }
-        val contrastColor = paint.ink
-        val currency = account.asset.code
+    val press = remember { MutableInteractionSource() }
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+                .pressScale(press, CardPressedScale, squash = CardSquash)
+                // Grows into the account's screen (its coloured header) when opened.
+                .sharedContainer(SharedKeys.account(accountData.account.id.value), UI.shapes.r4)
+                .clip(UI.shapes.r4)
+                // Opaque so nothing shows through while the card moves above the screens.
+                .background(UI.colors.pure)
+                .border(1.dp, UI.colors.medium, UI.shapes.r4)
+                .touchSheen(press)
+                .combinedClickable(
+                    interactionSource = press,
+                    indication = LocalIndication.current,
+                    onLongClickLabel = stringResource(R.string.card_menu_actions),
+                    onLongClick = { menuOpen = true },
+                    onClick = onClick,
+                )
+        ) {
+            val account = accountData.account
+            val surface = UI.colors.medium
+            val accountColor = account.color.value.toComposeColor()
+            val paint = remember(account.appearance, accountColor, surface) {
+                accountPaint(account.appearance, accountColor, surface)
+            }
+            val contrastColor = paint.ink
+            val currency = account.asset.code
 
-        AccountHeader(
-            accountData = accountData,
-            currency = currency,
-            baseCurrency = baseCurrency,
-            contrastColor = contrastColor,
-            paint = paint,
-            onBalanceClick = onBalanceClick
-        )
-
-        if (!compactModeEnabled) {
-            Spacer(Modifier.height(12.dp))
-
-            val privacy = LocalAmountPrivacy.current
-            IncomeExpensesRow(
+            AccountHeader(
+                accountData = accountData,
                 currency = currency,
-                incomeLabel = stringResource(R.string.month_income),
-                income = accountData.monthlyIncome,
-                expensesLabel = stringResource(R.string.month_expenses),
-                expenses = accountData.monthlyExpenses,
-                incomeHidden = privacy.incomeHidden,
-                onReveal = privacy::revealIncome,
+                baseCurrency = baseCurrency,
+                contrastColor = contrastColor,
+                paint = paint,
+                onBalanceClick = onBalanceClick
             )
 
-            Spacer(Modifier.height(12.dp))
+            if (!compactModeEnabled) {
+                Spacer(Modifier.height(12.dp))
+
+                val privacy = LocalAmountPrivacy.current
+                IncomeExpensesRow(
+                    currency = currency,
+                    incomeLabel = stringResource(R.string.month_income),
+                    income = accountData.monthlyIncome,
+                    expensesLabel = stringResource(R.string.month_expenses),
+                    expenses = accountData.monthlyExpenses,
+                    incomeHidden = privacy.incomeHidden,
+                    onReveal = privacy::revealIncome,
+                )
+
+                Spacer(Modifier.height(12.dp))
+            }
         }
+        FernContextMenu(
+            expanded = menuOpen,
+            onDismiss = { menuOpen = false },
+            actions = listOf(
+                ContextAction(stringResource(R.string.card_menu_open), onClick),
+                ContextAction(stringResource(R.string.reorder), onReorder),
+            ),
+        )
     }
 }
 

@@ -142,6 +142,7 @@ class SelectionUiTest {
 
         rule.onNodeWithContentDescription("Category").performClick()
         rule.onNodeWithText("Food").performClick()
+        rule.waitForIdle() // the picker's exit plays before the change is made
         changes shouldBe listOf(BulkChange.SetCategory(food.id.value))
 
         rule.onNodeWithContentDescription("Delete").performClick()
@@ -180,9 +181,11 @@ class SelectionUiTest {
 
         rule.onNodeWithContentDescription("Category").performClick()
         rule.onNodeWithText("No category").performClick()
+        rule.waitForIdle()
         rule.onNodeWithContentDescription("Account").performClick()
         rule.onNodeWithText("Only accounts in the same currency", substring = true).assertExists()
         rule.onNodeWithText("Cash").performClick()
+        rule.waitForIdle()
 
         changes shouldBe listOf(BulkChange.SetCategory(null), BulkChange.MoveToAccount(account.id))
     }

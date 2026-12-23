@@ -177,7 +177,6 @@
     <string name="import_backup_file">导入备份文件</string>
     <string name="start_fresh">从零开始</string>
     <string name="planned_payment_confirm_deletion_description">删除此计划支付将删除所有相关的（即将到期或逾期的）未付款交易。</string>
-    <string name="set_payment_type">设置付款类型</string>
     <string name="planned_start_at">计划开始于</string>
     <string name="repeats_every">每 %1$d %2$s 重复</string>
     <string name="deleted">已删除</string>
@@ -274,7 +273,6 @@
     <string name="left_to_spend">剩余可用</string>
     <string name="budget_exceeded_by">超出预算</string>
     <string name="buffer_exceeded_by">储蓄不足</string>
-    <string name="set_transaction_type">设置交易类型</string>
     <string name="transfer">转账</string>
     <string name="selected_text">已选择</string>
     <string name="search_currency">搜索（USD、EUR、GBP、BTC 等）</string>

@@ -178,7 +178,6 @@
     <string name="import_backup_file">Impor file cadangan</string>
     <string name="start_fresh">Mulai dari awal</string>
     <string name="planned_payment_confirm_deletion_description">Menghapus pembayaran terencana ini akan menghapus semua transaksi yang akan datang atau terlambat yang belum dibayar yang terkait dengannya.</string>
-    <string name="set_payment_type">Atur jenis pembayaran</string>
     <string name="planned_start_at">Rencanakan dimulai pada</string>
     <string name="repeats_every">MENGULANG SETIAP %1$d %2$s</string>
     <string name="deleted">dihapus</string>
@@ -274,7 +273,6 @@
     <string name="left_to_spend">Sisa yang dapat dihabiskan</string>
     <string name="budget_exceeded_by">Anggaran melebihi oleh</string>
     <string name="buffer_exceeded_by">Buffer melebihi oleh</string>
-    <string name="set_transaction_type">Atur jenis transaksi</string>
     <string name="transfer">Transfer</string>
     <string name="selected_text">Dipilih</string>
     <string name="search_currency">Cari (USD, EUR, GBP, BTC, dll)</string>

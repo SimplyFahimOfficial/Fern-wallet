@@ -136,7 +136,8 @@ fun NavigationRoot(
                             screens.targetState
                         }
                         val behind = shown.id < other.id
-                        val covered by visibility.animateFloat(
+                        // A State, read while drawing: a frame of the recede never recomposes the screen.
+                        val covered = visibility.animateFloat(
                             transitionSpec = {
                                 // Arriving = back reveals this screen; it must land with the leaving one.
                                 if (targetState == EnterExitState.Visible) {
@@ -154,7 +155,7 @@ fun NavigationRoot(
                             LocalScreenEnterSettled provides enterSettled,
                         ) {
                             Box(
-                                Modifier.applyPreviousScreenRecedeEffect(behind, covered),
+                                Modifier.applyPreviousScreenRecedeEffect(behind) { covered.value },
                             ) {
                                 ScreenContent(shown, navigation, stores, parentOwner, saveableStates, navGraph)
                             }
@@ -171,16 +172,16 @@ fun NavigationRoot(
  */
 private fun Modifier.applyPreviousScreenRecedeEffect(
     behind: Boolean,
-    covered: Float,
+    covered: () -> Float,
 ): Modifier {
     if (!behind) return this
     return graphicsLayer {
-        val scale = 1f - (1f - FernMotion.RecededScale) * covered
+        val scale = 1f - (1f - FernMotion.RecededScale) * covered()
         scaleX = scale
         scaleY = scale
     }.drawWithContent {
         drawContent()
-        drawRect(Color.Black, alpha = FernMotion.RecededDim * covered)
+        drawRect(Color.Black, alpha = FernMotion.RecededDim * covered())
     }
 }
 
@@ -236,7 +237,12 @@ private fun PredictiveBack(
         val target = navigation.predictiveBackTarget()
         if (target == null) {
             // A modal or the screen decides: act once the gesture commits.
-            progress.collect {}
+            try {
+                progress.collect { navigation.modalBackProgress = it.progress }
+            } finally {
+                // Cancelled: the modal springs back. Committed: it keeps closing from where it is.
+                navigation.modalBackProgress = 0f
+            }
             @Suppress("DEPRECATION")
             if (!navigation.onBackPressed()) latestOnUnhandledBack()
             return@PredictiveBackHandler

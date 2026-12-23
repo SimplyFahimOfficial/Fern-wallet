@@ -1,5 +1,6 @@
 package com.fernwallet.settings.appearance
 
+import com.fernwallet.ui.sheet.FernSheet
 import com.fernwallet.ui.glass.LensSwitch
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -310,7 +310,7 @@ private fun AppearanceResetConfirmationSheet(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = UI.colors.pure) {
+    FernSheet(onDismissRequest = onDismiss, containerColor = UI.colors.pure) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp)) {
             Text(
                 modifier = Modifier.semantics { heading() },

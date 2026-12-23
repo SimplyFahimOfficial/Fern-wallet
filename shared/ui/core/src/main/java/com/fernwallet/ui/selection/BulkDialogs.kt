@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,8 +76,10 @@ private fun PickOne(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = onDismiss,
+        // A lazy list bounds its own height and cannot sit inside a scrolling body.
+        scrollBody = false,
         title = { Text(title) },
         text = {
             Column {
@@ -88,7 +90,7 @@ private fun PickOne(
                     items(options, key = { it.key }) { option ->
                         TextButton(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            onClick = { onPick(option.key) }
+                            onClick = { close { onPick(option.key) } }
                         ) {
                             Text(modifier = Modifier.fillMaxWidth(), text = option.label)
                         }
@@ -105,8 +107,10 @@ private fun PickOne(
 private fun TagsDialog(tags: List<ChoiceOption>, onDismiss: () -> Unit, onConfirm: (Set<String>, Set<String>) -> Unit) {
     var add by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var remove by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = onDismiss,
+        // A lazy list bounds its own height and cannot sit inside a scrolling body.
+        scrollBody = false,
         title = { Text(stringResource(R.string.selection_tags)) },
         text = {
             LazyColumn(Modifier.heightIn(max = 400.dp)) {
@@ -129,7 +133,7 @@ private fun TagsDialog(tags: List<ChoiceOption>, onDismiss: () -> Unit, onConfir
         confirmButton = {
             TextButton(
                 enabled = add.isNotEmpty() || remove.isNotEmpty(),
-                onClick = { onConfirm(add.toSet(), remove.toSet()) }
+                onClick = { close { onConfirm(add.toSet(), remove.toSet()) } }
             ) {
                 Text(stringResource(R.string.filter_apply))
             }

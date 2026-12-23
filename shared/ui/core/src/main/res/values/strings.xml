@@ -184,7 +184,6 @@
     <string name="import_backup_file">Import backup file</string>
     <string name="start_fresh">Start fresh</string>
     <string name="planned_payment_confirm_deletion_description">Deleting this planned payment will remove all related unpaid transactions, whether upcoming or overdue.</string>
-    <string name="set_payment_type">Choose payment type</string>
     <string name="planned_start_at">Planned start at</string>
     <string name="repeats_every">REPEATS EVERY %1$d %2$s</string>
     <string name="deleted">deleted</string>
@@ -333,7 +332,6 @@
     <string name="left_to_spend">Left to spend</string>
     <string name="budget_exceeded_by">Budget exceeded by</string>
     <string name="buffer_exceeded_by">Buffer exceeded by</string>
-    <string name="set_transaction_type">Choose transaction type</string>
     <string name="transfer">Transfer</string>
     <string name="selected_text">Selected</string>
     <string name="search_currency">Search (USD, EUR, GBP, BTC, etc.)</string>
@@ -342,6 +340,9 @@
     <string name="exchange_rate">Exchange rate</string>
     <string name="choose_color">Select a color</string>
     <string name="reorder">Reorder</string>
+    <string name="card_menu_open">Open</string>
+    <string name="sheet_close">Close sheet</string>
+    <string name="card_menu_actions">Show actions</string>
     <string name="keyword">Keyword</string>
     <string name="edit_budget">Edit budget</string>
     <string name="create_budget">Create budget</string>

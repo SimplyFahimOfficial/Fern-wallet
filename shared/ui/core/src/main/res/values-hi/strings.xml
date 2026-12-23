@@ -170,7 +170,6 @@
     <string name="import_csv_file">CSV फाइल इम्पोर्ट करे</string>
     <string name="import_backup_file">बैकअप फ़ाइल इम्पोर्ट करें</string>
     <string name="start_fresh">नए से शुरू करें</string>
-    <string name="set_payment_type">भुगतान प्रकार सेट करें</string>
     <string name="repeats_every">हर %1$d %2$s को दोहराता है</string>
     <string name="deleted">हटाए गए</string>
     <string name="confirm_skip_all_description">क्या आप सुनिश्चित हैं कि आप सभी अतिदेय नियोजित लेनदेन को छोड़ना चाहते हैं?</string>
@@ -318,7 +317,6 @@
     <string name="search_currency">खोजें (USD, EUR, GBP, BTC, आदि)</string>
     <string name="selected_text">चयनित</string>
     <string name="transfer">ट्रांसफर</string>
-    <string name="set_transaction_type">लेन-देन प्रकार सेट करें</string>
     <string name="budget_exceeded_by">बजट इतने से अधिक हो गया</string>
     <string name="buffer_exceeded_by">बफर इतने से अधिक हो गया</string>
     <string name="left_to_spend">खर्च करने के लिए छोड़ दिया गया</string>

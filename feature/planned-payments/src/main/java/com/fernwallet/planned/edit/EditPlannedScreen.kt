@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -41,7 +42,7 @@ import com.fernwallet.wallet.ui.edit.core.EditBottomSheet
 import com.fernwallet.wallet.ui.edit.core.Title
 import com.fernwallet.wallet.ui.edit.core.Toolbar
 import com.fernwallet.wallet.ui.theme.Orange
-import com.fernwallet.wallet.ui.theme.components.ChangeTransactionTypeModal
+import com.fernwallet.ui.component.TransactionTypeSelector
 import com.fernwallet.wallet.ui.theme.modal.DeleteModal
 import com.fernwallet.wallet.ui.theme.modal.ModalSet
 import com.fernwallet.wallet.ui.theme.modal.RecurringRuleModal
@@ -102,16 +103,20 @@ private fun BoxWithConstraintsScope.UI(
         Spacer(Modifier.height(16.dp))
 
         Toolbar(
-            type = state.transactionType,
             initialTransactionId = screen.plannedPaymentRuleId,
             onDeleteTrnModal = {
                 onEvent(EditPlannedScreenEvent.OnDeleteTransactionModalVisible(true))
             },
-            onChangeTransactionTypeModal = {
-                onEvent(EditPlannedScreenEvent.OnTransactionTypeModalVisible(true))
-            },
             showDuplicateButton = false,
             onDuplicate = {}
+        )
+
+        Spacer(Modifier.height(16.dp))
+        TransactionTypeSelector(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            type = state.transactionType,
+            includeTransfer = false,
+            onSelect = { onEvent(EditPlannedScreenEvent.OnSetTransactionType(it)) },
         )
 
         Spacer(Modifier.height(32.dp))
@@ -215,8 +220,10 @@ private fun BoxWithConstraintsScope.UI(
                     )
                 )
             } else {
-                // Flow Empty
-                onEvent(EditPlannedScreenEvent.OnTransactionTypeModalVisible(true))
+                // Flow Empty: the type is one tap on the selector; the amount comes first.
+                if (shouldFocusAmount(state.amount)) {
+                    onEvent(EditPlannedScreenEvent.OnAmountModalVisible(true))
+                }
             }
         }
     }
@@ -357,21 +364,6 @@ private fun BoxWithConstraintsScope.UI(
         onEvent(EditPlannedScreenEvent.OnDelete)
     }
 
-    ChangeTransactionTypeModal(
-        title = stringResource(R.string.set_payment_type),
-        visible = state.transactionTypeModalVisible,
-        includeTransferType = false,
-        initialType = state.transactionType,
-        dismiss = {
-            onEvent(EditPlannedScreenEvent.OnTransactionTypeModalVisible(false))
-        }
-    ) {
-        onEvent(EditPlannedScreenEvent.OnSetTransactionType(it))
-        if (shouldFocusAmount(state.amount)) {
-            onEvent(EditPlannedScreenEvent.OnAmountModalVisible(true))
-        }
-    }
-
     RecurringRuleModal(
         modal = state.recurringRuleModalData,
         onRuleChanged = { newStartDate, newOneTime, newIntervalN, newIntervalType ->
@@ -453,7 +445,6 @@ private fun Preview() {
                 descriptionModalVisible = false,
                 deleteTransactionModalVisible = false,
                 recurringRuleModalData = null,
-                transactionTypeModalVisible = false,
                 amountModalVisible = false,
                 amountError = null,
                 scheduleError = null,

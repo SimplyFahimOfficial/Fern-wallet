@@ -177,7 +177,6 @@
     <string name="import_backup_file">Sicherungsdatei importieren</string>
     <string name="start_fresh">Frisch starten</string>
     <string name="planned_payment_confirm_deletion_description">Wenn du diese geplante Zahlung löschst, werden alle nicht bezahlten, bevorstehenden oder überfälligen Transaktionen, die mit ihr verbunden sind, gelöscht.</string>
-    <string name="set_payment_type">Zahlungsart festlegen</string>
     <string name="planned_start_at">Geplanter Start am</string>
     <string name="repeats_every">WIEDERHOLT SICH ALLE %1$d %2$s</string>
     <string name="deleted">gelöscht</string>
@@ -273,7 +272,6 @@
     <string name="left_to_spend">Übrig zum Ausgeben</string>
     <string name="budget_exceeded_by">Budget überschritten um</string>
     <string name="buffer_exceeded_by">Puffer überschritten um</string>
-    <string name="set_transaction_type">Transaktionsart festlegen</string>
     <string name="transfer">Übertrag</string>
     <string name="search_currency">Suchen (EUR, CHF, USD, GBP, BTC, usw)</string>
     <string name="pre_selected">Vorausgewählt</string>

@@ -177,7 +177,6 @@
     <string name="import_backup_file">ಬ್ಯಾಕಪ್ ಫೈಲ್ ಅನ್ನು ಆಮದು ಮಾಡಿ</string>
     <string name="start_fresh">ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಿ</string>
     <string name="planned_payment_confirm_deletion_description">ಈ ಯೋಜಿತ ಪಾವತಿಯನ್ನು ಅಳಿಸುವುದರಿಂದ ಅದಕ್ಕೆ ಸಂಬಂಧಿಸಿದ ಎಲ್ಲಾ ಪಾವತಿಸದ ಮುಂಬರುವ ಅಥವಾ ಮಿತಿಮೀರಿದ ವಹಿವಾಟುಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತದೆ.</string>
-    <string name="set_payment_type">ಪಾವತಿ ಪ್ರಕಾರವನ್ನು ಹೊಂದಿಸಿ</string>
     <string name="planned_start_at">ನಲ್ಲಿ ಪ್ರಾರಂಭಿಸಲು ಯೋಜಿಸಲಾಗಿದೆ</string>
     <string name="repeats_every">ಪ್ರತಿ ಪುನರಾವರ್ತಿಸುತ್ತದೆ %1$d %2$s</string>
     <string name="deleted">ಅಳಿಸಲಾಗಿದೆ</string>
@@ -271,7 +270,6 @@
     <string name="left_to_spend">ಖರ್ಚು ಮಾಡಲು ಉಳಿದಿರುವ ಮೊತ್ತ</string>
     <string name="budget_exceeded_by">ಬಜೆಟ್ ಈ ಮೊತ್ತವನ್ನು ಮೀರಿದೆ</string>
     <string name="buffer_exceeded_by">ಬಫರ್ ಈ ಮೊತ್ತವನ್ನು ಮೀರಿದೆ</string>
-    <string name="set_transaction_type">ವಹಿವಾಟಿನ ಪ್ರಕಾರವನ್ನು ಹೊಂದಿಸಿ</string>
     <string name="transfer">ವರ್ಗಾವಣೆ</string>
     <string name="selected_text">ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ</string>
     <string name="search_currency">ಹುಡುಕಿ (USD, EUR, GBP, BTC, ಇತ್ಯಾದಿ)</string>

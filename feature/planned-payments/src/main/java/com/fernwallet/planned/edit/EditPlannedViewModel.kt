@@ -99,7 +99,6 @@ class EditPlannedViewModel @Inject constructor(
     private var categoryModalVisible by mutableStateOf(false)
     private var descriptionModalVisible by mutableStateOf(false)
     private var deleteTransactionModalVisible by mutableStateOf(false)
-    private var transactionTypeModalVisible by mutableStateOf(false)
     private var amountModalVisible by mutableStateOf(false)
 
     /** What stopped the last Save, shown under the amount and the schedule until the user changes something. */
@@ -137,7 +136,6 @@ class EditPlannedViewModel @Inject constructor(
             deleteTransactionModalVisible = getDeleteTransactionModalVisibility(),
             descriptionModalVisible = getDescriptionModalVisibility(),
             amountModalVisible = getAmountModalVisibility(),
-            transactionTypeModalVisible = getTransactionTypeModalVisibility(),
             recurringRuleModalData = getRecurringRuleModalData(),
             amountError = formIssues.errorFor(FormField.Amount),
             scheduleError = formIssues.errorFor(FormField.Schedule),
@@ -225,11 +223,6 @@ class EditPlannedViewModel @Inject constructor(
     }
 
     @Composable
-    private fun getTransactionTypeModalVisibility(): Boolean {
-        return transactionTypeModalVisible
-    }
-
-    @Composable
     private fun getAmountModalVisibility(): Boolean {
         return amountModalVisible
     }
@@ -290,9 +283,6 @@ class EditPlannedViewModel @Inject constructor(
 
             is EditPlannedScreenEvent.OnDescriptionModalVisible ->
                 descriptionModalVisible = event.visible
-
-            is EditPlannedScreenEvent.OnTransactionTypeModalVisible ->
-                transactionTypeModalVisible = event.visible
 
             is EditPlannedScreenEvent.OnAmountModalVisible ->
                 amountModalVisible = event.visible

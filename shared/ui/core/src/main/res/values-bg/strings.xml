@@ -177,7 +177,6 @@
     <string name="import_backup_file">Импортирай</string>
     <string name="start_fresh">Стартирай на чисто</string>
     <string name="planned_payment_confirm_deletion_description">Ако изтриете планираното плащане всички неплатени транзакции ще бъдат изтрити заедно с него.</string>
-    <string name="set_payment_type">Тип плащане</string>
     <string name="planned_start_at">Планиран старт</string>
     <string name="repeats_every">ПОВТАРЯ СЕ ВСЕКИ %1$d %2$s</string>
     <string name="deleted">изтрито</string>
@@ -271,7 +270,6 @@
     <string name="left_to_spend">Оставащи</string>
     <string name="budget_exceeded_by">Надвишен с</string>
     <string name="buffer_exceeded_by">Надвишен с</string>
-    <string name="set_transaction_type">Тип транзакция</string>
     <string name="transfer">Трансфер</string>
     <string name="selected_text">Избран</string>
     <string name="search_currency">Търсене (USD, EUR, GBP, BTC, и т.н.)</string>

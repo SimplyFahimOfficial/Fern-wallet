@@ -9574,16 +9574,6 @@
             column="5"/>
     </issue>
 
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun BoxWithConstraintsScope.ChangeTransactionTypeModal("
-        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/ChangeTransactionTypeModal.kt"
-            line="44"
-            column="29"/>
-    </issue>
 
     <issue
         id="ComposeModifierMissing"
@@ -10080,16 +10070,6 @@
             column="5"/>
     </issue>
 
-    <issue
-        id="ComposeModifierMissing"
-        message="This @Composable function emits content but doesn&apos;t have a modifier parameter.See https://slackhq.github.io/compose-lints/rules/#when-should-i-expose-modifier-parameters for more information."
-        errorLine1="fun BoxWithConstraintsScope.MonthPickerModal("
-        errorLine2="                            ~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/modal/MonthPickerModal.kt"
-            line="42"
-            column="29"/>
-    </issue>
 
     <issue
         id="ComposeModifierMissing"
@@ -10487,16 +10467,6 @@
             column="28"/>
     </issue>
 
-    <issue
-        id="ComposeModifierWithoutDefault"
-        message="This @Composable function has a modifier parameter but it doesn&apos;t have a default value.See https://slackhq.github.io/compose-lints/rules/#modifiers-should-have-default-parameters for more information."
-        errorLine1="    modifier: Modifier,"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/charts/linechart/FernLineChart.kt"
-            line="334"
-            column="5"/>
-    </issue>
 
     <issue
         id="ComposeMultipleContentEmitters"
@@ -11213,16 +11183,6 @@
             column="44"/>
     </issue>
 
-    <issue
-        id="ComposeParameterOrder"
-        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: `[title: String = stringResource(R.string.set_transaction_type), visible: Boolean, includeTransferType: Boolean, initialType: TransactionType, id: UUID = UUID.randomUUID(), dismiss: () -> Unit, onTransactionTypeChanged: (TransactionType) -> Unit]` but should be `[visible: Boolean, includeTransferType: Boolean, initialType: TransactionType, dismiss: () -> Unit, title: String = stringResource(R.string.set_transaction_type), id: UUID = UUID.randomUUID(), onTransactionTypeChanged: (TransactionType) -> Unit]`.&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
-        errorLine1="fun BoxWithConstraintsScope.ChangeTransactionTypeModal("
-        errorLine2="                                                      ^">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/ChangeTransactionTypeModal.kt"
-            line="45"
-            column="55"/>
-    </issue>
 
     <issue
         id="ComposeParameterOrder"
@@ -11598,16 +11558,6 @@
             column="18"/>
     </issue>
 
-    <issue
-        id="ComposeParameterOrder"
-        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: [modifier: Modifier = Modifier, height: Dp = 300.dp, functions: List&lt;Function>, title: String, xLabel: (x: Double) -> String, yLabel: (y: Double) -> String, onTap: (TapEvent) -> Unit = {}] but should be [functions: List&lt;Function>, title: String, xLabel: (x: Double) -> String, yLabel: (y: Double) -> String, modifier: Modifier = Modifier, height: Dp = 300.dp, onTap: (TapEvent) -> Unit = {}].&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
-        errorLine1="fun FernLineChart("
-        errorLine2="                ^">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/charts/linechart/FernLineChart.kt"
-            line="290"
-            column="17"/>
-    </issue>
 
     <issue
         id="ComposeParameterOrder"
@@ -11708,16 +11658,6 @@
             column="25"/>
     </issue>
 
-    <issue
-        id="ComposeParameterOrder"
-        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: [modifier: Modifier = Modifier, enabled: Boolean, onEnabledChange: (checked: Boolean) -> Unit] but should be [enabled: Boolean, modifier: Modifier = Modifier, onEnabledChange: (checked: Boolean) -> Unit].&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
-        errorLine1="fun FernSwitch("
-        errorLine2="             ^">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/FernSwitch.kt"
-            line="24"
-            column="14"/>
-    </issue>
 
     <issue
         id="ComposeParameterOrder"
@@ -11796,16 +11736,6 @@
             column="24"/>
     </issue>
 
-    <issue
-        id="ComposeParameterOrder"
-        message="Parameters in a composable function should be ordered following this pattern: params without defaults, modifiers, params with defaults and optionally, a trailing function that might not have a default param.&#xA;Current params are: [, id: UUID = UUID.randomUUID(), initialDate: LocalDate, visible: Boolean, dismiss: () -> Unit, onMonthSelected: (Int) -> Unit] but should be [, initialDate: LocalDate, visible: Boolean, dismiss: () -> Unit, id: UUID = UUID.randomUUID(), onMonthSelected: (Int) -> Unit].&#xA;See https://slackhq.github.io/compose-lints/rules/#ordering-composable-parameters-properly for more information."
-        errorLine1="fun BoxWithConstraintsScope.MonthPickerModal("
-        errorLine2="                                            ^">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/modal/MonthPickerModal.kt"
-            line="42"
-            column="45"/>
-    </issue>
 
     <issue
         id="ComposeParameterOrder"
@@ -12170,38 +12100,8 @@
             column="14"/>
     </issue>
 
-    <issue
-        id="ComposeUnstableCollections"
-        message="The Compose Compiler cannot infer the stability of a parameter if a List&lt;Function> is used in it, even if the item type is stable.&#xA;You should use Kotlinx Immutable Collections instead: `functions: ImmutableList&lt;Function>` or create an `@Immutable` wrapper for this class: `@Immutable data class FunctionsList(val items: List&lt;Function>)`&#xA;See https://slackhq.github.io/compose-lints/rules/#avoid-using-unstable-collections for more information."
-        errorLine1="    functions: List&lt;Function>,"
-        errorLine2="               ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/charts/linechart/FernLineChart.kt"
-            line="293"
-            column="16"/>
-    </issue>
 
-    <issue
-        id="ComposeUnstableCollections"
-        message="The Compose Compiler cannot infer the stability of a parameter if a List&lt;Value> is used in it, even if the item type is stable.&#xA;You should use Kotlinx Immutable Collections instead: `allValues: ImmutableList&lt;Value>` or create an `@Immutable` wrapper for this class: `@Immutable data class AllValuesList(val items: List&lt;Value>)`&#xA;See https://slackhq.github.io/compose-lints/rules/#avoid-using-unstable-collections for more information."
-        errorLine1="    allValues: List&lt;Value>,"
-        errorLine2="               ~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/charts/linechart/FernLineChart.kt"
-            line="336"
-            column="16"/>
-    </issue>
 
-    <issue
-        id="ComposeUnstableCollections"
-        message="The Compose Compiler cannot infer the stability of a parameter if a List&lt;Function> is used in it, even if the item type is stable.&#xA;You should use Kotlinx Immutable Collections instead: `functions: ImmutableList&lt;Function>` or create an `@Immutable` wrapper for this class: `@Immutable data class FunctionsList(val items: List&lt;Function>)`&#xA;See https://slackhq.github.io/compose-lints/rules/#avoid-using-unstable-collections for more information."
-        errorLine1="    functions: List&lt;Function>,"
-        errorLine2="               ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/com/fernwallet/legacy/legacy/ui/theme/components/charts/linechart/FernLineChart.kt"
-            line="341"
-            column="16"/>
-    </issue>
 
     <issue
         id="ComposeUnstableCollections"

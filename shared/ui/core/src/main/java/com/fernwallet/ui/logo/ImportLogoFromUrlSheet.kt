@@ -1,5 +1,6 @@
 package com.fernwallet.ui.logo
 
+import com.fernwallet.ui.sheet.FernSheet
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,13 +32,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -129,10 +128,9 @@ fun ImportLogoFromUrlSheet(
     DisposableEffect(controller) { onDispose(controller::close) }
     // One immutable snapshot: the discovery, its thumbnails and the selection change together.
     val results = controller.results
-    ModalBottomSheet(
+    FernSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         ImportLogoFromUrlContent(
             target = target,

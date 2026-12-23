@@ -33,7 +33,6 @@ data class EditPlannedScreenState(
     val categoryModalData: CategoryModalData?,
     val accountModalData: AccountModalData?,
     val recurringRuleModalData: RecurringRuleModalData?,
-    val transactionTypeModalVisible: Boolean,
     val amountModalVisible: Boolean,
     val amountError: FormError?,
     val scheduleError: FormError?,
