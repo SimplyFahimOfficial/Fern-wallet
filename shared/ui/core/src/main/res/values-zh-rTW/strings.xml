@@ -256,7 +256,7 @@
     <string name="your_account">您的帳戶</string>
     <string name="confirm_all_userd_data_deletion">確認永久刪除 %1$s</string>
     <string name="all_of_your_data">您的所有資料</string>
-    <string name="final_deletion_warning">最後的警告!點擊 "刪除" 後，您的資料將永遠消失。</string>
+    <string name="final_deletion_warning">最後的警告!將「刪除」滑到底即可確認，您的資料將永遠消失。</string>
     <string name="exporting_data">匯出資料</string>
     <string name="exporting_data_description">請稍候，正在匯出資料</string>
     <string name="start_date_of_month">月份的開始日期</string>

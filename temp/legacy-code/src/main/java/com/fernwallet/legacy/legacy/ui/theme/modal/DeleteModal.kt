@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -26,9 +27,12 @@ import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.ui.R
+import com.fernwallet.ui.glass.SlideToConfirm
 import com.fernwallet.wallet.ui.theme.Red
 import com.fernwallet.wallet.ui.theme.components.FernNameTextField
 import java.util.UUID
+
+private val SlideWidth = 232.dp
 
 @SuppressLint("ComposeModifierMissing")
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
@@ -42,6 +46,8 @@ fun BoxWithConstraintsScope.DeleteModal(
     buttonText: String = stringResource(R.string.delete),
     iconStart: Int = R.drawable.ic_delete,
     enabled: Boolean = true,
+    // For the one deletion nothing can undo: the button becomes a slide, so a stray tap can't trigger it.
+    slideToConfirm: Boolean = false,
     onDelete: () -> Unit,
 ) {
     FernModal(
@@ -49,12 +55,22 @@ fun BoxWithConstraintsScope.DeleteModal(
         visible = visible,
         dismiss = dismiss,
         PrimaryAction = {
-            ModalNegativeButton(
-                text = buttonText,
-                iconStart = iconStart,
-                enabled = enabled,
-            ) {
-                onDelete()
+            if (slideToConfirm) {
+                SlideToConfirm(
+                    modifier = Modifier.width(SlideWidth),
+                    label = buttonText,
+                    onConfirm = onDelete,
+                    enabled = enabled,
+                    color = Red,
+                )
+            } else {
+                ModalNegativeButton(
+                    text = buttonText,
+                    iconStart = iconStart,
+                    enabled = enabled,
+                ) {
+                    onDelete()
+                }
             }
         }
     ) {

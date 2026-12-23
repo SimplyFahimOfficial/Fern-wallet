@@ -253,7 +253,7 @@
     <string name="your_account">tài khoản của bạn</string>
     <string name="confirm_all_userd_data_deletion">Xác nhận xóa vĩnh viễn %1$s</string>
     <string name="all_of_your_data">tất cả dữ liệu của bạn</string>
-    <string name="final_deletion_warning">CẢNH BÁO CUỐI CÙNG! Sau khi nhấp vào "Xóa", dữ liệu của bạn sẽ biến mất vĩnh viễn.</string>
+    <string name="final_deletion_warning">CẢNH BÁO CUỐI CÙNG! Trượt "Xóa" đến cuối để xác nhận. Dữ liệu của bạn sẽ biến mất vĩnh viễn.</string>
     <string name="exporting_data">Đang xuất dữ liệu</string>
     <string name="exporting_data_description">Vui lòng đợi, đang xuất dữ liệu</string>
     <string name="start_date_of_month">Ngày bắt đầu của tháng</string>

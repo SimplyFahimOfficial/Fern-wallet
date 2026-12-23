@@ -251,7 +251,7 @@
     <string name="your_account">ನಿಮ್ಮ ಖಾತೆ</string>
     <string name="confirm_all_userd_data_deletion">\'%1$s\' ಗಾಗಿ ಶಾಶ್ವತ ಅಳಿಸುವಿಕೆಯನ್ನು ಖಚಿತಪಡಿಸಿ</string>
     <string name="all_of_your_data">ನಿಮ್ಮ ಎಲ್ಲಾ ಡೇಟಾ</string>
-    <string name="final_deletion_warning">ಅಂತಿಮ ಎಚ್ಚರಿಕೆ! "ಅಳಿಸು" ಕ್ಲಿಕ್ ಮಾಡಿದ ನಂತರ ನಿಮ್ಮ ಡೇಟಾ ಶಾಶ್ವತವಾಗಿ ಕಣ್ಮರೆಯಾಗುತ್ತದೆ.</string>
+    <string name="final_deletion_warning">ಅಂತಿಮ ಎಚ್ಚರಿಕೆ! ದೃಢೀಕರಿಸಲು "ಅಳಿಸಿ" ಅನ್ನು ಕೊನೆಯವರೆಗೆ ಸ್ಲೈಡ್ ಮಾಡಿ. ನಿಮ್ಮ ಡೇಟಾ ಶಾಶ್ವತವಾಗಿ ಕಣ್ಮರೆಯಾಗುತ್ತದೆ.</string>
     <string name="exporting_data">ಡೇಟಾವನ್ನು ರಫ್ತು ಮಾಡಲಾಗುತ್ತಿದೆ</string>
     <string name="exporting_data_description">ದಯವಿಟ್ಟು ನಿರೀಕ್ಷಿಸಿ, ಡೇಟಾವನ್ನು ರಫ್ತು ಮಾಡಲಾಗುತ್ತಿದೆ</string>
     <string name="start_date_of_month">ತಿಂಗಳ ಪ್ರಾರಂಭ ದಿನಾಂಕ</string>

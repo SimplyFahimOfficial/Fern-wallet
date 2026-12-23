@@ -469,6 +469,50 @@ lossless recompression of the five bitmaps pays for most of it. Largest APK entr
 7.4 MiB, `resources.arsc` 2.1 MiB, three onboarding WebP files of about 160 to 180 KiB each, eleven font files of about 85 KiB.
 No runtime measurement was made (no device); the budgets of 11.1 stay unchecked until someone runs the benchmarks above.
 
+## Redesign Part 2: glass and lens controls
+
+### Measured here (build and JVM, not a device)
+
+| | `main` (470c69f) | Part 2 |
+|---|---|---|
+| Release APK (`foss`, unsigned) | 13,339,132 B | 13,637,824 B (+298,692 B, +2.2 %) |
+
+Same machine, JDK 21, `./gradlew :app:assembleFossRelease --no-configuration-cache`. The growth is Haze (`haze`,
+`haze-glass`) plus about 1,200 lines of Kotlin; it was not split further.
+
+What the design guarantees, checked in code and tests (not timed):
+
+- One shared backdrop state and one blur or refraction effect per screen (the floating bar). That effect reads
+  **two** source nodes: Home and Accounts each carry `glassSource`, once both have been visited, and both are placed
+  while the tabs cross-fade. So a measurement taken during a tab change includes both tabs' recording. The FAB,
+  switches, segmented controls, the day picker and slide-to-confirm are drawn lenses and capture nothing.
+- In the opaque tier (Android 11 and lower, battery saver, low RAM, thermal `MODERATE` or worse, high-contrast text)
+  `glassSource` adds no modifier, so no capture or render effect exists. `GlassTierTest` pins the rule.
+- A moving lens does not recompose (animated values are read in `drawWithContent`/`drawBehind`), reuses one clipping
+  `Path`, keeps the mean segment width instead of computing it, and keeps its gradients while its position and size do
+  not change (`GlassBrushes`). It is **not** allocation-free: every frame still makes a `Rect` and a `RoundRect`, and the
+  gradients are rebuilt while the lens height changes (held, stretched by speed). No allocation count was measured.
+- The bar renders and works in all three tiers under Robolectric (`FloatingBarTest`); that proves it does not crash and
+  selects, not that it looks right or is fast.
+
+### Not measured
+
+- **Everything that needs a device:** frame time and jank while scrolling Home under the bar, graphics memory, first-draw
+  stall of the blur and refraction shaders (Haze reports frozen frames at the first draw on a 2 GB API 31 emulator, which
+  is why low-RAM devices take the opaque tier), thermal behaviour, and how blur and refraction actually look. The sandbox
+  that built this had no emulator or device (no KVM). Paparazzi shows only the opaque tier.
+- **The baseline before glass.** Because nothing was run, no baseline exists yet either.
+- What the bar costs while it is hidden by scrolling: it stays composed, so its effect may keep running. Not checked.
+
+### How to measure it (the protocol to run before keeping a tier)
+
+1. On a low-end device (about 2 GB RAM, Android 12) and a current one, install the `benchmarkRelease` build of
+   commit `470c69f` (the baseline) and of this change. See "Running the benchmarks" above.
+2. Run the Home scrolling journey in `benchmark/macro` (`JourneyBenchmarks`) on each. Compare frame overrun and CPU frame
+   duration; check graphics memory with `dumpsys gfxinfo` after the run.
+3. Repeat with battery saver on (forces the opaque tier) to separate the cost of the effect from the cost of the new bar.
+4. Keep a tier only if it stays inside the budget in plan section 23; otherwise make it fall back (`resolveGlassTier`).
+
 ## Limitations
 
 - Everything under [Not measured](#not-measured).

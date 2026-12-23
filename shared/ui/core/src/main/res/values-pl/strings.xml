@@ -254,7 +254,7 @@
     <string name="your_account">Twoje konto</string>
     <string name="confirm_all_userd_data_deletion">Potwierdź usunięcie wszystkich danych \'%1$s\'</string>
     <string name="all_of_your_data">wszystkich Twoich danych</string>
-    <string name="final_deletion_warning">OSTATNIE OSTRZEŻENIE! Po kliknięciu „Usuń” Twoje dane znikną bezpowrotnie.</string>
+    <string name="final_deletion_warning">OSTATNIE OSTRZEŻENIE! Przesuń „Usuń” do końca, aby potwierdzić. Twoje dane znikną bezpowrotnie.</string>
     <string name="exporting_data">Eksportuję dane</string>
     <string name="exporting_data_description">Proszę czekać, eksportuję dane...</string>
     <string name="start_date_of_month">Pierwszy dzień miesiąca</string>

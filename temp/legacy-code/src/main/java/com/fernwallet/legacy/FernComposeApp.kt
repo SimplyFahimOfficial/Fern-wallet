@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import com.fernwallet.ui.glass.GlassTier
+import com.fernwallet.ui.glass.LocalGlassTierOverride
 import com.fernwallet.base.legacy.Theme
 import com.fernwallet.base.legacy.appContext
 import com.fernwallet.design.FernContext
@@ -73,8 +76,11 @@ fun FernWalletPreview(
         theme = theme,
         design = appDesign(FernWalletCtx().also { it.appearance = appearance }),
     ) {
-        NavigationRoot(navigation = Navigation()) {
-            content()
+        // Previews and screenshot tests draw the same, device-independent opaque tier unless a test pins another.
+        CompositionLocalProvider(LocalGlassTierOverride provides GlassTier.Opaque) {
+            NavigationRoot(navigation = Navigation()) {
+                content()
+            }
         }
     }
 }

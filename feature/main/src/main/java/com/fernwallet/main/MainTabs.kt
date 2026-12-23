@@ -27,6 +27,9 @@ fun BoxWithConstraintsScope.MainTabs(
     tab: MainTab,
     home: @Composable BoxWithConstraintsScope.(Modifier) -> Unit,
     accounts: @Composable BoxWithConstraintsScope.(Modifier) -> Unit,
+    // Marks both tabs as what the floating bar's glass may sample. Outside the tab's own layer, so a fading
+    // tab is sampled as it looks, not at full strength.
+    sourceModifier: Modifier = Modifier,
 ) {
     // Plain set: it only grows and is read in the same composition that adds to it.
     val composed = remember { mutableSetOf<MainTab>() }
@@ -41,10 +44,10 @@ fun BoxWithConstraintsScope.MainTabs(
         ) { if (it == shown) 1f else 0f }
     }
     if (MainTab.HOME in composed) {
-        home(Modifier.tabVisibility(tab == MainTab.HOME, alphas.getValue(MainTab.HOME)))
+        home(sourceModifier.tabVisibility(tab == MainTab.HOME, alphas.getValue(MainTab.HOME)))
     }
     if (MainTab.ACCOUNTS in composed) {
-        accounts(Modifier.tabVisibility(tab == MainTab.ACCOUNTS, alphas.getValue(MainTab.ACCOUNTS)))
+        accounts(sourceModifier.tabVisibility(tab == MainTab.ACCOUNTS, alphas.getValue(MainTab.ACCOUNTS)))
     }
 }
 

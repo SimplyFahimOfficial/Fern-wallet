@@ -41,6 +41,17 @@ object FernHaptics {
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
     }
 
+    /** A scrubbed value passed a detent (a lens crossing a segment or a day). Lighter than [tick]. */
+    fun detent(view: View) {
+        view.performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+            } else {
+                HapticFeedbackConstants.CLOCK_TICK
+            }
+        )
+    }
+
     /** Something was saved or completed. */
     fun success(view: View) {
         view.performHapticFeedback(

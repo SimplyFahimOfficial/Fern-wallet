@@ -5,6 +5,30 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Floating glass bar and lens controls (redesign PR 2)
+- **The bottom bar floats.** A rounded capsule with a sliding glass lens under the selected tab: drag it across the
+  tabs or tap; it swells while held, stretches with its speed and settles with a small bounce. Home keeps hiding it
+  while you scroll down, and TalkBack still gets two tabs. On Android 12 and later it blurs the screen behind it
+  (refraction on 13 and later); on Android 11 and lower, with battery saver, a low-RAM or hot device, or "High contrast
+  text" on, it is a plain solid bar. Nothing else is glass: amounts, cards, forms and notices stay opaque.
+- **The + button** is a drawn glass lens (sheen, rim, neutral shadow instead of a coloured glow) that is pressed in
+  with a slight squash. The add menu opens one action after another and closes the same way in reverse; swipe
+  shortcuts and the circular More menu are unchanged.
+- **New controls:** a segmented control (Insights span), a switch (all settings, features and backup switches), a day
+  picker (a credit card's statement day: tap, or long-press and slide) and slide-to-confirm (the final "delete all
+  data" step). With a screen reader each is an ordinary button, radio button or switch.
+- **Home and Accounts behave the same:** the bar and the + hide while you read down either list and come back on a
+  scroll up or at the top (Accounts used to keep them always); a tab you switch to starts with them shown. The last
+  row of both lists now scrolls clear of the +.
+- **Fixed: an empty gap instead of the card after Undo.** A swipe-deleted transaction came back in its swiped-away
+  position because the list remembered the swipe by the transaction's id. It now returns whole, in its place, and a
+  delete that fails (or is asked for twice) no longer leaves a gap or deletes twice.
+- **Slide to confirm** only confirms when the finger is lifted past the end; a gesture the system cancels never
+  deletes anything. The tabs, segmented control, day picker, switches and the slide can be reached and activated with
+  a keyboard or D-pad again, and the empty cells of the day grid pick nothing.
+- Developers: Haze 2.3.0 added (Apache-2.0, Maven Central), +299 KB on the release APK. Tests: tier rule, contrast of
+  the bar in every theme, lens behaviour (tap, drag, right-to-left, 200 % font, reduced motion), screenshots.
+
 ### Hidden amounts, notices and inline errors (redesign PR 1)
 - **"Hide balance" and "Hide income" now apply everywhere, with one mask (••••).** Before, "Hide income" only blocked
   tapping the income card, and "Hide balance" covered Home, Insights and the widget but not the Accounts tab, an

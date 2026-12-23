@@ -1,5 +1,6 @@
 package com.fernwallet.settings
 
+import com.fernwallet.ui.glass.LensSwitch
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,7 +47,6 @@ import com.fernwallet.design.system.motion.FernHaptics
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.Gray
-import com.fernwallet.wallet.ui.theme.components.FernSwitch
 import com.fernwallet.wallet.ui.theme.components.FernToolbar
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -257,6 +257,6 @@ internal fun SettingsSwitchRow(
     ) {
         Spacer(Modifier.width(8.dp))
         // Only draws the state; the row above is the control.
-        FernSwitch(enabled = checked, onEnabledChange = null)
+        LensSwitch(checked = checked, onCheckedChange = null)
     }
 }
