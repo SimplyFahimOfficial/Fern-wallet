@@ -9,10 +9,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -196,30 +200,42 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
  * Drags the sheet with a finger that lands on its own surface (the grabber, a header, content that cannot scroll).
  * Content that scrolls takes the gesture first and passes what it cannot use to [SheetMotion.dragConnection]. A
  * cancelled gesture settles the sheet back instead of releasing it, which `draggable` cannot tell apart from a
- * stop at zero velocity.
+ * stop at zero velocity, and a pause before the lift leaves no speed to project from.
  */
 fun Modifier.sheetDrag(motion: SheetMotion, enabled: Boolean = true): Modifier =
     if (!enabled) {
         this
     } else {
         pointerInput(motion) {
-            val tracker = VelocityTracker()
-            // The surface moves with the finger, so its own coordinates barely change during a flick: speed is
-            // measured on the summed drag deltas, which are the finger's travel.
-            var travelled = 0f
-            detectVerticalDragGestures(
-                onDragStart = {
-                    tracker.resetTracking()
-                    travelled = 0f
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                // The surface moves with the finger, so its own coordinates barely change during a flick: speed is
+                // measured on the summed drag deltas, which are the finger's travel.
+                val tracker = VelocityTracker()
+                var travelled = 0f
+                tracker.addPosition(down.uptimeMillis, Offset.Zero)
+                val dragging = awaitVerticalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                    change.consume()
                     motion.startDrag()
-                },
-                onVerticalDrag = { change, delta ->
+                    travelled += overSlop
+                    tracker.addPosition(change.uptimeMillis, Offset(0f, travelled))
+                    motion.dragBy(overSlop)
+                } ?: return@awaitEachGesture
+                val lifted = verticalDrag(dragging.id) { change ->
+                    val delta = change.positionChange().y
                     travelled += delta
                     tracker.addPosition(change.uptimeMillis, Offset(0f, travelled))
                     motion.dragBy(delta)
-                },
-                onDragEnd = { motion.endDrag(tracker.calculateVelocity().y) },
-                onDragCancel = { motion.cancelDrag() },
-            )
+                    change.consume()
+                }
+                if (lifted) {
+                    // The lift is a sample too: a pause before it must decay the speed to nothing.
+                    currentEvent.changes.firstOrNull { it.id == dragging.id }
+                        ?.let { tracker.addPosition(it.uptimeMillis, Offset(0f, travelled)) }
+                    motion.endDrag(tracker.calculateVelocity().y)
+                } else {
+                    motion.cancelDrag()
+                }
+            }
         }
     }

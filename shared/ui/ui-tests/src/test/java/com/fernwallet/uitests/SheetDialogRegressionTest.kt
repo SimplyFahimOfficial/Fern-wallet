@@ -161,6 +161,28 @@ class SheetDialogRegressionTest {
     }
 
     @Test
+    fun `a quick pull that is held still before the finger lifts does not carry on as a flick`() {
+        var dismissed = 0
+        showSheet(onDismiss = {
+            dismissed++
+            true
+        }) {
+            Column(Modifier.testTag("body").height(200.dp)) { Text("Plain content") }
+        }
+
+        rule.onNodeWithTag("body", useUnmergedTree = true).performTouchInput {
+            down(Offset(centerX, 20f))
+            moveBy(Offset(0f, 60f), delayMillis = 60)
+            advanceEventTime(600)
+            up()
+        }
+        rule.waitForIdle()
+
+        dismissed shouldBe 0
+        rule.onNodeWithText("Plain content").assertIsDisplayed()
+    }
+
+    @Test
     fun `a pull that is cancelled after passing the threshold springs back and never dismisses`() {
         var dismissed = 0
         showSheet(onDismiss = {
