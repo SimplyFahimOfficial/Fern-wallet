@@ -311,7 +311,7 @@
     <string name="your_account">your account</string>
     <string name="confirm_all_userd_data_deletion">Confirm permanent deletion for %1$s</string>
     <string name="all_of_your_data">all of your data</string>
-    <string name="final_deletion_warning">FINAL WARNING! After tapping "Delete" your data will be lost forever.</string>
+    <string name="final_deletion_warning">FINAL WARNING! Slide "Delete" to the end to confirm. Your data will be lost forever.</string>
     <string name="exporting_data">Exporting Data</string>
     <string name="exporting_data_description">Please wait, exporting data</string>
     <string name="start_date_of_month">Choose the start date of the month</string>

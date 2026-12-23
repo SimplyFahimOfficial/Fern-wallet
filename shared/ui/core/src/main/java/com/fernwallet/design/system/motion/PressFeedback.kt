@@ -29,6 +29,9 @@ const val PressedScale = 0.97f
  * release re-targets the running spring from its current value and velocity, so rapid taps never
  * jump. Put it before `clip`/`background`/shadow so the whole control scales together.
  *
+ * @param squash how much the pressed element also widens and flattens (0 = plain shrink, 0.06 = liquid): the
+ * width grows and the height shrinks by that fraction of the press depth, so a floating glass control looks
+ * pushed down, not just smaller. Ignored with "Remove animations" (see [MotionPreferences.reduceMotion]).
  * @param elevation resting shadow, lowered while pressed (the surface "goes down" under the
  * finger). 0 = no shadow. [shape] is the shadow's outline.
  */
@@ -37,20 +40,23 @@ fun Modifier.pressScale(
     pressedScale: Float = PressedScale,
     elevation: Dp = 0.dp,
     shape: Shape = RectangleShape,
-): Modifier = this then PressScaleElement(interactionSource, pressedScale, elevation, shape)
+    squash: Float = 0f,
+): Modifier = this then PressScaleElement(interactionSource, pressedScale, elevation, shape, squash)
 
 private data class PressScaleElement(
     val interactionSource: InteractionSource,
     val pressedScale: Float,
     val elevation: Dp,
     val shape: Shape,
+    val squash: Float,
 ) : ModifierNodeElement<PressScaleNode>() {
-    override fun create(): PressScaleNode = PressScaleNode(interactionSource, pressedScale, elevation, shape)
+    override fun create(): PressScaleNode = PressScaleNode(interactionSource, pressedScale, elevation, shape, squash)
 
     override fun update(node: PressScaleNode) {
         node.pressedScale = pressedScale
         node.elevation = elevation
         node.shape = shape
+        node.squash = squash
         if (node.interactionSource != interactionSource) {
             node.interactionSource = interactionSource
             node.observe()
@@ -69,6 +75,7 @@ private class PressScaleNode(
     var pressedScale: Float,
     var elevation: Dp,
     var shape: Shape,
+    var squash: Float,
 ) : Modifier.Node(), LayoutModifierNode {
     private val scale = Animatable(1f)
     private var observeJob: Job? = null
@@ -110,12 +117,13 @@ private class PressScaleNode(
         return layout(placeable.width, placeable.height) {
             placeable.placeWithLayer(0, 0) {
                 val value = scale.value
-                scaleX = value
-                scaleY = value
+                // 0 at rest, 1 fully pressed; the spring's overshoot past rest never inverts the squash.
+                val depth = if (pressedScale >= 1f) 0f else ((1f - value) / (1f - pressedScale)).coerceIn(0f, 1f)
+                val squashAmount = if (MotionPreferences.reduceMotion) 0f else squash * depth
+                scaleX = value * (1f + squashAmount)
+                scaleY = value * (1f - squashAmount)
                 if (elevation > 0.dp) {
-                    // 0 at rest, 1 fully pressed; a spring overshoot past rest is clamped.
-                    val pressed = ((1f - value) / (1f - pressedScale)).coerceIn(0f, 1f)
-                    shadowElevation = elevation.toPx() * (1f - PressedElevationDrop * pressed)
+                    shadowElevation = elevation.toPx() * (1f - PressedElevationDrop * depth)
                     this.shape = this@PressScaleNode.shape
                 }
             }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,6 +73,8 @@ import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.amount.hiddenAmount
+import com.fernwallet.ui.glass.FloatingBarMetrics
+import com.fernwallet.ui.glass.hideBarsOnScroll
 import com.fernwallet.ui.rememberScrollPositionListState
 import com.fernwallet.wallet.ui.theme.Fern
 import com.fernwallet.wallet.ui.theme.components.BalanceRow
@@ -83,7 +86,11 @@ import kotlinx.collections.immutable.persistentListOf
 import java.util.UUID
 
 @Composable
-fun BoxWithConstraintsScope.AccountsTab(modifier: Modifier = Modifier, selected: Boolean = true) {
+fun BoxWithConstraintsScope.AccountsTab(
+    modifier: Modifier = Modifier,
+    selected: Boolean = true,
+    onBarsVisibleChange: (Boolean) -> Unit = {},
+) {
     val viewModel: AccountsViewModel = screenScopedViewModel()
     val uiState = viewModel.uiState()
 
@@ -96,6 +103,8 @@ fun BoxWithConstraintsScope.AccountsTab(modifier: Modifier = Modifier, selected:
         state = uiState,
         onEvent = viewModel::onEvent,
         modifier = modifier,
+        barsActive = selected,
+        onBarsVisibleChange = onBarsVisibleChange,
     )
 }
 
@@ -104,6 +113,9 @@ private fun BoxWithConstraintsScope.UI(
     state: AccountsState,
     modifier: Modifier = Modifier,
     onEvent: (AccountsEvent) -> Unit = {},
+    // Accounts stays composed under the Home tab: only the tab on screen may show or hide the bar.
+    barsActive: Boolean = true,
+    onBarsVisibleChange: (Boolean) -> Unit = {},
 ) {
     val nav = navigation()
     val fernContext = com.fernwallet.legacy.fernWalletCtx()
@@ -125,6 +137,9 @@ private fun BoxWithConstraintsScope.UI(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
+            .testTag("accounts_lazy_column")
+            // The same rule as Home: the bottom bar and + hide while reading down and show on scroll up.
+            .hideBarsOnScroll(listState = listState, active = barsActive, onBarsVisibleChange = onBarsVisibleChange)
             .horizontalSwipeListener(
                 sensitivity = 200,
                 state = rememberSwipeListenerState(),
@@ -135,7 +150,9 @@ private fun BoxWithConstraintsScope.UI(
                     fernContext.selectMainTab(com.fernwallet.legacy.data.model.MainTab.HOME)
                 }
             ),
-        state = listState
+        state = listState,
+        // The last card clears the floating bar and the + that stands above it.
+        contentPadding = PaddingValues(bottom = FloatingBarMetrics.ContentClearance),
     ) {
         item {
             Spacer(Modifier.height(32.dp))
@@ -218,10 +235,6 @@ private fun BoxWithConstraintsScope.UI(
             onAddCard = { nav.navigateTo(EditCreditCardScreen(accountId = null)) },
             onCardClick = { nav.navigateTo(CreditCardDetailsScreen(it)) },
         )
-
-        item {
-            Spacer(Modifier.height(150.dp)) // scroll hack
-        }
     }
 
     ReorderModalSingleType(
@@ -548,6 +561,24 @@ private fun PreviewAccountsTabCompactModeEnabled(theme: Theme = Theme.LIGHT) {
     FernWalletPreview(theme = theme) {
         UI(state = sampleAccountsState(compact = true))
     }
+}
+
+/**
+ * Accounts with sample data, for UI tests that scroll it: [barsActive] and [onBarsVisibleChange] are what the Main
+ * screen passes the real tab.
+ */
+@Composable
+fun BoxWithConstraintsScope.AccountsSampleUi(
+    modifier: Modifier = Modifier,
+    barsActive: Boolean = true,
+    onBarsVisibleChange: (Boolean) -> Unit = {},
+) {
+    UI(
+        state = sampleAccountsState(compact = false),
+        modifier = modifier,
+        barsActive = barsActive,
+        onBarsVisibleChange = onBarsVisibleChange,
+    )
 }
 
 /** For screen shot testing **/

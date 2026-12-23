@@ -256,7 +256,7 @@
     <string name="your_account">a túa conta</string>
     <string name="confirm_all_userd_data_deletion">Confirmar eliminación permanente de %1$s</string>
     <string name="all_of_your_data">tódolos teus datos</string>
-    <string name="final_deletion_warning">ADVERTENCIA FINAL! Despois de facer clic en "Eliminar" os teus datos desaparecerán para sempre.</string>
+    <string name="final_deletion_warning">ADVERTENCIA FINAL! Desliza "Eliminar" ata o final para confirmar. Os teus datos desaparecerán para sempre.</string>
     <string name="exporting_data">Exportando datos</string>
     <string name="exporting_data_description">Por favor, agarda, exportando datos</string>
     <string name="start_date_of_month">Data de inicio do mes</string>

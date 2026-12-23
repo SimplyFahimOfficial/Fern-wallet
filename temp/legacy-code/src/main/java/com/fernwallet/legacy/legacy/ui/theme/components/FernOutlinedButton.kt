@@ -45,6 +45,8 @@ fun FernOutlinedButton(
     borderColor: Color = UI.colors.medium,
     textColor: Color = UI.colors.pureInverse,
     padding: Dp = 12.dp,
+    // False: looks the same but takes no taps and exposes no click action (e.g. while it is still fading in).
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val pure = UI.colors.pure
@@ -57,6 +59,7 @@ fun FernOutlinedButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                enabled = enabled,
                 onClick = onClick,
             )
             .defaultMinSize(minWidth, minHeight)

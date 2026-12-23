@@ -254,7 +254,7 @@
     <string name="your_account">akun Anda</string>
     <string name="confirm_all_userd_data_deletion">Konfirmasi penghapusan permanen untuk \'%1$s\'</string>
     <string name="all_of_your_data">semua data Anda</string>
-    <string name="final_deletion_warning">PERINGATAN AKHIR! Setelah mengeklik "Hapus", data Anda akan hilang selamanya.</string>
+    <string name="final_deletion_warning">PERINGATAN AKHIR! Geser "Hapus" hingga ujung untuk mengonfirmasi. Data Anda akan hilang selamanya.</string>
     <string name="exporting_data">Mengekspor Data</string>
     <string name="exporting_data_description">Harap tunggu, mengekspor data</string>
     <string name="start_date_of_month">Tanggal Mulai Bulan</string>

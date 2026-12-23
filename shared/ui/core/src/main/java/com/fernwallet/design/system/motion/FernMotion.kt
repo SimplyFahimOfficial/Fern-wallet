@@ -85,6 +85,12 @@ object FernMotion {
         /** A small, visible bounce for a selection landing (nav icons, sliding thumbs). */
         fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.55f, response = 0.3f)
 
+        /**
+         * A lens or knob landing on a choice (nav indicator, segmented control, switch): the bouncy spring, or
+         * the critically damped one when the user removed animations. Never for an amount.
+         */
+        fun <T> selection(): SpringSpec<T> = if (MotionPreferences.reduceMotion) surface() else bouncy()
+
         /** Something arriving that the user didn't ask to move (a notice): settles with a small, calm overshoot. */
         fun <T> enter(): SpringSpec<T> = spring(dampingRatio = 0.75f, response = 0.35f)
 
@@ -147,6 +153,17 @@ object FernMotion {
      */
     fun velocityStretch(velocity: Float): Float =
         (kotlin.math.abs(velocity) / StretchVelocity).coerceAtMost(MaxVelocityStretch)
+
+    /**
+     * Progress of one item in a staggered group, from the group's single [progress] (0 closed, 1 open):
+     * item [index] of [count] starts when the group is `index / (count + 1)` of the way open and ends with it.
+     * Because it is a function of one animated value, the group opens and closes in reverse order and
+     * can be grabbed mid-flight with no extra state. Clamped, so a spring's overshoot never leaves 0..1.
+     */
+    fun staggered(progress: Float, index: Int, count: Int): Float {
+        val start = index.toFloat() / (count + 1)
+        return ((progress - start) / (1f - start)).coerceIn(0f, 1f)
+    }
 
     /** For things that must move at a constant rate (the confetti fall). */
     fun <T> linear(durationMillis: Int): FiniteAnimationSpec<T> = tween(durationMillis, easing = LinearEasing)

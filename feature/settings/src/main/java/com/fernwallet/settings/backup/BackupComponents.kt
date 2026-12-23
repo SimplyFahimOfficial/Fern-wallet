@@ -1,5 +1,6 @@
 package com.fernwallet.settings.backup
 
+import com.fernwallet.ui.glass.LensSwitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -105,7 +105,7 @@ internal fun NewPasswordFields(onPassword: (CharArray?) -> Unit, modifier: Modif
                 text = stringResource(R.string.backup_password_show),
                 style = UI.typo.b2.style(color = UI.colors.pureInverse),
             )
-            Switch(checked = visible, onCheckedChange = null)
+            LensSwitch(checked = visible, onCheckedChange = null)
         }
         Text(
             text = stringResource(R.string.backup_password_no_recovery),
@@ -264,6 +264,6 @@ internal fun SwitchRow(
             }
         }
         // The row handles the click; the switch only shows the state (one control for TalkBack).
-        Switch(checked = checked, onCheckedChange = null)
+        LensSwitch(checked = checked, onCheckedChange = null)
     }
 }

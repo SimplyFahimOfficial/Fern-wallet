@@ -299,16 +299,20 @@ class NoticeControllerTest {
         }
         race(
             {
-                repeat(Rounds * 4) {
-                    val since = controller.epoch
-                    if (controller.showSince(since, R.string.transaction_deleted) { true }) {
-                        accepted.incrementAndGet()
-                        // Only this thread posts Undos, so the one on screen is ours unless an erase took it.
-                        synchronized(controller) { controller.current }?.let { epochOf[it.id] = since }
+                // finally: if posting throws, the checker thread must still stop, or race() never returns.
+                try {
+                    repeat(Rounds * 4) {
+                        val since = controller.epoch
+                        if (controller.showSince(since, R.string.transaction_deleted) { true }) {
+                            accepted.incrementAndGet()
+                            // Only this thread posts Undos, so the one on screen is ours unless an erase took it.
+                            synchronized(controller) { controller.current }?.let { epochOf[it.id] = since }
+                        }
+                        check()
                     }
-                    check()
+                } finally {
+                    posting.set(false)
                 }
-                posting.set(false)
             },
             { repeat(Rounds * 4) { runBlocking { controller.invalidateAll() } } },
             { while (posting.get()) check() },

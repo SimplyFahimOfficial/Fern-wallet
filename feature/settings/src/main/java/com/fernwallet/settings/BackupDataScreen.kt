@@ -147,6 +147,7 @@ internal fun BoxWithConstraintsScope.BackupDataUi(
         description = stringResource(R.string.final_deletion_warning),
         visible = deleteAllDataModalFinalVisible,
         dismiss = { deleteAllDataModalFinalVisible = false },
+        slideToConfirm = true,
         onDelete = onDeleteAllUserData
     )
 

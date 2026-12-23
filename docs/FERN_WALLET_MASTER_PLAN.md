@@ -254,6 +254,18 @@ Decision:
 
 This is `DSN-10`.
 
+**Amended in redesign Part 2 (what was verified and what was decided).**
+
+- **Haze 2.3.0 is adopted** (`dev.chrisbanes.haze:haze` and `haze-glass`), pinned in `gradle/libs.versions.toml` and imported in one file, `shared/ui/core/.../ui/glass/FernGlass.kt`. Checked against Maven Central metadata: built with Kotlin 2.4.21, Compose 1.13.0, `activity` 1.13.0 and `lifecycle` 2.11.0 (this project: Kotlin 2.4.21, Compose 1.13.1, `activity` 1.13.0, `lifecycle` 2.11.1), so there is no version skew. Apache-2.0, which GPL-3.0 can include. Maven Central only, no Google or proprietary artifacts, no native libraries, no network access of its own, so the F-Droid readiness audit (`fdroid-readiness.yml`) has nothing new to flag. Measured cost: the unsigned `foss` release APK grows from 13,339,132 B to 13,637,824 B (+298,692 B, +2.2 %), same machine and toolchain.
+- **One backdrop, explicit sources.** The floating bar's one effect samples `HazeInput.Sources` (the Home and Accounts tabs, each marked with `glassSource`: two source nodes, one effect, one shared state), never `HazeInput.Backdrop`, which can read other window content. While the app is locked `RootActivity` composes `AppLockedScreen` instead of `NavigationRoot`, so no source exists to sample. Sheets, dialogs and notices are separate windows or sit above the source, so they are never captured either.
+- **Tiers** are `resolveGlassTier` in `GlassTier.kt` (one pure function, unit-tested): opaque below Android 12 and whenever battery saver, a low-RAM device, thermal status `MODERATE` or worse, or "Reduce transparency" is on; blur on Android 12 and 12L; refraction on Android 13 and later. In the opaque tier `glassSource` adds nothing, so nothing is captured. Android has no public "Reduce transparency" setting; the signal used is the system "High contrast text" setting. A device that uses neither gets blur. No new setting was added.
+- **Only the floating bar captures.** The FAB, switches, segmented controls, the day picker and slide-to-confirm are drawn lenses (sheen, rim, neutral shadow, a magnified copy of their own content) and capture nothing. The FAB keeps the accent colour as its surface: a near-opaque tint over a blur would show no blur.
+- **Contrast is a test, not an impression.** `GlassContrastTest` composites the bar tint over pure white and pure black (a blur cannot be more extreme than its source) for every preset in light, dark and AMOLED. The tint is 86 %, the selected tab sits on its own lens fill (`barLensFill`), and the lens fill was moved only 12 % towards the sheet colour because a larger step failed 4.5:1 for two presets in dark mode.
+- **One rule for the chrome.** `hideBarsOnScroll` (`FloatingBar.kt`) is the nested-scroll rule Home and Accounts share; a tab kept under the other reports nothing about the bar, and `FloatingBarMetrics.ContentClearance` is the room both lists keep at their end.
+- **App theme, not system night mode.** Haze picks its light or dark glass from the system's night mode, so the bar's glass is wrapped in `ProvideGlassAppearance`, which follows the app's own (possibly forced) theme.
+- **Lens controls stay reachable by keyboard** (`lensFocusable`: Tab and arrows to focus, Enter, Space or the D-pad centre to activate, a focus ring) and by a screen reader (semantics click). Pointer handling stays with the container's lens gestures, so none of the three can fire a selection twice.
+- **Not glass, still:** amounts, transaction cards, forms, sheets, dialogs and the Ding-style notices stay opaque.
+
 ### 6.5 Design findings
 
 #### DSN-01 One theme: map type, shape and spacing into Material 3
@@ -378,6 +390,7 @@ This is `DSN-10`.
 
 #### DSN-10 Selective glass on navigation and controls
 - **Priority / Category / Evidence**: P2 / Visual polish / Approved direction, conditional. See 6.4. Build with a recorded baseline first, tiers and a "Reduce transparency" switch, and only keep a tier if its frame-time and memory cost on a low-end device is within the budget in section 23.
+- **Status**: **Built in redesign Part 2 (floating bar, FAB, four lens controls), device measurements outstanding.** Tiers, fallbacks, contrast and behaviour are covered by JVM tests; frame time, jank and graphics memory per tier were **not measured** (no device in the build environment). Protocol and numbers: `docs/PERFORMANCE.md`, "Redesign Part 2". Until a low-end device run is recorded, the blur and refraction tiers are shipped as designed, not as proven within the section 23 budget; the opaque tier has the same layout and motion and is the safe fallback.
 
 ---
 

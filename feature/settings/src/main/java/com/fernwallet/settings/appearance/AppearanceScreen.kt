@@ -1,5 +1,6 @@
 package com.fernwallet.settings.appearance
 
+import com.fernwallet.ui.glass.LensSwitch
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -14,7 +15,6 @@ import com.fernwallet.domain.appicon.AppIcon
 import com.fernwallet.legacy.rootScreen
 import com.fernwallet.settings.AppIconPicker
 import timber.log.Timber
-import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -421,7 +421,7 @@ private fun AppearanceSwitch(
         }
         Spacer(Modifier.width(12.dp))
         // The row is the toggle; the switch only shows its state.
-        Switch(checked = checked, onCheckedChange = null)
+        LensSwitch(checked = checked, onCheckedChange = null)
     }
 }
 

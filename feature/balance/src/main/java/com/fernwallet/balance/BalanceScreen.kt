@@ -20,9 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +48,7 @@ import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.expenseInk
 import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.appearance.smallText
+import com.fernwallet.ui.glass.LensSegmentedControl
 import com.fernwallet.domain.insights.CategoryComparison
 import com.fernwallet.domain.insights.CategorySpend
 import com.fernwallet.domain.insights.InsightsResult
@@ -181,17 +179,14 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 32.dp),
     ) {
         item {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                InsightsSpan.entries.forEachIndexed { index, span ->
-                    SegmentedButton(
-                        selected = span == state.span,
-                        onClick = { onEvent(BalanceEvent.OnSetSpan(span)) },
-                        shape = SegmentedButtonDefaults.itemShape(index, InsightsSpan.entries.size),
-                    ) {
-                        Text(stringResource(spanLabel(span)))
-                    }
-                }
-            }
+            val spanLabels = InsightsSpan.entries.associateWith { stringResource(spanLabel(it)) }
+            LensSegmentedControl(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                options = InsightsSpan.entries,
+                selected = state.span,
+                onSelect = { onEvent(BalanceEvent.OnSetSpan(it)) },
+                label = { spanLabels.getValue(it) },
+            )
         }
         item {
             Summary(insights, points.last(), ::money)

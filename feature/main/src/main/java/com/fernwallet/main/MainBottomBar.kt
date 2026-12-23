@@ -3,19 +3,23 @@ package com.fernwallet.main
 import androidx.annotation.DrawableRes
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import com.fernwallet.design.system.motion.MotionPreferences
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import com.fernwallet.legacy.utils.drawColoredShadow
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -30,7 +34,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -100,14 +103,58 @@ import androidx.compose.ui.platform.LocalView
 import com.fernwallet.design.system.motion.FernHaptics
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.design.system.motion.pressScale
+import com.fernwallet.ui.glass.FloatingBarMetrics
+import com.fernwallet.ui.glass.GlassState
+import com.fernwallet.ui.glass.ProvideGlassAppearance
+import com.fernwallet.ui.glass.lensFocusable
+import com.fernwallet.ui.glass.rememberGlassBrushes
+import com.fernwallet.ui.glass.GlassTier
+import com.fernwallet.ui.glass.barLensFill
+import com.fernwallet.ui.glass.drawGlassLens
+import com.fernwallet.ui.glass.glassLens
+import com.fernwallet.ui.glass.isDarkTone
+import com.fernwallet.ui.glass.glassSurface
+import com.fernwallet.ui.glass.lensSegment
+import com.fernwallet.ui.glass.lensSelectable
+import com.fernwallet.ui.glass.lensTrack
+import com.fernwallet.ui.glass.rememberGlassState
+import com.fernwallet.ui.glass.rememberGlassTier
+import com.fernwallet.ui.glass.rememberLensSelectionState
 import kotlinx.coroutines.launch
 
 private const val MenuVisibleThreshold = 0.01f
 private const val NavBarZIndex = 50f
 private const val TabIconPressedScale = 0.8f
 
-// Covers the + rising 34dp above the bar, so list text fades out before it reaches it.
-private val NavScrimHeight = 40.dp
+// The floating capsule: its size, the gap under it (above the system bar) and the side margins.
+private val BarHeight = FloatingBarMetrics.BarHeight
+private val BarBottomMargin = FloatingBarMetrics.BottomMargin
+private val BarSideMargin = 20.dp
+private val BarMaxWidth = 420.dp
+
+// The + sits on the capsule's top edge, a little above, so the "Add" label (first session) clears the tabs.
+private val FabRaise = FloatingBarMetrics.FabRaise
+private val FabGap = 72.dp
+private const val FabSquash = 0.06f
+private const val FabSheen = 0.5f
+private const val StaggerSteps = 4
+
+private const val TabCount = 2
+private val BarLensInset = 6.dp
+
+// An add action is only touchable and readable once it has flown most of the way out (and until it has flown most of
+// the way back): before that it is parked under the + or fading, and must not take taps meant for something else.
+private const val ActionLiveProgress = 0.5f
+
+private fun Modifier.hiddenUntil(live: Boolean): Modifier =
+    if (live) this else semantics { invisibleToUser() }
+
+private fun Modifier.liveClickable(
+    source: MutableInteractionSource,
+    live: Boolean,
+    role: Role? = null,
+    onClick: () -> Unit,
+): Modifier = if (live) clickableNoIndication(source, role, onClick) else hiddenUntil(false)
 
 // What the FAB does right now, for screen readers.
 private fun fabLabel(tab: MainTab, expanded: Boolean): Int = when {
@@ -122,7 +169,7 @@ private fun rubberBand(distance: Float, range: Float, constant: Float = 0.55f): 
     distance * range * constant / (range + constant * abs(distance))
 
 val TRN_BUTTON_CLICK_AREA_HEIGHT = 150.dp
-val FAB_BUTTON_SIZE = 56.dp
+val FAB_BUTTON_SIZE = FloatingBarMetrics.FabSize
 
 /** @param initiallyExpanded only used by screenshot tests to render the add menu open. */
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
@@ -142,6 +189,8 @@ fun BoxWithConstraintsScope.BottomBar(
     barsVisible: Boolean = true,
     fabExtended: Boolean = false,
     onFabLabelSeen: () -> Unit = {},
+    glass: GlassState = rememberGlassState(),
+    glassTier: GlassTier = rememberGlassTier(),
 ) {
     val fernContext = fernWalletCtx()
 
@@ -181,53 +230,62 @@ fun BoxWithConstraintsScope.BottomBar(
     val menuOnScreen by remember { derivedStateOf { buttonsShown.value > MenuVisibleThreshold } }
 
     val navBarColor = FernTheme.palette[ColorToken.NavBar]
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .align(Alignment.BottomCenter)
-            // Above the tabs (zIndex 1), below their sheets and menus (500+).
-            .zIndex(NavBarZIndex)
-            .graphicsLayer { translationY = hideProgress.value * (size.height + NavScrimHeight.toPx()) }
-            // Content scrolling under the bar fades out instead of meeting it at a hard edge.
-            .drawBehind {
-                val scrim = NavScrimHeight.toPx()
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, navBarColor),
-                        startY = -scrim,
-                        endY = 0f,
-                    ),
-                    topLeft = Offset(0f, -scrim),
-                    size = Size(size.width, scrim),
+    val selectedColor = FernTheme.palette[ColorToken.NavSelected]
+    val tabIndex = if (tab == MainTab.HOME) 0 else 1
+    val lens = rememberLensSelectionState(tabIndex)
+    val darkBar = navBarColor.isDarkTone()
+    val onSelectTab = { index: Int -> selectTab(if (index == 0) MainTab.HOME else MainTab.ACCOUNTS) }
+    // Haze chooses its glass from the system's night mode: follow the app's theme (forced light or dark) instead.
+    ProvideGlassAppearance(dark = FernTheme.palette[ColorToken.Background].isDarkTone()) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                // Above the tabs (zIndex 1), below their sheets and menus (500+).
+                .zIndex(NavBarZIndex)
+                .graphicsLayer {
+                    translationY = hideProgress.value * (size.height + BarBottomMargin.toPx())
+                    alpha = (1f - buttonsShown.value).coerceIn(0f, 1f)
+                }
+                .navigationBarsPadding()
+                .padding(start = BarSideMargin, end = BarSideMargin, bottom = BarBottomMargin)
+                .widthIn(max = BarMaxWidth)
+                .fillMaxWidth()
+                .height(BarHeight)
+                // One touch handler for the whole capsule (lensSelectable): it takes every tap and drag on the bar, so
+                // nothing under it reacts, and nothing else on the bar competes for the same touches.
+                .glassSurface(glass, glassTier, navBarColor, cornerRadius = BarHeight / 2)
+                .lensTrack(lens)
+                .glassLens(
+                    fill = barLensFill(navBarColor, FernTheme.palette[ColorToken.Elevated]),
+                    dark = darkBar,
+                    lift = { lens.held },
+                    rect = { lens.rect(size.height, BarLensInset.toPx()) },
                 )
+                .lensSelectable(lens, tabIndex, TabCount, onSelectTab)
+                .testTag("floating_bar"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Tab(
+                icon = R.drawable.ic_home,
+                name = stringResource(R.string.home),
+                selected = tab == MainTab.HOME,
+                selectedColor = selectedColor,
+                modifier = Modifier.lensSegment(lens, 0, TabCount),
+            ) {
+                selectTab(MainTab.HOME)
             }
-            // Opaque: at 95% the list's text showed through the tab labels.
-            .background(navBarColor)
-            .graphicsLayer { alpha = (1f - buttonsShown.value).coerceIn(0f, 1f) }
-            .navigationBarsPadding()
-            .clickableNoIndication(rememberInteractionSource()) {
-                // consume click
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Tab(
-            icon = R.drawable.ic_home,
-            name = stringResource(R.string.home),
-            selected = tab == MainTab.HOME,
-            selectedColor = FernTheme.palette[ColorToken.NavSelected]
-        ) {
-            selectTab(MainTab.HOME)
-        }
 
-        Spacer(Modifier.width(FAB_BUTTON_SIZE))
+            Spacer(Modifier.width(FabGap))
 
-        Tab(
-            icon = R.drawable.ic_accounts,
-            name = stringResource(R.string.accounts),
-            selected = tab == MainTab.ACCOUNTS,
-            selectedColor = FernTheme.palette[ColorToken.NavSelected]
-        ) {
-            selectTab(MainTab.ACCOUNTS)
+            Tab(
+                icon = R.drawable.ic_accounts,
+                name = stringResource(R.string.accounts),
+                selected = tab == MainTab.ACCOUNTS,
+                selectedColor = selectedColor,
+                modifier = Modifier.lensSegment(lens, 1, TabCount),
+            ) {
+                selectTab(MainTab.ACCOUNTS)
+            }
         }
     }
 
@@ -249,8 +307,8 @@ fun BoxWithConstraintsScope.BottomBar(
 
     // ------------------------------------ BUTTONS--------------------------------------------------
     val fabStartX = fernContext.screenWidth / 2 - FAB_BUTTON_SIZE.toDensityPx() / 2
-    val fabStartY = fernContext.screenHeight - navigationBarInset() -
-            30.dp.toDensityPx() - FAB_BUTTON_SIZE.toDensityPx()
+    val fabStartY = fernContext.screenHeight - navigationBarInset() - BarBottomMargin.toDensityPx() -
+            BarHeight.toDensityPx() - FAB_BUTTON_SIZE.toDensityPx() / 2 - FabRaise.toDensityPx()
 
     TransactionButtons(
         visible = menuOnScreen,
@@ -283,6 +341,8 @@ fun BoxWithConstraintsScope.BottomBar(
         paletteGradient(ColorToken.Fab)
     }
     val fabTint = if (expanded) UI.colors.gray.contentColor() else FernTheme.palette[ColorToken.Fab].contentColor()
+    val fabDark = fabGradient.startColor.isDarkTone()
+    val fabBrushes = rememberGlassBrushes()
     val fabDescription = stringResource(fabLabel(tab, expanded))
     val fabHiddenOffset = fernContext.screenHeight - fabStartY
     Row(
@@ -358,18 +418,28 @@ fun BoxWithConstraintsScope.BottomBar(
                     )
                 }
             }
-            .pressScale(fabInteraction)
-            .thenIf(!expanded) {
-                drawColoredShadow(
-                    color = fabGradient.startColor,
-                    borderRadius = 0.dp,
-                    shadowRadius = 16.dp,
-                    offsetX = 0.dp,
-                    offsetY = 8.dp
-                )
-            }
+            // Pushed down by the finger: smaller, a little wider and flatter, with its shadow lowered; the spring
+            // brings it back. The shadow is neutral: glass has a rim and depth, never a coloured glow (plan 6.1).
+            .pressScale(
+                fabInteraction,
+                elevation = if (expanded) 0.dp else 8.dp,
+                shape = UI.shapes.rFull,
+                squash = FabSquash,
+            )
             .clip(UI.shapes.rFull)
             .background(fabGradient.asHorizontalBrush(), UI.shapes.rFull)
+            // A drawn lens: the accent stays the surface, a sheen and the lit rim make it glass. Nothing is captured.
+            .drawBehind {
+                drawGlassLens(
+                    rect = Rect(0f, 0f, size.width, size.height),
+                    fill = Color.Transparent,
+                    // The sheen and rim follow the FAB's own colour: a light accent gets the light response.
+                    dark = fabDark,
+                    shadow = false,
+                    sheen = FabSheen,
+                    brushes = fabBrushes,
+                )
+            }
             .clickable(
                 interactionSource = fabInteraction,
                 indication = LocalIndication.current,
@@ -460,6 +530,25 @@ private fun TransactionButtons(
 
         val clickAreaWidth = fernContext.screenWidth / 3
 
+        // One animated value drives all four; each starts a little later than the one before (the same
+        // function runs backwards on close), so grabbing the menu mid-flight needs no extra state.
+        fun staggered(order: Int): () -> Float = {
+            if (MotionPreferences.reduceMotion) {
+                buttonsShownPercent()
+            } else {
+                FernMotion.staggered(buttonsShownPercent(), order, StaggerSteps)
+            }
+        }
+
+        val expenseStep = staggered(0)
+        val incomeStep = staggered(1)
+        val transferStep = staggered(2)
+        val plannedStep = staggered(3)
+        val expenseLive by remember { derivedStateOf { expenseStep() >= ActionLiveProgress } }
+        val incomeLive by remember { derivedStateOf { incomeStep() >= ActionLiveProgress } }
+        val transferLive by remember { derivedStateOf { transferStep() >= ActionLiveProgress } }
+        val plannedLive by remember { derivedStateOf { plannedStep() >= ActionLiveProgress } }
+
         FernOutlinedButton(
             modifier = Modifier
                 .layout { measurable, constraints ->
@@ -472,18 +561,22 @@ private fun TransactionButtons(
                     }
                 }
                 .padding(horizontal = 8.dp)
-                .graphicsLayer { alpha = buttonsShownPercent().coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = plannedStep().coerceIn(0f, 1f) }
+                .hiddenUntil(plannedLive)
                 .zIndex(200f),
             iconStart = R.drawable.ic_planned_payments,
             text = stringResource(R.string.add_planned_payment),
-            solidBackground = true
+            solidBackground = true,
+            // Fading in or out it is not a button yet (or any more): no taps, no reader focus.
+            enabled = plannedLive,
         ) {
             onAddPlannedPayment()
         }
 
         // Add INCOME ------------------------------------------------------------------------------
         AddIncomeButton(
-            buttonsShownPercent = buttonsShownPercent,
+            buttonsShownPercent = incomeStep,
+            live = incomeLive,
             fabStartX = fabStartX,
             fabStartY = fabStartY,
             buttonLeftX = buttonLeftX,
@@ -495,7 +588,8 @@ private fun TransactionButtons(
 
         // Add EXPENSE ------------------------------------------------------------------------------
         AddExpenseButton(
-            buttonsShownPercent = buttonsShownPercent,
+            buttonsShownPercent = expenseStep,
+            live = expenseLive,
             fabStartX = fabStartX,
             fabStartY = fabStartY,
             buttonCenterY = buttonCenterY,
@@ -506,7 +600,8 @@ private fun TransactionButtons(
 
         // Add TRANSFER ----------------------------------------------------------------------------
         AddTransferButton(
-            buttonsShownPercent = buttonsShownPercent,
+            buttonsShownPercent = transferStep,
+            live = transferLive,
             fabStartX = fabStartX,
             fabStartY = fabStartY,
             buttonRightX = buttonRightX,
@@ -526,6 +621,8 @@ private fun AddIncomeButton(
     buttonLeftX: Float,
     sideButtonsY: Float,
     clickAreaWidth: Int,
+    // False while the action is still parked under the +, or fading away: it can't be tapped or read then.
+    live: Boolean,
     onAddIncome: () -> Unit,
 ) {
     FernCircleButton(
@@ -548,12 +645,15 @@ private fun AddIncomeButton(
                 }
             }
             .size(FAB_BUTTON_SIZE)
+            .hiddenUntil(live)
             .zIndex(200f),
         icon = R.drawable.ic_income,
         contentDescription = stringResource(R.string.add_income),
         backgroundGradient = gradientIncome(),
         tint = FernTheme.palette[ColorToken.Income].contentColor(),
-        onClick = onAddIncome
+        onClick = {
+            if (live) onAddIncome()
+        }
     )
 
     Text(
@@ -569,7 +669,7 @@ private fun AddIncomeButton(
                 }
             }
             .graphicsLayer { alpha = buttonsShownPercent().coerceIn(0f, 1f) }
-            .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
+            .liveClickable(rememberInteractionSource(), live, Role.Button) {
                 onAddIncome()
             }
             .zIndex(200f),
@@ -599,7 +699,7 @@ private fun AddIncomeButton(
                 }
             }
             .zIndex(199f)
-            .clickableNoIndication(rememberInteractionSource()) {
+            .liveClickable(rememberInteractionSource(), live) {
                 onAddIncome()
             }
     )
@@ -612,6 +712,8 @@ private fun AddExpenseButton(
     fabStartY: Float,
     buttonCenterY: Float,
     clickAreaWidth: Int,
+    // False while the action is still parked under the +, or fading away: it can't be tapped or read then.
+    live: Boolean,
     onAddExpense: () -> Unit,
 ) {
     FernCircleButton(
@@ -634,13 +736,16 @@ private fun AddExpenseButton(
                 }
             }
             .size(FAB_BUTTON_SIZE)
+            .hiddenUntil(live)
             .zIndex(200f),
         icon = R.drawable.ic_expense,
         contentDescription = stringResource(R.string.add_expense),
         backgroundGradient = gradientExpenses(),
         horizontalGradient = false,
         tint = FernTheme.palette.let { it[it.expenseInk()] }.contentColor(),
-        onClick = onAddExpense
+        onClick = {
+            if (live) onAddExpense()
+        }
     )
 
     Text(
@@ -656,7 +761,7 @@ private fun AddExpenseButton(
                 }
             }
             .graphicsLayer { alpha = buttonsShownPercent().coerceIn(0f, 1f) }
-            .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
+            .liveClickable(rememberInteractionSource(), live, Role.Button) {
                 onAddExpense()
             }
             .zIndex(200f),
@@ -686,7 +791,7 @@ private fun AddExpenseButton(
                 }
             }
             .zIndex(199f)
-            .clickableNoIndication(rememberInteractionSource()) {
+            .liveClickable(rememberInteractionSource(), live) {
                 onAddExpense()
             }
     )
@@ -700,6 +805,8 @@ private fun AddTransferButton(
     buttonRightX: Float,
     sideButtonsY: Float,
     clickAreaWidth: Int,
+    // False while the action is still parked under the +, or fading away: it can't be tapped or read then.
+    live: Boolean,
     onAddTransfer: () -> Unit,
 ) {
     FernCircleButton(
@@ -722,12 +829,15 @@ private fun AddTransferButton(
                 }
             }
             .size(FAB_BUTTON_SIZE)
+            .hiddenUntil(live)
             .zIndex(200f),
         icon = R.drawable.ic_transfer,
         contentDescription = stringResource(R.string.transfer),
         backgroundGradient = GradientTransfer,
         tint = FernTheme.palette[ColorToken.Transfer].contentColor(),
-        onClick = onAddTransfer
+        onClick = {
+            if (live) onAddTransfer()
+        }
     )
 
     Text(
@@ -743,7 +853,7 @@ private fun AddTransferButton(
                 }
             }
             .graphicsLayer { alpha = buttonsShownPercent().coerceIn(0f, 1f) }
-            .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
+            .liveClickable(rememberInteractionSource(), live, Role.Button) {
                 onAddTransfer()
             }
             .zIndex(200f),
@@ -773,7 +883,7 @@ private fun AddTransferButton(
                 }
             }
             .zIndex(199f)
-            .clickableNoIndication(rememberInteractionSource()) {
+            .liveClickable(rememberInteractionSource(), live) {
                 onAddTransfer()
             }
     )
@@ -785,28 +895,30 @@ private fun RowScope.Tab(
     name: String,
     selected: Boolean,
     selectedColor: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     val tint by animateColorAsState(
         targetValue = if (selected) selectedColor else FernTheme.palette[ColorToken.NavUnselected],
         animationSpec = FernMotion.standard(FernMotion.Duration.Short),
         label = "tab_tint",
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .weight(1f)
-            .pressScale(interactionSource)
-            .clip(UI.shapes.rFull)
+            .fillMaxHeight()
+            // Touches go to the bar's lens, which also picks the tab. A keyboard or D-pad focuses a tab and
+            // Enter, Space or the centre key picks it; TalkBack and switch access use the click action below.
             // Announced as "<name>, Tab, Selected/Not selected"; descendants are merged.
-            .selectable(
-                selected = selected,
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .padding(top = 12.dp, bottom = 16.dp)
+            .lensFocusable { onClick() }
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                this.selected = selected
+                this.onClick {
+                    onClick()
+                    true
+                }
+            }
             .testTag(name.lowercase()),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically

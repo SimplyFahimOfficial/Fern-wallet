@@ -19,13 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,6 +59,8 @@ import com.fernwallet.navigation.FernPreview
 import com.fernwallet.navigation.ReportScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.navigation.screenScopedViewModel
+import com.fernwallet.ui.glass.FloatingBarMetrics
+import com.fernwallet.ui.glass.hideBarsOnScroll
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.amount.ProvideAmountPrivacy
@@ -254,6 +251,7 @@ fun BoxWithConstraintsScope.HomeUi(
                 skipAllModalVisible = true
             },
             onBarsVisibleChange = onBarsVisibleChange,
+            barsActive = tabSelected,
             onDeleteTransaction = { onEvent(HomeEvent.DeleteTransaction(it)) },
             // While a hidden balance is shown for a moment the eye hides it again; otherwise it flips the setting.
             onToggleHideBalance = {
@@ -376,6 +374,8 @@ fun HomeLazyColumn(
     onSkipAllTransactions: (List<Transaction>) -> Unit,
     modifier: Modifier = Modifier,
     onBarsVisibleChange: (Boolean) -> Unit = {},
+    // Home stays composed under the Accounts tab: only the tab on screen may show or hide the bar.
+    barsActive: Boolean = true,
     onDeleteTransaction: (Transaction) -> Unit = {},
     onToggleHideBalance: () -> Unit = {},
     animateInitialHistory: Boolean = true,
@@ -403,48 +403,25 @@ fun HomeLazyColumn(
         if (from != null && to != null && from != to) motion.slideIn(fromLeft = to < from)
     }
 
-    val currentOnSetExpand by rememberUpdatedState(onSetExpand)
-    val currentOnBarsVisibleChange by rememberUpdatedState(onBarsVisibleChange)
-    val nestedScrollConnection = remember(listState) {
-        object : NestedScrollConnection {
-            private var lastExpanded: Boolean? = null
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset {
-                // Called for every scroll delta (several per frame while flinging): only report
-                // changes. Expanded means "at the very top", not "an item edge is at the top",
-                // which used to collapse and re-expand the header repeatedly mid-scroll.
-                val expanded = listState.firstVisibleItemIndex == 0 &&
-                    listState.firstVisibleItemScrollOffset == 0
-                if (expanded != lastExpanded) {
-                    lastExpanded = expanded
-                    currentOnSetExpand(expanded)
-                }
-                // Bottom bar and +: hide while reading down, back on any scroll up or at the top.
-                // Reported on every delta; the receiver's state ignores repeats of the same value.
-                when {
-                    expanded || consumed.y > BarsToggleDeltaPx -> currentOnBarsVisibleChange(true)
-                    consumed.y < -BarsToggleDeltaPx -> currentOnBarsVisibleChange(false)
-                }
-                return super.onPostScroll(consumed, available, source)
-            }
-        }
-    }
-
     val timeProvider = LocalTimeProvider.current
     val timeConverter = LocalTimeConverter.current
     val timeFormatter = LocalTimeFormatter.current
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
+            // The same rule as the Accounts tab: the bottom bar and + hide while reading down, show on scroll up.
+            // Expanded means "at the very top", not "an item edge is at the top", which used to collapse and
+            // re-expand the header repeatedly mid-scroll.
+            .hideBarsOnScroll(
+                listState = listState,
+                active = barsActive,
+                onBarsVisibleChange = onBarsVisibleChange,
+                onAtTopChange = onSetExpand,
+            )
             .testTag("home_lazy_column"),
         state = listState,
         // The last row clears the bottom bar and the + button that overlaps it.
-        contentPadding = PaddingValues(bottom = BottomBarClearance),
+        contentPadding = PaddingValues(bottom = FloatingBarMetrics.ContentClearance),
     ) {
         item(key = "home_cashflow", contentType = "home_cashflow") {
             CashFlowInfo(
@@ -511,11 +488,6 @@ fun HomeLazyColumn(
     }
 }
 
-// Bottom bar (~52dp) plus the + button rising 30dp above it, plus breathing room. The system
-// navigation bar is already excluded by Home's systemBarsPadding.
-private val BottomBarClearance = 104.dp
-private const val BarsToggleDeltaPx = 4f
-
 // shortcut: process-wide, so the entrance plays once per app start, not on every return to Home
 // (the screen's own state doesn't survive navigating away); move to saved state if that changes.
 private var homeEntrancePlayed = false
@@ -549,6 +521,11 @@ fun BoxWithConstraintsScope.HomeSampleUi(
     tabSelected: Boolean = true,
     // The optional one-line rows (DSN-03), with enough sample rows to show how many fit.
     compactRows: Boolean = false,
+    // UI tests: sample transactions that were deleted (their rows are left out) and what Home does with its events,
+    // so a test can delete, undo and scroll the real list with real gestures.
+    deleted: Set<java.util.UUID> = emptySet(),
+    onEvent: (HomeEvent) -> Unit = {},
+    onBarsVisibleChange: (Boolean) -> Unit = {},
 ) {
     val everyday = com.fernwallet.legacy.datamodel.Account(
         name = "Everyday",
@@ -630,7 +607,7 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                         3,
                         title = "Salary"
                     ),
-                ).plus(more).toImmutableList(),
+                ).plus(more).filterNot { it is Transaction && it.id in deleted }.toImmutableList(),
                 stats = IncomeExpensePair(
                     income = BigDecimal("4750.00"),
                     expense = BigDecimal("1868.32"),
@@ -656,7 +633,8 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                 isLoaded = true,
                 missingRates = persistentListOf(),
             ),
-            onEvent = {},
+            onEvent = onEvent,
+            onBarsVisibleChange = onBarsVisibleChange,
             initialPeriodModalOpen = overlay == HomeSampleOverlay.PeriodPicker,
             initialMoreMenuExpanded = if (overlay.isMoreMenu) true else null,
             tabSelected = tabSelected,

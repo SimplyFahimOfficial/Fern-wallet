@@ -9,6 +9,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fernwallet.accounts.AccountsTab
@@ -24,6 +25,9 @@ import com.fernwallet.navigation.EditPlannedScreen
 import com.fernwallet.navigation.EditTransactionScreen
 import com.fernwallet.navigation.MainScreen
 import com.fernwallet.navigation.navigation
+import com.fernwallet.ui.glass.glassSource
+import com.fernwallet.ui.glass.rememberGlassState
+import com.fernwallet.ui.glass.rememberGlassTier
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.fernwallet.wallet.ui.theme.modal.edit.AccountModal
 import com.fernwallet.wallet.ui.theme.modal.edit.AccountModalData
@@ -78,18 +82,28 @@ private fun BoxWithConstraintsScope.UI(
     fabExtended: Boolean = false,
     onFabLabelSeen: () -> Unit = {},
 ) {
-    // Home hides the bar while scrolling down; any other tab always shows it.
-    var homeBarsVisible by remember { mutableStateOf(true) }
+    // Home and Accounts hide the bar and + while reading down and show them on scroll up (one rule, one value).
+    val bars = rememberTabBarsVisibility(tab)
+    // One backdrop for the screen: the tabs are what the bar's glass samples (nothing else, never the lock screen).
+    val glass = rememberGlassState()
+    val glassTier = rememberGlassTier()
     MainTabs(
+        sourceModifier = Modifier.glassSource(glass, glassTier),
         tab = tab,
         home = {
             HomeTab(
                 modifier = it,
                 selected = tab == MainTab.HOME,
-                onBarsVisibleChange = { visible -> homeBarsVisible = visible },
+                onBarsVisibleChange = bars::onChange,
             )
         },
-        accounts = { AccountsTab(modifier = it, selected = tab == MainTab.ACCOUNTS) },
+        accounts = {
+            AccountsTab(
+                modifier = it,
+                selected = tab == MainTab.ACCOUNTS,
+                onBarsVisibleChange = bars::onChange,
+            )
+        },
     )
 
     var accountModalData: AccountModalData? by remember { mutableStateOf(null) }
@@ -135,9 +149,11 @@ private fun BoxWithConstraintsScope.UI(
 
         // On the Accounts tab the + offers an account or a credit card.
         showAddAccountModal = { addMenuVisible = true },
-        barsVisible = tab != MainTab.HOME || homeBarsVisible,
+        barsVisible = bars.visible,
         fabExtended = fabExtended,
         onFabLabelSeen = onFabLabelSeen,
+        glass = glass,
+        glassTier = glassTier,
     )
 
     if (addMenuVisible) {
