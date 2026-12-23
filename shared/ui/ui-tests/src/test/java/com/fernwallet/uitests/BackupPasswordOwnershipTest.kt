@@ -29,12 +29,15 @@ import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 /**
  * Who owns a password, and when it is wiped. The dialogs wipe their own arrays as they leave the screen, which is
  * before the
  * file picker returns or the background change runs; what they hand over must be a copy that survives that.
  */
+// A phone-sized screen: the dialog keeps its margin, so on the default 470 dp one the switches sit under its buttons.
+@Config(qualifiers = "w393dp-h900dp-xhdpi")
 @RunWith(AndroidJUnit4::class)
 class BackupPasswordOwnershipTest {
     @get:Rule

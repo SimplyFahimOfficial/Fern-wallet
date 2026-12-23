@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,7 +76,7 @@ private fun PickOne(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -105,7 +105,7 @@ private fun PickOne(
 private fun TagsDialog(tags: List<ChoiceOption>, onDismiss: () -> Unit, onConfirm: (Set<String>, Set<String>) -> Unit) {
     var add by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var remove by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.selection_tags)) },
         text = {

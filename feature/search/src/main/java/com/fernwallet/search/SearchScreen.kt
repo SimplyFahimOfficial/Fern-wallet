@@ -2,6 +2,7 @@
 
 package com.fernwallet.search
 
+import com.fernwallet.ui.component.listItemMotion
 import android.content.res.Resources
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -237,7 +238,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.recentSearches(
     items(recent.size, key = { "recent_${recent[it]}" }) { index ->
         val query = recent[index]
         Row(
-            modifier = Modifier
+            modifier = listItemMotion()
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clickable(role = Role.Button) { onPick(query) }
@@ -455,7 +456,7 @@ private const val NoCategoryKey = ""
 @Composable
 private fun SaveDialog(dismiss: () -> Unit, onSave: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.search_save_as_report)) },
         text = {
@@ -525,7 +526,7 @@ private fun PeriodDialog(dismiss: () -> Unit, onPick: (TimePeriod) -> Unit) {
         R.string.filter_period_last_12_months to
             TimePeriod(lastNRange = LastNTimeRange(12, com.fernwallet.data.model.IntervalType.MONTH)),
     )
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.filter_period_title)) },
         text = {

@@ -1,13 +1,9 @@
 package com.fernwallet.piechart
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
-import android.view.MotionEvent
-import android.view.View
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,23 +13,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import com.fernwallet.base.legacy.toEpochMilli
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.data.model.Category
 import com.fernwallet.data.model.CategoryId
 import com.fernwallet.data.model.primitive.ColorInt
 import com.fernwallet.data.model.primitive.NotBlankTrimmedString
 import com.fernwallet.design.l0_system.UI
+import com.fernwallet.design.system.motion.FernMotion
+import com.fernwallet.design.system.motion.MotionPreferences
 import com.fernwallet.legacy.utils.drawColoredShadow
-import com.fernwallet.legacy.utils.timeNowUTC
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.Black
 import com.fernwallet.wallet.ui.theme.Gradient
@@ -45,14 +53,68 @@ import com.fernwallet.wallet.ui.theme.components.FernIcon
 import com.fernwallet.wallet.ui.theme.toComposeColor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import timber.log.Timber
+import java.util.Locale
 import java.util.UUID
-import kotlin.math.acos
-import kotlin.math.sqrt
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 const val PIE_CHART_RADIUS_DP = 128
-const val RADIUS_DP = 112f
 
+private const val DimmedAlpha = 0.15f
+private const val FullCircle = 360f
+private const val Percent = 100.0
+private val SelectedLift = 6.dp
+
+/** One category's wedge: [start] and [sweep] in degrees, clockwise from 12 o'clock. */
+@Stable
+internal class PieSlice(val key: Any, val category: Category?, val start: Float, val sweep: Float, val percent: Double)
+
+/**
+ * The wedges of [amounts] in the given order. Only finite amounts above zero count: a zero, negative or missing
+ * amount has no share of a circle, and an empty or all-zero set gives no wedges at all (never a NaN angle).
+ */
+internal fun pieSlices(amounts: List<CategoryAmount>): List<PieSlice> {
+    val positive = amounts.filter { it.amount.isFinite() && it.amount > 0.0 }
+    val total = positive.sumOf { it.amount }
+    if (total <= 0.0) return emptyList()
+    var start = 0f
+    return positive.map { item ->
+        val share = item.amount / total
+        val sweep = (FullCircle * share).toFloat()
+        PieSlice(
+            key = item.category?.id ?: NoCategoryKey,
+            category = item.category,
+            start = start,
+            sweep = sweep,
+            percent = share * Percent,
+        ).also { start += sweep }
+    }
+}
+
+private object NoCategoryKey
+
+/**
+ * The wedge a touch at [x], [y] (relative to the circle's centre, y down) lands on, or null outside the circle or
+ * on no wedge. Angles are measured clockwise from 12 o'clock.
+ */
+internal fun pieHit(slices: List<PieSlice>, x: Float, y: Float, radius: Float): PieSlice? {
+    if (hypot(x, y) > radius) return null
+    var degrees = Math.toDegrees(atan2(y.toDouble(), x.toDouble())).toFloat() + QuarterTurn
+    if (degrees < 0f) degrees += FullCircle
+    return slices.firstOrNull { degrees >= it.start && degrees < it.start + it.sweep }
+}
+
+private const val QuarterTurn = 90f
+
+/**
+ * The category pie, drawn with Compose: the wedges sweep in clockwise when it first appears, reshape when the
+ * data changes, and the selected wedge lifts while the others dim. A tap on a wedge reports its category (null
+ * for the unspecified one or for nothing). It describes itself for screen readers by name and percentage only,
+ * never by amount, so hidden amounts stay hidden; each wedge is also a custom action that selects it. With
+ * "Remove animations" everything is drawn in its final state.
+ */
 @Composable
 fun PieChart(
     type: TransactionType,
@@ -61,11 +123,50 @@ fun PieChart(
     modifier: Modifier = Modifier,
     onCategoryClick: (Category?) -> Unit = {}
 ) {
+    val slices = remember(categoryAmounts) { pieSlices(categoryAmounts.sortedByDescending { it.amount }) }
+    val colors = remember(slices) {
+        slices.associate { it.key to (it.category?.color?.value?.toComposeColor() ?: Gray) }
+    }
+    val selectedKey: Any? = selectedCategory?.category?.id
+    val unspecified = stringResource(R.string.unspecified)
+    val labels = remember(slices, unspecified) {
+        slices.map { "${it.category?.name?.value ?: unspecified} ${percentText(it.percent)}" }
+    }
+    val latestClick by rememberUpdatedState(onCategoryClick)
+
+    // Starts finished and sweeps in from the first effect, so a screenshot or preview shows the whole chart.
+    val entry = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        if (!MotionPreferences.reduceMotion) {
+            entry.snapTo(0f)
+            entry.animateTo(1f, FernMotion.standard(FernMotion.Duration.Max))
+        }
+    }
+
+    // The wedges ease from where they were to where the new data puts them.
+    val morph = remember { Animatable(1f) }
+    val layout = remember { PieLayout(slices) }
+    LaunchedEffect(slices) {
+        layout.retarget(slices, morph.value)
+        morph.snapTo(0f)
+        morph.animateTo(1f, FernMotion.Springs.surface())
+    }
+
+    // The selection dims the others and lifts its wedge, easing from the previous selection.
+    val select = remember { Animatable(1f) }
+    val selection = remember { PieSelection(selectedKey) }
+    LaunchedEffect(selectedKey) {
+        selection.retarget(selectedKey)
+        select.snapTo(0f)
+        select.animateTo(1f, FernMotion.standard(FernMotion.Duration.Short))
+    }
+
+    val lift = with(LocalDensity.current) { SelectedLift.toPx() }
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        AndroidView(
+        Canvas(
             modifier = Modifier
                 .size((PIE_CHART_RADIUS_DP * 2).dp)
                 .drawColoredShadow(
@@ -82,18 +183,41 @@ fun PieChart(
                     ).asVerticalBrush(),
                     shape = CircleShape
                 )
-                .padding(all = 16.dp),
-            factory = {
-                PieChartView(it)
-            },
-            update = { view ->
-                view.display(
-                    categoryAmounts = categoryAmounts.sortedByDescending { it.amount },
-                    selectedCategory = selectedCategory,
-                    onCategoryClicked = onCategoryClick
+                .padding(all = 16.dp)
+                .semantics {
+                    contentDescription = labels.joinToString(", ")
+                    customActions = slices.mapIndexed { index, slice ->
+                        CustomAccessibilityAction(labels[index]) {
+                            latestClick(slice.category)
+                            true
+                        }
+                    }
+                }
+                .pointerInput(slices) {
+                    detectTapGestures { tap ->
+                        val radius = size.width / 2f
+                        latestClick(pieHit(slices, tap.x - radius, tap.y - size.height / 2f, radius)?.category)
+                    }
+                },
+        ) {
+            val visible = FullCircle * entry.value
+            val diameter = Size(size.minDimension, size.minDimension)
+            for (slice in layout.targets) {
+                val start = layout.start(slice, morph.value)
+                val sweep = (visible - start).coerceIn(0f, layout.sweep(slice, morph.value))
+                if (sweep <= 0f) continue
+                val raise = selection.lift(slice.key, select.value) * lift
+                val middle = Math.toRadians((start + sweep / 2f - QuarterTurn).toDouble())
+                drawArc(
+                    color = colors[slice.key]?.copy(alpha = selection.alpha(slice.key, select.value)) ?: Gray,
+                    startAngle = start - QuarterTurn,
+                    sweepAngle = sweep,
+                    useCenter = true,
+                    topLeft = Offset(cos(middle).toFloat() * raise, sin(middle).toFloat() * raise),
+                    size = diameter,
                 )
             }
-        )
+        }
 
         FernIcon(
             modifier = Modifier
@@ -107,174 +231,49 @@ fun PieChart(
     }
 }
 
-private class PieChartView(context: Context) : View(context) {
-    private var categoryAmounts = emptyList<CategoryAmount>()
-    private var paints = mapOf<Category?, Paint>()
-    private var totalAmount = 0.0
+private fun percentText(percent: Double): String = String.format(Locale.getDefault(), "%.1f%%", percent)
 
-    val rectangle = RectF(
-        0f,
-        0f,
-        com.fernwallet.legacy.utils.convertDpToPixel(context, 2 * RADIUS_DP),
-        com.fernwallet.legacy.utils.convertDpToPixel(context, 2 * RADIUS_DP)
-    )
+/**
+ * The wedges being drawn and where each came from, so new data eases from what was on screen. Plain fields, read
+ * while drawing: the morph's own animated value is what invalidates the drawing.
+ */
+@Stable
+internal class PieLayout(initial: List<PieSlice>) {
+    var targets: List<PieSlice> = initial
+        private set
+    private var from = HashMap<Any, FloatArray>()
 
-    var onCategoryClicked: (Category?) -> Unit = {}
-
-    fun display(
-        categoryAmounts: List<CategoryAmount>,
-        selectedCategory: SelectedCategory?,
-        onCategoryClicked: (Category?) -> Unit
-    ) {
-        this.onCategoryClicked = onCategoryClicked
-
-        this.categoryAmounts = categoryAmounts
-        this.totalAmount = categoryAmounts.sumOf { it.amount }
-
-        this.paints = categoryAmounts
-            .map {
-                val category = it.category
-                val categoryColor = category?.color?.value?.toComposeColor() ?: Gray
-                val color = if (selectedCategory == null) {
-                    categoryColor
-                } else {
-                    if (selectedCategory.category == category) {
-                        categoryColor
-                    } else {
-                        categoryColor.copy(
-                            alpha = 0.15f
-                        )
-                    }
-                }
-
-                category to paintFor(
-                    color = color
-                )
-            }
-            .toMap()
-
-        invalidate()
+    /** [t] is how far the running morph had got; the next one starts from what that showed. */
+    fun retarget(next: List<PieSlice>, t: Float) {
+        val shown = HashMap<Any, FloatArray>(targets.size)
+        for (old in targets) shown[old.key] = floatArrayOf(start(old, t), sweep(old, t))
+        from = shown
+        targets = next
     }
 
-    private fun paintFor(color: Color): Paint {
-        return Paint().apply {
-            this.color = color.toArgb()
-            this.strokeWidth = com.fernwallet.legacy.utils.convertDpToPixel(context, 2f)
-            this.strokeCap = Paint.Cap.ROUND
-            this.strokeJoin = Paint.Join.ROUND
-            this.isAntiAlias = true
-        }
+    fun start(slice: PieSlice, t: Float): Float =
+        from[slice.key]?.let { it[0] + (slice.start - it[0]) * t } ?: slice.start
+
+    // A wedge that wasn't there grows from nothing.
+    fun sweep(slice: PieSlice, t: Float): Float =
+        from[slice.key]?.let { it[1] + (slice.sweep - it[1]) * t } ?: (slice.sweep * t)
+}
+
+/** Which wedge is selected, now and before, to ease the dimming and the lift between the two. */
+@Stable
+internal class PieSelection(private var current: Any?) {
+    private var previous: Any? = current
+
+    fun retarget(next: Any?) {
+        previous = current
+        current = next
     }
 
-    private val zones = mutableListOf<Zone>()
+    private fun alphaOf(selected: Any?, key: Any): Float = if (selected == null || selected == key) 1f else DimmedAlpha
+    private fun liftOf(selected: Any?, key: Any): Float = if (selected == key) 1f else 0f
 
-    override fun onDraw(canvas: Canvas) {
-        var startAngle = -90.0
-
-        zones.clear()
-
-        for (categoryAmount in categoryAmounts) {
-            val paint = paints[categoryAmount.category] ?: continue
-            val amount = categoryAmount.amount
-
-            if (amount == 0.0) continue
-
-            val percent = amount / totalAmount
-            val sweepAngle = 360 * percent
-
-            zones.add(
-                Zone(
-                    startAngle = startAngle,
-                    endAngle = startAngle + sweepAngle,
-                    category = categoryAmount.category
-                )
-            )
-
-            canvas.drawArc(
-                rectangle,
-                startAngle.toFloat(),
-                sweepAngle.toFloat(),
-                true,
-                paint
-            ) // draw
-
-            startAngle += sweepAngle
-        }
-    }
-
-    private var startClickTime = 0L
-
-    @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.action) {
-            MotionEvent.ACTION_DOWN -> {
-                startClickTime = timeNowUTC().toEpochMilli()
-            }
-
-            MotionEvent.ACTION_UP -> {
-                val clickDuration: Long =
-                    timeNowUTC().toEpochMilli() - startClickTime
-                if (clickDuration < MAX_CLICK_DURATION) {
-                    val touchX = event.x
-                    val touchY = event.y
-
-                    val centerX = width / 2f
-                    val centerY = height / 2f
-                    Timber.d("click: x = $touchX, y = $touchY (width = $width, height = $height)")
-
-                    val angle = getAngle(
-                        touchX = touchX,
-                        touchY = touchY,
-                        centerX = centerX,
-                        centerY = centerY
-                    )
-
-                    Timber.d("degrees = $angle")
-
-                    val clickedCategory = zones
-                        .firstOrNull { zone ->
-                            zone.contains(angle = angle)
-                        }?.category
-                    Timber.i("clicked category = ${clickedCategory?.name}")
-
-                    onCategoryClicked(clickedCategory)
-                }
-            }
-        }
-        return true
-    }
-
-    private fun getAngle(
-        touchX: Float,
-        touchY: Float,
-        centerX: Float,
-        centerY: Float
-    ): Double {
-        val angle: Double
-        val x2 = touchX - centerX
-        val y2 = touchY - centerY
-        val d1 = sqrt((centerY * centerY).toDouble())
-        val d2 = sqrt((x2 * x2 + y2 * y2).toDouble())
-        angle = if (touchX >= centerX) {
-            Math.toDegrees(acos((-centerY * y2) / (d1 * d2)))
-        } else {
-            360 - Math.toDegrees(acos((-centerY * y2) / (d1 * d2)))
-        }
-        return angle - 90.0
-    }
-
-    companion object {
-        private const val MAX_CLICK_DURATION = 200
-    }
-
-    private data class Zone(
-        val startAngle: Double,
-        val endAngle: Double,
-        val category: Category?
-    ) {
-        fun contains(angle: Double): Boolean =
-            angle > startAngle && angle < endAngle
-    }
+    fun alpha(key: Any, t: Float): Float = alphaOf(previous, key) + (alphaOf(current, key) - alphaOf(previous, key)) * t
+    fun lift(key: Any, t: Float): Float = liftOf(previous, key) + (liftOf(current, key) - liftOf(previous, key)) * t
 }
 
 @Preview

@@ -1,5 +1,6 @@
 package com.fernwallet.legacy.ui.component.account
 
+import com.fernwallet.ui.sheet.FernSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,11 +25,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -75,10 +74,9 @@ fun AccountBackgroundSheet(
 ) {
     // Every control but the gallery makes a custom background, which replaces a design.
     val custom: (AccountAppearance) -> Unit = { onChange(it.copy(backgroundDesign = null)) }
-    ModalBottomSheet(
+    FernSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
             Modifier

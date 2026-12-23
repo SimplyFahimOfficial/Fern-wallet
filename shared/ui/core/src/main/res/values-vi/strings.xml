@@ -177,7 +177,6 @@
     <string name="import_backup_file">Tải lên tệp sao lưu</string>
     <string name="start_fresh">Bắt đầu</string>
     <string name="planned_payment_confirm_deletion_description">Việc xóa khoản thanh toán theo kế hoạch này sẽ xóa tất cả các giao dịch chưa thanh toán có liên quan (giao dịch sắp tới hoặc quá hạn).</string>
-    <string name="set_payment_type">Đặt loại thanh toán</string>
     <string name="planned_start_at">Kế hoạch bắt đầu từ</string>
     <string name="repeats_every">LẶP LẠI MỖI %1$d %2$s</string>
     <string name="deleted">đã xóa</string>
@@ -273,7 +272,6 @@
     <string name="left_to_spend">Số dư còn lại</string>
     <string name="budget_exceeded_by">Vượt quá ngân sách</string>
     <string name="buffer_exceeded_by">Vượt quá phần dự trữ</string>
-    <string name="set_transaction_type">Đặt loại giao dịch</string>
     <string name="transfer">Chuyển tài khoản</string>
     <string name="selected_text">Đã chọn</string>
     <string name="search_currency">Tìm kiếm (USD, EUR, GBP, BTC, etc.)</string>

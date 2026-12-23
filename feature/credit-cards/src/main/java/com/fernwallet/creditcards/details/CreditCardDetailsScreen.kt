@@ -13,9 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernConfirmDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,44 +145,35 @@ internal fun CreditCardDetailsUi(
     }
 
     if (confirmClose) {
-        AlertDialog(
-            onDismissRequest = { confirmClose = false },
-            title = { Text(stringResource(R.string.cc_close_card_title)) },
-            text = { Text(stringResource(R.string.cc_close_card_text)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClose = false
-                    onEvent(CardDetailsEvent.SetStatus(CardStatus.CLOSED))
-                }) { Text(stringResource(R.string.cc_close_card)) }
+        FernConfirmDialog(
+            title = stringResource(R.string.cc_close_card_title),
+            message = stringResource(R.string.cc_close_card_text),
+            confirmLabel = stringResource(R.string.cc_close_card),
+            dismissLabel = stringResource(R.string.cc_cancel),
+            onDismiss = { confirmClose = false },
+            onConfirm = {
+                confirmClose = false
+                onEvent(CardDetailsEvent.SetStatus(CardStatus.CLOSED))
             },
-            dismissButton = {
-                TextButton(onClick = { confirmClose = false }) { Text(stringResource(R.string.cc_cancel)) }
-            }
         )
     }
     if (confirmDelete) {
         val paymentTitle = stringResource(R.string.cc_deleted_card_payment, state.name)
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.cc_delete_card_title)) },
-            text = {
-                Text(
-                    pluralStringResource(
-                        R.plurals.cc_delete_card_text,
-                        state.transactionCount,
-                        state.transactionCount
-                    )
-                )
+        FernConfirmDialog(
+            title = stringResource(R.string.cc_delete_card_title),
+            message = pluralStringResource(
+                R.plurals.cc_delete_card_text,
+                state.transactionCount,
+                state.transactionCount,
+            ),
+            confirmLabel = stringResource(R.string.cc_delete_permanently),
+            dismissLabel = stringResource(R.string.cc_cancel),
+            destructive = true,
+            onDismiss = { confirmDelete = false },
+            onConfirm = {
+                confirmDelete = false
+                onEvent(CardDetailsEvent.Delete(paymentTitle))
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onEvent(CardDetailsEvent.Delete(paymentTitle))
-                }) { Text(stringResource(R.string.cc_delete_permanently), color = Red) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cc_cancel)) }
-            }
         )
     }
 }

@@ -5,6 +5,25 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Sheets, dialogs, editor type, cards, search, charts and lists (redesign PR 3)
+- **One bottom sheet.** The legacy modals and the former Material sheets (add account, bank picker, import from a
+  website, card background, icon colour, appearance reset) share one drag, spring and scrim. A back swipe shrinks the
+  sheet and the scrim as you swipe; cancelling it springs the sheet back and closes nothing.
+- **One dialog.** Confirmations and forms scale and fade in over a fading scrim and leave the same way. A confirm runs
+  once, after the exit, however often it is tapped; cancelling, tapping outside and back never confirm.
+- **Transaction type is inline.** Income, Expense and Transfer (Income and Expense for planned payments) are a segmented
+  control under the toolbar instead of a sheet. Switching keeps what you typed; the "To" account row opens and closes.
+- **Shared elements.** Category cards grow into their transaction list and loan cards into the loan, like account,
+  credit card and transaction cards.
+- **Cards.** Account and credit cards give a soft sheen under the finger and a small press; a long press opens a
+  menu with actions the screen already had (Open, Reorder, Edit card).
+- **Search.** The search field grows out of its icon; the clear button fades in with the first letter.
+- **Pie chart** is drawn with Compose: wedges sweep in, reshape with the data and lift when selected. Zero, negative
+  and missing amounts draw nothing; the description holds names and percentages only, so hidden amounts stay hidden.
+- **Lists.** Accounts, credit cards, categories, loans, budgets and recent searches animate insertions, removals and
+  reordering, and only those (not scrolling).
+- **Removed** unused `FernLineChart`, `MonthPickerModal`, `FernSwitch` and the transaction type sheet.
+
 ### Floating glass bar and lens controls (redesign PR 2)
 - **The bottom bar floats.** A rounded capsule with a sliding glass lens under the selected tab: drag it across the
   tabs or tap; it swells while held, stretches with its speed and settles with a small bounce. Home keeps hiding it

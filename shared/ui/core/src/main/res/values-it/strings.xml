@@ -178,7 +178,6 @@
     <string name="import_backup_file">Importa un file di backup</string>
     <string name="start_fresh">Inizia da zero</string>
     <string name="planned_payment_confirm_deletion_description">L\'eliminazione di questo pagamento pianificato eliminerà anche tutte le transazioni associate non pagate in arrivo o in ritardo.</string>
-    <string name="set_payment_type">Imposta il tipo di pagamento</string>
     <string name="planned_start_at">Inizio pianificato il</string>
     <string name="repeats_every">SI RIPETE OGNI %1$d %2$s</string>
     <string name="deleted">eliminato</string>
@@ -274,7 +273,6 @@
     <string name="left_to_spend">Rimangono da spendere</string>
     <string name="budget_exceeded_by">Budget superato di</string>
     <string name="buffer_exceeded_by">Margine superato di</string>
-    <string name="set_transaction_type">Imposta il tipo di transazione</string>
     <string name="transfer">Trasferimento</string>
     <string name="selected_text">Selezionato</string>
     <string name="search_currency">Cerca (USD, EUR, GBP, BTC, ecc)</string>

@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -44,9 +44,11 @@ fun MultiChoiceDialog(
     selected: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var chosen by rememberSaveable { mutableStateOf(selected.toList()) }
-    AlertDialog(
+    FernAlertDialog(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -93,6 +95,7 @@ fun AmountRangeDialog(
     initial: AmountBounds,
     onDismiss: () -> Unit,
     onConfirm: (AmountBounds) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var minText by rememberSaveable { mutableStateOf(initial.min?.toPlainString().orEmpty()) }
     var maxText by rememberSaveable { mutableStateOf(initial.max?.toPlainString().orEmpty()) }
@@ -105,7 +108,8 @@ fun AmountRangeDialog(
         inverted -> stringResource(R.string.filter_amount_inverted)
         else -> null
     }
-    AlertDialog(
+    FernAlertDialog(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.filter_chip_amount)) },
         text = {

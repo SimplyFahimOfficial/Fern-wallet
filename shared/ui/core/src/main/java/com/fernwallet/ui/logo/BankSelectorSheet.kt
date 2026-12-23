@@ -1,5 +1,12 @@
 package com.fernwallet.ui.logo
 
+import com.fernwallet.design.system.motion.FernMotion
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import com.fernwallet.ui.sheet.FernSheet
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,12 +25,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,12 +75,11 @@ fun BankSelectorSheet(
     val groups = remember(deviceCountry, locale) { BankCatalog.grouped(deviceCountry, locale) }
     val searching = query.isNotBlank()
 
-    ModalBottomSheet(
+    FernSheet(
         modifier = modifier,
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp).imePadding().testTag("bank_sheet")) {
+        Column(Modifier.padding(horizontal = 16.dp).testTag("bank_sheet")) {
             Text(
                 modifier = Modifier.semantics { heading() },
                 text = stringResource(R.string.bank_selector_title),
@@ -89,7 +92,11 @@ fun BankSelectorSheet(
                 singleLine = true,
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 trailingIcon = {
-                    if (searching) {
+                    AnimatedVisibility(
+                        visible = searching,
+                        enter = fadeIn(FernMotion.standard(FernMotion.Duration.Short)) + scaleIn(initialScale = 0.6f),
+                        exit = fadeOut(FernMotion.standard(FernMotion.Duration.Short)) + scaleOut(targetScale = 0.6f),
+                    ) {
                         IconButton(onClick = { query = "" }) {
                             Icon(
                                 painterResource(R.drawable.ic_outline_clear_24),

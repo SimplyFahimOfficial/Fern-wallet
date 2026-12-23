@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -187,7 +187,7 @@ private fun UndoImportSection(onUndoImport: () -> Unit) {
         }
     }
     if (confirm) {
-        AlertDialog(
+        FernAlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.undo_import_confirm_title)) },
             text = { Text(stringResource(R.string.undo_import_confirm_text)) },

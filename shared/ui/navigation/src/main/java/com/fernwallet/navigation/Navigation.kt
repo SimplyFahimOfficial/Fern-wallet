@@ -3,6 +3,7 @@ package com.fernwallet.navigation
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -39,6 +40,14 @@ class Navigation @Inject constructor() {
 
   val currentScreen: Screen?
     get() = currentEntry?.screen
+
+  /**
+   * How far a predictive back gesture has gone (0 at rest) while it is going to close the topmost modal
+   * ([lastModalBackHandlerId]). That modal follows it (shrinks) and springs back when the gesture is cancelled;
+   * nothing is dismissed until the gesture commits.
+   */
+  var modalBackProgress by mutableFloatStateOf(0f)
+    internal set
 
   // Bumped whenever something that decides how back behaves changes (read by [handlesBack]).
   private var backStateVersion by mutableIntStateOf(0)

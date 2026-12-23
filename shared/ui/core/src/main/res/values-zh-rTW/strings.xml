@@ -180,7 +180,6 @@
     <string name="import_backup_file">導入備份檔</string>
     <string name="start_fresh">重新開始</string>
     <string name="planned_payment_confirm_deletion_description">刪除此經常交易將刪除所有關聯的 (即將到來的或逾期的) 未付款交易。</string>
-    <string name="set_payment_type">設定支付類型</string>
     <string name="planned_start_at">計劃開始時間</string>
     <string name="repeats_every">每 %1$d %2$s 重複</string>
     <string name="deleted">已刪除</string>
@@ -277,7 +276,6 @@
     <string name="left_to_spend">剩餘費用</string>
     <string name="budget_exceeded_by">超出預算</string>
     <string name="buffer_exceeded_by">低於目標</string>
-    <string name="set_transaction_type">設定交易類型</string>
     <string name="transfer">傳輸</string>
     <string name="selected_text">已選擇</string>
     <string name="search_currency">搜尋 (美元、歐元、英鎊、比特幣等)</string>

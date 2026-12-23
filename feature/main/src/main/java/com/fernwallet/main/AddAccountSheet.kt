@@ -1,5 +1,6 @@
 package com.fernwallet.main
 
+import com.fernwallet.ui.sheet.FernSheet
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -10,16 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +36,6 @@ import com.fernwallet.wallet.ui.theme.Fern
  * What the + of the Accounts tab opens: the two things it can add, each going straight to its existing flow. The
  * sheet closes on a tap outside, on back and by dragging down, and closes itself when an option is chosen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddAccountSheet(
     onAddAccount: () -> Unit,
@@ -47,15 +43,13 @@ fun AddAccountSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ModalBottomSheet(
+    FernSheet(
         modifier = modifier.testTag("add_account_sheet"),
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = UI.colors.pure,
     ) {
         Column(
             Modifier
-                .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

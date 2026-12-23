@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -116,12 +116,17 @@ internal fun NewPasswordFields(onPassword: (CharArray?) -> Unit, modifier: Modif
 
 /** Settings > Back up data: password and format, then the system file picker. */
 @Composable
-fun BackupExportDialog(onDismiss: () -> Unit, onChoose: (BackupRequest) -> Unit) {
+fun BackupExportDialog(
+    onDismiss: () -> Unit,
+    onChoose: (BackupRequest) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var protect by rememberSaveable { mutableStateOf(false) }
     var previous by rememberSaveable { mutableStateOf(false) }
     var password by remember { mutableStateOf<CharArray?>(null) }
     val canContinue = !protect || password != null
-    AlertDialog(
+    FernAlertDialog(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -190,8 +195,10 @@ fun BackupSavedDialog(
     previousFormat: Boolean,
     onShare: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
+    FernAlertDialog(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         title = {
             Text(

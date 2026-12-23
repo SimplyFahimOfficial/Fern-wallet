@@ -236,7 +236,12 @@ private fun PredictiveBack(
         val target = navigation.predictiveBackTarget()
         if (target == null) {
             // A modal or the screen decides: act once the gesture commits.
-            progress.collect {}
+            try {
+                progress.collect { navigation.modalBackProgress = it.progress }
+            } finally {
+                // Cancelled: the modal springs back. Committed: it keeps closing from where it is.
+                navigation.modalBackProgress = 0f
+            }
             @Suppress("DEPRECATION")
             if (!navigation.onBackPressed()) latestOnUnhandledBack()
             return@PredictiveBackHandler
