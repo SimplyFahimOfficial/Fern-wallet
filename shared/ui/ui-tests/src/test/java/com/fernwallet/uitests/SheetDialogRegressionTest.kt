@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.material3.Text
@@ -62,6 +64,7 @@ import com.fernwallet.ui.glass.touchSheen
 import com.fernwallet.ui.search.rememberSearchExpansion
 import com.fernwallet.ui.search.searchWidth
 import com.fernwallet.ui.sheet.FernSheet
+import com.fernwallet.wallet.ui.theme.modal.FernModal
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import org.junit.After
@@ -447,5 +450,55 @@ class SheetDialogRegressionTest {
         source.tryEmit(PressInteraction.Release(quick))
         rule.mainClock.advanceTimeBy(100)
         (brightness() < held / 2) shouldBe true
+    }
+
+    @Test
+    fun `a hover or focus event during the release fade does not leave the highlight on`() {
+        val source = MutableInteractionSource()
+        rule.setContent {
+            Box(Modifier.size(100.dp).background(Color.Black).touchSheen(source).testTag("card"))
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+
+        val press = PressInteraction.Press(Offset(50f, 50f))
+        source.tryEmit(press)
+        rule.mainClock.advanceTimeBy(600)
+        val held = brightness()
+        source.tryEmit(PressInteraction.Release(press))
+        rule.mainClock.advanceTimeBy(50)
+        source.tryEmit(HoverInteraction.Enter())
+        source.tryEmit(FocusInteraction.Focus())
+        rule.mainClock.advanceTimeBy(800)
+
+        (brightness() < held / 4) shouldBe true
+    }
+
+    // ---- the legacy modal shares the sheet's drag
+
+    @Test
+    fun `a legacy modal without a scroll state is pulled down by its own surface`() {
+        var dismissed = 0
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                Box {
+                    FernModal(
+                        id = null,
+                        visible = true,
+                        dismiss = { dismissed++ },
+                        PrimaryAction = {},
+                        scrollState = null,
+                    ) {
+                        Column(Modifier.testTag("modal_body").height(200.dp)) { Text("Picker") }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithTag("modal_body", useUnmergedTree = true).performTouchInput { swipeDown() }
+        rule.waitForIdle()
+
+        dismissed shouldBe 1
     }
 }

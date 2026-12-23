@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.fernwallet.design.system.motion.FernMotion
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterIsInstance
 
 /** Deformation of a pressed card: a hint, not a squeeze. */
 const val CardPressedScale = 0.985f
@@ -36,8 +37,9 @@ fun Modifier.touchSheen(interactionSource: InteractionSource, color: Color = Col
     val state = remember { SheenState() }
     LaunchedEffect(interactionSource) {
         // The latest press or release wins at once: a fade still running for the last one is cancelled, so a quick
-        // tap or a cancelled press never leaves the highlight trailing the finger or queues fades behind it.
-        interactionSource.interactions.collectLatest { interaction ->
+        // tap or a cancelled press never leaves the highlight trailing the finger or queues fades behind it. Only
+        // presses count: a hover or focus event arriving mid-fade must not cancel it and leave the sheen on.
+        interactionSource.interactions.filterIsInstance<PressInteraction>().collectLatest { interaction ->
             when (interaction) {
                 is PressInteraction.Press -> {
                     state.center = interaction.pressPosition

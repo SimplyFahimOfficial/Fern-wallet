@@ -346,14 +346,24 @@ private fun CategoryNodes(
 ) {
     val radius = with(LocalDensity.current) { PIE_CHART_RADIUS_DP.dp.toPx() }
     val target = with(LocalDensity.current) { NodeSize.roundToPx() }
+    // Neighbouring tiny wedges would round to the same spot. Equal-size nodes at the same bounds hide one another from
+    // accessibility traversal (a node fully covered by a later sibling is dropped), so each takes the next free pixel.
+    val spots = remember(slices, radius, target) {
+        val taken = HashSet<IntOffset>()
+        slices.map { slice ->
+            val middle = Math.toRadians((slice.start + slice.sweep / 2f - QuarterTurn).toDouble())
+            var x = (radius + cos(middle) * radius * NodeRadiusFraction - target / 2f).roundToInt()
+            val y = (radius + sin(middle) * radius * NodeRadiusFraction - target / 2f).roundToInt()
+            while (!taken.add(IntOffset(x, y))) x++
+            IntOffset(x, y)
+        }
+    }
     Box(Modifier.size((PIE_CHART_RADIUS_DP * 2).dp)) {
         slices.forEachIndexed { index, slice ->
-            val middle = Math.toRadians((slice.start + slice.sweep / 2f - QuarterTurn).toDouble())
-            val x = (radius + cos(middle) * radius * NodeRadiusFraction - target / 2f).roundToInt()
-            val y = (radius + sin(middle) * radius * NodeRadiusFraction - target / 2f).roundToInt()
+            val spot = spots[index]
             Spacer(
                 Modifier
-                    .offset { IntOffset(x, y) }
+                    .offset { spot }
                     .size(NodeSize)
                     .semantics {
                         contentDescription = labels[index]

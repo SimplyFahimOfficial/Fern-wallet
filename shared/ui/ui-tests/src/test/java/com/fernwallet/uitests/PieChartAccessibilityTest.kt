@@ -112,4 +112,24 @@ class PieChartAccessibilityTest {
             clicked shouldBe listOf(category)
         }
     }
+
+    @Test
+    fun `tiny neighbouring wedges still get nodes of their own, none hidden behind another`() {
+        val categories = listOf(category("Big"), category("Tiny one"), category("Tiny two"))
+        val amounts = listOf(10_000.0, 1.0, 1.0).mapIndexed { i, a -> CategoryAmount(categories[i], a) }
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                PieChart(
+                    type = TransactionType.EXPENSE,
+                    categoryAmounts = amounts.toImmutableList(),
+                    selectedCategory = null,
+                )
+            }
+        }
+        rule.waitForIdle()
+
+        val bounds = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().map { it.boundsInRoot }
+        bounds.size shouldBe 3
+        bounds.toSet().size shouldBe 3
+    }
 }
