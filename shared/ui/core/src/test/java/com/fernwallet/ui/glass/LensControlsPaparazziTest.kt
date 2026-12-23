@@ -34,10 +34,15 @@ enum class LensVariant(val rtl: Boolean, val fontScale: Float) {
 }
 
 /**
- * The drawn lens controls at rest, in the three themes. What these show is the resting look: a lens held by a finger
- * or caught mid-spring is not a still image. Right-to-left and 200% font are asserted by `LensControlsTest`
- * (ui-tests): a Paparazzi variant with either made the system-bar icons of later Paparazzi tests in this module
- * render differently on about every other run, so there are none.
+ * The drawn lens controls at rest, in the three themes, with the system bars shown. What these show is the resting
+ * look: a lens held by a finger or caught mid-spring is not a still image.
+ *
+ * There is no right-to-left or 200 % font image. A Paparazzi variant with either (and `showSystemUi = false`, which
+ * is why the system bars are on here) made the system-bar icons of later Paparazzi tests in this module render
+ * differently on about every other run. Those two cases are exercised as behaviour, not as pictures: taps on the
+ * cells, segments and bar in both directions (`LensPointerTest`, `FloatingBarTest`), the segmented control and the day
+ * picker at large font sizes (`LensControlsTest`, `LensPointerTest`). How the lens looks in RTL or at 200 % is not
+ * checked by any test.
  */
 @RunWith(TestParameterInjector::class)
 class LensControlsPaparazziTest(

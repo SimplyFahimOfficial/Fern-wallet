@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -499,7 +500,7 @@ fun LensDayPicker(
                             val description = describe(day)
                             Box(
                                 modifier = Modifier
-                                    .size(DayCellHeight)
+                                    .defaultMinSize(minWidth = DayCellHeight, minHeight = DayCellHeight)
                                     .lensFocusable { currentOnSelect(day) }
                                     .semantics(mergeDescendants = true) {
                                         role = Role.RadioButton

@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -30,6 +31,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -186,11 +188,16 @@ class LensPointerTest {
     private fun dayPicker(
         direction: LayoutDirection = LayoutDirection.Ltr,
         days: Int = 31,
+        fontScale: Float = 1f,
         onSelect: (Int) -> Unit,
     ) {
         rule.setContent {
             FernWalletPreview(Theme.LIGHT) {
-                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides direction,
+                    LocalDensity provides Density(density.density, fontScale),
+                ) {
                     var selected by remember { mutableStateOf<Int?>(null) }
                     LensDayPicker(
                         modifier = Modifier.testTag("days"),
@@ -271,6 +278,17 @@ class LensPointerTest {
         }
         rule.waitForIdle()
         picked shouldBe listOf(31)
+    }
+
+    @Test
+    fun `at a very large font the rows grow and a finger tap still picks the day under it`() {
+        val picked = mutableListOf<Int>()
+        dayPicker(fontScale = 3f, onSelect = { picked += it })
+        tapCell(0, 2) // 3
+        tapCell(3, 5) // 27
+        tapCell(4, 1) // 30
+        tapCell(4, 5) // blank
+        picked shouldBe listOf(3, 27, 30)
     }
 
     @Test
