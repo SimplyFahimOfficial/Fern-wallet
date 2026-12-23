@@ -517,6 +517,10 @@ fun LensDayPicker(
                                     text = day.toString(),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = palette[ColorToken.TextPrimary],
+                                    // One line for every day, so every row has the same height (the touches and the
+                                    // lens divide the grid into equal rows).
+                                    maxLines = 1,
+                                    softWrap = false,
                                 )
                             }
                         }

@@ -292,6 +292,37 @@ class LensPointerTest {
     }
 
     @Test
+    fun `in a narrow window at a very large font a tap on each day's own bounds picks that day`() {
+        val picked = mutableListOf<Int>()
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 3f)) {
+                    var selected by remember { mutableStateOf<Int?>(null) }
+                    LensDayPicker(
+                        modifier = Modifier.width(240.dp).testTag("days"),
+                        selected = selected,
+                        days = 31,
+                        onSelect = {
+                            selected = it
+                            picked += it
+                        },
+                        describe = { "Day $it" },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        // The real bounds of each day's cell, not a grid assumed from the picker's size.
+        (1..31).forEach { day ->
+            rule.onNodeWithContentDescription("Day $day").performTouchInput { click(center) }
+            rule.waitForIdle()
+            picked.last() shouldBe day
+        }
+        picked shouldBe (1..31).toList()
+    }
+
+    @Test
     fun `a long press on a blank cell that never reaches a real day picks nothing`() {
         val picked = mutableListOf<Int>()
         dayPicker(onSelect = { picked += it })
