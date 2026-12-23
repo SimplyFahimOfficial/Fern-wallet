@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,15 +25,11 @@ val SearchIconSize = 48.dp
  */
 @Composable
 fun rememberSearchExpansion(expanded: Boolean = true): Animatable<Float, *> {
-    // Starts open and is pulled back to the icon by the first effect: a screenshot or a preview, which never runs
-    // effects, shows the field, while the app plays the expansion before the first frame is drawn.
-    val progress = remember { Animatable(1f) }
-    val first = remember { booleanArrayOf(true) }
+    // Starts at the icon, so the first frame already is the icon and nothing flashes open before it grows. With
+    // "Remove animations", and in a preview (which has no time to animate), it is the field from the start.
+    val still = MotionPreferences.reduceMotion || LocalInspectionMode.current
+    val progress = remember { Animatable(if (still && expanded) 1f else 0f) }
     LaunchedEffect(expanded) {
-        if (first[0]) {
-            first[0] = false
-            if (expanded && !MotionPreferences.reduceMotion) progress.snapTo(0f)
-        }
         progress.animateTo(if (expanded) 1f else 0f, FernMotion.Springs.surface())
     }
     return progress

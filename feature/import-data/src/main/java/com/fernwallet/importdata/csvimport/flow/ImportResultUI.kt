@@ -192,7 +192,7 @@ private fun UndoImportSection(onUndoImport: () -> Unit) {
             title = { Text(stringResource(R.string.undo_import_confirm_title)) },
             text = { Text(stringResource(R.string.undo_import_confirm_text)) },
             confirmButton = {
-                // Plays the exit first; a second tap while it plays is ignored, so the undo runs once.
+                // The undo runs at the tap and a second tap is ignored, so it runs once.
                 TextButton(onClick = {
                     close {
                         confirm = false
@@ -201,7 +201,7 @@ private fun UndoImportSection(onUndoImport: () -> Unit) {
                 }) { Text(stringResource(R.string.undo_import)) }
             },
             dismissButton = {
-                TextButton(onClick = { close { confirm = false } }) { Text(stringResource(R.string.cc_cancel)) }
+                TextButton(onClick = { dismiss() }) { Text(stringResource(R.string.cc_cancel)) }
             }
         )
     }

@@ -87,16 +87,45 @@ class PieChartMathTest {
     }
 
     @Test
-    fun `selection eases the dimming between the old and the new wedge`() {
+    fun `selection eases the dimming and the lift between the old and the new wedge`() {
         val selection = PieSelection(null)
-        selection.alpha("a", 1f) shouldBe 1f
+        selection.alpha("a") shouldBe 1f
 
-        selection.retarget("a")
-        selection.alpha("b", 0f) shouldBe 1f
-        selection.alpha("b", 1f) shouldBe (0.15f plusOrMinus 1e-6f)
-        selection.alpha("a", 1f) shouldBe 1f
-        selection.lift("a", 1f) shouldBe 1f
-        selection.lift("b", 1f) shouldBe 0f
+        selection.retarget("a", listOf("a", "b"))
+        selection.progress = 0f
+        selection.alpha("b") shouldBe 1f
+        selection.progress = 1f
+        selection.alpha("b") shouldBe (0.15f plusOrMinus 1e-6f)
+        selection.alpha("a") shouldBe 1f
+        selection.lift("a") shouldBe 1f
+        selection.lift("b") shouldBe 0f
+    }
+
+    @Test
+    fun `changing the selection half way starts from what each wedge shows, with no jump`() {
+        val selection = PieSelection(null)
+        selection.retarget("a", listOf("a", "b", "c"))
+        selection.progress = 0.5f
+        val bDim = selection.alpha("b")
+        val aLift = selection.lift("a")
+        (bDim < 1f && bDim > 0.15f) shouldBe true
+        (aLift > 0f && aLift < 1f) shouldBe true
+
+        // The user picks another wedge before the first has settled.
+        selection.retarget("c", listOf("a", "b", "c"))
+        selection.progress = 0f
+        selection.alpha("b") shouldBe (bDim plusOrMinus 1e-6f)
+        selection.lift("a") shouldBe (aLift plusOrMinus 1e-6f)
+        selection.progress = 1f
+        selection.alpha("c") shouldBe 1f
+        selection.lift("a") shouldBe 0f
+    }
+
+    @Test
+    fun `choosing the selection that is already shown starts nothing`() {
+        val selection = PieSelection("a")
+        selection.retarget("a", listOf("a", "b")) shouldBe false
+        selection.retarget(null, listOf("a", "b")) shouldBe true
     }
 
     private fun PieLayout.assertTiles(t: Float) {
@@ -117,7 +146,7 @@ class PieChartMathTest {
         val before = slices(rent to 50.0, food to 50.0)
         val layout = PieLayout(before)
         val after = slices(rent to 75.0, food to 25.0, null to 25.0)
-        layout.retarget(after, t = 1f)
+        layout.retarget(after)
 
         layout.sweepOf(rent, 0f).sweep shouldBe before[0].sweep
         layout.sweepOf(rent, 1f).sweep shouldBe after.first { it.category == rent }.sweep
@@ -131,7 +160,7 @@ class PieChartMathTest {
         val a = category("A")
         val b = category("B")
         val layout = PieLayout(slices(a to 50.0, b to 50.0))
-        layout.retarget(slices(b to 50.0, a to 50.0), t = 1f)
+        layout.retarget(slices(b to 50.0, a to 50.0))
 
         for (i in 0..20) layout.assertTiles(i / 20f)
         // The ends are exactly the old and the new picture.
@@ -144,7 +173,7 @@ class PieChartMathTest {
         val cats = (1..6).map { category("C$it") }
         val amounts = cats.map { it to (it.name.value.drop(1).toDouble() * 10) }
         val layout = PieLayout(slices(*amounts.toTypedArray()))
-        layout.retarget(slices(*amounts.reversed().toTypedArray()), t = 1f)
+        layout.retarget(slices(*amounts.reversed().toTypedArray()))
 
         for (i in 0..40) layout.assertTiles(i / 40f)
     }
@@ -152,14 +181,15 @@ class PieChartMathTest {
     @Test
     fun `a category that leaves shrinks to nothing, and retargeting mid-morph starts from what was shown`() {
         val layout = PieLayout(slices(rent to 60.0, food to 40.0))
-        layout.retarget(slices(rent to 100.0), t = 1f)
+        layout.retarget(slices(rent to 100.0))
         layout.sweepOf(food, 0f).sweep shouldBe 144f
         layout.sweepOf(food, 0.5f).sweep shouldBe (72f plusOrMinus 1e-3f)
         layout.sweepOf(food, 1f).sweep shouldBe 0f
 
         // Halfway through, new data arrives: the next morph begins from the half-way picture, still a full circle.
         val halfway = layout.arrange(0.5f).associate { it.slice.category to it.sweep }
-        layout.retarget(slices(food to 50.0, rent to 50.0), t = 0.5f)
+        layout.progress = 0.5f
+        layout.retarget(slices(food to 50.0, rent to 50.0))
         layout.sweepOf(rent, 0f).sweep shouldBe (halfway.getValue(rent) plusOrMinus 1e-3f)
         layout.sweepOf(food, 0f).sweep shouldBe (halfway.getValue(food) plusOrMinus 1e-3f)
         for (i in 0..10) layout.assertTiles(i / 10f)
@@ -186,5 +216,55 @@ class PieChartMathTest {
         pieHit(painted, x = 20f, y = 0f, radius = 100f)?.slice?.category shouldBe food
         // A point only rent's wedge reaches still lands on rent.
         pieHit(painted, x = 50f, y = 50f, radius = 100f)?.slice?.category shouldBe rent
+    }
+
+    @Test
+    fun `a spring that overshoots or undershoots never gives a wedge a negative sweep or a gap`() {
+        val a = category("A")
+        val b = category("B")
+        val layout = PieLayout(slices(a to 80.0, b to 20.0))
+        layout.retarget(slices(a to 10.0, b to 90.0))
+
+        // Progress as an under-damped spring would report it: past 1, and below 0 on the way back.
+        for (t in listOf(-0.3f, -0.05f, 0f, 0.5f, 1f, 1.08f, 1.35f, 2f)) {
+            val wedges = layout.arrange(t)
+            wedges.forEach { (it.sweep >= 0f) shouldBe true }
+            layout.assertTiles(t)
+        }
+        layout.arrange(1.35f).map { it.sweep } shouldBe layout.arrange(1f).map { it.sweep }
+        layout.arrange(-0.3f).map { it.sweep } shouldBe layout.arrange(0f).map { it.sweep }
+    }
+
+    @Test
+    fun `categories that leave, return and swap in rapid succession keep a full tiled circle`() {
+        val cats = (1..5).map { category("R$it") }
+        val layout = PieLayout(slices(*cats.mapIndexed { i, c -> c to (i + 1) * 10.0 }.toTypedArray()))
+        var step = 0
+        // Ten changes, each arriving at an arbitrary point of the previous one.
+        for (round in 0 until 10) {
+            val keep = cats.filterIndexed { i, _ -> (i + round) % 4 != 0 }
+            val next = slices(*keep.mapIndexed { i, c -> c to ((i + round) % 5 + 1) * 7.0 }.toTypedArray())
+            layout.progress = (round % 4) * 0.3f
+            layout.retarget(next)
+            for (i in 0..10) {
+                val wedges = layout.arrange(i / 10f)
+                wedges.forEach { (it.sweep >= 0f && it.sweep.isFinite()) shouldBe true }
+                layout.assertTiles(i / 10f)
+                step++
+            }
+        }
+        step shouldBe 110
+    }
+
+    @Test
+    fun `retargeting to the data already shown does nothing, and settling drops wedges that left`() {
+        val layout = PieLayout(slices(rent to 60.0, food to 40.0))
+        layout.retarget(slices(rent to 60.0, food to 40.0)) shouldBe false
+
+        layout.retarget(slices(rent to 100.0)) shouldBe true
+        layout.arrange(1f).size shouldBe 2 // food is still there, with nothing left to draw
+        layout.settle()
+        layout.arrange(1f).map { it.slice.category } shouldBe listOf(rent)
+        layout.retarget(slices(rent to 100.0)) shouldBe false
     }
 }

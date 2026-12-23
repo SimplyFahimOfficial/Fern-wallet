@@ -132,4 +132,42 @@ class PieChartAccessibilityTest {
         bounds.size shouldBe 3
         bounds.toSet().size shouldBe 3
     }
+
+    @Test
+    fun `with many tiny categories every node keeps a spot no later node covers, so none is dropped from traversal`() {
+        // Android's accessibility traversal drops a node that the nodes drawn after it cover completely.
+        val big = (1..4).map { category("Big $it") }
+        val tiny = (1..60).map { category("Tiny $it") }
+        val amounts = big.map { CategoryAmount(it, 10_000.0) } + tiny.map { CategoryAmount(it, 1.0) }
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                PieChart(
+                    type = TransactionType.EXPENSE,
+                    categoryAmounts = amounts.toImmutableList(),
+                    selectedCategory = null,
+                )
+            }
+        }
+        rule.waitForIdle()
+
+        val nodes = rule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+        nodes.size shouldBe amounts.size
+        val bounds = nodes.map { it.boundsInRoot }
+        val covered = mutableListOf<String>()
+        for ((index, own) in bounds.withIndex()) {
+            val later = bounds.drop(index + 1)
+            var free = false
+            var y = own.top.toInt()
+            while (y < own.bottom.toInt() && !free) {
+                var x = own.left.toInt()
+                while (x < own.right.toInt() && !free) {
+                    free = later.none { it.contains(Offset(x + 0.5f, y + 0.5f)) }
+                    x++
+                }
+                y++
+            }
+            if (!free) covered += nodes[index].config[SemanticsProperties.ContentDescription].single()
+        }
+        covered shouldBe emptyList<String>()
+    }
 }

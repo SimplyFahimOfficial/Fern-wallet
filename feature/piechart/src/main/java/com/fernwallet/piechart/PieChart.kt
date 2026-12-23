@@ -18,7 +18,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.animation.core.animate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -160,39 +166,40 @@ fun PieChart(
     val summary = remember(labels) { labels.joinToString(", ") }
     val latestClick by rememberUpdatedState(onCategoryClick)
 
-    // Starts finished and sweeps in from the first effect, so a screenshot or preview shows the whole chart.
-    val entry = remember { Animatable(1f) }
-    LaunchedEffect(Unit) {
-        if (!MotionPreferences.reduceMotion) {
-            entry.snapTo(0f)
-            entry.animateTo(1f, FernMotion.standard(FernMotion.Duration.Max))
+    // Sweeps in from nothing, so the first frame is already empty and nothing flashes whole before it. With "Remove
+    // animations", and in a preview or screenshot (no time to animate), the whole chart is there from the start.
+    val still = MotionPreferences.reduceMotion || LocalInspectionMode.current
+    val entry = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { entry.animateTo(1f, FernMotion.standard(FernMotion.Duration.Max)) }
+
+    // New data eases the wedges from what is on screen to where it puts them. Each change starts from the
+    // displayed state (also when one arrives mid-way), and nothing runs once they have landed.
+    val layout = remember { PieLayout(slices) }
+    LaunchedEffect(slices) {
+        if (layout.retarget(slices)) {
+            animate(0f, 1f, animationSpec = FernMotion.Springs.surface()) { value, _ -> layout.progress = value }
+            layout.progress = 1f
+            layout.settle()
         }
     }
 
-    // The wedges ease from where they were to where the new data puts them.
-    val morph = remember { Animatable(1f) }
-    val layout = remember { PieLayout(slices) }
-    LaunchedEffect(slices) {
-        layout.retarget(slices, morph.value)
-        morph.snapTo(0f)
-        morph.animateTo(1f, FernMotion.Springs.surface())
-    }
-
-    // The selection dims the others and lifts its wedge, easing from the previous selection.
-    val select = remember { Animatable(1f) }
+    // The selection dims the others and lifts its wedge, easing from whatever the last selection had reached.
     val selection = remember { PieSelection(selectedKey) }
     LaunchedEffect(selectedKey) {
-        selection.retarget(selectedKey)
-        select.snapTo(0f)
-        select.animateTo(1f, FernMotion.standard(FernMotion.Duration.Short))
+        if (selection.retarget(selectedKey, slices.map { it.key })) {
+            animate(0f, 1f, animationSpec = FernMotion.standard(FernMotion.Duration.Short)) { value, _ ->
+                selection.progress = value
+            }
+            selection.progress = 1f
+        }
     }
 
     val lift = with(LocalDensity.current) { SelectedLift.toPx() }
     val latestLift by rememberUpdatedState(lift)
 
-    // What is painted right now, for the drawing and for a touch alike.
+    // What is painted right now, for a touch (the drawing walks the same wedges without building a list).
     fun displayed(): List<PieWedge> =
-        layout.wedges(morph.value, FullCircle * entry.value, selection, select.value, latestLift)
+        layout.wedges(FullCircle * entry.value.coerceIn(0f, 1f), selection, latestLift)
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
@@ -227,14 +234,20 @@ fun PieChart(
                 },
         ) {
             val diameter = Size(size.minDimension, size.minDimension)
-            for (wedge in displayed()) {
-                val key = wedge.slice.key
+            val visible = FullCircle * entry.value.coerceIn(0f, 1f)
+            for (i in 0 until layout.layoutFrame()) {
+                val start = layout.start(i)
+                val sweep = (visible - start).coerceIn(0f, layout.sweep(i))
+                if (sweep <= 0f) continue
+                val key = layout.slice(i).key
+                val raise = selection.lift(key) * latestLift
+                val middle = Math.toRadians((start + sweep / 2f - QuarterTurn).toDouble())
                 drawArc(
-                    color = colors[key]?.copy(alpha = selection.alpha(key, select.value)) ?: Gray,
-                    startAngle = wedge.start - QuarterTurn,
-                    sweepAngle = wedge.sweep,
+                    color = colors[key]?.copy(alpha = selection.alpha(key)) ?: Gray,
+                    startAngle = start - QuarterTurn,
+                    sweepAngle = sweep,
                     useCenter = true,
-                    topLeft = Offset(wedge.dx, wedge.dy),
+                    topLeft = Offset(cos(middle).toFloat() * raise, sin(middle).toFloat() * raise),
                     size = diameter,
                 )
             }
@@ -257,14 +270,16 @@ fun PieChart(
 private fun percentText(percent: Double): String = String.format(Locale.getDefault(), "%.1f%%", percent)
 
 /**
- * The wedges being drawn and where each came from, so new data eases from what was on screen. Plain fields, read
- * while drawing: the morph's own animated value is what invalidates the drawing.
+ * The wedges being drawn and where each came from, so new data eases from what was on screen. [progress] (0..1) is
+ * the running change; it and the wedges it moves between are snapshot state that is only read while drawing, so a
+ * frame of the animation never recomposes the chart.
  *
  * The wedges always tile the circle. Each one eases its sweep and its rank (its place in the order around the
  * circle), and every frame lays them out one after another in rank order, so their sweeps add up to a full turn
  * at every moment: no wedge overlaps another and no part of the chart is left blank. A wedge that leaves shrinks
  * to nothing instead of vanishing, a new one grows from nothing, and when two categories swap places they trade
- * positions as their ranks cross (the arcs stay a partition; they are never dragged through each other).
+ * positions as their ranks cross. Whatever drives [progress], an overshooting spring included, is held to 0..1 and
+ * a sweep never goes below zero, so no wedge ever has a negative or runaway angle.
  */
 @Stable
 internal class PieLayout(initial: List<PieSlice>) {
@@ -276,16 +291,35 @@ internal class PieLayout(initial: List<PieSlice>) {
         val toSweep: Float,
     ) {
         fun rank(t: Float): Float = fromRank + (toRank - fromRank) * t
-        fun sweep(t: Float): Float = fromSweep + (toSweep - fromSweep) * t
+        fun sweep(t: Float): Float = (fromSweep + (toSweep - fromSweep) * t).coerceAtLeast(0f)
     }
 
-    private var entries: List<Entry> = initial.mapIndexed { i, s ->
-        Entry(s, i.toFloat(), i.toFloat(), s.sweep, s.sweep)
-    }
+    private var entries: Array<Entry> by mutableStateOf(
+        Array(initial.size) { Entry(initial[it], it.toFloat(), it.toFloat(), initial[it].sweep, initial[it].sweep) }
+    )
 
-    /** [t] is how far the running morph had got; the next one starts from what that showed. */
-    fun retarget(next: List<PieSlice>, t: Float) {
-        val shown = entries.associateBy { it.slice.key }
+    /** How far the running change has got; written by the animation, held to 0..1 when read. */
+    var progress: Float by mutableFloatStateOf(1f)
+
+    // Scratch for the frame being drawn. Drawing is on one thread, and a frame allocates nothing.
+    private var order = IntArray(0)
+    private var starts = FloatArray(0)
+    private var sweeps = FloatArray(0)
+
+    /**
+     * Starts easing to [next] from what is displayed now (also when a change is already running). Returns false when
+     * nothing moves, so no animation runs for a recomposition that changed nothing.
+     */
+    fun retarget(next: List<PieSlice>): Boolean {
+        val t = progress.coerceIn(0f, 1f)
+        val current = entries
+        val unchanged = current.size == next.size && next.indices.all { i ->
+            val e = current[i]
+            e.slice.key == next[i].key && e.toSweep == next[i].sweep && e.toRank == i.toFloat() &&
+                e.fromRank == e.toRank && e.fromSweep == e.toSweep
+        }
+        if (unchanged) return false
+        val shown = current.associateBy { it.slice.key }
         val kept = next.mapIndexed { i, slice ->
             val old = shown[slice.key]
             Entry(
@@ -297,35 +331,84 @@ internal class PieLayout(initial: List<PieSlice>) {
             )
         }
         val nextKeys = next.mapTo(HashSet()) { it.key }
-        val leaving = entries
+        val leaving = current
             .filter { it.slice.key !in nextKeys && it.sweep(t) > MinSweep }
             .map { Entry(it.slice, it.rank(t), it.rank(t), it.sweep(t), 0f) }
-        entries = kept + leaving
+        // Both change together, so no frame draws the new wedges at the old progress.
+        Snapshot.withMutableSnapshot {
+            entries = (kept + leaving).toTypedArray()
+            progress = 0f
+        }
+        return true
     }
 
-    /** Every wedge at morph position [t], tiling the circle in rank order. */
-    fun arrange(t: Float): List<PieWedge> {
-        var start = 0f
-        return entries
-            .sortedWith(compareBy<Entry> { it.rank(t) }.thenBy { it.toRank })
-            .map { entry ->
-                val sweep = entry.sweep(t)
-                PieWedge(entry.slice, start, sweep).also { start += sweep }
-            }
+    /** The change has landed: wedges that left are dropped, so later frames lay out only what is there. */
+    fun settle() {
+        entries = entries
+            .filter { it.toSweep > 0f }
+            .map { Entry(it.slice, it.toRank, it.toRank, it.toSweep, it.toSweep) }
+            .toTypedArray()
     }
 
     /**
-     * What is painted: [arrange]d wedges cut to the [visible] part of the circle (the first sweep-in), each lifted
-     * by [lift] pixels in proportion to how selected it is. Wedges with nothing to draw are left out.
+     * Lays out the frame at the current [progress] into scratch and returns how many wedges it has. Read them with
+     * [slice], [start] and [sweep]; they tile the circle in rank order.
      */
-    fun wedges(t: Float, visible: Float, selection: PieSelection, select: Float, lift: Float): List<PieWedge> =
-        arrange(t).mapNotNull { wedge ->
-            val sweep = (visible - wedge.start).coerceIn(0f, wedge.sweep)
-            if (sweep <= 0f) return@mapNotNull null
-            val raise = selection.lift(wedge.slice.key, select) * lift
-            val middle = Math.toRadians((wedge.start + sweep / 2f - QuarterTurn).toDouble())
-            PieWedge(wedge.slice, wedge.start, sweep, cos(middle).toFloat() * raise, sin(middle).toFloat() * raise)
+    fun layoutFrame(at: Float = progress): Int {
+        val list = entries
+        val t = at.coerceIn(0f, 1f)
+        if (order.size < list.size) {
+            order = IntArray(list.size)
+            starts = FloatArray(list.size)
+            sweeps = FloatArray(list.size)
         }
+        // Insertion sort by rank, then by final rank: the list is short and almost sorted from frame to frame.
+        for (i in list.indices) {
+            var j = i
+            while (j > 0 && before(list[i], list[order[j - 1]], t)) {
+                order[j] = order[j - 1]
+                j--
+            }
+            order[j] = i
+        }
+        var start = 0f
+        for (position in list.indices) {
+            val sweep = list[order[position]].sweep(t)
+            starts[position] = start
+            sweeps[position] = sweep
+            start += sweep
+        }
+        return list.size
+    }
+
+    fun slice(position: Int): PieSlice = entries[order[position]].slice
+    fun start(position: Int): Float = starts[position]
+    fun sweep(position: Int): Float = sweeps[position]
+
+    /** Every wedge at [t], tiling the circle in rank order. */
+    fun arrange(t: Float): List<PieWedge> = List(layoutFrame(t)) { PieWedge(slice(it), start(it), sweep(it)) }
+
+    /**
+     * What is painted, as a list for a touch: the arranged wedges cut to the [visible] part of the circle (the first
+     * sweep-in), each lifted by [lift] pixels in proportion to how selected it is. Empty wedges are left out.
+     */
+    fun wedges(visible: Float, selection: PieSelection, lift: Float): List<PieWedge> {
+        val result = ArrayList<PieWedge>(entries.size)
+        for (i in 0 until layoutFrame()) {
+            val sweep = (visible - start(i)).coerceIn(0f, sweep(i))
+            if (sweep <= 0f) continue
+            val raise = selection.lift(slice(i).key) * lift
+            val middle = Math.toRadians((start(i) + sweep / 2f - QuarterTurn).toDouble())
+            result += PieWedge(slice(i), start(i), sweep, cos(middle).toFloat() * raise, sin(middle).toFloat() * raise)
+        }
+        return result
+    }
+
+    private fun before(a: Entry, b: Entry, t: Float): Boolean {
+        val ra = a.rank(t)
+        val rb = b.rank(t)
+        return ra < rb || ra == rb && a.toRank < b.toRank
+    }
 
     private companion object {
         const val MinSweep = 0.01f
@@ -382,21 +465,50 @@ private fun CategoryNodes(
 private val NodeSize = 48.dp
 private const val NodeRadiusFraction = 0.55f
 
-/** Which wedge is selected, now and before, to ease the dimming and the lift between the two. */
+/**
+ * Which wedge is selected, and how far the dimming and the lift have eased towards it. A new selection starts from
+ * what each wedge shows at that moment, so changing it mid-way never jumps. Snapshot state, read while drawing.
+ */
 @Stable
-internal class PieSelection(private var current: Any?) {
-    private var previous: Any? = current
+internal class PieSelection(initial: Any?) {
+    private class Target(val selected: Any?, val fromAlpha: Map<Any, Float>, val fromLift: Map<Any, Float>)
 
-    fun retarget(next: Any?) {
-        previous = current
-        current = next
-    }
+    private var target: Target by mutableStateOf(Target(initial, emptyMap(), emptyMap()))
+
+    /** How far the running change has got; written by the animation, held to 0..1 when read. */
+    var progress: Float by mutableFloatStateOf(1f)
 
     private fun alphaOf(selected: Any?, key: Any): Float = if (selected == null || selected == key) 1f else DimmedAlpha
     private fun liftOf(selected: Any?, key: Any): Float = if (selected == key) 1f else 0f
 
-    fun alpha(key: Any, t: Float): Float = alphaOf(previous, key) + (alphaOf(current, key) - alphaOf(previous, key)) * t
-    fun lift(key: Any, t: Float): Float = liftOf(previous, key) + (liftOf(current, key) - liftOf(previous, key)) * t
+    /**
+     * Moves to [next] from what the wedges of [keys] show now. Returns false when the selection is the one already
+     * shown (or on its way), so no animation runs for it.
+     */
+    fun retarget(next: Any?, keys: Collection<Any>): Boolean {
+        if (next == target.selected) return false
+        val shownAlpha = keys.associateWith { alpha(it) }
+        val shownLift = keys.associateWith { lift(it) }
+        Snapshot.withMutableSnapshot {
+            target = Target(next, shownAlpha, shownLift)
+            progress = 0f
+        }
+        return true
+    }
+
+    fun alpha(key: Any): Float {
+        val now = target
+        val to = alphaOf(now.selected, key)
+        val from = now.fromAlpha[key] ?: to
+        return from + (to - from) * progress.coerceIn(0f, 1f)
+    }
+
+    fun lift(key: Any): Float {
+        val now = target
+        val to = liftOf(now.selected, key)
+        val from = now.fromLift[key] ?: to
+        return from + (to - from) * progress.coerceIn(0f, 1f)
+    }
 }
 
 @Preview

@@ -105,8 +105,13 @@ fun FernSheet(
             if (!closing) {
                 closing = true
                 scope.launch {
-                    motion.animateVisibility(false)
-                    latestDismiss()
+                    try {
+                        motion.animateVisibility(false)
+                    } finally {
+                        // Reported even when the exit is cut short (the screen is left, the device rotates), so the
+                        // caller's state never keeps a sheet that is no longer there.
+                        latestDismiss()
+                    }
                     // Still here a frame later: the caller kept the sheet, so it comes back, not stays invisible.
                     withFrameNanos { }
                     withFrameNanos { }

@@ -243,7 +243,7 @@ fun BackupSavedDialog(
             TextButton(onClick = { close(onShare) }) { Text(stringResource(R.string.backup_export_done_share)) }
         },
         dismissButton = {
-            TextButton(onClick = { close(onDismiss) }) { Text(stringResource(R.string.backup_export_done_close)) }
+            TextButton(onClick = { dismiss() }) { Text(stringResource(R.string.backup_export_done_close)) }
         },
     )
 }

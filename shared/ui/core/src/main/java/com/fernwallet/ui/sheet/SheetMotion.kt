@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Velocity
 import com.fernwallet.design.system.motion.FernMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
@@ -76,6 +77,8 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
     suspend fun animateVisibility(visible: Boolean) {
         if (visible) {
             if (dragPx != 0f) scope.launch { settleDrag(target = 0f, velocity = 0f) }
+            // Brought back after a dismissal that was refused: also out of the shrink the back gesture left.
+            if (back.value != 0f) scope.launch { back.animateTo(0f, FernMotion.Springs.surface()) }
             progress.animateTo(1f, FernMotion.Springs.surface(), initialVelocity = progress.velocity)
         } else {
             val velocity = if (exitVelocity != 0f) exitVelocity else progress.velocity
@@ -83,6 +86,8 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
             progress.animateTo(0f, FernMotion.Springs.surface(), initialVelocity = velocity)
             settleJob?.cancel()
             dragPx = 0f
+            // Gone: a later reopening starts at its full size.
+            back.snapTo(0f)
         }
     }
 
@@ -102,15 +107,20 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
     }
 
     /**
-     * Follows a predictive-back gesture ([fraction] is 0 at rest). A cancelled gesture (fraction back to 0)
-     * springs the sheet back; a committed one lets the dismissal take over from where the finger left it.
+     * Follows a predictive-back gesture ([fraction] is 0 at rest). Every new value takes over from where the sheet
+     * is, so a swipe that starts while the sheet is still springing back grabs it without a jump. A cancelled gesture
+     * (fraction back to 0 with the sheet still wanted) springs it back; a committed one leaves the sheet shrunk and
+     * lets the dismissal carry on from there, instead of growing it back as it goes.
      */
     suspend fun followBack(fraction: () -> Float) {
-        snapshotFlow(fraction).collect { value ->
+        snapshotFlow(fraction).collectLatest { value ->
             if (value > 0f) {
                 back.snapTo(value.coerceIn(0f, 1f))
             } else {
-                back.animateTo(0f, FernMotion.Springs.surface())
+                // The owner learns of a commit by the next frame: only then is "still shown" a cancelled gesture.
+                withFrameNanos { }
+                withFrameNanos { }
+                if (isVisible()) back.animateTo(0f, FernMotion.Springs.surface())
             }
         }
     }

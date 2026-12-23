@@ -500,7 +500,7 @@ private fun ErrorDialog(error: AutoBackupError, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                onClick = { close(onDismiss) }
+                onClick = { dismiss() }
             ) { Text(stringResource(R.string.auto_backup_error_dismiss)) }
         },
     )

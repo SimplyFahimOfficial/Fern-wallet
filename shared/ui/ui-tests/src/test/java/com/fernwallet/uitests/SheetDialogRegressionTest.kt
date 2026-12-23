@@ -52,6 +52,8 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernwallet.base.legacy.Theme
@@ -280,19 +282,82 @@ class SheetDialogRegressionTest {
     }
 
     @Test
-    fun `a dialog button runs its action only after the exit, and only once`() {
+    fun `a dialog button runs its action at the tap, before any animation, and only once`() {
         var ran = 0
         alert(confirm = { closer -> closer.close { ran++ } })
 
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText("Do it").performClick()
+        ran shouldBe 1 // no frame has run: the action never waits for the exit
         rule.onNodeWithText("Do it").performClick()
         rule.mainClock.advanceTimeByFrame()
-        ran shouldBe 0 // the exit is still playing
+        ran shouldBe 1
 
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         ran shouldBe 1
+    }
+
+    @Test
+    fun `a confirmed action is not lost when the dialog leaves the composition at once`() {
+        var ran = 0
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                if (shown) {
+                    FernConfirmDialog(
+                        title = "Delete",
+                        message = "Gone for good",
+                        confirmLabel = "Delete it",
+                        dismissLabel = "Keep",
+                        destructive = true,
+                        onConfirm = {
+                            ran++
+                            shown = false // the caller removes the dialog in the same breath
+                        },
+                        onDismiss = { shown = false },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Delete it").performClick()
+        rule.waitForIdle()
+
+        ran shouldBe 1
+        rule.onNodeWithText("Delete it").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a dismissal is reported once even when the dialog leaves while its exit plays`() {
+        var dismissed = 0
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                if (shown) {
+                    FernConfirmDialog(
+                        title = "Delete",
+                        message = "Gone for good",
+                        confirmLabel = "Delete it",
+                        dismissLabel = "Keep",
+                        onConfirm = {},
+                        onDismiss = { dismissed++ },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Keep").performClick()
+        rule.mainClock.advanceTimeByFrame()
+        dismissed shouldBe 0 // the exit is playing
+        shown = false // the screen is left (or the device rotates) before it ends
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        dismissed shouldBe 1
     }
 
     @Test
@@ -563,5 +628,134 @@ class SheetDialogRegressionTest {
         rule.waitForIdle()
 
         dismissed shouldBe 1
+    }
+
+    // ---- predictive back
+
+    private var backDispatcher: androidx.activity.OnBackPressedDispatcher? = null
+
+    private fun backEvent(progress: Float) =
+        androidx.activity.BackEventCompat(0f, 0f, progress, androidx.activity.BackEventCompat.EDGE_LEFT)
+
+    @Test
+    fun `a back swipe started while the sheet still springs back from the last one takes it over and can commit`() {
+        var dismissed = 0
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                if (shown) {
+                    FernSheet(
+                        onDismissRequest = {
+                            dismissed++
+                            shown = false
+                        },
+                    ) {
+                        backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current
+                            ?.onBackPressedDispatcher
+                        Text("Sheet content")
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val dispatcher = checkNotNull(backDispatcher)
+
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread {
+            dispatcher.dispatchOnBackStarted(backEvent(0f))
+            dispatcher.dispatchOnBackProgressed(backEvent(0.7f))
+            dispatcher.dispatchOnBackCancelled()
+        }
+        rule.mainClock.advanceTimeByFrame()
+        // Mid spring-back, a new swipe begins and is followed at once, not queued behind the return.
+        rule.runOnUiThread {
+            dispatcher.dispatchOnBackStarted(backEvent(0f))
+            dispatcher.dispatchOnBackProgressed(backEvent(0.4f))
+        }
+        rule.mainClock.advanceTimeByFrame()
+        dismissed shouldBe 0
+        rule.runOnUiThread { dispatcher.onBackPressed() }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        dismissed shouldBe 1
+        rule.onNodeWithText("Sheet content").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a dismissal by the sheet is reported once even when it leaves while the exit plays`() {
+        var dismissed = 0
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                if (shown) FernSheet(onDismissRequest = { dismissed++ }) { Text("Sheet content") }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.mainClock.autoAdvance = false
+        rule.onAllNodes(isRoot())[1].performTouchInput { click(Offset(width / 2f, 4f)) }
+        rule.mainClock.advanceTimeByFrame()
+        dismissed shouldBe 0
+        shown = false
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+
+        dismissed shouldBe 1
+    }
+
+    // ---- right-to-left and reduced motion
+
+    @Test
+    fun `in a right-to-left layout the type selector still selects the option that is tapped`() {
+        var type by mutableStateOf(TransactionType.EXPENSE)
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    TransactionTypeSelector(type = type, onSelect = { type = it })
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Income").performClick()
+        rule.waitForIdle()
+        type shouldBe TransactionType.INCOME
+        rule.onNodeWithText("Transfer").performClick()
+        rule.waitForIdle()
+        type shouldBe TransactionType.TRANSFER
+    }
+
+    @Test
+    fun `with animations removed a confirmation and a dismissal still complete once`() {
+        MotionPreferences.reduceMotion = true
+        var confirmed = 0
+        var dismissed = 0
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                if (shown) {
+                    FernConfirmDialog(
+                        title = "Delete",
+                        message = "Gone for good",
+                        confirmLabel = "Delete it",
+                        dismissLabel = "Keep",
+                        onConfirm = { confirmed++ },
+                        onDismiss = {
+                            dismissed++
+                            shown = false
+                        },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Keep").performClick()
+        rule.waitForIdle()
+
+        confirmed shouldBe 0
+        dismissed shouldBe 1
+        rule.onNodeWithText("Keep").assertDoesNotExist()
     }
 }

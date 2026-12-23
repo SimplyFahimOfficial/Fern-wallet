@@ -9,6 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -85,6 +89,10 @@ fun FernContextMenu(
     actions: List<ContextAction>,
     modifier: Modifier = Modifier,
 ) {
+    // Nothing is composed for a card that was never long-pressed; once opened it stays, so its exit can play.
+    var opened by remember { mutableStateOf(false) }
+    if (expanded) SideEffect { opened = true }
+    if (!expanded && !opened) return
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, modifier = modifier) {
         actions.forEach { action ->
             DropdownMenuItem(

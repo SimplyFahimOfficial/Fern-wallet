@@ -56,12 +56,19 @@ private const val BackShrink = 0.1f
 private const val ScrimAlpha = 0.4f
 
 /**
- * Closing a [FernAlertDialog] from inside its content: plays the exit and then runs [after] (once, however many
- * times it is called while the exit plays). Use it for the buttons that end the dialog so they get the same exit as
- * a tap on the scrim. If [after] leaves the dialog composed, it comes back after the exit instead of staying invisible.
+ * Ending a [FernAlertDialog] from inside its content. Only one of the two takes effect, and only once, however often
+ * they are called: whatever comes first ends the dialog and the rest are ignored.
  */
-fun interface DialogCloser {
-    fun close(after: () -> Unit)
+interface DialogCloser {
+    /**
+     * A button that carries out a choice: [action] runs right now, at the tap, never after an animation, so it can't
+     * be lost to one being cancelled (a rotation, leaving the screen) and nothing waits on one. The exit then plays
+     * if the caller kept the dialog composed; one that removes it in [action] simply disappears.
+     */
+    fun close(action: () -> Unit)
+
+    /** A cancel or close button: the exit plays, then the dialog reports its dismissal like a tap outside does. */
+    fun dismiss()
 }
 
 /**
@@ -71,10 +78,11 @@ fun interface DialogCloser {
  * once the exit has played; with "Remove animations" the exit is instant. Slots, colours and shape are the Material
  * ones, so a dialog looks as before.
  *
- * The button and [text] slots run with a [DialogCloser]: a button that ends the dialog calls `close { ... }` so its
- * action runs after the exit, like a tap outside. A button that keeps the dialog open (a "Clear" inside a form) just
- * acts. A body taller than the card scrolls (a large font, a small window), with the buttons staying in view; pass
- * [scrollBody] false when the body is a list that bounds its own height, because a lazy list cannot sit in a scroll.
+ * The button and [text] slots run with a [DialogCloser]: a button that carries out a choice calls `close { ... }`
+ * (the action runs at the tap, once), a cancel button calls `dismiss()` (the exit, then [onDismissRequest]). A
+ * button that keeps the dialog open (a "Clear" inside a form) just acts. A body taller than the card scrolls (a
+ * large font, a small window), with the buttons staying in view; pass [scrollBody] false when the body is a list
+ * that bounds its own height, because a lazy list cannot sit in a scroll.
  */
 @Composable
 fun FernAlertDialog(
@@ -95,10 +103,10 @@ fun FernAlertDialog(
 }
 
 /**
- * A confirmation: [title], [message], a cancel button and a confirm button. Both buttons play the exit before their
- * callback runs, and a second tap while it plays does nothing, so a destructive [onConfirm] runs at most once. A
- * [destructive] confirm is drawn in the error colour. Dismissing (outside, Escape, back, cancel) never calls
- * [onConfirm].
+ * A confirmation: [title], [message], a cancel button and a confirm button. The confirm runs [onConfirm] at the tap
+ * (never after an animation) and a second tap does nothing, so a destructive [onConfirm] runs exactly once even if
+ * the caller keeps the dialog on screen. Cancel, a tap outside, Escape and back play the exit and then call
+ * [onDismiss]; none of them ever calls [onConfirm]. A [destructive] confirm is drawn in the error colour.
  */
 @Composable
 fun FernConfirmDialog(
@@ -119,7 +127,7 @@ fun FernConfirmDialog(
             title = { Text(title) },
             text = { Text(message) },
         ) {
-            TextButton(onClick = { closer.close(onDismiss) }) { Text(dismissLabel) }
+            TextButton(onClick = closer::dismiss) { Text(dismissLabel) }
             TextButton(
                 enabled = !spent,
                 onClick = {
@@ -144,25 +152,40 @@ private fun FernDialogHost(onDismissRequest: () -> Unit, content: @Composable (D
     var closing by remember { mutableStateOf(false) }
     val latestDismiss by rememberUpdatedState(onDismissRequest)
     val closer = remember {
-        DialogCloser { after ->
-            if (!closing) {
+        object : DialogCloser {
+            override fun close(action: () -> Unit) {
+                if (closing) return
                 closing = true
-                scope.launch {
+                action()
+                scope.launch { leave() }
+            }
+
+            override fun dismiss() {
+                if (closing) return
+                closing = true
+                // The report is made even if the exit is cut short (the screen is left, the device rotates).
+                scope.launch { leave(report = true) }
+            }
+
+            suspend fun leave(report: Boolean = false) {
+                try {
                     shown.animateTo(0f, FernMotion.standard(FernMotion.Duration.Exit))
-                    after()
-                    // Still composed a frame later: the caller kept the dialog, so it comes back, not stays invisible.
-                    withFrameNanos { }
-                    withFrameNanos { }
-                    closing = false
-                    shown.animateTo(1f, FernMotion.standard(FernMotion.Duration.Medium))
+                } finally {
+                    if (report) latestDismiss()
                 }
+                // Still composed a frame later: the caller kept the dialog, so it comes back, not stays invisible.
+                withFrameNanos { }
+                withFrameNanos { }
+                closing = false
+                back.snapTo(0f)
+                shown.animateTo(1f, FernMotion.standard(FernMotion.Duration.Medium))
             }
         }
     }
     LaunchedEffect(Unit) { shown.animateTo(1f, FernMotion.standard(FernMotion.Duration.Medium)) }
 
     Dialog(
-        onDismissRequest = { closer.close(latestDismiss) },
+        onDismissRequest = closer::dismiss,
         properties = DialogProperties(
             dismissOnBackPress = false,
             dismissOnClickOutside = false,
@@ -178,16 +201,17 @@ private fun FernDialogHost(onDismissRequest: () -> Unit, content: @Composable (D
         PredictiveBackHandler(enabled = !closing) { events ->
             try {
                 events.collect { back.snapTo(it.progress) }
-                closer.close(latestDismiss)
+                closer.dismiss()
             } finally {
-                // Cancelled: spring back. Committed: the exit takes over (the card is leaving anyway).
-                scope.launch { back.animateTo(0f, FernMotion.Springs.surface()) }
+                // Cancelled (also by a new swipe, which takes the card from where it is): spring back. Committed: the
+                // card leaves shrunk instead of growing back as it goes.
+                if (!closing) scope.launch { back.animateTo(0f, FernMotion.Springs.surface()) }
             }
         }
         Box(
             Modifier
                 .fillMaxSize()
-                .dismissOnEscape { closer.close(latestDismiss) },
+                .dismissOnEscape { closer.dismiss() },
         ) {
             Box(
                 Modifier
@@ -198,7 +222,7 @@ private fun FernDialogHost(onDismissRequest: () -> Unit, content: @Composable (D
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         enabled = !closing,
-                    ) { closer.close(latestDismiss) },
+                    ) { closer.dismiss() },
             )
             Box(
                 Modifier
@@ -222,7 +246,7 @@ private fun FernDialogHost(onDismissRequest: () -> Unit, content: @Composable (D
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DialogCard(
+internal fun DialogCard(
     title: (@Composable () -> Unit)?,
     text: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,

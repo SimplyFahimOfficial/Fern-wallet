@@ -11,12 +11,12 @@ Release notes for published builds are generated on the
   sheet and the scrim as you swipe; cancelling it springs the sheet back and closes nothing. Pull the sheet itself
   (the grab handle or content that does not scroll) or scrolling content that is at its top; a sheet the app keeps
   after a dismissal comes back instead of staying invisible.
-- **One dialog.** Dialogs scale and fade in over a fading scrim. Tapping outside, Escape and back play the exit before
-  they report a dismissal, and so do the buttons of the three plain confirmations and of the dialogs that end with a
-  choice (filters, bulk actions, saved filters, colours, orphan transfers, undo import, backup done). A confirm runs
-  once, after the exit, however often it is tapped; cancelling, tapping outside and back never confirm. Dialogs that
-  carry a password, and forms that stay open while they save, still act at the tap, so a password is handed over at
-  that moment. A body taller than the screen (a long message, a large font) scrolls above its buttons.
+- **One dialog.** Dialogs scale and fade in over a fading scrim. Tapping outside, Escape, back and the cancel buttons
+  play the exit and then report the dismissal (also if the screen is left while it plays). A button that carries out
+  a choice (a confirmation, a filter, a bulk action, undo import, orphan transfers) acts at the tap: it never waits
+  for an animation, so it cannot be lost to one being cut short, and a second tap does nothing, so it runs once. A
+  dialog the caller removes in that action simply disappears; one it keeps plays the exit and comes back. A body
+  taller than the screen (a long message, a large font) scrolls above its buttons.
 - **Transaction type is inline.** Income, Expense and Transfer (Income and Expense for planned payments) are a segmented
   control under the toolbar instead of a sheet. Switching keeps what you typed; choosing the type that is already selected does nothing, by touch, keyboard or
   TalkBack; the "To" account row opens and closes.

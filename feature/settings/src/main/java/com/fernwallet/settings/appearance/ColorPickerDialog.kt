@@ -121,7 +121,7 @@ internal fun ColorPickerDialog(
                         Text(stringResource(R.string.appearance_use_preset_colour))
                     }
                 }
-                TextButton(onClick = { close(onDismiss) }) { Text(stringResource(R.string.appearance_cancel)) }
+                TextButton(onClick = { dismiss() }) { Text(stringResource(R.string.appearance_cancel)) }
             }
         },
     )
