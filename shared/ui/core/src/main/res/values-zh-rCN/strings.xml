@@ -253,7 +253,7 @@
     <string name="your_account">您的账户</string>
     <string name="confirm_all_userd_data_deletion">确认永久删除 %1$s</string>
     <string name="all_of_your_data">您的所有数据</string>
-    <string name="final_deletion_warning">最终警告！点击“删除”后，您的数据将永远消失。</string>
+    <string name="final_deletion_warning">最终警告！将“删除”滑到底即可确认，您的数据将永远消失。</string>
     <string name="exporting_data">正在导出数据</string>
     <string name="exporting_data_description">请稍候，正在导出数据</string>
     <string name="start_date_of_month">每月开始日期</string>

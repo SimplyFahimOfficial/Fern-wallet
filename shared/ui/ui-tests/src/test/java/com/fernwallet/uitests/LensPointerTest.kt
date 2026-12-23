@@ -274,6 +274,20 @@ class LensPointerTest {
     }
 
     @Test
+    fun `a long press on a blank cell that never reaches a real day picks nothing`() {
+        val picked = mutableListOf<Int>()
+        dayPicker(onSelect = { picked += it })
+        rule.onNodeWithTag("days").performTouchInput {
+            down(Offset(5.5f * width / 7f, 4.5f * height / 5f)) // a blank cell, with no day chosen yet
+            advanceEventTime(800)
+            moveTo(Offset(6.5f * width / 7f, 4.5f * height / 5f)) // still blank
+            up()
+        }
+        rule.waitForIdle()
+        picked shouldBe emptyList()
+    }
+
+    @Test
     fun `no days draws nothing and does not crash`() {
         dayPicker(days = 0, onSelect = { error("no day to pick") })
     }

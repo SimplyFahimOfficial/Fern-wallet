@@ -440,7 +440,8 @@ fun LensDayPicker(
                 detectDragGesturesAfterLongPress(
                     onDragStart = { at ->
                         dragAt = at.clampTo(gridSize.width.toFloat(), gridSize.height.toFloat())
-                        hovered = dayAt(dragAt).takeIf { it != 0 } ?: currentSelected ?: 1
+                        // 0 while the finger is on a blank cell: nothing is picked until it reaches a real day.
+                        hovered = dayAt(dragAt)
                         dragStartedAt = currentSelected
                         FernHaptics.gestureCommit(view)
                         scope.launch { centre.snapTo(dragAt) }
@@ -459,14 +460,17 @@ fun LensDayPicker(
                     onDragEnd = {
                         val from = dragAt
                         val day = hovered
-                        // Changed from elsewhere while the finger was down: that newer value wins over this drag.
-                        val stale = currentSelected != dragStartedAt
+                        // Changed from elsewhere while the finger was down, or never reached a real day: this drag
+                        // picks nothing and the lens goes back to where the selection is.
+                        val keep = day == 0 || currentSelected != dragStartedAt
                         scope.launch {
                             centre.snapTo(from)
                             dragging = false
-                            val settleOn = if (stale) currentSelected ?: day else day
-                            if (!stale && day != currentSelected) currentOnSelect(day)
-                            centre.animateTo(centreOf(settleOn, cellWidth, cellHeight), FernMotion.Springs.selection())
+                            if (!keep && day != currentSelected) currentOnSelect(day)
+                            val settleOn = if (keep) currentSelected else day
+                            settleOn?.let {
+                                centre.animateTo(centreOf(it, cellWidth, cellHeight), FernMotion.Springs.selection())
+                            }
                         }
                     },
                     onDragCancel = {

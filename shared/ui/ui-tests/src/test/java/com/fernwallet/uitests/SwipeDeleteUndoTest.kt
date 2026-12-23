@@ -138,7 +138,11 @@ class SwipeDeleteUndoTest {
         swipeAway("Groceries")
         events.size shouldBe 1
         // The row never left the list: after the settle time the card comes back instead of leaving a gap.
-        rule.mainClock.advanceTimeBy(com.fernwallet.legacy.ui.component.transaction.DeleteSettleMillis + 600)
+        // Frame by frame, so the list recomposes between the card starting back and arriving.
+        rule.mainClock.autoAdvance = false
+        rule.mainClock.advanceTimeBy(com.fernwallet.legacy.ui.component.transaction.DeleteSettleMillis + 20)
+        repeat(60) { rule.mainClock.advanceTimeByFrame() }
+        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         card("Groceries").assertIsDisplayed()
         bounds("Groceries") shouldBe original

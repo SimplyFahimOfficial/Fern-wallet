@@ -338,7 +338,7 @@
     <string name="start_date_of_month">महीने की शुरुआत की तारीख</string>
     <string name="exporting_data_description">कृपया प्रतीक्षा करें, डेटा एक्सपोर्ट किया जा रहा है</string>
     <string name="exporting_data">डेटा एक्सपोर्ट किया जा रहा है</string>
-    <string name="final_deletion_warning">अंतिम चेतावनी! डिलीट पर क्लिक करने के बाद आपका डेटा हमेशा के लिए चला जाएगा।</string>
+    <string name="final_deletion_warning">अंतिम चेतावनी! पुष्टि करने के लिए "मिटाये" को अंत तक स्लाइड करें। आपका डेटा हमेशा के लिए चला जाएगा।</string>
     <string name="all_of_your_data">आपका सारा डेटा</string>
     <string name="confirm_all_userd_data_deletion">\'%1$s\' के स्थायी डिलीशन की पुष्टि करें</string>
     <string name="your_account">आपका खाता</string>

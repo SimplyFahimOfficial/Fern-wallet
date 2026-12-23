@@ -251,7 +251,7 @@
     <string name="your_account">таны бүртгэл</string>
     <string name="confirm_all_userd_data_deletion">\'%1$s\'-н мэдээллийг устгах уу?</string>
     <string name="all_of_your_data">таны бүх мэдээлэл</string>
-    <string name="final_deletion_warning">ЭЦСИЙН САНУУЛГА! "Устгах" товчыг дарсны дараа таны бүх мэдээлэл устах болно.</string>
+    <string name="final_deletion_warning">ЭЦСИЙН САНУУЛГА! Баталгаажуулахын тулд "Устгах" товчийг төгсгөл хүртэл гулсуулна уу. Таны бүх мэдээлэл устах болно.</string>
     <string name="exporting_data">Мэдээлэл экспортолж байна</string>
     <string name="exporting_data_description">Түр хүлээнэ үү, мэдээлэл экспортолж байна</string>
     <string name="start_date_of_month">Сар эхлэх өдөр</string>

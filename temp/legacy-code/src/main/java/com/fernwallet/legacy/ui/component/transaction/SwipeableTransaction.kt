@@ -107,8 +107,10 @@ internal fun SwipeableTransaction(
     LaunchedEffect(deleting) {
         if (!deleting) return@LaunchedEffect
         delay(DeleteSettleMillis)
-        deleting = false
+        // Reset first, and only then clear the flag: it is this effect's key, so clearing it first cancels the effect
+        // in the middle of the card's way back and leaves the card half off screen.
         if (state.currentValue != SwipeToDismissBoxValue.Settled) state.reset()
+        deleting = false
     }
     LaunchedEffect(state) {
         snapshotFlow { state.targetValue }.drop(1).collect { target ->
