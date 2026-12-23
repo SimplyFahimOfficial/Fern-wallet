@@ -5,8 +5,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -69,6 +67,7 @@ import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.sheet.BottomCentre
 import com.fernwallet.ui.sheet.SheetMotion
+import com.fernwallet.ui.sheet.sheetDrag
 import com.fernwallet.ui.component.dismissOnEscape
 import com.fernwallet.wallet.ui.theme.components.ActionsRow
 import com.fernwallet.wallet.ui.theme.components.CloseButton
@@ -199,13 +198,7 @@ fun BoxScope.FernModal(
                 .dismissOnEscape { sheet.onDismiss() }
                 // The grab handle and a header that does not scroll are dragged directly; scrolling content hands its
                 // overscroll to the nested connection (a modal with no scroll state relies on this alone).
-                .draggable(
-                    state = sheet.dragState,
-                    orientation = Orientation.Vertical,
-                    enabled = visible,
-                    onDragStarted = { sheet.startDrag() },
-                    onDragStopped = { velocity -> sheet.endDrag(velocity) },
-                )
+                .sheetDrag(sheet, enabled = visible)
                 .nestedScroll(sheet.dragConnection)
                 .thenIf(scrollState != null) {
                     verticalScroll(scrollState!!)

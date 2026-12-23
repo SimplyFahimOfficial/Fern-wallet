@@ -4,8 +4,6 @@ import android.view.WindowManager
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -204,13 +202,7 @@ fun FernSheet(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     // The grabber and content that cannot scroll are dragged directly; scrolling content hands its
                     // overscroll to the nested connection below, so the two never both move the sheet.
-                    .draggable(
-                        state = motion.dragState,
-                        orientation = Orientation.Vertical,
-                        enabled = !closing,
-                        onDragStarted = { motion.startDrag() },
-                        onDragStopped = { velocity -> motion.endDrag(velocity) },
-                    )
+                    .sheetDrag(motion, enabled = !closing)
                     .nestedScroll(motion.dragConnection)
                     .windowInsetsPadding(WindowInsets.navigationBars.exclude(WindowInsets.ime))
                     .imePadding()

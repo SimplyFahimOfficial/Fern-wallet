@@ -2,7 +2,6 @@ package com.fernwallet.ui.sheet
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -10,7 +9,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
@@ -79,12 +82,20 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
         }
     }
 
-    /** Direct drag of the sheet's own surface (the grabber, content that does not scroll): only pulls down. */
-    val dragState = DraggableState { delta -> if (isVisible()) dragPx = max(0f, dragPx + delta) }
-
+    // Direct drag of the sheet's own surface (the grabber, content that does not scroll): see [sheetDrag].
     fun startDrag(): Unit = grab()
 
+    /** Only pulls down: pushing back up lifts the sheet to rest and no further. */
+    fun dragBy(delta: Float) {
+        if (isVisible()) dragPx = max(0f, dragPx + delta)
+    }
+
     fun endDrag(velocity: Float): Unit = release(velocity)
+
+    /** A cancelled drag (the system or another handler took the gesture) never dismisses: the sheet settles back. */
+    fun cancelDrag() {
+        settleJob = scope.launch { settleDrag(target = 0f, velocity = 0f) }
+    }
 
     /**
      * Follows a predictive-back gesture ([fraction] is 0 at rest). A cancelled gesture (fraction back to 0)
@@ -180,3 +191,30 @@ class SheetMotion(initiallyVisible: Boolean, private val scope: CoroutineScope) 
         }
     }
 }
+
+/**
+ * Drags the sheet with a finger that lands on its own surface (the grabber, a header, content that cannot scroll).
+ * Content that scrolls takes the gesture first and passes what it cannot use to [SheetMotion.dragConnection]. A
+ * cancelled gesture settles the sheet back instead of releasing it, which `draggable` cannot tell apart from a
+ * stop at zero velocity.
+ */
+fun Modifier.sheetDrag(motion: SheetMotion, enabled: Boolean = true): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        pointerInput(motion) {
+            val tracker = VelocityTracker()
+            detectVerticalDragGestures(
+                onDragStart = {
+                    tracker.resetTracking()
+                    motion.startDrag()
+                },
+                onVerticalDrag = { change, delta ->
+                    tracker.addPosition(change.uptimeMillis, change.position)
+                    motion.dragBy(delta)
+                },
+                onDragEnd = { motion.endDrag(tracker.calculateVelocity().y) },
+                onDragCancel = { motion.cancelDrag() },
+            )
+        }
+    }

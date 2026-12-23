@@ -141,6 +141,27 @@ class SheetDialogRegressionTest {
     }
 
     @Test
+    fun `a pull that is cancelled after passing the threshold springs back and never dismisses`() {
+        var dismissed = 0
+        showSheet(onDismiss = {
+            dismissed++
+            true
+        }) {
+            Column(Modifier.testTag("body").height(200.dp)) { Text("Plain content") }
+        }
+
+        rule.onNodeWithTag("body", useUnmergedTree = true).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 400f))
+            cancel()
+        }
+        rule.waitForIdle()
+
+        dismissed shouldBe 0
+        rule.onNodeWithText("Plain content").assertIsDisplayed()
+    }
+
+    @Test
     fun `a dismissed sheet that the caller keeps comes back and can be dismissed again`() {
         var dismissed = 0
         showSheet(onDismiss = {
