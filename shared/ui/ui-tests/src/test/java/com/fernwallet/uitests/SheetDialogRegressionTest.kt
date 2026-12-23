@@ -47,6 +47,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
@@ -138,6 +139,25 @@ class SheetDialogRegressionTest {
 
         dismissed shouldBe 0
         rule.onNodeWithText("Plain content").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a short fast flick down dismisses although the sheet moves with the finger`() {
+        var dismissed = 0
+        showSheet(onDismiss = {
+            dismissed++
+            true
+        }) {
+            Column(Modifier.testTag("body").height(200.dp)) { Text("Plain content") }
+        }
+
+        // 60 px in 60 ms: far short of the distance threshold, fast enough that its projected landing is past it.
+        rule.onNodeWithTag("body", useUnmergedTree = true).performTouchInput {
+            swipe(start = Offset(centerX, 20f), end = Offset(centerX, 80f), durationMillis = 60)
+        }
+        rule.waitForIdle()
+
+        dismissed shouldBe 1
     }
 
     @Test

@@ -204,13 +204,18 @@ fun Modifier.sheetDrag(motion: SheetMotion, enabled: Boolean = true): Modifier =
     } else {
         pointerInput(motion) {
             val tracker = VelocityTracker()
+            // The surface moves with the finger, so its own coordinates barely change during a flick: speed is
+            // measured on the summed drag deltas, which are the finger's travel.
+            var travelled = 0f
             detectVerticalDragGestures(
                 onDragStart = {
                     tracker.resetTracking()
+                    travelled = 0f
                     motion.startDrag()
                 },
                 onVerticalDrag = { change, delta ->
-                    tracker.addPosition(change.uptimeMillis, change.position)
+                    travelled += delta
+                    tracker.addPosition(change.uptimeMillis, Offset(0f, travelled))
                     motion.dragBy(delta)
                 },
                 onDragEnd = { motion.endDrag(tracker.calculateVelocity().y) },
