@@ -2,6 +2,10 @@
 
 package com.fernwallet.budgets
 
+import com.fernwallet.ui.component.listItemMotion
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -13,8 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -59,65 +61,72 @@ fun BoxWithConstraintsScope.BudgetScreen(screen: BudgetScreen) {
     )
 }
 
+private const val EmptyStateHeightFraction = 0.6f
+
 @Composable
 private fun BoxWithConstraintsScope.UI(
     state: BudgetScreenState,
     onEvent: (BudgetScreenEvent) -> Unit = {}
 ) {
-    Column(
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .systemBarsPadding()
-            .verticalScroll(rememberScrollState()),
+            .systemBarsPadding(),
     ) {
-        Spacer(Modifier.height(32.dp))
+        item(key = "toolbar") {
+            Spacer(Modifier.height(32.dp))
 
-        Toolbar(
-            timeRange = state.timeRange,
-            totalRemainingBudgetText = state.totalRemainingBudgetText,
-            baseCurrency = state.baseCurrency,
-            appBudgetMax = state.appBudgetMax,
-            categoryBudgetsTotal = state.categoryBudgetsTotal,
-            setReorderModalVisible = {
-                onEvent(BudgetScreenEvent.OnReorderModalVisible(it))
-            }
-        )
+            Toolbar(
+                timeRange = state.timeRange,
+                totalRemainingBudgetText = state.totalRemainingBudgetText,
+                baseCurrency = state.baseCurrency,
+                appBudgetMax = state.appBudgetMax,
+                categoryBudgetsTotal = state.categoryBudgetsTotal,
+                setReorderModalVisible = {
+                    onEvent(BudgetScreenEvent.OnReorderModalVisible(it))
+                }
+            )
 
-        Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
+        }
 
-        for (item in state.budgets) {
-            Spacer(Modifier.height(24.dp))
+        items(state.budgets, key = { it.budget.id }) { item ->
+            Column(listItemMotion()) {
+                Spacer(Modifier.height(24.dp))
 
-            BudgetItem(
-                displayBudget = item,
-                baseCurrency = state.baseCurrency
-            ) {
-                onEvent(
-                    BudgetScreenEvent.OnBudgetModalData(
-                        BudgetModalData(
-                            budget = item.budget,
-                            baseCurrency = state.baseCurrency,
-                            categories = state.categories,
-                            accounts = state.accounts,
-                            autoFocusKeyboard = false
+                BudgetItem(
+                    displayBudget = item,
+                    baseCurrency = state.baseCurrency
+                ) {
+                    onEvent(
+                        BudgetScreenEvent.OnBudgetModalData(
+                            BudgetModalData(
+                                budget = item.budget,
+                                baseCurrency = state.baseCurrency,
+                                categories = state.categories,
+                                accounts = state.accounts,
+                                autoFocusKeyboard = false
+                            )
                         )
                     )
-                )
+                }
             }
         }
 
         if (state.timeRange != null && state.budgets.isEmpty()) { // timeRange is set once the budgets were read
-            Spacer(Modifier.weight(1f))
-
-            NoBudgetsEmptyState(
-                emptyStateTitle = stringResource(R.string.no_budgets),
-                emptyStateText = stringResource(R.string.no_budgets_text)
-            )
-
-            Spacer(Modifier.weight(1f))
+            item(key = "empty") {
+                Box(Modifier.fillParentMaxHeight(EmptyStateHeightFraction), contentAlignment = Alignment.Center) {
+                    NoBudgetsEmptyState(
+                        emptyStateTitle = stringResource(R.string.no_budgets),
+                        emptyStateText = stringResource(R.string.no_budgets_text)
+                    )
+                }
+            }
         }
 
-        Spacer(Modifier.height(150.dp)) // scroll hack
+        item(key = "end") {
+            Spacer(Modifier.height(150.dp)) // scroll hack
+        }
     }
 
     val nav = navigation()

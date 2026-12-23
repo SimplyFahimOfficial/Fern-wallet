@@ -328,6 +328,7 @@ class BackupDialogsTest {
         calls.plain shouldBe 0
         rule.onNodeWithText(text(R.string.auto_backup_plain_title)).assertExists()
         rule.onNodeWithText(text(R.string.auto_backup_plain_confirm)).performClick()
+        rule.waitForIdle() // the confirmation runs once the dialog's exit has played
 
         calls.plain shouldBe 1
     }

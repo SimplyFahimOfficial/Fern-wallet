@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,11 +64,17 @@ fun PasswordField(
 
 /** The password prompt of a restore: also asked again, with an explanation, when the password didn't work. */
 @Composable
-fun RestorePasswordDialog(wrong: Boolean, onSubmit: (CharArray) -> Unit, onCancel: () -> Unit) {
+fun RestorePasswordDialog(
+    wrong: Boolean,
+    onSubmit: (CharArray) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // Not saved with the instance state: a password is never written into a Bundle.
     var password by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
-    AlertDialog(
+    FernAlertDialog(
+        modifier = modifier,
         onDismissRequest = onCancel,
         title = {
             Text(

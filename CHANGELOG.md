@@ -5,6 +5,34 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Sheets, dialogs, editor type, cards, search, charts and lists (redesign PR 3)
+- **One bottom sheet.** The legacy modals and the former Material sheets (add account, bank picker, import from a
+  website, card background, icon colour, appearance reset) share one drag, spring and scrim. A back swipe shrinks the
+  sheet and the scrim as you swipe; cancelling it springs the sheet back and closes nothing. Pull the sheet itself
+  (the grab handle or content that does not scroll) or scrolling content that is at its top; a sheet the app keeps
+  after a dismissal comes back instead of staying invisible.
+- **One dialog.** Dialogs scale and fade in over a fading scrim. Tapping outside, Escape, back and the cancel buttons
+  play the exit and then report the dismissal (also if the screen is left while it plays). A button that carries out
+  a choice (a confirmation, a filter, a bulk action, undo import, orphan transfers) acts at the tap: it never waits
+  for an animation, so it cannot be lost to one being cut short, and a second tap does nothing, so it runs once. A
+  dialog the caller removes in that action simply disappears; one it keeps plays the exit and comes back. A body
+  taller than the screen (a long message, a large font) scrolls above its buttons.
+- **Transaction type is inline.** Income, Expense and Transfer (Income and Expense for planned payments) are a segmented
+  control under the toolbar instead of a sheet. Switching keeps what you typed; choosing the type that is already selected does nothing, by touch, keyboard or
+  TalkBack; the "To" account row opens and closes.
+- **Shared elements.** Category cards grow into their transaction list and loan cards into the loan, like account,
+  credit card and transaction cards.
+- **Cards.** Account and credit cards give a soft sheen under the finger that follows a quick tap at once, and a small press; a long press opens a
+  menu with actions the screen already had (Open, Reorder, Edit card).
+- **Search.** The search field grows out of its icon; the clear button fades in with the first letter.
+- **Pie chart** is drawn with Compose: wedges sweep in, reshape with the data and lift when selected. The wedges tile
+  the circle at every frame of a change (none overlap, none leave a gap), and a tap lands on the wedge as painted,
+  lifted or mid-animation. Zero, negative and missing amounts draw nothing. Every category is its own screen-reader
+  node with its name and percentage, however many there are; amounts are never described, so hidden amounts stay hidden.
+- **Lists.** Accounts, credit cards, categories, loans, budgets and recent searches animate insertions, removals and
+  reordering, and only those (not scrolling).
+- **Removed** unused `FernLineChart`, `MonthPickerModal`, `FernSwitch` and the transaction type sheet.
+
 ### Floating glass bar and lens controls (redesign PR 2)
 - **The bottom bar floats.** A rounded capsule with a sliding glass lens under the selected tab: drag it across the
   tabs or tap; it swells while held, stretches with its speed and settles with a small bounce. Home keeps hiding it

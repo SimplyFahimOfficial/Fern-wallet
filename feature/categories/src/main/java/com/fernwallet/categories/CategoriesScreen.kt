@@ -1,5 +1,8 @@
 package com.fernwallet.categories
 
+import com.fernwallet.ui.component.listItemMotion
+import com.fernwallet.navigation.sharedContainer
+import com.fernwallet.navigation.SharedKeys
 import com.fernwallet.ui.component.listEmpty
 import com.fernwallet.ui.component.ListEmpty
 import com.fernwallet.ui.component.FernEmptyState
@@ -198,20 +201,20 @@ private fun BoxWithConstraintsScope.UI(
         }
 
         items(state.categories, key = { it.category.id.value }) { categoryData ->
-            CategoryCard(
-                currency = state.baseCurrency,
-                categoryData = categoryData,
-                compactModeEnabled = state.compactCategoriesModeEnabled,
-                onLongClick = {
-                    onEvent(CategoriesScreenEvent.OnReorderModalVisible(true))
-                }
-            ) {
-                nav.navigateTo(
-                    TransactionsScreen(
-                        accountId = null,
-                        categoryId = categoryData.category.id.value
+            Column(listItemMotion()) {
+                CategoryCard(
+                    currency = state.baseCurrency,
+                    categoryData = categoryData,
+                    compactModeEnabled = state.compactCategoriesModeEnabled,
+                    onLongClick = { onEvent(CategoriesScreenEvent.OnReorderModalVisible(true)) }
+                ) {
+                    nav.navigateTo(
+                        TransactionsScreen(
+                            accountId = null,
+                            categoryId = categoryData.category.id.value
+                        )
                     )
-                )
+                }
             }
         }
 
@@ -313,7 +316,11 @@ private fun DefaultCategoryCard(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
+            // Grows into the category's screen when opened.
+            .sharedContainer(SharedKeys.category(categoryData.category.id.value), UI.shapes.r4)
             .clip(UI.shapes.r4)
+            // Opaque so nothing shows through while the card moves above the screens.
+            .background(UI.colors.pure)
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
             .clickable(
                 role = Role.Button,
@@ -355,6 +362,8 @@ private fun CompactCategoryCard(
     Box(
         modifier = Modifier
             .padding(horizontal = 16.dp)
+            .sharedContainer(SharedKeys.category(category.id.value), UI.shapes.r4)
+            .background(UI.colors.pure, UI.shapes.r4)
             .border(2.dp, UI.colors.medium, UI.shapes.r4)
             .clickable(
                 role = Role.Button,

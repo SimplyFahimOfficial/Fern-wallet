@@ -1,6 +1,7 @@
 package com.fernwallet.wallet.ui.edit.core
 
 import com.fernwallet.legacy.ui.component.account.AccountMark
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
@@ -595,43 +596,54 @@ private fun SheetHeader(
                 childrenTestTag = "from_account"
             )
 
-            if (type == TransactionType.TRANSFER) {
-                Spacer(Modifier.height(4.dp))
+            // Switching to or from Transfer opens or closes the "To" row; the entered data stays.
+            AnimatedVisibility(
+                visible = type == TransactionType.TRANSFER,
+                enter = FernMotion.expandSection(),
+                exit = FernMotion.collapseSection(),
+            ) {
+                Column {
+                    Spacer(Modifier.height(4.dp))
 
-                Row(
-                    modifier = Modifier.padding(start = 20.dp, end = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TransferAccountSwapControl(
-                        enabled = selectedAccount != null && toAccount != null,
-                        onSwap = onSwapAccounts,
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    // With From chosen and To still empty, To is the next step: say so in the accent.
-                    val toPending = selectedAccount != null && toAccount == null
-                    val toColor by animateColorAsState(
-                        targetValue = if (toPending) FernTheme.palette[ColorToken.Accent] else UI.colors.pureInverse,
-                        animationSpec = FernMotion.standard(FernMotion.Duration.Medium),
-                        label = "to_label",
-                    )
-                    Text(
-                        text = stringResource(R.string.to),
-                        style = UI.typo.b1.style(
-                            color = toColor,
-                            fontWeight = FontWeight.ExtraBold
+                    Row(
+                        modifier = Modifier.padding(start = 20.dp, end = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TransferAccountSwapControl(
+                            enabled = selectedAccount != null && toAccount != null,
+                            onSwap = onSwapAccounts,
                         )
+                        Spacer(Modifier.width(4.dp))
+                        // With From chosen and To still empty, To is the next step: say so in the accent.
+                        val toPending = selectedAccount != null && toAccount == null
+                        val toColor by animateColorAsState(
+                            targetValue = if (toPending) {
+                                FernTheme.palette[ColorToken.Accent]
+                            } else {
+                                UI.colors.pureInverse
+                            },
+                            animationSpec = FernMotion.standard(FernMotion.Duration.Medium),
+                            label = "to_label",
+                        )
+                        Text(
+                            text = stringResource(R.string.to),
+                            style = UI.typo.b1.style(
+                                color = toColor,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    AccountsRow(
+                        accounts = accounts,
+                        selectedAccount = toAccount,
+                        onSelectedAccountChanged = onToAccountChanged,
+                        onAddNewAccount = onAddNewAccount,
+                        childrenTestTag = "to_account",
                     )
                 }
-
-                Spacer(Modifier.height(8.dp))
-
-                AccountsRow(
-                    accounts = accounts,
-                    selectedAccount = toAccount,
-                    onSelectedAccountChanged = onToAccountChanged,
-                    onAddNewAccount = onAddNewAccount,
-                    childrenTestTag = "to_account",
-                )
             }
         }
     }

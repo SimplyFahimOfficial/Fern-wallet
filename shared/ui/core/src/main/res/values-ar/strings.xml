@@ -177,7 +177,6 @@
     <string name="import_backup_file">استيراد ملف نسخ احتياطي</string>
     <string name="start_fresh">ابدأ من الصفر</string>
     <string name="planned_payment_confirm_deletion_description">حذف هذه الدفعه المخططة سيزيل كل المدفوعات الغير مدفوغة او المدفوعات المتأخرة القادمة المتعلقة بها.</string>
-    <string name="set_payment_type">تحديد نوع العملية</string>
     <string name="planned_start_at">مخطط البدء في</string>
     <string name="repeats_every">تكرر كل %1$d %2$s</string>
     <string name="deleted">محذوف</string>
@@ -271,7 +270,6 @@
     <string name="left_to_spend">المتبقي للإنفاق</string>
     <string name="budget_exceeded_by">تجاوزت عن الميزانية ب</string>
     <string name="buffer_exceeded_by">تجاوزت حاجز الإنفاق ب</string>
-    <string name="set_transaction_type">تحديد نوع المعاملة</string>
     <string name="transfer">تحويل</string>
     <string name="selected_text">تم تحديده</string>
     <string name="search_currency">(USD, EUR, GBP, BTC, الخ) ابحث </string>

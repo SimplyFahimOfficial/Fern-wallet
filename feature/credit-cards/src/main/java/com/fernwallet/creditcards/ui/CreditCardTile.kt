@@ -1,8 +1,19 @@
 package com.fernwallet.creditcards.ui
 
+import com.fernwallet.ui.glass.ContextAction
+import com.fernwallet.ui.glass.FernContextMenu
+import com.fernwallet.ui.glass.touchSheen
+import com.fernwallet.ui.glass.CardSquash
+import com.fernwallet.ui.glass.CardPressedScale
+import com.fernwallet.design.system.motion.pressScale
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +54,7 @@ import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.hiddenAmount
 import java.time.LocalDate
 
+@Suppress("CyclomaticComplexMethod")
 /** Card row in the Accounts list: who issued it, what's owed, what's left, when it's due. */
 @Composable
 fun CreditCardTile(
@@ -51,8 +63,11 @@ fun CreditCardTile(
     hideAmounts: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null,
     containerKey: Any? = null,
 ) {
+    val press = remember { MutableInteractionSource() }
+    var menuOpen by remember { mutableStateOf(false) }
     val palette = tile.visual.appearance.palette()
     val closed = tile.status == CardStatus.CLOSED
     // The tile carries the card's own colours: a soft wash of its design behind the content and a
@@ -64,100 +79,123 @@ fun CreditCardTile(
     val wash = remember(tint) {
         Brush.horizontalGradient(listOf(tint, tint.copy(alpha = tint.alpha * WashEndFraction)))
     }
-    Column(
-        modifier = modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            // Grows into the details screen (MOT-05); nothing happens without a key.
-            .sharedContainer(containerKey, UI.shapes.r4)
-            .clip(UI.shapes.r4)
-            // Opaque under the translucent wash, or the list would show through the tile while it moves.
-            .background(UI.colors.pure)
-            .background(wash)
-            .border(1.dp, identity.copy(alpha = if (closed) BorderAlphaClosed else BorderAlpha), UI.shapes.r4)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(16.dp)
-            .testTag("credit_card_tile")
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // Mini card in the card's design
-            Box(
-                modifier = Modifier
-                    .size(width = 52.dp, height = 34.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .cardSurface(palette),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = monogram(tile.visual.issuerName ?: tile.visual.nickname),
-                    style = UI.typo.c.style(color = Color.White, fontWeight = FontWeight.ExtraBold)
+    Box {
+        Column(
+            modifier = modifier
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+                .pressScale(press, CardPressedScale, squash = CardSquash)
+                // Grows into the details screen (MOT-05); nothing happens without a key.
+                .sharedContainer(containerKey, UI.shapes.r4)
+                .clip(UI.shapes.r4)
+                // Opaque under the translucent wash, or the list would show through the tile while it moves.
+                .background(UI.colors.pure)
+                .background(wash)
+                .border(1.dp, identity.copy(alpha = if (closed) BorderAlphaClosed else BorderAlpha), UI.shapes.r4)
+                .touchSheen(press)
+                .combinedClickable(
+                    interactionSource = press,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onLongClickLabel = onEdit?.let { stringResource(R.string.card_menu_actions) },
+                    onLongClick = onEdit?.let { { menuOpen = true } },
+                    onClick = onClick,
                 )
+                .padding(16.dp)
+                .testTag("credit_card_tile")
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Mini card in the card's design
+                Box(
+                    modifier = Modifier
+                        .size(width = 52.dp, height = 34.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .cardSurface(palette),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = monogram(tile.visual.issuerName ?: tile.visual.nickname),
+                        style = UI.typo.c.style(color = Color.White, fontWeight = FontWeight.ExtraBold)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = tile.visual.nickname,
+                        style = UI.typo.b2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = listOfNotNull(
+                            tile.visual.issuerName,
+                            tile.visual.lastFour?.let { "•• $it" },
+                            tile.visual.network?.displayName,
+                        ).joinToString(" · "),
+                        style = UI.typo.nC.style(color = UI.colors.gray),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = stringResource(
+                            if (tile.outstanding.signum() < 0) R.string.cc_credit_balance else R.string.cc_outstanding
+                        ),
+                        style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Bold)
+                    )
+                    Text(
+                        modifier = if (hideAmounts) Modifier.hiddenAmount() else Modifier,
+                        text = if (hideAmounts) HiddenAmount else tile.outstanding.abs().money(tile.currency),
+                        style = UI.typo.nB1.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
+                    )
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = tile.visual.nickname,
-                    style = UI.typo.b2.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = listOfNotNull(
-                        tile.visual.issuerName,
-                        tile.visual.lastFour?.let { "•• $it" },
-                        tile.visual.network?.displayName,
-                    ).joinToString(" · "),
-                    style = UI.typo.nC.style(color = UI.colors.gray),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
+
+            if (tile.creditLimit != null && tile.availableCredit != null && !hideAmounts) {
+                Spacer(Modifier.height(12.dp))
+                UtilisationBar(utilisation = tile.utilisation ?: 0f)
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(
-                        if (tile.outstanding.signum() < 0) R.string.cc_credit_balance else R.string.cc_outstanding
+                        R.string.cc_available_of_limit,
+                        tile.availableCredit.money(tile.currency),
+                        tile.creditLimit.money(tile.currency),
                     ),
-                    style = UI.typo.c.style(color = UI.colors.gray, fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    modifier = if (hideAmounts) Modifier.hiddenAmount() else Modifier,
-                    text = if (hideAmounts) HiddenAmount else tile.outstanding.abs().money(tile.currency),
-                    style = UI.typo.nB1.style(color = UI.colors.pureInverse, fontWeight = FontWeight.Bold)
+                    style = UI.typo.nC.style(color = UI.colors.gray)
                 )
             }
-        }
 
-        if (tile.creditLimit != null && tile.availableCredit != null && !hideAmounts) {
-            Spacer(Modifier.height(12.dp))
-            UtilisationBar(utilisation = tile.utilisation ?: 0f)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(
-                    R.string.cc_available_of_limit,
-                    tile.availableCredit.money(tile.currency),
-                    tile.creditLimit.money(tile.currency),
+            val due = tile.due
+            if (tile.status != CardStatus.CLOSED && (due != null || tile.statementClosing != null)) {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tile.statementClosing?.let {
+                        Text(
+                            text = stringResource(R.string.cc_statement_on, it.shortDate(today)),
+                            style = UI.typo.nC.style(color = UI.colors.gray)
+                        )
+                    } ?: Spacer(Modifier.width(1.dp))
+                    if (due != null) {
+                        DueChip(due = due, currency = tile.currency, today = today, hideAmounts = hideAmounts)
+                    }
+                }
+            }
+        }
+        if (onEdit != null) {
+            FernContextMenu(
+                expanded = menuOpen,
+                onDismiss = { menuOpen = false },
+                actions = listOf(
+                    ContextAction(stringResource(R.string.card_menu_open), onClick),
+                    ContextAction(stringResource(R.string.cc_edit_card), onEdit),
                 ),
-                style = UI.typo.nC.style(color = UI.colors.gray)
             )
-        }
-
-        val due = tile.due
-        if (tile.status != CardStatus.CLOSED && (due != null || tile.statementClosing != null)) {
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                tile.statementClosing?.let {
-                    Text(
-                        text = stringResource(R.string.cc_statement_on, it.shortDate(today)),
-                        style = UI.typo.nC.style(color = UI.colors.gray)
-                    )
-                } ?: Spacer(Modifier.width(1.dp))
-                if (due != null) DueChip(due = due, currency = tile.currency, today = today, hideAmounts = hideAmounts)
-            }
         }
     }
 }

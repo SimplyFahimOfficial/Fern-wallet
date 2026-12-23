@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -44,10 +44,14 @@ fun MultiChoiceDialog(
     selected: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var chosen by rememberSaveable { mutableStateOf(selected.toList()) }
-    AlertDialog(
+    FernAlertDialog(
+        modifier = modifier,
         onDismissRequest = onDismiss,
+        // A lazy list bounds its own height and cannot sit inside a scrolling body.
+        scrollBody = false,
         title = { Text(title) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
@@ -75,7 +79,9 @@ fun MultiChoiceDialog(
             TextButton(onClick = { chosen = emptyList() }) { Text(stringResource(R.string.clear_all)) }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(chosen.toSet()) }) { Text(stringResource(R.string.filter_apply)) }
+            TextButton(onClick = { close { onConfirm(chosen.toSet()) } }) {
+                Text(stringResource(R.string.filter_apply))
+            }
         },
     )
 }
@@ -93,6 +99,7 @@ fun AmountRangeDialog(
     initial: AmountBounds,
     onDismiss: () -> Unit,
     onConfirm: (AmountBounds) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var minText by rememberSaveable { mutableStateOf(initial.min?.toPlainString().orEmpty()) }
     var maxText by rememberSaveable { mutableStateOf(initial.max?.toPlainString().orEmpty()) }
@@ -105,7 +112,8 @@ fun AmountRangeDialog(
         inverted -> stringResource(R.string.filter_amount_inverted)
         else -> null
     }
-    AlertDialog(
+    FernAlertDialog(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.filter_chip_amount)) },
         text = {
@@ -117,10 +125,12 @@ fun AmountRangeDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = { onConfirm(AmountBounds(null, null)) }) { Text(stringResource(R.string.clear)) }
+            TextButton(onClick = { close { onConfirm(AmountBounds(null, null)) } }) {
+                Text(stringResource(R.string.clear))
+            }
         },
         confirmButton = {
-            TextButton(enabled = error == null, onClick = { onConfirm(AmountBounds(min, max)) }) {
+            TextButton(enabled = error == null, onClick = { close { onConfirm(AmountBounds(min, max)) } }) {
                 Text(stringResource(R.string.filter_apply))
             }
         },

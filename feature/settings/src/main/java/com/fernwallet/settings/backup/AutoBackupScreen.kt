@@ -19,7 +19,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.fernwallet.ui.dialog.FernAlertDialog
+import com.fernwallet.ui.dialog.FernConfirmDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
@@ -246,18 +247,16 @@ fun AutoBackupUi(
     }
     error?.let { ErrorDialog(it, onDismissError) }
     if (confirmPlain) {
-        AlertDialog(
-            onDismissRequest = { confirmPlain = false },
-            title = { Text(stringResource(R.string.auto_backup_plain_title)) },
-            text = { Text(stringResource(R.string.auto_backup_plain_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmPlain = false
-                    actions.onDisableEncryption()
-                }) { Text(stringResource(R.string.auto_backup_plain_confirm), color = UI.colors.red) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmPlain = false }) { Text(stringResource(R.string.auto_backup_cancel)) }
+        FernConfirmDialog(
+            title = stringResource(R.string.auto_backup_plain_title),
+            message = stringResource(R.string.auto_backup_plain_body),
+            confirmLabel = stringResource(R.string.auto_backup_plain_confirm),
+            dismissLabel = stringResource(R.string.auto_backup_cancel),
+            destructive = true,
+            onDismiss = { confirmPlain = false },
+            onConfirm = {
+                confirmPlain = false
+                actions.onDisableEncryption()
             },
         )
     }
@@ -267,11 +266,11 @@ fun AutoBackupUi(
 @Composable
 private fun ConsentPasswordDialog(onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) {
     var password by remember { mutableStateOf<CharArray?>(null) }
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.auto_backup_consent_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 Text(
                     text = stringResource(R.string.auto_backup_consent_body),
                     style = UI.typo.b2.style(color = UI.colors.gray),
@@ -481,7 +480,7 @@ fun AutoBackupScreenUiTest(isDark: Boolean, preview: AutoBackupPreview) {
 /** A change that wasn't made, and why, so a closed dialog or picker never leaves the user guessing. */
 @Composable
 private fun ErrorDialog(error: AutoBackupError, onDismiss: () -> Unit) {
-    AlertDialog(
+    FernAlertDialog(
         onDismissRequest = onDismiss,
         text = {
             Text(
@@ -501,7 +500,7 @@ private fun ErrorDialog(error: AutoBackupError, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(
-                onClick = onDismiss
+                onClick = { dismiss() }
             ) { Text(stringResource(R.string.auto_backup_error_dismiss)) }
         },
     )

@@ -180,7 +180,6 @@
     <string name="import_backup_file">Importar ficheiro de copia de seguridade</string>
     <string name="start_fresh">Comezar de cero</string>
     <string name="planned_payment_confirm_deletion_description">Ao eliminar este pago planificado eliminaranse tódalas transaccións impagadas asociadas (próximas ou vencidas).</string>
-    <string name="set_payment_type">Establecer tipo de pago</string>
     <string name="planned_start_at">Inicio planificado en</string>
     <string name="repeats_every">REPÍTENSE CADA %1$d %2$s</string>
     <string name="deleted">eliminado</string>
@@ -277,7 +276,6 @@
     <string name="left_to_spend">Restante para gastar</string>
     <string name="budget_exceeded_by">Orzamento superado por</string>
     <string name="buffer_exceeded_by">Excedente superado por</string>
-    <string name="set_transaction_type">Establecer tipo de transacción</string>
     <string name="transfer">Transferencia</string>
     <string name="selected_text">Seleccionado</string>
     <string name="search_currency">Buscar (USD, EUR, GBP, BTC, etc.)</string>
