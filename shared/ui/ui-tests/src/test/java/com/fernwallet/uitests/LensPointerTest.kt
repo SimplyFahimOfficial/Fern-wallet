@@ -19,7 +19,10 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -31,6 +34,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -42,6 +46,7 @@ import com.fernwallet.ui.glass.LensSegmentedControl
 import com.fernwallet.ui.glass.LensSwitch
 import com.fernwallet.ui.glass.SlideToConfirm
 import io.kotest.matchers.shouldBe
+import org.robolectric.annotation.Config
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +57,8 @@ import org.junit.runner.RunWith
  * (no options, no days) crashes. `LensControlsTest` covers the rest.
  */
 @RunWith(AndroidJUnit4::class)
+// A phone-sized window (the default test window is 320 dp wide, narrower than any phone this runs on).
+@Config(qualifiers = "w411dp-h800dp")
 class LensPointerTest {
     @get:Rule
     val rule = createComposeRule()
@@ -281,17 +288,6 @@ class LensPointerTest {
     }
 
     @Test
-    fun `at a very large font the rows grow and a finger tap still picks the day under it`() {
-        val picked = mutableListOf<Int>()
-        dayPicker(fontScale = 3f, onSelect = { picked += it })
-        tapCell(0, 2) // 3
-        tapCell(3, 5) // 27
-        tapCell(4, 1) // 30
-        tapCell(4, 5) // blank
-        picked shouldBe listOf(3, 27, 30)
-    }
-
-    @Test
     fun `in a narrow window at a very large font a tap on each day's own bounds picks that day`() {
         val picked = mutableListOf<Int>()
         rule.setContent {
@@ -320,6 +316,99 @@ class LensPointerTest {
             picked.last() shouldBe day
         }
         picked shouldBe (1..31).toList()
+    }
+
+    /** Every day's digits as laid out: did they overflow the cell, and how wide are they against it. */
+    private fun fitReport(days: Int = 31): List<String> = (1..days).mapNotNull { day ->
+        val minTouch = rule.density.run { 48.dp.roundToPx() }
+        val inPicker = hasText(day.toString()) and hasAnyAncestor(hasTestTag("days"))
+        val text = rule.onAllNodes(inPicker, useUnmergedTree = true)
+            .fetchSemanticsNodes().firstOrNull() ?: return@mapNotNull "day $day: no text node"
+        val results = mutableListOf<TextLayoutResult>()
+        text.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val layout = results.firstOrNull() ?: return@mapNotNull "day $day: no layout"
+        val cell = rule.onNodeWithContentDescription("Day $day").fetchSemanticsNode().size
+        val drawn = layout.getLineRight(0) - layout.getLineLeft(0)
+        when {
+            layout.lineCount != 1 -> "day $day wraps onto ${layout.lineCount} lines"
+            drawn > cell.width -> "day $day is $drawn px wide in a ${cell.width} px cell"
+            cell.width < minTouch -> "day $day: its cell is ${cell.width} px wide, under the 48 dp touch target"
+            else -> neighbourOverlap(day, cell.width)
+        }
+    }
+
+    // A cell wider than the column it sits in crowds its neighbour: that is how digits end up clipped or overdrawn.
+    private fun neighbourOverlap(day: Int, cellWidth: Int): String? {
+        if (day >= 31) return null
+        val here = rule.onNodeWithContentDescription("Day $day").fetchSemanticsNode().positionInRoot
+        val next = rule.onNodeWithContentDescription("Day ${day + 1}").fetchSemanticsNode().positionInRoot
+        val sameRow = here.y == next.y
+        return if (sameRow && kotlin.math.abs(next.x - here.x) < cellWidth) "day $day overlaps day ${day + 1}" else null
+    }
+
+    @Test
+    fun `at 240 dp and 3x font every day fits its cell on one line, none is clipped`() {
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 3f)) {
+                    LensDayPicker(
+                        modifier = Modifier.width(240.dp).testTag("days"),
+                        selected = 12,
+                        days = 31,
+                        onSelect = {},
+                        describe = { "Day $it" },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        fitReport() shouldBe emptyList()
+    }
+
+    @Test
+    fun `at 240 dp and 3x font in right-to-left the days fit and a tap on each day's bounds picks it`() {
+        val picked = mutableListOf<Int>()
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                    LocalDensity provides Density(density.density, 3f),
+                ) {
+                    var selected by remember { mutableStateOf<Int?>(null) }
+                    LensDayPicker(
+                        modifier = Modifier.width(240.dp).testTag("days"),
+                        selected = selected,
+                        days = 31,
+                        onSelect = {
+                            selected = it
+                            picked += it
+                        },
+                        describe = { "Day $it" },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        fitReport() shouldBe emptyList()
+        (1..31).forEach { day ->
+            rule.onNodeWithContentDescription("Day $day").performTouchInput { click(center) }
+            rule.waitForIdle()
+        }
+        picked shouldBe (1..31).toList()
+        rule.onNodeWithContentDescription("Day 31")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+    }
+
+    @Test
+    fun `at the normal size and width the days fit and keep their seven columns`() {
+        dayPicker(onSelect = {})
+        fitReport() shouldBe emptyList()
+        // Seven across: day 7 ends the first row, day 8 starts the second one below day 1.
+        val first = rule.onNodeWithContentDescription("Day 1").fetchSemanticsNode().positionInRoot
+        val eighth = rule.onNodeWithContentDescription("Day 8").fetchSemanticsNode().positionInRoot
+        eighth.x shouldBe first.x
     }
 
     @Test
@@ -352,6 +441,10 @@ class LensPointerTest {
     }
 
     // ---- slide to confirm
+
+    /** x, in the slide's pixels, of a finger that has slid [fraction] of the track from where it went down (at 10). */
+    private fun androidx.compose.ui.test.TouchInjectionScope.along(fraction: Float): Float =
+        10f + fraction * (width - 56.dp.toPx())
 
     private fun slide(
         enabled: Boolean = true,
@@ -394,6 +487,67 @@ class LensPointerTest {
     }
 
     @Test
+    fun `a cancel past 90 percent and at once a short drag, before the spring back is done, never confirms`() {
+        var confirmed = 0
+        slide { confirmed++ }
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("slide").performTouchInput {
+            down(Offset(10f, height / 2f))
+            moveTo(Offset(width * 0.5f, height / 2f))
+            moveTo(Offset(along(1f), height / 2f))
+            cancel()
+        }
+        // The lens is on its way back, still far from the start.
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithTag("slide").performTouchInput {
+            down(Offset(10f, height / 2f))
+            moveTo(Offset(along(0.4f), height / 2f))
+            up()
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        confirmed shouldBe 0
+    }
+
+    @Test
+    fun `a release just short of the end and at once a short drag, mid-return, never confirms`() {
+        var confirmed = 0
+        slide { confirmed++ }
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithTag("slide").performTouchInput {
+            down(Offset(10f, height / 2f))
+            moveTo(Offset(along(0.95f), height / 2f))
+            up()
+        }
+        rule.mainClock.advanceTimeByFrame()
+        // The lens is on its way back from nearly the end. A new finger slides 40 percent of the track: that reaches
+        // the end only if it picked the lens up where the last one left it.
+        rule.onNodeWithTag("slide").performTouchInput {
+            down(Offset(10f, height / 2f))
+            moveTo(Offset(along(0.4f), height / 2f))
+            up()
+        }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        confirmed shouldBe 0
+    }
+
+    @Test
+    fun `after a cancel a whole new slide still confirms, once`() {
+        var confirmed = 0
+        slide { confirmed++ }
+        rule.onNodeWithTag("slide").performTouchInput {
+            down(Offset(10f, height / 2f))
+            moveTo(Offset(width - 4f, height / 2f))
+            cancel()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("slide").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        confirmed shouldBe 1
+    }
+
+    @Test
     fun `the same cancel in right-to-left never confirms`() {
         var confirmed = 0
         slide(direction = LayoutDirection.Rtl) { confirmed++ }
@@ -413,7 +567,7 @@ class LensPointerTest {
         slide { confirmed++ }
         rule.onNodeWithTag("slide").performTouchInput {
             down(Offset(10f, height / 2f))
-            moveTo(Offset(width * 0.8f, height / 2f))
+            moveTo(Offset(along(0.8f), height / 2f))
             up()
         }
         rule.waitForIdle()

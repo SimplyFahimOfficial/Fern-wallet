@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -60,7 +61,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -318,18 +321,23 @@ fun LensSwitch(
 
 private val KnobFill = Color.White.copy(alpha = 0.97f)
 
-private const val DayColumns = 7
+private const val MaxDayColumns = 7
+private const val MinDayColumns = 3
 private val DayCellHeight = 48.dp
+private val DayCellPadding = 8.dp
 private const val HeldDayGrow = 1.2f
 
 /**
- * Pick a day of the month from a 7-column grid. A tap sends the lens to that day with the selection spring; a
- * long press picks it up and it follows the finger until release (a plain drag still scrolls the form around it).
- * Blank cells after the last day are not days: tapping one does nothing, and dragging over one keeps the last
- * real day under the finger. [onSelect] must change [selected]. [describe] is each day's spoken name. Enter,
+ * Pick a day of the month from a grid of up to 7 columns. A tap sends the lens to that day with the selection
+ * spring; a long press picks it up and it follows the finger until release (a plain drag still scrolls the form
+ * around it). Blank cells after the last day are not days: tapping one does nothing, and dragging over one keeps the
+ * last real day under the finger. [onSelect] must change [selected]. [describe] is each day's spoken name. Enter,
  * Space and the D-pad centre pick the focused day. With no days the picker draws nothing.
+ *
+ * The number of columns follows the room: a cell is never narrower than a 48 dp touch target or than the widest day
+ * ("30") in the current font with some air around it, so a narrow window or a large font gives fewer, wider
+ * columns (down to 3) and more rows, never clipped or wrapped digits.
  */
-@Suppress("CyclomaticComplexMethod", "LongMethod", "ComplexCondition")
 @Composable
 fun LensDayPicker(
     selected: Int?,
@@ -339,6 +347,36 @@ fun LensDayPicker(
     modifier: Modifier = Modifier,
 ) {
     if (days <= 0) return
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val columns = dayColumns(days = days, availableWidth = maxWidth)
+        DayGrid(selected, days, columns, onSelect, describe)
+    }
+}
+
+/** How many columns fit [availableWidth] with every day in one piece, between [MinDayColumns] and [MaxDayColumns]. */
+@Composable
+private fun dayColumns(days: Int, availableWidth: Dp): Int {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val widestDay = remember(measurer, style, density, days) {
+        (1..days).maxOf { measurer.measure(it.toString(), style, softWrap = false, maxLines = 1).size.width }
+    }
+    return with(density) {
+        val cell = max(DayCellHeight.toPx(), widestDay + DayCellPadding.toPx())
+        (availableWidth.toPx() / cell).toInt().coerceIn(MinDayColumns, MaxDayColumns)
+    }
+}
+
+@Suppress("CyclomaticComplexMethod", "LongMethod", "ComplexCondition")
+@Composable
+private fun DayGrid(
+    selected: Int?,
+    days: Int,
+    columns: Int,
+    onSelect: (Int) -> Unit,
+    describe: (Int) -> String,
+) {
     val palette = FernTheme.palette
     val view = LocalView.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -346,10 +384,10 @@ fun LensDayPicker(
     val scope = rememberCoroutineScope()
     var gridSize by remember { mutableStateOf(IntSize.Zero) }
     val minRowHeight = with(androidx.compose.ui.platform.LocalDensity.current) { DayCellHeight.toPx() }
-    val rows = (days + DayColumns - 1) / DayColumns
+    val rows = (days + columns - 1) / columns
     // The grid's real size, not an assumed cell size: rows grow with the font size, and the lens and the touches
     // have to follow the cells that are drawn.
-    val cellWidth = gridSize.width / DayColumns.toFloat()
+    val cellWidth = gridSize.width / columns.toFloat()
     val cellHeight = if (gridSize.height > 0) gridSize.height / rows.toFloat() else minRowHeight
     val centre = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val lift = remember { Animatable(0f) }
@@ -362,17 +400,17 @@ fun LensDayPicker(
     val currentOnSelect by rememberUpdatedState(onSelect)
 
     fun centreOf(day: Int, width: Float, height: Float): Offset {
-        val col = (day - 1) % DayColumns
-        val shown = if (rtl) DayColumns - 1 - col else col
-        return Offset((shown + 0.5f) * width, ((day - 1) / DayColumns + 0.5f) * height)
+        val col = (day - 1) % columns
+        val shown = if (rtl) columns - 1 - col else col
+        return Offset((shown + 0.5f) * width, ((day - 1) / columns + 0.5f) * height)
     }
 
     // 0 for a blank cell (after the last day).
     fun dayAt(at: Offset): Int {
-        val shown = (at.x / cellWidth).toInt().coerceIn(0, DayColumns - 1)
-        val col = if (rtl) DayColumns - 1 - shown else shown
+        val shown = (at.x / cellWidth).toInt().coerceIn(0, columns - 1)
+        val col = if (rtl) columns - 1 - shown else shown
         val row = (at.y / cellHeight).toInt().coerceIn(0, rows - 1)
-        return (row * DayColumns + col + 1).takeIf { it <= days } ?: 0
+        return (row * columns + col + 1).takeIf { it <= days } ?: 0
     }
 
     LaunchedEffect(selected, gridSize, days) {
@@ -391,7 +429,7 @@ fun LensDayPicker(
     }
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .onSizeChanged { gridSize = it }
             .glassLens(
@@ -400,7 +438,7 @@ fun LensDayPicker(
                 lift = { lift.value },
                 rect = {
                     // The node's own size, not the measured state: the first frame is already right.
-                    val drawCell = size.width / DayColumns
+                    val drawCell = size.width / columns
                     val drawRow = size.height / rows
                     val day = selected
                     if (drawCell <= 0f || drawRow <= 0f || (day == null && !dragging) ||
@@ -428,7 +466,7 @@ fun LensDayPicker(
                     }
                 },
             )
-            .pointerInput(days, cellWidth, cellHeight, rtl) {
+            .pointerInput(days, columns, cellWidth, cellHeight, rtl) {
                 detectTapGestures { at ->
                     val day = dayAt(at)
                     if (day != 0 && day != currentSelected) {
@@ -437,7 +475,7 @@ fun LensDayPicker(
                     }
                 }
             }
-            .pointerInput(days, cellWidth, cellHeight, rtl) {
+            .pointerInput(days, columns, cellWidth, cellHeight, rtl) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { at ->
                         dragAt = at.clampTo(gridSize.width.toFloat(), gridSize.height.toFloat())
@@ -488,8 +526,8 @@ fun LensDayPicker(
     ) {
         for (row in 0 until rows) {
             Row(Modifier.fillMaxWidth()) {
-                for (col in 0 until DayColumns) {
-                    val day = row * DayColumns + col + 1
+                for (col in 0 until columns) {
+                    val day = row * columns + col + 1
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -543,7 +581,9 @@ private const val ConfirmHoldMillis = 700L
  * Drag the lens to the end to run one deliberate action ([modifier] sets the width); let go early and it springs
  * back. For something a stray tap must not trigger.
  *
- * Only a finger that is lifted past 90 % confirms. A gesture the system cancels (a call, a parent taking the
+ * Only a finger that is lifted past 90 % confirms, and only after a slide that covered the track by itself: every
+ * gesture starts at the beginning, so what an earlier cancelled or short one left behind (the lens may still be
+ * springing back) counts for nothing. A gesture the system cancels (a call, a parent taking the
  * touch, the screen turning off) never does, however far the lens had come: it springs back. Assistive services and
  * keyboards (Enter, Space, the D-pad centre) get one explicit action instead of the gesture; a disabled slide
  * exposes none. [onConfirm] runs once per slide; after a short hold the lens returns so a failed action can be
@@ -570,6 +610,9 @@ fun SlideToConfirm(
     var busy by remember { mutableStateOf(false) }
     var armed by remember { mutableStateOf(false) }
     var width by remember { mutableFloatStateOf(0f) }
+    // Counts the finger gestures. What a gesture leaves to do afterwards (the spring back, the confirm) only runs
+    // if no newer gesture has started, so an old one can never act on, or finish under, a new one.
+    var gesture by remember { mutableIntStateOf(0) }
     val currentConfirm by rememberUpdatedState(onConfirm)
     val density = androidx.compose.ui.platform.LocalDensity.current
     val thumb = with(density) { (SlideHeight - SlideInset * 2).toPx() }
@@ -596,12 +639,25 @@ fun SlideToConfirm(
     }
 
     fun springBack() {
+        val from = dragFraction
+        val mine = gesture
         scope.launch {
-            progress.snapTo(dragFraction)
+            if (mine != gesture) return@launch
+            progress.snapTo(from)
             dragging = false
             armed = false
             progress.animateTo(0f, FernMotion.Springs.release())
         }
+    }
+
+    // Every gesture starts at the beginning of the track, whatever the lens is doing: coming back from a cancelled or
+    // too short slide, it is cut off and put at the start, so one slide has to cover the whole track by itself.
+    fun startGesture() {
+        gesture++
+        dragFraction = 0f
+        armed = false
+        dragging = true
+        scope.launch { progress.snapTo(0f) }
     }
 
     fun slideBy(delta: Float) {
@@ -638,15 +694,14 @@ fun SlideToConfirm(
                     // A real pointer release confirms; a cancellation only springs back (never confirms).
                     Modifier.pointerInput(travel, rtl) {
                         detectHorizontalDragGestures(
-                            onDragStart = {
-                                dragFraction = progress.value.coerceIn(0f, 1f)
-                                armed = false
-                                dragging = true
-                            },
+                            onDragStart = { startGesture() },
                             onDragEnd = {
                                 if (dragFraction >= ConfirmAt) {
+                                    val from = dragFraction
+                                    val mine = gesture
                                     scope.launch {
-                                        progress.snapTo(dragFraction)
+                                        if (mine != gesture) return@launch
+                                        progress.snapTo(from)
                                         dragging = false
                                         confirm()
                                     }

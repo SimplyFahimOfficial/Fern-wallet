@@ -73,3 +73,4 @@ com.fernwallet.main.rememberTabBarsVisibility
 com.fernwallet.ui.glass.rememberGlassBrushes
 com.fernwallet.ui.glass.hideBarsOnScroll
 com.fernwallet.ui.glass.lensFocusable
+com.fernwallet.ui.glass.dayColumns
