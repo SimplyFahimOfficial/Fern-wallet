@@ -322,7 +322,7 @@ fun LensSwitch(
 private val KnobFill = Color.White.copy(alpha = 0.97f)
 
 private const val MaxDayColumns = 7
-private const val MinDayColumns = 3
+private const val MinDayColumns = 1
 private val DayCellHeight = 48.dp
 private val DayCellPadding = 8.dp
 private const val HeldDayGrow = 1.2f
@@ -336,7 +336,7 @@ private const val HeldDayGrow = 1.2f
  *
  * The number of columns follows the room: a cell is never narrower than a 48 dp touch target or than the widest day
  * ("30") in the current font with some air around it, so a narrow window or a large font gives fewer, wider
- * columns (down to 3) and more rows, never clipped or wrapped digits.
+ * columns (down to one, in a window narrower than two cells) and more rows, never clipped or wrapped digits.
  */
 @Composable
 fun LensDayPicker(

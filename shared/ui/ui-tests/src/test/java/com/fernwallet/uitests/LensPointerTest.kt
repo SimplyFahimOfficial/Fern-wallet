@@ -333,13 +333,13 @@ class LensPointerTest {
             layout.lineCount != 1 -> "day $day wraps onto ${layout.lineCount} lines"
             drawn > cell.width -> "day $day is $drawn px wide in a ${cell.width} px cell"
             cell.width < minTouch -> "day $day: its cell is ${cell.width} px wide, under the 48 dp touch target"
-            else -> neighbourOverlap(day, cell.width)
+            else -> neighbourOverlap(day, days, cell.width)
         }
     }
 
     // A cell wider than the column it sits in crowds its neighbour: that is how digits end up clipped or overdrawn.
-    private fun neighbourOverlap(day: Int, cellWidth: Int): String? {
-        if (day >= 31) return null
+    private fun neighbourOverlap(day: Int, days: Int, cellWidth: Int): String? {
+        if (day >= days) return null
         val here = rule.onNodeWithContentDescription("Day $day").fetchSemanticsNode().positionInRoot
         val next = rule.onNodeWithContentDescription("Day ${day + 1}").fetchSemanticsNode().positionInRoot
         val sameRow = here.y == next.y
@@ -364,6 +364,27 @@ class LensPointerTest {
         }
         rule.waitForIdle()
         fitReport() shouldBe emptyList()
+    }
+
+    @Test
+    fun `in a window too narrow for three cells the days still fit, in fewer columns`() {
+        rule.setContent {
+            FernWalletPreview(Theme.LIGHT) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 3f)) {
+                    LensDayPicker(
+                        modifier = Modifier.width(110.dp).testTag("days"),
+                        selected = null,
+                        // Twelve days: in two columns they are six rows, which still fit the test window.
+                        days = 12,
+                        onSelect = {},
+                        describe = { "Day $it" },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        fitReport(days = 12) shouldBe emptyList()
     }
 
     @Test
