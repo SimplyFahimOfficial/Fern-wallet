@@ -8,7 +8,7 @@ class LoanConversionTest {
         same: Boolean = false,
         recalculate: Boolean = false,
         changed: Boolean = false,
-        oldConverted: Double? = 110.0,
+        oldConverted: Double? = 200.0,
         oldAmount: Double = 100.0,
         newAmount: Double = 100.0,
     ) = conversionStep(same, recalculate, changed, oldConverted, oldAmount, newAmount)
@@ -28,12 +28,12 @@ class LoanConversionTest {
 
     @Test
     fun `an unchanged amount keeps the stored conversion`() {
-        step() shouldBe ConversionStep.Use(110.0)
+        step() shouldBe ConversionStep.Use(200.0)
     }
 
     @Test
     fun `a changed amount scales the stored conversion`() {
-        step(newAmount = 50.0) shouldBe ConversionStep.Use(55.0)
+        step(newAmount = 50.0) shouldBe ConversionStep.Use(100.0)
     }
 
     @Test

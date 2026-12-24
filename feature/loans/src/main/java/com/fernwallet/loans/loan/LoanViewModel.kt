@@ -26,6 +26,7 @@ import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.getDefaultFIATCurrency
 import com.fernwallet.legacy.utils.ioThread
 import com.fernwallet.loans.loan.data.DisplayLoan
+import com.fernwallet.loans.loan.data.isUnconverted
 import com.fernwallet.ui.ComposeViewModel
 import com.fernwallet.ui.time.impl.DateTimePicker
 import com.fernwallet.wallet.domain.action.account.AccountsAct
