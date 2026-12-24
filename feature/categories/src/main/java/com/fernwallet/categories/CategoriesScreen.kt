@@ -61,6 +61,7 @@ import com.fernwallet.data.model.primitive.NotBlankTrimmedString
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.ui.SearchInput
+import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.utils.balancePrefix
 import com.fernwallet.legacy.utils.compactBalancePrefix
 import com.fernwallet.legacy.utils.format
@@ -174,6 +175,8 @@ private fun BoxWithConstraintsScope.UI(
 
                 Spacer(Modifier.width(24.dp))
             }
+
+            MissingRatesNotice(currencies = state.missingRates)
 
             if (state.showCategorySearchBar) {
                 Spacer(Modifier.height(16.dp))

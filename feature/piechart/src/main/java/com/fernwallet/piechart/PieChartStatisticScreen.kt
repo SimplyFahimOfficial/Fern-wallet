@@ -52,6 +52,7 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.design.utils.thenIf
 import com.fernwallet.legacy.fernWalletCtx
+import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.utils.drawColoredShadow
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.horizontalSwipeListener
@@ -198,6 +199,8 @@ private fun BoxWithConstraintsScope.UI(
                 currencyFontSize = 30.sp
             )
         }
+
+        item { MissingRatesNotice(currencies = state.missingRates) }
 
         item {
             Spacer(Modifier.height(40.dp))

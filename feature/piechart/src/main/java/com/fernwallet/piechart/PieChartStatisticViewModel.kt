@@ -16,6 +16,7 @@ import com.fernwallet.data.db.dao.read.SettingsDao
 import com.fernwallet.data.model.Category
 import com.fernwallet.legacy.FernWalletCtx
 import com.fernwallet.legacy.data.model.TimePeriod
+import com.fernwallet.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.fernwallet.legacy.utils.ioThread
 import com.fernwallet.navigation.Navigation
 import com.fernwallet.navigation.PieChartStatisticScreen
@@ -41,6 +42,7 @@ class PieChartStatisticViewModel @Inject constructor(
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
     private val nav: Navigation,
+    private val missingExchangeRatesAct: MissingExchangeRatesAct,
 ) : ComposeViewModel<PieChartStatisticState, PieChartStatisticEvent>() {
 
     private var treatTransfersAsIncomeExpense by mutableStateOf(false)
@@ -56,6 +58,7 @@ class PieChartStatisticViewModel @Inject constructor(
     private var transactions by mutableStateOf<ImmutableList<Transaction>>(persistentListOf())
     private var choosePeriodModal by mutableStateOf<ChoosePeriodModalData?>(null)
     private var loaded by mutableStateOf(false)
+    private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     @Composable
     override fun uiState(): PieChartStatisticState {
@@ -72,6 +75,7 @@ class PieChartStatisticViewModel @Inject constructor(
             transactions = getTransactions(),
             choosePeriodModal = getChoosePeriodModal(),
             loaded = loaded,
+            missingRates = missingRates,
         )
     }
 
@@ -225,6 +229,10 @@ class PieChartStatisticViewModel @Inject constructor(
         period = periodValue
         totalAmount = totalAmountValue
         categoryAmounts = categoryAmountsValue
+        // An account whose currency has no rate is left out of the amounts; say so (FIN-03).
+        missingRates = ioThread {
+            missingExchangeRatesAct(baseCurrency, withExcluded = accountIdFilterList.isNotEmpty())
+        }.toImmutableList()
         selectedCategory = null
         loaded = true
     }
