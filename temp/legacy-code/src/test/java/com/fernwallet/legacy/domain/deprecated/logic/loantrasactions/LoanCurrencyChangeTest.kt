@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.time.Instant
+import java.util.UUID
 
 /**
  * FIN-03: when a loan changes to another currency, every stored conversion was into the old one, so each record is
@@ -66,7 +67,9 @@ class LoanCurrencyChangeTest {
                 coEvery { findFirst() } returns
                     SettingsEntity(theme = Theme.AUTO, currency = "USD", bufferAmount = 0.0, name = "")
             },
-            accountsDao = mockk<AccountDao> { coEvery { findAll(any()) } returns listOf(usd, eur, gbp, inr, otherDollars) },
+            accountsDao = mockk<AccountDao> {
+                coEvery { findAll(any()) } returns listOf(usd, eur, gbp, inr, otherDollars)
+            },
             exchangeRatesLogic = ExchangeRatesLogic(rates),
             transactionRepo = mockk(relaxed = true),
             transactionMapper = mockk(relaxed = true),
@@ -76,7 +79,7 @@ class LoanCurrencyChangeTest {
         )
     )
 
-    private fun record(account: AccountEntity, amount: Double, converted: Double?, loan: java.util.UUID) =
+    private fun record(account: AccountEntity, amount: Double, converted: Double?, loan: UUID) =
         LoanRecordEntity(
             loanId = loan,
             amount = amount,
@@ -88,7 +91,7 @@ class LoanCurrencyChangeTest {
 
     @Test
     fun `a record in a third currency is converted into the new loan currency`() = runTest {
-        val loan = java.util.UUID.randomUUID()
+        val loan = UUID.randomUUID()
         // 40 GBP, stored as 50 USD for the old USD loan. The loan becomes a EUR loan: 40 GBP is 45 EUR.
         val records = listOf(record(gbp, 40.0, 50.0, loan), record(usd, 10.0, null, loan))
 
@@ -102,7 +105,7 @@ class LoanCurrencyChangeTest {
 
     @Test
     fun `a record without a rate refuses the change and nothing is written`() = runTest {
-        val loan = java.util.UUID.randomUUID()
+        val loan = UUID.randomUUID()
         val records = listOf(record(gbp, 40.0, 50.0, loan), record(inr, 100.0, 1.2, loan))
 
         val error = shouldThrow<MissingLoanRateException> {
@@ -116,7 +119,7 @@ class LoanCurrencyChangeTest {
 
     @Test
     fun `a change within one currency leaves the stored conversions alone`() = runTest {
-        val loan = java.util.UUID.randomUUID()
+        val loan = UUID.randomUUID()
         mapper(listOf(record(gbp, 40.0, 50.0, loan)))
             .recalculateLoanRecords(oldLoanAccountId = usd.id, newLoanAccountId = otherDollars.id, loanId = loan)
 
