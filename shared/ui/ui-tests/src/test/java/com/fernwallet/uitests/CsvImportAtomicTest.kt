@@ -10,6 +10,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.spyk
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +18,7 @@ import java.io.IOException
 
 /**
  * FIN-05: the legacy CSV importer (the ten app presets and Fern's own file) writes everything in one database
- * transaction. It used to save row by row, so an error, an interruption or a killed process left a part of the file in
+ * transaction. It used to save row by row, so an error, a cancellation or a killed process left a part of the file in
  * the wallet, with the accounts and categories created for it.
  */
 @RunWith(AndroidJUnit4::class)
@@ -63,16 +64,25 @@ class CsvImportAtomicTest : CsvImportFixture() {
     }
 
     @Test
-    fun anInterruptionWhileSaving_leavesTheWalletAsItWas() {
+    fun aCancellationWhileSaving_leavesTheWalletAsItWas() {
         val before = storedState()
+        var reachedTheSaves = false
 
         runBlocking {
-            shouldThrow<IllegalStateException> {
-                // Progress is reported before each row: the importer is stopped half way through the saves.
-                importer().import(csv, mapping) { progress -> if (progress > 0.7) error("stopped") }
+            val job = launch {
+                // Progress is reported before each row: the import is cancelled once it is saving, half way through.
+                importer().import(csv, mapping) { progress ->
+                    if (progress > 0.7) {
+                        reachedTheSaves = true
+                        cancel()
+                    }
+                }
             }
+            job.join()
+            job.isCancelled shouldBe true
         }
 
+        reachedTheSaves shouldBe true
         storedState() shouldBe before
     }
 

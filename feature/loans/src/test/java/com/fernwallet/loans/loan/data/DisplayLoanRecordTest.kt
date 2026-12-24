@@ -71,22 +71,4 @@ class DisplayLoanRecordTest {
 
         figures shouldBe LoanFigures(paid = 51.0, interestPaid = 3.0, total = 1025.0)
     }
-
-    @Test
-    fun `a record whose account is gone is not called another currency`() {
-        val gone = DisplayLoanRecord(
-            loanRecord = LoanRecord(
-                amount = 10.0,
-                dateTime = Instant.EPOCH,
-                loanId = UUID.randomUUID(),
-                accountId = UUID.randomUUID(), // an account that no longer exists: no `account` to read a currency from
-                loanRecordType = LoanRecordType.DECREASE,
-            ),
-            account = null,
-            loanRecordCurrencyCode = "USD", // the fallback when the account is unknown, here the base currency
-            loanCurrencyCode = "EUR",
-        )
-
-        gone.unconverted shouldBe false
-    }
 }

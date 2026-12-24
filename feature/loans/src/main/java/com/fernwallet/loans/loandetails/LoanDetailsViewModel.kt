@@ -102,6 +102,8 @@ class LoanDetailsViewModel @Inject constructor(
     private val createLoanTransaction = mutableStateOf(false)
     private var defaultCurrencyCode = ""
     private val loanModalData = mutableStateOf<LoanModalData?>(null)
+    // A record is saved asynchronously while its form stays open; a second tap meanwhile saves nothing.
+    private var savingRecord = false
     private val loanRecordModalData = mutableStateOf<LoanRecordModalData?>(null)
     private val waitModalVisible = mutableStateOf(false)
     private val isDeleteModalVisible = mutableStateOf(false)
@@ -168,8 +170,7 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             LoanRecordModalEvent.OnDismissLoanRecord -> {
-                loanRecordModalData.value = null
-                dateTime.value = timeProvider.utcNow()
+                closeRecordForm()
             }
 
             is LoanRecordModalEvent.OnEditLoanRecord -> {
@@ -433,10 +434,13 @@ class LoanDetailsViewModel @Inject constructor(
         if (loan.value == null) return
         val loanId = loan.value?.id ?: return
         val localLoan = loan.value!!
+        if (savingRecord) return
+        savingRecord = true
         val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
 
         viewModelScope.launch {
             TestIdlingResource.increment()
+            var refused = false
             try {
                 val modifiedData = data.copy(
                     convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
@@ -463,19 +467,24 @@ class LoanDetailsViewModel @Inject constructor(
                     }
                 }
             } catch (e: MissingLoanRateException) {
-                // Nothing was saved: a record without its conversion would be counted at face value.
+                // Nothing was saved: a record without its conversion would be counted at face value. The form
+                // stays open with what was typed, so the rate can be added and the record saved again.
+                refused = true
                 toaster.error(R.string.loan_rate_missing, e.from, e.to)
             } finally {
-                TestIdlingResource.decrement()
+                finishRecordSave(refused)
             }
         }
     }
 
     private fun editLoanRecord(editLoanRecordData: EditLoanRecordData) {
+        if (savingRecord) return
+        savingRecord = true
         val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
         viewModelScope.launch {
             val loanRecord = editLoanRecordData.newLoanRecord
             TestIdlingResource.increment()
+            var refused = false
             try {
                 val localLoan: Loan = loan.value ?: return@launch
 
@@ -501,11 +510,24 @@ class LoanDetailsViewModel @Inject constructor(
                     load(loanId = it.loanId)
                 }
             } catch (e: MissingLoanRateException) {
+                refused = true
                 toaster.error(R.string.loan_rate_missing, e.from, e.to)
             } finally {
-                TestIdlingResource.decrement()
+                finishRecordSave(refused)
             }
         }
+    }
+
+    /** The form closes once a save went through (or was dropped), but not when it was refused: nothing is lost. */
+    private fun finishRecordSave(refused: Boolean) {
+        savingRecord = false
+        if (!refused) closeRecordForm()
+        TestIdlingResource.decrement()
+    }
+
+    private fun closeRecordForm() {
+        loanRecordModalData.value = null
+        dateTime.value = timeProvider.utcNow()
     }
 
     private fun deleteLoanRecord(loanRecord: LoanRecord) {

@@ -49,6 +49,7 @@ import com.fernwallet.legacy.datamodel.Loan
 import com.fernwallet.legacy.datamodel.LoanRecord
 import com.fernwallet.legacy.humanReadableType
 import com.fernwallet.legacy.ui.component.ItemStatisticToolbar
+import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.ui.component.transaction.TypeAmountCurrency
 import com.fernwallet.legacy.utils.clickableNoIndication
 import com.fernwallet.legacy.utils.drawColoredShadow
@@ -57,7 +58,6 @@ import com.fernwallet.legacy.utils.formatNicely
 import com.fernwallet.legacy.utils.isNotNullOrBlank
 import com.fernwallet.legacy.utils.rememberInteractionSource
 import com.fernwallet.legacy.utils.setStatusBarDarkTextCompat
-import com.fernwallet.loans.loan.LoanRecordsLeftOutNotice
 import com.fernwallet.loans.loan.data.DisplayLoanRecord
 import com.fernwallet.loans.loandetails.events.DeleteLoanModalEvent
 import com.fernwallet.loans.loandetails.events.LoanDetailsScreenEvent
@@ -170,7 +170,12 @@ private fun BoxWithConstraintsScope.UI(
                 )
             }
 
-            item { LoanRecordsLeftOutNotice(currencies = state.leftOutCurrencies) }
+            item {
+                MissingRatesNotice(
+                    currencies = state.leftOutCurrencies,
+                    message = R.string.loan_records_left_out_notice,
+                )
+            }
 
             if (state.loan != null) {
                 loanRecords(

@@ -11,17 +11,12 @@ data class DisplayLoanRecord(
     val loanCurrencyCode: String = "",
     val loanRecordTransaction: Boolean = false,
 ) {
-    // An account that is gone has no known currency: its record is not called "another currency".
-    private val accountIsGone: Boolean
-        get() = account == null && loanRecord.accountId != null
-
     /**
      * In another currency than its loan and with no stored conversion (saved before a missing rate was refused).
      * It can't be counted: at face value it would be added 1:1 (FIN-03).
      */
     val unconverted: Boolean
-        get() = !accountIsGone &&
-            isUnconverted(loanRecord.convertedAmount, loanRecordCurrencyCode, loanCurrencyCode)
+        get() = isUnconverted(loanRecord.convertedAmount, loanRecordCurrencyCode, loanCurrencyCode)
 }
 
 /** The rule of [DisplayLoanRecord.unconverted], for callers that have no display record (the loans list). */

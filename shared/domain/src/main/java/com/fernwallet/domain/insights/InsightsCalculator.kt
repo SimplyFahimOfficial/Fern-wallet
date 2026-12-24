@@ -99,6 +99,12 @@ data class TrendSeries(
     val missingRates: List<String>,
     /** True when some value was converted from another currency: past values then use today's rates. */
     val convertedAtCurrentRates: Boolean,
+    /**
+     * Currencies of loan records saved without a conversion. Their loans are left out of every figure until the
+     * record is saved again: adding a rate does not change a stored record, so this is not a [missingRates] case.
+     */
+    @Suppress("DataClassDefaultValues")
+    val unconvertedLoanRecords: List<String> = emptyList(),
 )
 
 data class CategorySpend(
@@ -142,6 +148,7 @@ object InsightsCalculator {
         rates: RateTable,
     ): TrendSeries {
         val missing = sortedSetOf<String>()
+        val unconverted = sortedSetOf<String>()
         var converted = false
         val size = buckets.size
         val assets = Array(size) { BigDecimal.ZERO }
@@ -205,11 +212,9 @@ object InsightsCalculator {
 
         for (loan in loans) {
             val noRate = !rates.canConvert(loan.currency)
-            if (noRate || loan.unconverted.isNotEmpty()) {
-                if (noRate) missing += loan.currency.trim().uppercase()
-                loan.unconverted.forEach { missing += it.trim().uppercase() }
-                continue
-            }
+            if (noRate) missing += loan.currency.trim().uppercase()
+            loan.unconverted.forEach { unconverted += it.trim().uppercase() }
+            if (noRate || loan.unconverted.isNotEmpty()) continue
             if (!sameCurrency(loan.currency, rates)) converted = true
             for (i in 0 until size) {
                 val end = buckets[i].end
@@ -230,6 +235,7 @@ object InsightsCalculator {
             },
             missingRates = missing.toList(),
             convertedAtCurrentRates = converted,
+            unconvertedLoanRecords = unconverted.toList(),
         )
     }
 

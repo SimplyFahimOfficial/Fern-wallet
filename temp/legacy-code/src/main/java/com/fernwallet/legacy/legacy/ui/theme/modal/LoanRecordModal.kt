@@ -169,7 +169,6 @@ fun BoxWithConstraintsScope.LoanRecordModal(
 
                         onCreate = onCreate,
                         onEdit = onEdit,
-                        dismiss = dismiss,
                     )
                 }
             }
@@ -392,7 +391,6 @@ fun BoxWithConstraintsScope.LoanRecordModal(
 
             onCreate = onCreate,
             onEdit = onEdit,
-            dismiss = dismiss,
         )
 
         accountChangeConformationModal = false
@@ -412,8 +410,9 @@ private fun save(
 
     onCreate: (CreateLoanRecordData) -> Unit,
     onEdit: (EditLoanRecordData) -> Unit,
-    dismiss: () -> Unit
 ) {
+    // The form stays open: whoever saves closes it once the save went through, so a refused save (a missing
+    // exchange rate) doesn't lose what was typed.
     if (loanRecord != null) {
         val record = loanRecord.copy(
             note = NotBlankTrimmedString.from(noteTextFieldValue.text).getOrNull()?.value,
@@ -444,8 +443,6 @@ private fun save(
             )
         )
     }
-
-    dismiss()
 }
 
 @Composable

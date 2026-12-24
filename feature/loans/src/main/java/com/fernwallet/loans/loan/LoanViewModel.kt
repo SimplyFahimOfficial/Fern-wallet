@@ -428,14 +428,8 @@ class LoanViewModel @Inject constructor(
         return paidAndTotal(
             loanAmount = loan.amount,
             records = records,
-            // An account that is gone has no known currency: its record is not called "another currency".
-            currencyOf = { record ->
-                if (record.accountId != null && accounts.none { it.id == record.accountId }) {
-                    loanCurrency
-                } else {
-                    findCurrencyCode(accounts, record.accountId)
-                }
-            },
+            // As the conversion itself: a record whose account is gone is in the base currency.
+            currencyOf = { record -> findCurrencyCode(accounts, record.accountId) },
             loanCurrency = loanCurrency,
         )
     }

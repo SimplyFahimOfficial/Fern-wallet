@@ -112,7 +112,7 @@ private fun BoxWithConstraintsScope.UI(
         )
         // Also when every loan is left out and no total is shown at all.
         MissingRatesNotice(currencies = state.missingRates)
-        LoanRecordsLeftOutNotice(currencies = state.leftOutCurrencies)
+        MissingRatesNotice(currencies = state.leftOutCurrencies, message = R.string.loan_records_left_out_notice)
 
         Spacer(Modifier.height(8.dp))
 

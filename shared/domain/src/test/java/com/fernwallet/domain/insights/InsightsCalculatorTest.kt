@@ -197,7 +197,7 @@ class InsightsCalculatorTest {
     }
 
     @Test
-    fun `a loan with a record saved without its conversion is left out and the record currency named`() {
+    fun `a loan with a record saved without its conversion is left out and reported apart from missing rates`() {
         val loan = InsightLoan(
             id = UUID.randomUUID(),
             borrowed = true,
@@ -212,7 +212,9 @@ class InsightsCalculatorTest {
         val result = series(emptyList(), emptyList(), listOf(loan))
 
         result.points.forEach { it.liabilities.shouldEqual("0") }
-        result.missingRates shouldBe listOf("EUR")
+        // Not a rate problem: adding a rate does not change a stored record, so it is reported apart.
+        result.missingRates shouldBe emptyList()
+        result.unconvertedLoanRecords shouldBe listOf("EUR")
     }
 
     @Test

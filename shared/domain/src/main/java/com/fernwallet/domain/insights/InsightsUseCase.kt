@@ -31,6 +31,9 @@ data class InsightsResult(
     val netWorthAfterPlanned: BigDecimal,
     val plannedImpact: BigDecimal,
     val missingRates: List<String>,
+    /** Currencies of loan records saved without a conversion; their loans are left out (see [TrendSeries]). */
+    @Suppress("DataClassDefaultValues")
+    val unconvertedLoanRecords: List<String> = emptyList(),
 )
 
 /**
@@ -113,6 +116,7 @@ class InsightsUseCase @Inject constructor(
                 netWorthAfterPlanned = net + impact,
                 plannedImpact = impact,
                 missingRates = (series.missingRates + categories.missingRates).distinct().sorted(),
+                unconvertedLoanRecords = series.unconvertedLoanRecords,
             )
         }
     }
@@ -126,10 +130,10 @@ class InsightsUseCase @Inject constructor(
             val principalRecords = records[loan.id].orEmpty().filterNot { it.interest }
             val unconverted = principalRecords
                 .filter { it.convertedAmount == null }
-                // A record's account that is gone has no known currency: it is not called "another currency".
-                .map { record -> if (record.accountId == null) base else currencyOf[record.accountId] }
-                .filter { it != null && it != currency }
-                .filterNotNull()
+                // A record whose account is gone is in the base currency, as everywhere in the app (the account
+                // can't be asked): without a stored conversion it is left out, never counted at its face value.
+                .map { record -> record.accountId?.let(currencyOf::get) ?: base }
+                .filter { it != currency }
                 .distinct()
             InsightLoan(
                 id = loan.id,
