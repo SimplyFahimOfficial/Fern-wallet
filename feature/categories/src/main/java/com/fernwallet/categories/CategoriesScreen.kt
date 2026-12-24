@@ -143,39 +143,10 @@ private fun BoxWithConstraintsScope.UI(
         item {
             Spacer(Modifier.height(32.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Spacer(Modifier.width(24.dp))
-
-                Text(
-                    text = stringResource(R.string.categories),
-                    style = UI.typo.h2.style(
-                        color = UI.colors.pureInverse,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                )
-
-                Spacer(Modifier.weight(1f))
-
-                CircleButtonFilled(
-                    icon = R.drawable.ic_sort_by_alpha_24,
-                    contentDescription = stringResource(R.string.sort_by),
-                    onClick = {
-                        onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = true))
-                    },
-                    clickAreaPadding = 12.dp
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                ReorderButton {
-                    onEvent(CategoriesScreenEvent.OnReorderModalVisible(true))
-                }
-
-                Spacer(Modifier.width(24.dp))
-            }
+            CategoriesTitleRow(
+                onSort = { onEvent(CategoriesScreenEvent.OnSortOrderModalVisible(visible = true)) },
+                onReorder = { onEvent(CategoriesScreenEvent.OnReorderModalVisible(true)) },
+            )
 
             MissingRatesNotice(currencies = state.missingRates)
             if (state.showCategorySearchBar) {
@@ -718,6 +689,39 @@ private fun SelectTypeButton(
 
             Spacer(Modifier.width(24.dp))
         }
+    }
+}
+
+@Composable
+private fun CategoriesTitleRow(onSort: () -> Unit, onReorder: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(Modifier.width(24.dp))
+
+        Text(
+            text = stringResource(R.string.categories),
+            style = UI.typo.h2.style(
+                color = UI.colors.pureInverse,
+                fontWeight = FontWeight.ExtraBold
+            )
+        )
+
+        Spacer(Modifier.weight(1f))
+
+        CircleButtonFilled(
+            icon = R.drawable.ic_sort_by_alpha_24,
+            contentDescription = stringResource(R.string.sort_by),
+            onClick = onSort,
+            clickAreaPadding = 12.dp
+        )
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        ReorderButton(onClick = onReorder)
+
+        Spacer(Modifier.width(24.dp))
     }
 }
 

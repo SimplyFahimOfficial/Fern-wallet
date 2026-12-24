@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.fernwallet.base.Toaster
 import com.fernwallet.base.legacy.Transaction
-import com.fernwallet.base.model.LoanRecordType
 import com.fernwallet.base.time.TimeConverter
 import com.fernwallet.base.time.TimeProvider
 import com.fernwallet.data.db.DbTransactionRunner
