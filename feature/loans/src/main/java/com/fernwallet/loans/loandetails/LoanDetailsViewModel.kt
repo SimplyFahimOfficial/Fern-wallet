@@ -44,7 +44,6 @@ import com.fernwallet.ui.time.impl.DateTimePicker
 import com.fernwallet.wallet.domain.action.account.AccountsAct
 import com.fernwallet.wallet.domain.action.account.selectable
 import com.fernwallet.wallet.domain.action.loan.LoanByIdAct
-import com.fernwallet.wallet.domain.deprecated.logic.LoanCreator
 import com.fernwallet.wallet.domain.deprecated.logic.LoanRecordCreator
 import com.fernwallet.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
@@ -68,7 +67,6 @@ import javax.inject.Inject
 @HiltViewModel
 class LoanDetailsViewModel @Inject constructor(
     private val loanRecordDao: LoanRecordDao,
-    private val loanCreator: LoanCreator,
     private val loanRecordCreator: LoanRecordCreator,
     private val settingsDao: SettingsDao,
     private val transactionRepository: TransactionRepository,
@@ -357,31 +355,44 @@ class LoanDetailsViewModel @Inject constructor(
         val since = LogoutLogic.wipeCount.get()
         viewModelScope.launch {
             TestIdlingResource.increment()
-
             try {
-                logoutLogic.unlessWiping(since) {
-                    this@LoanDetailsViewModel.loan.value?.let {
-                        loanTransactionsLogic.Loan.recalculateLoanRecords(
-                            oldLoanAccountId = it.accountId,
-                            newLoanAccountId = loan.accountId,
-                            loanId = loan.id
-                        )
+                // The records' conversions, the linked transaction and the loan itself are saved together, or none is:
+                // conversions into a currency the loan never took would be counted as if it were its own (FIN-03).
+                val saved = ioThread {
+                    logoutLogic.unlessWiping(since) {
+                        transactionRunner.run {
+                            this@LoanDetailsViewModel.loan.value?.let {
+                                loanTransactionsLogic.Loan.recalculateLoanRecords(
+                                    oldLoanAccountId = it.accountId,
+                                    newLoanAccountId = loan.accountId,
+                                    loanId = loan.id
+                                )
+                            }
+
+                            loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
+                                loan = loan,
+                                createLoanTransaction = createLoanTransaction,
+                                transaction = associatedTransaction
+                            )
+
+                            // As LoanCreator.edit: a loan without a name or an amount is not saved.
+                            if (loan.name.isNotBlank() && loan.amount > 0.0) {
+                                loanWriter.save(loan.toEntity().copy(isSynced = false))
+                            }
+                        }
                     }
-
-                    loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
-                        loan = loan,
-                        createLoanTransaction = createLoanTransaction,
-                        transaction = associatedTransaction
-                    )
                 }
-
-                loanCreator.edit(loan, since) {
-                    load(loanId = it.id)
-                }
+                if (saved != null) load(loanId = loan.id)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: MissingLoanRateException) {
-                // Raised before any record is saved: nothing was changed.
                 toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            } catch (e: Exception) {
+                Timber.e(e, "Saving the loan failed; nothing was changed")
+                toaster.error(R.string.save_failed)
             } finally {
+                // The "changing the account" dialog ends with the attempt, whichever way it went.
+                waitModalVisible.value = false
                 TestIdlingResource.decrement()
             }
         }

@@ -126,8 +126,10 @@ class InsightsUseCase @Inject constructor(
             val principalRecords = records[loan.id].orEmpty().filterNot { it.interest }
             val unconverted = principalRecords
                 .filter { it.convertedAmount == null }
-                .map { record -> record.accountId?.let(currencyOf::get) ?: base }
-                .filter { it != currency }
+                // A record's account that is gone has no known currency: it is not called "another currency".
+                .map { record -> if (record.accountId == null) base else currencyOf[record.accountId] }
+                .filter { it != null && it != currency }
+                .filterNotNull()
                 .distinct()
             InsightLoan(
                 id = loan.id,

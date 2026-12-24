@@ -231,7 +231,9 @@ class PieChartStatisticViewModel @Inject constructor(
         categoryAmounts = categoryAmountsValue
         // An account whose currency has no rate is left out of the amounts; say so (FIN-03).
         missingRates = ioThread {
-            missingExchangeRatesAct(baseCurrency, withExcluded = accountIdFilterList.isNotEmpty())
+            // The chart totals the selected accounts, or every account that is in the balance.
+            val selected = accountIdFilterList.takeIf { it.isNotEmpty() }?.toSet()
+            missingExchangeRatesAct(baseCurrency, withExcluded = selected != null, onlyAccounts = selected)
         }.toImmutableList()
         selectedCategory = null
         loaded = true
