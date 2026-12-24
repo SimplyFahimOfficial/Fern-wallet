@@ -68,33 +68,37 @@ class LTLoanRecordMapper @Inject constructor(
     ) {
         transaction?.loanId ?: return
         transaction.loanRecordId ?: return
-        computationThread {
-            onBackgroundProcessingStart()
+        try {
+            computationThread {
+                onBackgroundProcessingStart()
 
-            val loanRecord =
-                ltCore.fetchLoanRecord(transaction.loanRecordId!!) ?: return@computationThread
-            val loan = ltCore.fetchLoan(transaction.loanId!!) ?: return@computationThread
+                val loanRecord =
+                    ltCore.fetchLoanRecord(transaction.loanRecordId!!) ?: return@computationThread
+                val loan = ltCore.fetchLoan(transaction.loanId!!) ?: return@computationThread
 
-            val convertedAmount = ltCore.computeConvertedAmount(
-                oldLoanRecordAccountId = loanRecord.accountId,
-                oldLonRecordConvertedAmount = loanRecord.convertedAmount,
-                oldLoanRecordAmount = loanRecord.amount,
-                newLoanRecordAccountID = transaction.accountId,
-                newLoanRecordAmount = transaction.amount.toDouble(),
-                loanAccountId = loan.accountId,
-                accounts = ltCore.fetchAccounts().map { it.toLegacyDomain() }
-            )
+                val convertedAmount = ltCore.computeConvertedAmount(
+                    oldLoanRecordAccountId = loanRecord.accountId,
+                    oldLonRecordConvertedAmount = loanRecord.convertedAmount,
+                    oldLoanRecordAmount = loanRecord.amount,
+                    newLoanRecordAccountID = transaction.accountId,
+                    newLoanRecordAmount = transaction.amount.toDouble(),
+                    loanAccountId = loan.accountId,
+                    accounts = ltCore.fetchAccounts().map { it.toLegacyDomain() }
+                )
 
-            val modifiedLoanRecord = loanRecord.copy(
-                amount = transaction.amount.toDouble(),
-                note = transaction.title,
-                dateTime = transaction.dateTime ?: loanRecord.dateTime,
-                accountId = transaction.accountId,
-                convertedAmount = convertedAmount
-            )
-            ltCore.saveLoanRecords(modifiedLoanRecord.toLegacyDomain())
+                val modifiedLoanRecord = loanRecord.copy(
+                    amount = transaction.amount.toDouble(),
+                    note = transaction.title,
+                    dateTime = transaction.dateTime ?: loanRecord.dateTime,
+                    accountId = transaction.accountId,
+                    convertedAmount = convertedAmount
+                )
+                ltCore.saveLoanRecords(modifiedLoanRecord.toLegacyDomain())
+            }
+        } finally {
+            // Also when the save is refused (no exchange rate): the editor must not stay "processing".
+            onBackgroundProcessingEnd()
         }
-        onBackgroundProcessingEnd()
     }
 
     suspend fun calculateConvertedAmount(

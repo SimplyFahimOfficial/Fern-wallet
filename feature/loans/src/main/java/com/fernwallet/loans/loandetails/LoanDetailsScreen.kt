@@ -57,6 +57,7 @@ import com.fernwallet.legacy.utils.formatNicely
 import com.fernwallet.legacy.utils.isNotNullOrBlank
 import com.fernwallet.legacy.utils.rememberInteractionSource
 import com.fernwallet.legacy.utils.setStatusBarDarkTextCompat
+import com.fernwallet.loans.loan.LoanRecordsLeftOutNotice
 import com.fernwallet.loans.loan.data.DisplayLoanRecord
 import com.fernwallet.loans.loandetails.events.DeleteLoanModalEvent
 import com.fernwallet.loans.loandetails.events.LoanDetailsScreenEvent
@@ -168,6 +169,8 @@ private fun BoxWithConstraintsScope.UI(
                         .background(UI.colors.pure, UI.shapes.r1Top)
                 )
             }
+
+            item { LoanRecordsLeftOutNotice(currencies = state.leftOutCurrencies) }
 
             if (state.loan != null) {
                 loanRecords(
@@ -884,6 +887,7 @@ private fun Preview_Empty() {
                 amountPaid = 3821.00,
                 loanTotalAmount = 4023.54,
                 loanAmountPaid = 100.0,
+                leftOutCurrencies = persistentListOf(),
                 accounts = persistentListOf(),
                 selectedLoanAccount = null,
                 createLoanTransaction = false,
@@ -945,6 +949,7 @@ private fun Preview_Records(theme: Theme = Theme.LIGHT) {
                 loanTotalAmount = 4023.54,
                 amountPaid = 3821.00,
                 loanAmountPaid = 100.0,
+                leftOutCurrencies = persistentListOf(),
                 accounts = persistentListOf(),
                 selectedLoanAccount = null,
                 createLoanTransaction = false,

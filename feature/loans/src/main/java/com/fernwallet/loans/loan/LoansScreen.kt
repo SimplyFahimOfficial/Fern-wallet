@@ -112,6 +112,7 @@ private fun BoxWithConstraintsScope.UI(
         )
         // Also when every loan is left out and no total is shown at all.
         MissingRatesNotice(currencies = state.missingRates)
+        LoanRecordsLeftOutNotice(currencies = state.leftOutCurrencies)
 
         Spacer(Modifier.height(8.dp))
 
@@ -432,6 +433,7 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
     val state = LoanScreenState(
         baseCurrency = "BGN",
         missingRates = persistentListOf(),
+        leftOutCurrencies = persistentListOf(),
         selectedTab = LoanTab.PENDING,
         loaded = true,
         completedLoans = persistentListOf(

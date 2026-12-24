@@ -15,6 +15,8 @@ data class LoanDetailsScreenState(
     val loanTotalAmount: Double,
     val amountPaid: Double,
     val loanAmountPaid: Double,
+    // Currencies of records saved without a conversion: left out of the totals, and named (FIN-03).
+    val leftOutCurrencies: ImmutableList<String>,
     val accounts: ImmutableList<Account>,
     val selectedLoanAccount: Account?,
     val createLoanTransaction: Boolean,

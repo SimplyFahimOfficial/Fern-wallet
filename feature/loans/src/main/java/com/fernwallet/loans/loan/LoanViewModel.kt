@@ -90,6 +90,7 @@ class LoanViewModel @Inject constructor(
     private var totalOweAmount = 0.0
     private var totalOwedAmount = 0.0
     private var missingRates by mutableStateOf<ImmutableList<String>>(persistentListOf())
+    private var leftOutCurrencies by mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     @Composable
     override fun uiState(): LoanScreenState {
@@ -106,6 +107,7 @@ class LoanViewModel @Inject constructor(
             totalOweAmount = getTotalOweAmount(totalOweAmount, defaultCurrencyCode),
             totalOwedAmount = getTotalOwedAmount(totalOwedAmount, defaultCurrencyCode),
             missingRates = missingRates,
+            leftOutCurrencies = leftOutCurrencies,
             paidOffLoanVisibility = getPaidOffLoanVisibility(),
             dateTime = dateTime,
             selectedTab = getSelectedTab(),
@@ -219,10 +221,12 @@ class LoanViewModel @Inject constructor(
             initialiseAccounts()
 
             val balances = mutableListOf<LoanBalance>()
+            val leftOutRecordCurrencies = sortedSetOf<String>()
             allLoans = ioThread {
                 loansAct(Unit)
                     .map { loan ->
-                        val (paid, total) = calculateAmountPaidAndTotalAmount(loan)
+                        val (paid, total, leftOut) = calculateAmountPaidAndTotalAmount(loan)
+                        leftOutRecordCurrencies += leftOut
                         val amountPaid = paid.toDouble()
                         val loanTotalAmount = total.toDouble()
                         val percentPaid = if (loanTotalAmount != 0.0) {
@@ -258,6 +262,7 @@ class LoanViewModel @Inject constructor(
             totalOweAmount = totals.owe.toDouble()
             totalOwedAmount = totals.owed.toDouble()
             missingRates = totals.missingRates.toImmutableList()
+            leftOutCurrencies = leftOutRecordCurrencies.toImmutableList()
             loadPendingLoans()
             loadCompletedLoans()
             loaded = true
@@ -416,8 +421,16 @@ class LoanViewModel @Inject constructor(
      *  Calculates the total amount paid and the total loan amount including any changes made to the loan.
      *  @return A Pair containing the total amount paid and the total loan amount.
      */
-    private suspend fun calculateAmountPaidAndTotalAmount(loan: Loan): Pair<BigDecimal, BigDecimal> =
-        paidAndTotal(loan.amount, ioThread { loanRecordDao.findAllByLoanId(loanId = loan.id) })
+    private suspend fun calculateAmountPaidAndTotalAmount(loan: Loan): PaidAndTotal {
+        val loanCurrency = findCurrencyCode(accounts, loan.accountId)
+        val records = ioThread { loanRecordDao.findAllByLoanId(loanId = loan.id) }
+        return paidAndTotal(
+            loanAmount = loan.amount,
+            records = records,
+            currencyOf = { record -> findCurrencyCode(accounts, record.accountId) },
+            loanCurrency = loanCurrency,
+        )
+    }
 
     private fun updatePaidOffLoanVisibility() {
         paidOffLoanVisibility = paidOffLoanVisibility.not()
@@ -427,19 +440,36 @@ class LoanViewModel @Inject constructor(
 /**
  * What was paid of a loan of [loanAmount] and its total with [records] (interest counts toward neither), summed
  * exactly: in `Double`, ten records of 0.1 sum to 0.999…, so a loan of 1 they pay off stayed pending at "100%".
+ *
+ * A record in another currency than [loanCurrency] counts through its stored conversion. One saved without it
+ * (before a missing rate was refused) is left out and its currency listed in [PaidAndTotal.leftOut], never added
+ * at its face value (FIN-03).
  */
-internal fun paidAndTotal(loanAmount: Double, records: List<LoanRecordEntity>): Pair<BigDecimal, BigDecimal> {
+internal fun paidAndTotal(
+    loanAmount: Double,
+    records: List<LoanRecordEntity>,
+    currencyOf: (LoanRecordEntity) -> String = { "" },
+    loanCurrency: String = "",
+): PaidAndTotal {
     var paid = BigDecimal.ZERO
     var total = loanAmount.toBigDecimal()
+    val leftOut = sortedSetOf<String>()
     records.filterNot { it.interest }.forEach { record ->
+        val currency = currencyOf(record)
+        if (isUnconverted(record.convertedAmount, currency, loanCurrency)) {
+            leftOut += currency.trim().uppercase()
+            return@forEach
+        }
         val amount = (record.convertedAmount ?: record.amount).toBigDecimal()
         record.loanRecordType.processByType(
             decreaseAction = { paid += amount },
             increaseAction = { total += amount },
         )
     }
-    return paid to total
+    return PaidAndTotal(paid, total, leftOut.toList())
 }
+
+internal data class PaidAndTotal(val paid: BigDecimal, val total: BigDecimal, val leftOut: List<String>)
 
 /** What is still to pay of one loan, in its own currency. */
 internal class LoanBalance(val type: LoanType, val remaining: BigDecimal, val currency: String)

@@ -197,6 +197,25 @@ class InsightsCalculatorTest {
     }
 
     @Test
+    fun `a loan with a record saved without its conversion is left out and the record currency named`() {
+        val loan = InsightLoan(
+            id = UUID.randomUUID(),
+            borrowed = true,
+            currency = "USD",
+            startedAt = null,
+            principal = BigDecimal(1000),
+            // A repayment in EUR that was never converted: at face value it would be taken off as 400 USD.
+            changes = listOf(LoanChange(Instant.ofEpochSecond(70 * day), BigDecimal(-400))),
+            unconverted = listOf("eur"),
+        )
+
+        val result = series(emptyList(), emptyList(), listOf(loan))
+
+        result.points.forEach { it.liabilities.shouldEqual("0") }
+        result.missingRates shouldBe listOf("EUR")
+    }
+
+    @Test
     fun `planned payments change only the projection`() {
         val rows = listOf(
             flow(0, cash, FlowKind.EXPENSE, 30.0),

@@ -42,6 +42,11 @@ data class InsightLoan(
     val startedAt: Instant?,
     val principal: BigDecimal,
     val changes: List<LoanChange>,
+    /**
+     * Currencies of records in another currency than the loan that were saved without a conversion. Counting such a
+     * record at face value would add two currencies 1:1, so a loan that has one is left out and these are named.
+     */
+    val unconverted: List<String> = emptyList(),
 )
 
 /** [delta] raises (a loan increase) or lowers (a repayment) what is still outstanding. */
@@ -199,8 +204,10 @@ object InsightsCalculator {
         }
 
         for (loan in loans) {
-            if (!rates.canConvert(loan.currency)) {
-                missing += loan.currency.trim().uppercase()
+            val noRate = !rates.canConvert(loan.currency)
+            if (noRate || loan.unconverted.isNotEmpty()) {
+                if (noRate) missing += loan.currency.trim().uppercase()
+                loan.unconverted.forEach { missing += it.trim().uppercase() }
                 continue
             }
             if (!sameCurrency(loan.currency, rates)) converted = true

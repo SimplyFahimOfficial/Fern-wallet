@@ -27,9 +27,11 @@ import com.fernwallet.legacy.datamodel.LoanRecord
 import com.fernwallet.legacy.datamodel.temp.toLegacy
 import com.fernwallet.legacy.datamodel.temp.toLegacyDomain
 import com.fernwallet.legacy.domain.deprecated.logic.AccountCreator
+import com.fernwallet.legacy.domain.deprecated.logic.loantrasactions.MissingLoanRateException
 import com.fernwallet.legacy.utils.computationThread
 import com.fernwallet.legacy.utils.ioThread
 import com.fernwallet.loans.loan.data.DisplayLoanRecord
+import com.fernwallet.loans.loan.data.unconvertedCurrencies
 import com.fernwallet.loans.loandetails.events.DeleteLoanModalEvent
 import com.fernwallet.loans.loandetails.events.LoanDetailsScreenEvent
 import com.fernwallet.loans.loandetails.events.LoanModalEvent
@@ -96,6 +98,7 @@ class LoanDetailsViewModel @Inject constructor(
     private val amountPaid = mutableDoubleStateOf(0.0)
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private val loanInterestAmountPaid = mutableDoubleStateOf(0.0)
+    private val leftOutCurrencies = mutableStateOf<ImmutableList<String>>(persistentListOf())
     private val selectedLoanAccount = mutableStateOf<Account?>(null)
     private var associatedTransaction: Transaction? = null
     private val createLoanTransaction = mutableStateOf(false)
@@ -120,6 +123,7 @@ class LoanDetailsViewModel @Inject constructor(
             loanTotalAmount = loanTotalAmount.doubleValue,
             amountPaid = amountPaid.doubleValue,
             loanAmountPaid = loanInterestAmountPaid.doubleValue,
+            leftOutCurrencies = leftOutCurrencies.value,
             // Full list stays in [accounts] so existing records on a closed card still resolve.
             accounts = accounts.value.selectable(
                 closedCardIds.value,
@@ -324,12 +328,15 @@ class LoanDetailsViewModel @Inject constructor(
 
             computationThread {
                 // Using a local variable to calculate the amount and then reassigning to
-                // the State variable to reduce the amount of compose re-draws
+                // the State variable to reduce the amount of compose re-draws.
+                // A record in another currency with no stored conversion is left out and named (FIN-03),
+                // never counted at its face value.
                 var amtPaid = 0.0
                 var loanInterestAmtPaid = 0.0
-                displayLoanRecords.value.forEach {
+                val records = displayLoanRecords.value
+                records.forEach {
                     // We do not want to calculate records that increase loan.
-                    if (it.loanRecord.loanRecordType == LoanRecordType.INCREASE) {
+                    if (it.loanRecord.loanRecordType == LoanRecordType.INCREASE || it.unconverted) {
                         return@forEach
                     }
                     val convertedAmount = it.loanRecord.convertedAmount ?: it.loanRecord.amount
@@ -342,6 +349,7 @@ class LoanDetailsViewModel @Inject constructor(
 
                 amountPaid.doubleValue = amtPaid
                 loanInterestAmountPaid.doubleValue = loanInterestAmtPaid
+                leftOutCurrencies.value = records.unconvertedCurrencies().toImmutableList()
             }
 
             computationThread {
@@ -349,7 +357,7 @@ class LoanDetailsViewModel @Inject constructor(
                 // That is initial amount + each record that increased the loan.
                 val totalAmount =
                     displayLoanRecords.value.fold(loan.value?.amount ?: 0.0) { value, record ->
-                        if (record.loanRecord.loanRecordType == LoanRecordType.INCREASE) {
+                        if (record.loanRecord.loanRecordType == LoanRecordType.INCREASE && !record.unconverted) {
                             val convertedAmount =
                                 record.loanRecord.convertedAmount ?: record.loanRecord.amount
                             value + convertedAmount
@@ -382,27 +390,32 @@ class LoanDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             TestIdlingResource.increment()
 
-            logoutLogic.unlessWiping(since) {
-                this@LoanDetailsViewModel.loan.value?.let {
-                    loanTransactionsLogic.Loan.recalculateLoanRecords(
-                        oldLoanAccountId = it.accountId,
-                        newLoanAccountId = loan.accountId,
-                        loanId = loan.id
+            try {
+                logoutLogic.unlessWiping(since) {
+                    this@LoanDetailsViewModel.loan.value?.let {
+                        loanTransactionsLogic.Loan.recalculateLoanRecords(
+                            oldLoanAccountId = it.accountId,
+                            newLoanAccountId = loan.accountId,
+                            loanId = loan.id
+                        )
+                    }
+
+                    loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
+                        loan = loan,
+                        createLoanTransaction = createLoanTransaction,
+                        transaction = associatedTransaction
                     )
                 }
 
-                loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
-                    loan = loan,
-                    createLoanTransaction = createLoanTransaction,
-                    transaction = associatedTransaction
-                )
+                loanCreator.edit(loan, since) {
+                    load(loanId = it.id)
+                }
+            } catch (e: MissingLoanRateException) {
+                // Raised before any record is saved: nothing was changed.
+                toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            } finally {
+                TestIdlingResource.decrement()
             }
-
-            loanCreator.edit(loan, since) {
-                load(loanId = it.id)
-            }
-
-            TestIdlingResource.decrement()
         }
     }
 
@@ -445,33 +458,37 @@ class LoanDetailsViewModel @Inject constructor(
 
         viewModelScope.launch {
             TestIdlingResource.increment()
-
-            val modifiedData = data.copy(
-                convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
-                    data = data,
-                    loanAccountId = localLoan.accountId
-                )
-            )
-
-            val loanRecordUUID = loanRecordCreator.create(
-                loanId = loanId,
-                data = modifiedData,
-                since = since,
-            ) {
-                load(loanId = loanId)
-            }
-
-            loanRecordUUID?.let {
-                logoutLogic.unlessWiping(since) {
-                    loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
-                        data = modifiedData,
-                        loan = localLoan,
-                        loanRecordId = it
+            try {
+                val modifiedData = data.copy(
+                    convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
+                        data = data,
+                        loanAccountId = localLoan.accountId
                     )
-                }
-            }
+                )
 
-            TestIdlingResource.decrement()
+                val loanRecordUUID = loanRecordCreator.create(
+                    loanId = loanId,
+                    data = modifiedData,
+                    since = since,
+                ) {
+                    load(loanId = loanId)
+                }
+
+                loanRecordUUID?.let {
+                    logoutLogic.unlessWiping(since) {
+                        loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
+                            data = modifiedData,
+                            loan = localLoan,
+                            loanRecordId = it
+                        )
+                    }
+                }
+            } catch (e: MissingLoanRateException) {
+                // Nothing was saved: a record without its conversion would be counted at face value.
+                toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            } finally {
+                TestIdlingResource.decrement()
+            }
         }
     }
 
@@ -480,32 +497,35 @@ class LoanDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             val loanRecord = editLoanRecordData.newLoanRecord
             TestIdlingResource.increment()
+            try {
+                val localLoan: Loan = loan.value ?: return@launch
 
-            val localLoan: Loan = loan.value ?: return@launch
-
-            val convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
-                loanAccountId = localLoan.accountId,
-                newLoanRecord = editLoanRecordData.newLoanRecord,
-                oldLoanRecord = editLoanRecordData.originalLoanRecord,
-                reCalculateLoanAmount = editLoanRecordData.reCalculateLoanAmount
-            )
-
-            val modifiedLoanRecord =
-                editLoanRecordData.newLoanRecord.copy(convertedAmount = convertedAmount)
-
-            logoutLogic.unlessWiping(since) {
-                loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
-                    loan = localLoan,
-                    createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
-                    loanRecord = loanRecord,
+                val convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
+                    loanAccountId = localLoan.accountId,
+                    newLoanRecord = editLoanRecordData.newLoanRecord,
+                    oldLoanRecord = editLoanRecordData.originalLoanRecord,
+                    reCalculateLoanAmount = editLoanRecordData.reCalculateLoanAmount
                 )
-            }
 
-            loanRecordCreator.edit(modifiedLoanRecord, since) {
-                load(loanId = it.loanId)
-            }
+                val modifiedLoanRecord =
+                    editLoanRecordData.newLoanRecord.copy(convertedAmount = convertedAmount)
 
-            TestIdlingResource.decrement()
+                logoutLogic.unlessWiping(since) {
+                    loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
+                        loan = localLoan,
+                        createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
+                        loanRecord = loanRecord,
+                    )
+                }
+
+                loanRecordCreator.edit(modifiedLoanRecord, since) {
+                    load(loanId = it.loanId)
+                }
+            } catch (e: MissingLoanRateException) {
+                toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            } finally {
+                TestIdlingResource.decrement()
+            }
         }
     }
 

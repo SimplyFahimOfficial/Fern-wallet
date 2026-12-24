@@ -121,22 +121,29 @@ class InsightsUseCase @Inject constructor(
         val currencyOf = accounts.associate { it.id to it.currency }
         val records = loanRecordDao.findAll().groupBy { it.loanId }
         return loanDao.findAll().map { loan ->
+            val currency = loan.accountId?.let(currencyOf::get) ?: base
+            // Interest is paid, not principal: it never changes what is owed.
+            val principalRecords = records[loan.id].orEmpty().filterNot { it.interest }
+            val unconverted = principalRecords
+                .filter { it.convertedAmount == null }
+                .map { record -> record.accountId?.let(currencyOf::get) ?: base }
+                .filter { it != currency }
+                .distinct()
             InsightLoan(
                 id = loan.id,
                 borrowed = loan.type == LoanType.BORROW,
-                currency = loan.accountId?.let(currencyOf::get) ?: base,
+                currency = currency,
                 // The loan's own date is local time; it is when the user says the loan was taken.
                 startedAt = loan.dateTime?.atZone(zone)?.toInstant(),
                 principal = loan.amount.toBigDecimal(),
-                changes = records[loan.id].orEmpty()
-                    .filterNot { it.interest } // interest is paid, not principal: it never changes what is owed
-                    .map {
-                        val amount = (it.convertedAmount ?: it.amount).toBigDecimal()
-                        LoanChange(
-                            at = it.dateTime,
-                            delta = if (it.loanRecordType == LoanRecordType.INCREASE) amount else amount.negate(),
-                        )
-                    },
+                changes = principalRecords.map {
+                    val amount = (it.convertedAmount ?: it.amount).toBigDecimal()
+                    LoanChange(
+                        at = it.dateTime,
+                        delta = if (it.loanRecordType == LoanRecordType.INCREASE) amount else amount.negate(),
+                    )
+                },
+                unconverted = unconverted,
             )
         }
     }
