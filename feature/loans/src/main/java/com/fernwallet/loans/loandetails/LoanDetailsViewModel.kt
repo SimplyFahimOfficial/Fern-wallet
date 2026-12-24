@@ -102,6 +102,7 @@ class LoanDetailsViewModel @Inject constructor(
     private val createLoanTransaction = mutableStateOf(false)
     private var defaultCurrencyCode = ""
     private val loanModalData = mutableStateOf<LoanModalData?>(null)
+
     // A record is saved asynchronously while its form stays open; a second tap meanwhile saves nothing.
     private var savingRecord = false
     private val loanRecordModalData = mutableStateOf<LoanRecordModalData?>(null)
@@ -431,9 +432,8 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     private fun createLoanRecord(data: CreateLoanRecordData) {
-        if (loan.value == null) return
-        val loanId = loan.value?.id ?: return
-        val localLoan = loan.value!!
+        val localLoan = loan.value ?: return
+        val loanId = localLoan.id
         if (savingRecord) return
         savingRecord = true
         val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
