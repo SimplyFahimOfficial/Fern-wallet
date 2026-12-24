@@ -5,8 +5,11 @@ import arrow.core.raise.either
 import com.fernwallet.base.legacy.Transaction
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.base.time.TimeConverter
+import com.fernwallet.data.DataObserver
+import com.fernwallet.data.DataWriteEvent
 import com.fernwallet.data.backup.CSVRow
 import com.fernwallet.data.backup.ImportResult
+import com.fernwallet.data.db.DbTransactionRunner
 import com.fernwallet.data.db.dao.read.AccountDao
 import com.fernwallet.data.db.dao.read.SettingsDao
 import com.fernwallet.data.model.Category
@@ -39,6 +42,8 @@ import com.opencsv.RFC4180Parser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.io.StringReader
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -59,6 +64,8 @@ class CSVImporter @Inject constructor(
     private val accountRepository: AccountRepository,
     private val currencyRepository: CurrencyRepository,
     private val timeConverter: TimeConverter,
+    private val transactionRunner: DbTransactionRunner,
+    private val dataObserver: DataObserver,
 ) {
 
     lateinit var accounts: List<LegacyAccount>
@@ -133,20 +140,28 @@ class CSVImporter @Inject constructor(
             valid
         }
 
-        // 3. Only now create accounts and categories, and count what was really saved.
+        // 3. Only now create accounts and categories, and count what was really saved. All of it is one database
+        // transaction: a failure, a cancellation or a killed process leaves the wallet as it was (FIN-05).
         var saved = 0
         var savedPairs = 0
-        for ((index, draft) in drafts.withIndex()) {
-            onProgress(CheckShare + (index / drafts.size.toDouble()) * (1 - CheckShare))
-            val transaction = build(draft, baseCurrency, rowMapping)
-                ?.let { with(transactionMapper) { it.toEntity().toDomain().getOrNull() } }
-            if (transaction == null) {
-                failedRows += draft.rows
-                continue
+        try {
+            transactionRunner.run {
+                for ((index, draft) in drafts.withIndex()) {
+                    onProgress(CheckShare + (index / drafts.size.toDouble()) * (1 - CheckShare))
+                    val transaction = build(draft, baseCurrency, rowMapping)
+                        ?.let { with(transactionMapper) { it.toEntity().toDomain().getOrNull() } }
+                    if (transaction == null) {
+                        failedRows += draft.rows
+                        continue
+                    }
+                    transactionRepository.save(transaction)
+                    saved++
+                    if (draft.rows.size > 1) savedPairs++
+                }
             }
-            transactionRepository.save(transaction)
-            saved++
-            if (draft.rows.size > 1) savedPairs++
+        } finally {
+            // Also after a rollback: the repositories cache what they saved inside the transaction.
+            withContext(NonCancellable) { dataObserver.post(DataWriteEvent.AllDataChange) }
         }
 
         return ImportResult(
