@@ -142,27 +142,14 @@ class CSVImporter @Inject constructor(
 
         // 3. Only now create accounts and categories, and count what was really saved. All of it is one database
         // transaction: a failure, a cancellation or a killed process leaves the wallet as it was (FIN-05).
-        var saved = 0
-        var savedPairs = 0
-        try {
-            transactionRunner.run {
-                for ((index, draft) in drafts.withIndex()) {
-                    onProgress(CheckShare + (index / drafts.size.toDouble()) * (1 - CheckShare))
-                    val transaction = build(draft, baseCurrency, rowMapping)
-                        ?.let { with(transactionMapper) { it.toEntity().toDomain().getOrNull() } }
-                    if (transaction == null) {
-                        failedRows += draft.rows
-                        continue
-                    }
-                    transactionRepository.save(transaction)
-                    saved++
-                    if (draft.rows.size > 1) savedPairs++
-                }
-            }
+        val counts = try {
+            transactionRunner.run { saveDrafts(drafts, baseCurrency, rowMapping, failedRows, onProgress) }
         } finally {
             // Also after a rollback: the repositories cache what they saved inside the transaction.
             withContext(NonCancellable) { dataObserver.post(DataWriteEvent.AllDataChange) }
         }
+        val saved = counts.transactions
+        val savedPairs = counts.pairs
 
         return ImportResult(
             rowsFound = rowsCount - savedPairs,
@@ -172,6 +159,33 @@ class CSVImporter @Inject constructor(
             // 2: the header is skipped, and rows are counted from 1.
             failedRows = failedRows.map { CSVRow(index = it + 2, content = rows[it]) }.toImmutableList()
         )
+    }
+
+    private class SavedCounts(val transactions: Int, val pairs: Int)
+
+    /** Creates what the rows need and saves them; a row that cannot be built is added to [failedRows]. */
+    private suspend fun saveDrafts(
+        drafts: List<CsvDraft>,
+        baseCurrency: String,
+        rowMapping: RowMapping,
+        failedRows: MutableSet<Int>,
+        onProgress: suspend (progressPercent: Double) -> Unit,
+    ): SavedCounts {
+        var saved = 0
+        var savedPairs = 0
+        for ((index, draft) in drafts.withIndex()) {
+            onProgress(CheckShare + (index / drafts.size.toDouble()) * (1 - CheckShare))
+            val transaction = build(draft, baseCurrency, rowMapping)
+                ?.let { with(transactionMapper) { it.toEntity().toDomain().getOrNull() } }
+            if (transaction == null) {
+                failedRows += draft.rows
+                continue
+            }
+            transactionRepository.save(transaction)
+            saved++
+            if (draft.rows.size > 1) savedPairs++
+        }
+        return SavedCounts(saved, savedPairs)
     }
 
     /**

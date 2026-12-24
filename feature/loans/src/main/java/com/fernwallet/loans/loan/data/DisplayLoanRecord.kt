@@ -1,5 +1,6 @@
 package com.fernwallet.loans.loan.data
 
+import com.fernwallet.base.model.LoanRecordType
 import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.legacy.datamodel.LoanRecord
 
@@ -25,3 +26,26 @@ internal fun isUnconverted(convertedAmount: Double?, recordCurrency: String, loa
 /** The currencies of the records that can't be counted, upper case and sorted, for the missing-rate notice. */
 fun List<DisplayLoanRecord>.unconvertedCurrencies(): List<String> =
     filter { it.unconverted }.map { it.loanRecordCurrencyCode.trim().uppercase() }.distinct().sorted()
+
+/** What the loan's screen shows besides the loan's own amount, in the loan's currency. */
+internal data class LoanFigures(val paid: Double, val interestPaid: Double, val total: Double)
+
+/**
+ * Paid, interest paid and total of a loan of [loanAmount]: an increase adds to the total, interest is counted apart
+ * from what is paid. A record that [DisplayLoanRecord.unconverted] is in none of them (FIN-03).
+ */
+internal fun List<DisplayLoanRecord>.figures(loanAmount: Double): LoanFigures {
+    var paid = 0.0
+    var interestPaid = 0.0
+    var total = loanAmount
+    for (record in this) {
+        if (record.unconverted) continue
+        val amount = record.loanRecord.convertedAmount ?: record.loanRecord.amount
+        when {
+            record.loanRecord.loanRecordType == LoanRecordType.INCREASE -> total += amount
+            record.loanRecord.interest -> interestPaid += amount
+            else -> paid += amount
+        }
+    }
+    return LoanFigures(paid, interestPaid, total)
+}

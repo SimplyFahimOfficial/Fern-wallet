@@ -597,6 +597,7 @@ private fun Preview_Expense() {
             accountIdFilterList = persistentListOf(),
             choosePeriodModal = null,
             loaded = true,
+            missingRates = persistentListOf(),
             filterExcluded = false,
             showCloseButtonOnly = false,
             transactions = persistentListOf()
@@ -689,6 +690,7 @@ private fun Preview_Income() {
             accountIdFilterList = persistentListOf(),
             choosePeriodModal = null,
             loaded = true,
+            missingRates = persistentListOf(),
             filterExcluded = false,
             showCloseButtonOnly = false,
             transactions = persistentListOf()

@@ -21,5 +21,5 @@ data class CategoriesScreenState(
     /** Whether there are any categories at all, whatever the search shows: "none yet" versus "no match". */
     val hasCategories: Boolean,
     /** Account currencies without an exchange rate: their amounts are left out of the totals (FIN-03). */
-    val missingRates: ImmutableList<String> = persistentListOf(),
+    val missingRates: ImmutableList<String>,
 )

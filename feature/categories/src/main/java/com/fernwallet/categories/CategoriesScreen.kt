@@ -117,6 +117,7 @@ private fun BoxWithConstraintsScope.UI(
         showCategorySearchBar = false,
         loaded = false,
         hasCategories = false,
+        missingRates = persistentListOf(),
     ),
     onEvent: (CategoriesScreenEvent) -> Unit = {}
 ) {
@@ -177,7 +178,6 @@ private fun BoxWithConstraintsScope.UI(
             }
 
             MissingRatesNotice(currencies = state.missingRates)
-
             if (state.showCategorySearchBar) {
                 Spacer(Modifier.height(16.dp))
                 SearchField(onSearch = { onEvent(CategoriesScreenEvent.OnSearchQueryUpdate(it)) })
@@ -747,6 +747,7 @@ private fun Preview(
             showCategorySearchBar = displaySearchBarEnabled,
             loaded = true,
             hasCategories = true,
+            missingRates = persistentListOf(),
             categories = persistentListOf(
                 CategoryData(
                     category = Category(
@@ -829,6 +830,7 @@ private fun PreviewWithSearchBarEnabled(
             showCategorySearchBar = displaySearchBarEnabled,
             loaded = true,
             hasCategories = true,
+            missingRates = persistentListOf(),
             categories = persistentListOf(
                 CategoryData(
                     category = Category(

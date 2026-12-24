@@ -31,6 +31,7 @@ import com.fernwallet.legacy.domain.deprecated.logic.loantrasactions.MissingLoan
 import com.fernwallet.legacy.utils.computationThread
 import com.fernwallet.legacy.utils.ioThread
 import com.fernwallet.loans.loan.data.DisplayLoanRecord
+import com.fernwallet.loans.loan.data.figures
 import com.fernwallet.loans.loan.data.unconvertedCurrencies
 import com.fernwallet.loans.loandetails.events.DeleteLoanModalEvent
 import com.fernwallet.loans.loandetails.events.LoanDetailsScreenEvent
@@ -327,45 +328,13 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             computationThread {
-                // Using a local variable to calculate the amount and then reassigning to
-                // the State variable to reduce the amount of compose re-draws.
-                // A record in another currency with no stored conversion is left out and named (FIN-03),
-                // never counted at its face value.
-                var amtPaid = 0.0
-                var loanInterestAmtPaid = 0.0
+                // Calculated off the state first, then assigned, to keep the number of compose re-draws down.
                 val records = displayLoanRecords.value
-                records.forEach {
-                    // We do not want to calculate records that increase loan.
-                    if (it.loanRecord.loanRecordType == LoanRecordType.INCREASE || it.unconverted) {
-                        return@forEach
-                    }
-                    val convertedAmount = it.loanRecord.convertedAmount ?: it.loanRecord.amount
-                    if (!it.loanRecord.interest) {
-                        amtPaid += convertedAmount
-                    } else {
-                        loanInterestAmtPaid += convertedAmount
-                    }
-                }
-
-                amountPaid.doubleValue = amtPaid
-                loanInterestAmountPaid.doubleValue = loanInterestAmtPaid
+                val figures = records.figures(loan.value?.amount ?: 0.0)
+                amountPaid.doubleValue = figures.paid
+                loanInterestAmountPaid.doubleValue = figures.interestPaid
+                loanTotalAmount.doubleValue = figures.total
                 leftOutCurrencies.value = records.unconvertedCurrencies().toImmutableList()
-            }
-
-            computationThread {
-                // Calculate total amount of loan borrowed or lent.
-                // That is initial amount + each record that increased the loan.
-                val totalAmount =
-                    displayLoanRecords.value.fold(loan.value?.amount ?: 0.0) { value, record ->
-                        if (record.loanRecord.loanRecordType == LoanRecordType.INCREASE && !record.unconverted) {
-                            val convertedAmount =
-                                record.loanRecord.convertedAmount ?: record.loanRecord.amount
-                            value + convertedAmount
-                        } else {
-                            value
-                        }
-                    }
-                loanTotalAmount.doubleValue = totalAmount
             }
 
             associatedTransaction = ioThread {
