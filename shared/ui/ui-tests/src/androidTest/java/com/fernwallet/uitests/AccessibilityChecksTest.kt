@@ -20,6 +20,7 @@ import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
+import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityViewCheckException
 import com.fernwallet.balance.BalanceState
 import com.fernwallet.balance.InsightsScreenForTest
 import com.fernwallet.base.legacy.Theme
@@ -54,6 +55,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,21 +74,31 @@ class AccessibilityChecksTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private fun check(content: @Composable BoxWithConstraintsScope.() -> Unit) {
+    private fun show(content: @Composable BoxWithConstraintsScope.() -> Unit) {
         rule.enableAccessibilityChecks()
         rule.setContent { FernWalletPreview(Theme.LIGHT, content = content) }
         rule.waitForIdle()
-        // A dialog or a sheet is a root of its own.
+    }
+
+    // A dialog or a sheet is a root of its own.
+    private fun checkRoots() {
         val roots = rule.onAllNodes(isRoot())
-        repeat(roots.fetchSemanticsNodes().size) { roots[it].tryPerformAccessibilityChecks() }
+        val count = roots.fetchSemanticsNodes().size
+        assertTrue("Nothing on screen to check", count > 0)
+        repeat(count) { roots[it].tryPerformAccessibilityChecks() }
+    }
+
+    private fun check(content: @Composable BoxWithConstraintsScope.() -> Unit) {
+        show(content)
+        checkRoots()
     }
 
     /** The checker is silent when it does not run, so prove that it runs. */
     @Test
     fun anUnlabelledTinyButtonFails() {
-        assertThrows(Throwable::class.java) {
-            check { Box(Modifier.size(12.dp).clickable {}) }
-        }
+        show { Box(Modifier.size(12.dp).clickable {}) }
+
+        assertThrows(AccessibilityViewCheckException::class.java) { checkRoots() }
     }
 
     @Test
@@ -130,7 +142,7 @@ class AccessibilityChecksTest {
         }
         rule.runOnIdle { controller.notify(NoticeType.Error, "Save failed") }
         rule.waitForIdle()
-        rule.onAllNodes(isRoot())[0].tryPerformAccessibilityChecks()
+        checkRoots()
     }
 
     @Test

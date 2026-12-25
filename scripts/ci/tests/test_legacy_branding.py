@@ -19,12 +19,18 @@ def lit(*words: str) -> list[str]:
     return [re.escape(w) for w in words]
 
 
+RETIRED_WORKER = (
+    r"com\.ivy\.(?:data\.backup\.auto\.AutoBackupWorker"
+    r"|wallet\.domain\.deprecated\.logic\.notification\.(?:CreditCardReminderWorker|TransactionReminderWorker))"
+)
 UPSTREAM_URL = r"github\.com/Ivy-Apps/ivy-wallet(?:/graphs/contributors)?"
 PRESET = r"AppearancePreset\.Ivy|preset=Ivy"
 LEGACY_STORAGE = lit("ivywallet.db", "ivy_wallet_datastore_v1", "ivy_wallet_prefs")
 
 # path -> (reason, [exact wording]). Order matters: the first regex that matches removes the text.
 EXCEPTIONS: dict[str, tuple[str, list[str]]] = {
+    "app/src/main/java/com/fernwallet/wallet/RetiredWork.kt": ("cancels jobs of retired classes", [RETIRED_WORKER]),
+    "app/src/test/java/com/fernwallet/wallet/RetiredWorkTest.kt": ("retired job test", [RETIRED_WORKER]),
     "shared/base/src/main/java/com/fernwallet/base/storage/StorageIdentity.kt": ("legacy storage names to migrate", [*LEGACY_STORAGE, "Ivy Wallet"]),
     "temp/legacy-code/src/main/java/com/fernwallet/legacy/LogoutLogic.kt": ("legacy file wipe", lit("datastore/ivy_wallet.preferences_pb")),
     # Persisted preference value `preset=Ivy`, shown as "Violet".

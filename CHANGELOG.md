@@ -11,7 +11,8 @@ Release notes for published builds are generated on the
 - **Loan totals can change.** A record in a currency with no exchange rate is now left out and named, instead of being
   counted one for one.
 - **Downgrading is not supported.** Once this version has opened your data, an older build can't.
-- **The internet is used for one thing:** importing a logo from a website, when you tap Fetch. Nothing about you is sent.
+- **The internet is used for one thing:** importing a logo from a website, when you tap Fetch. Nothing from your wallet
+  is sent; the website you name, and any host you allow, see your IP address and a request from "FernWallet".
 - **A new look:** a floating bar, glass lens controls, redesigned sheets, dialogs, cards and charts, and one place for
   messages. Details below.
 

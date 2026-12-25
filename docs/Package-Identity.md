@@ -91,8 +91,9 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
 
 Earlier CI builds kept `com.ivy.*` class names for placed widgets, the Quick Settings tile, the chosen launcher icon
 and WorkManager jobs. No Fern release existed, so they were removed (owner decision, 2026-12-25). Updating such a
-build drops its widgets and tile (add them again), resets the launcher icon to the default, and drops its scheduled
-jobs until the app schedules them again when opened.
+build drops its widgets and tile (add them again) and resets the launcher icon to the default. Its scheduled jobs name
+classes that are gone and `KEEP` would never replace them, so the next start cancels them (`RetiredWork.kt`) and
+schedules them as usual.
 
 ## Consequences of the new application ID
 

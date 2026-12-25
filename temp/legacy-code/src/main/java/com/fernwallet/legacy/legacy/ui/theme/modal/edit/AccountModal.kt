@@ -159,6 +159,7 @@ fun BoxWithConstraintsScope.AccountModal(
             scope.launch {
                 val path = mediaStore.importBackground(uri)
                 if (path == null) {
+                    backgroundSheetVisible = false // its window covers the notice
                     toaster?.error(R.string.logo_upload_failed)
                 } else {
                     importedFiles += path
@@ -392,6 +393,7 @@ fun BoxWithConstraintsScope.AccountModal(
                     } else {
                         mediaStore?.importBackground(bytes)
                     }
+                    // The background sheet comes back only after a success: its window would cover the error.
                     if (path == null) {
                         toaster?.error(R.string.logo_url_save_failed)
                     } else if (target == ImportTarget.Logo) {
@@ -403,9 +405,9 @@ fun BoxWithConstraintsScope.AccountModal(
                             backgroundStyle = AccountBackgroundStyle.Image,
                             backgroundImagePath = path,
                         )
+                        backgroundSheetVisible = true
                     }
                 }
-                if (target == ImportTarget.Background) backgroundSheetVisible = true
             },
             onDismiss = {
                 urlImportTarget = null
