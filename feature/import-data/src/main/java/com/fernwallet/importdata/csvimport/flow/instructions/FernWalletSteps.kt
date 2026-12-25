@@ -31,7 +31,9 @@ fun FernWalletSteps(
 
     UploadFileStep(
         stepNumber = 2,
-        text = stringResource(R.string.import_upload_backup_step),
+        // A restore merges into the wallet; it does not replace it (docs/BACKUP_FORMAT.md, restore semantics).
+        text = stringResource(R.string.import_upload_backup_step) + "\n" +
+            stringResource(R.string.import_restore_merges_note),
         btnTitle = stringResource(R.string.import_upload_backup_button),
         onUploadClick = onUploadClick
     )

@@ -185,6 +185,14 @@ Settings export wipes the copy when the file has been written, when it fails, **
 `AutoBackupViewModel.enableEncryption` owns its array and wipes it in a `finally`; both view-model launches start `ATOMIC`, so
 the body, and its wipe, run even when the screen is gone before it starts.
 
+### Fixtures of the formats on disk
+
+`shared/data/core/src/test/resources/backups/` holds a committed file of every format: `fern-v2.zip`, `fern-v3.zip`,
+`fern-v4.zip` (with one image) and `fern-v4-encrypted.fern` (password `fixture password 1`), made from `450-150.json` by
+`generate_fixtures.py` (fixed timestamps, salt and nonce, so a second run gives the same bytes). `BackupFixtureCompatibilityTest`
+opens each through the use case and compares the rows with the legacy file's. The files never change with the writer: a
+change that makes the reader refuse one of them is the bug. A fixture is regenerated only with a format bump.
+
 ### Test vectors
 
 `shared/data/core/src/test/resources/backup-crypto/vectors.json` is produced by `generate_vectors.py` with Python's `hashlib` and
