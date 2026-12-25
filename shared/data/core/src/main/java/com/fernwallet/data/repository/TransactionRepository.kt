@@ -72,7 +72,7 @@ class TransactionRepository @Inject constructor(
     /**
      * The first [limit] transactions that pass [filter], and how many pass in all (PERF-04, REL-03). Search shows a
      * list, so it must not hold or map every match of a one-letter query in a large wallet. The statement is read
-     * in batches of [PAGE_BATCH] rows; each row is checked with the exact text rule, only the first [limit] are
+     * in batches of [PageBatch] rows; each row is checked with the exact text rule, only the first [limit] are
      * kept, and only those are mapped, with their tags alone. Rows on the same local day as the last kept row are
      * kept too, so a date divider never totals half a day. [TransactionPage.total] counts the rows that pass the
      * filter before the mapper drops any it rejects, so it can exceed the full list by those.
@@ -85,12 +85,12 @@ class TransactionRepository @Inject constructor(
             var offset = 0
             do {
                 val batch = transactionDao.findAllByFilter(
-                    FilterQuery("${query.sql} LIMIT ? OFFSET ?", query.args + listOf(PAGE_BATCH, offset))
+                    FilterQuery("${query.sql} LIMIT ? OFFSET ?", query.args + listOf(PageBatch, offset))
                         .toSupportQuery()
                 )
                 offset += batch.size
                 batch.filter { filter.matchesText(it.title, it.description) }.forEach(page::add)
-            } while (batch.size == PAGE_BATCH)
+            } while (batch.size == PageBatch)
             val kept = page.kept
             val tags = if (kept.isEmpty()) emptyMap() else getTagsForTransactionIds(kept)
             TransactionPage(
@@ -462,4 +462,4 @@ private class PageCollector(private val limit: Int) {
         (row.dateTime ?: row.dueDate)?.atZone(ZoneId.systemDefault())?.toLocalDate()
 }
 
-private const val PAGE_BATCH = 5000
+private const val PageBatch = 5000
