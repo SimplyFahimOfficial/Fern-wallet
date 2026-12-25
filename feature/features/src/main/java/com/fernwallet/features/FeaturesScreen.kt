@@ -1,6 +1,5 @@
 package com.fernwallet.features
 
-import com.fernwallet.ui.glass.LensSwitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,12 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.fernwallet.design.system.colors.FernColors.Gray
 import com.fernwallet.navigation.navigation
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.component.FernTopBar
+import com.fernwallet.ui.glass.LensSwitch
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -102,10 +104,12 @@ private fun FeatureRow(
 ) {
     Card(
         modifier = modifier.fillMaxSize(),
-        onClick = onToggleClick,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            // The row is the control, so TalkBack reads the name with the switch state.
+            modifier = Modifier
+                .toggleable(value = feature.enabled, role = Role.Switch) { onToggleClick() }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -123,7 +127,7 @@ private fun FeatureRow(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            LensSwitch(checked = feature.enabled, onCheckedChange = { onToggleClick() })
+            LensSwitch(checked = feature.enabled, onCheckedChange = null)
         }
     }
 }

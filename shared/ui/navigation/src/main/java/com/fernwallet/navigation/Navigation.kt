@@ -52,7 +52,6 @@ class Navigation @Inject constructor() {
   // Bumped whenever something that decides how back behaves changes (read by [handlesBack]).
   private var backStateVersion by mutableIntStateOf(0)
 
-  @Deprecated("Legacy code. Don't use it, please.")
   val modalBackHandling: Stack<ModalBackHandler> = ObservableStack { backStateVersion++ }
 
   /**
@@ -69,7 +68,6 @@ class Navigation @Inject constructor() {
   val lastScreen: Screen?
     get() = lastEntry?.screen
 
-  @Deprecated("Legacy code. Don't use it, please.")
   data class ModalBackHandler(
     val id: UUID,
     val onBackPressed: () -> Boolean

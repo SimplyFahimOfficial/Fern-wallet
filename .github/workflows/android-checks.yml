@@ -274,8 +274,9 @@ jobs:
         run: >-
           ./gradlew
           :shared:data:core:assembleDebug :shared:data:core:assembleAndroidTest
+          :shared:ui:ui-tests:assembleDebugAndroidTest
 
-      - name: Run androidTest on emulator (Room migrations, backup, DB)
+      - name: Run androidTest on emulator (Room migrations, backup, DB, accessibility checks)
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -284,17 +285,18 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: scripts/ci/run_android_tests.sh build/android-tests.log :shared:data:core:connectedDebugAndroidTest --continue
+          script: scripts/ci/run_android_tests.sh build/android-tests.log :shared:data:core:connectedDebugAndroidTest :shared:ui:ui-tests:connectedDebugAndroidTest --continue
 
       # Fails when a module produced no test results, e.g. because its test APK didn't install.
-      # shared:data:core is the only module with instrumentation tests (Room migrations, backup, DB);
-      # domain logic is tested on the JVM. Add a module here and raise --min-files with it.
+      # Instrumentation tests live in shared:data:core (Room migrations, backup, DB) and shared:ui:ui-tests
+      # (accessibility checks, inert on the JVM); everything else is tested on the JVM. Add a module here and
+      # raise --min-files with it.
       - name: Test summary
         if: always()
         run: >-
           python3 scripts/ci/junit_summary.py "Instrumentation tests"
           "**/build/outputs/androidTest-results/**/*.xml"
-          --min-files 1 --require-tests-per-file
+          --min-files 2 --require-tests-per-file
 
       - name: Upload androidTest reports
         if: always()

@@ -1,4 +1,5 @@
-// Compose UI tests of app screens, run on the JVM with Robolectric (no emulator needed).
+// Compose UI tests of app screens, run on the JVM with Robolectric (no emulator needed). The one exception is
+// src/androidTest: the accessibility checker does nothing under Robolectric, so it runs on the emulator job.
 // Test-only: nothing here ships. Kept out of the feature modules because Paparazzi and
 // Robolectric don't mix in one module.
 plugins {
@@ -9,8 +10,14 @@ plugins {
 
 android {
     namespace = "com.fernwallet.uitests"
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+    packaging {
+        resources.excludes.add("META-INF/**")
     }
 }
 
@@ -51,6 +58,20 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext)
     debugImplementation(libs.compose.ui.test.manifest)
+
+    androidTestImplementation(projects.feature.balance)
+    androidTestImplementation(projects.feature.main)
+    androidTestImplementation(projects.feature.piechart)
+    androidTestImplementation(projects.shared.base)
+    androidTestImplementation(projects.shared.data.core)
+    androidTestImplementation(projects.shared.domain)
+    androidTestImplementation(projects.shared.ui.core)
+    androidTestImplementation(projects.temp.legacyCode)
+    androidTestImplementation(projects.temp.oldDesign)
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext)
 }
 
 tasks.withType<Test>().configureEach {

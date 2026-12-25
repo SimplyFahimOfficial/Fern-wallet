@@ -1,7 +1,6 @@
 package com.fernwallet.creditcards.edit
 
 import com.fernwallet.ui.glass.LensSwitch
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -84,6 +83,7 @@ import com.fernwallet.ui.logo.BankSelectorSheet
 import com.fernwallet.ui.logo.ImportLogoFromUrlSheet
 import com.fernwallet.ui.logo.ImportTarget
 import com.fernwallet.ui.logo.Logos
+import com.fernwallet.ui.notice.LocalToaster
 import com.fernwallet.ui.notifications.NotificationsOffNotice
 import com.fernwallet.ui.notifications.rememberNotificationPermissionRequest
 import com.fernwallet.wallet.domain.data.FernCurrency
@@ -134,10 +134,10 @@ fun EditCreditCardUi(
     val currencyId = remember { UUID.randomUUID() }
     val pickerId = remember { UUID.randomUUID() }
     val pickImage = rememberImagePicker { uri -> onEvent(EditCardEvent.ImportImage(uri)) }
-    val context = LocalContext.current
+    val toaster = LocalToaster.current
     if (state.imageImportFailed) {
         LaunchedEffect(Unit) {
-            Toast.makeText(context, R.string.logo_upload_failed, Toast.LENGTH_SHORT).show()
+            toaster?.error(R.string.logo_upload_failed)
             onEvent(EditCardEvent.ImageFailureShown)
         }
     }

@@ -1,6 +1,5 @@
 package com.fernwallet.wallet.ui.theme.modal.edit
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +47,7 @@ import com.fernwallet.ui.logo.AccountLogo
 import com.fernwallet.ui.logo.ImportLogoFromUrlSheet
 import com.fernwallet.ui.logo.ImportTarget
 import com.fernwallet.ui.logo.hasAccountLogo
+import com.fernwallet.ui.notice.LocalToaster
 import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
 import com.fernwallet.wallet.ui.theme.Fern
@@ -133,7 +132,7 @@ fun BoxWithConstraintsScope.AccountModal(
 
     val mediaStore = LocalAccountMediaStore.current
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val toaster = LocalToaster.current
     // Unsaved imports are deleted, saved ones replaced later are deleted by the repository.
     val close = { saved: AccountAppearance? ->
         val unused = importedFiles.filterNot { saved?.files?.contains(it) == true }
@@ -146,7 +145,7 @@ fun BoxWithConstraintsScope.AccountModal(
             scope.launch {
                 val path = mediaStore.importLogo(uri)
                 if (path == null) {
-                    Toast.makeText(context, R.string.logo_upload_failed, Toast.LENGTH_SHORT).show()
+                    toaster?.error(R.string.logo_upload_failed)
                 } else {
                     importedFiles += path
                     pendingImage = path
@@ -160,7 +159,7 @@ fun BoxWithConstraintsScope.AccountModal(
             scope.launch {
                 val path = mediaStore.importBackground(uri)
                 if (path == null) {
-                    Toast.makeText(context, R.string.logo_upload_failed, Toast.LENGTH_SHORT).show()
+                    toaster?.error(R.string.logo_upload_failed)
                 } else {
                     importedFiles += path
                     appearance = appearance.copy(
@@ -394,7 +393,7 @@ fun BoxWithConstraintsScope.AccountModal(
                         mediaStore?.importBackground(bytes)
                     }
                     if (path == null) {
-                        Toast.makeText(context, R.string.logo_url_save_failed, Toast.LENGTH_SHORT).show()
+                        toaster?.error(R.string.logo_url_save_failed)
                     } else if (target == ImportTarget.Logo) {
                         importedFiles += path
                         pendingImage = path // offered in the picker like a picked image, kept when it is chosen
