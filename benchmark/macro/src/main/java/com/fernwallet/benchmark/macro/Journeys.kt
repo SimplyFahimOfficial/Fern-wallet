@@ -34,6 +34,7 @@ object Journeys {
     private const val TYPE_EXTRA = "add_transaction_type_extra"
     private const val FLINGS = 3
     private const val FLING_ATTEMPTS = 2
+    private const val BAR_ATTEMPTS = 6
     private const val MAX_BACKS = 2
     private const val BACK_WAIT_MS = 2_000L
     private const val POLL_MS = 250L
@@ -122,7 +123,17 @@ object Journeys {
         }
     }
 
+    // The floating bar hides while Home is read down and comes back on a scroll up or at the top.
+    private fun MacrobenchmarkScope.showBar() {
+        repeat(BAR_ATTEMPTS) {
+            if (device.hasObject(By.desc("Accounts"))) return
+            fling(Direction.UP)
+            device.waitForIdle()
+        }
+    }
+
     fun MacrobenchmarkScope.openAccount() {
+        showBar()
         find(By.desc("Accounts"), "the Accounts tab").click()
         find(By.textContains(FIRST_ACCOUNT), "the account card '$FIRST_ACCOUNT'").click()
         device.waitForIdle()
