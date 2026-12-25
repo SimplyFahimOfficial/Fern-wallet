@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -174,6 +175,16 @@ private fun SearchUi(
                     onClear = { onEvent(SearchEvent.ClearRecent) },
                 )
             }
+            if (uiState.notShown > 0) {
+                item(key = "not_shown") {
+                    Text(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                        text = pluralStringResource(R.plurals.search_not_shown, uiState.notShown, uiState.notShown),
+                        style = UI.typo.c.style(color = UI.colors.gray),
+                    )
+                }
+            }
+
             transactions(
                 baseData = AppBaseData(
                     baseCurrency = uiState.baseCurrency,

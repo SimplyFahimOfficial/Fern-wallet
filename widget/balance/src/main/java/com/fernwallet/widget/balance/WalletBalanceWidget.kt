@@ -206,6 +206,20 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
                 OneTimeWorkRequestBuilder<WalletBalanceWidgetWorker>().build(),
             )
         }
+
+        /**
+         * [enqueue] only when a balance widget is on a home screen. The app asks for an update after every write; with
+         * no widget each one would start a job that finds nothing to update. Placing a widget enqueues through
+         * `onUpdate`, so the first widget still gets its numbers.
+         */
+        fun enqueueIfPlaced(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val placed = listOf(
+                WalletBalanceWidgetReceiver::class.java,
+                com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java,
+            ).any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+            if (placed) enqueue(context)
+        }
     }
 
     private val widget = WalletBalanceWidget(

@@ -84,6 +84,7 @@ class PlannedPaymentReminders @Inject constructor(
     private suspend fun syncLocked(): Unit = running.withLock {
         val days = daysSetting(sharedPrefs)
         val on = days >= 0 && sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
+        val stored = sentKeys()
         val zone = timeProvider.getZoneId()
         val today = timeProvider.localDateNow()
         val rows = if (on) {
@@ -101,7 +102,7 @@ class PlannedPaymentReminders @Inject constructor(
 
         notifications.cancelPlannedExcept(reminders.map { it.id }.toSet())
         // Marked sent only once posted, so a blocked notification is retried later within its window.
-        val sent = sentKeys().intersect(reminders.map { it.dedupKey }.toSet()).toMutableSet()
+        val sent = stored.intersect(reminders.map { it.dedupKey }.toSet()).toMutableSet()
         val canPost = reminders.isNotEmpty() && notifications.canPost(FernNotificationChannel.PLANNED_PAYMENT_DUE)
         reminders.forEach { reminder ->
             val row = rows.getValue(reminder.id)
@@ -112,7 +113,9 @@ class PlannedPaymentReminders @Inject constructor(
                 canPost -> if (post(row, reminder, refresh = false)) sent += reminder.dedupKey
             }
         }
-        sharedPrefs.putString(SharedPrefs.PLANNED_REMINDERS_SENT, sent.joinToString("\n").ifEmpty { null })
+        if (sent != stored) {
+            sharedPrefs.putString(SharedPrefs.PLANNED_REMINDERS_SENT, sent.joinToString("\n").ifEmpty { null })
+        }
     }
 
     private fun sentKeys(): Set<String> =

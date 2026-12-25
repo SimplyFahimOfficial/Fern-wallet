@@ -58,8 +58,9 @@ object TransactionFilterSql {
         } else {
             ""
         }
+        // The id makes the order total, so a read in pages never repeats or skips a row.
         val sql = "SELECT t.* FROM transactions t$join WHERE ${where.joinToString(" AND ")} " +
-            "ORDER BY t.dateTime DESC, t.dueDate ASC"
+            "ORDER BY t.dateTime DESC, t.dueDate ASC, t.id"
         return FilterQuery(sql, args)
     }
 

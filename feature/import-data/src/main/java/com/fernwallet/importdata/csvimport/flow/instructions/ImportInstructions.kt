@@ -254,11 +254,13 @@ fun UploadFileStep(
     stepNumber: Int,
     text: String = stringResource(R.string.upload_csv_file),
     btnTitle: String = text,
+    description: String? = null,
     onUploadClick: () -> Unit
 ) {
     StepTitle(
         number = stepNumber,
-        title = text
+        title = text,
+        description = description,
     )
 
     Spacer(Modifier.height(16.dp))

@@ -61,7 +61,8 @@ class TransactionFilterTest {
     @Test
     fun `an empty filter is a plain select of the live rows`() {
         val query = TransactionFilterSql.build(TransactionFilter())
-        query.sql shouldBe "SELECT t.* FROM transactions t WHERE t.isDeleted = 0 ORDER BY t.dateTime DESC, t.dueDate ASC"
+        query.sql shouldBe "SELECT t.* FROM transactions t WHERE t.isDeleted = 0 " +
+            "ORDER BY t.dateTime DESC, t.dueDate ASC, t.id"
         query.args shouldBe emptyList()
     }
 

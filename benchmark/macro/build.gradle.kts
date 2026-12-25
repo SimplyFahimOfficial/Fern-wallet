@@ -20,6 +20,16 @@ android {
         minSdk = libs.versions.min.sdk.get().toInt()
         targetSdk = libs.versions.target.sdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The manual baseline profile workflow runs on an emulator and sets this property. With AGP 9.5 the baseline
+        // profile plugin 1.5.0 passes no instrumentation arguments to the connected test (every test ran, and
+        // failed for want of `targetAppId`), so the workflow gives them here: the benchmark build's application ID
+        // and only the baseline profile rule. The emulator flag lets the library run where it refuses to measure;
+        // a profile records which code runs, not how long it takes. Never set the property for a measurement.
+        if (providers.gradleProperty("fern.benchmark.emulator").isPresent) {
+            testInstrumentationRunnerArguments["targetAppId"] = "com.fernwallet.app.benchmark"
+            testInstrumentationRunnerArguments["androidx.benchmark.enabledRules"] = "baselineprofile"
+            testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
+        }
         // :app has the distribution flavors play and foss with identical code; benchmarks run the foss one.
         missingDimensionStrategy("distribution", "foss")
     }

@@ -110,6 +110,74 @@ class FilterRoomTest {
     }
 
     @Test
+    fun `a page is cut after the exact text rule, newest first, and counts every match`(): Unit = runBlocking {
+        // One day apart, so the cut after two rows does not take more of a day.
+        (0 until 5).forEach { save(expense(wallet, 1.0, title = "Café $it", at = it * 86_400L + 43_200)) }
+        save(expense(wallet, 1.0, title = "100% done", at = 10 * 86_400L)) // not a match, however new
+
+        val page = repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 2)
+
+        page.total shouldBe 5
+        page.notShown shouldBe 3
+        page.transactions.map { it.title?.value } shouldBe listOf("Café 4", "Café 3")
+        repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 50).let {
+            it.total shouldBe 5
+            it.notShown shouldBe 0
+        }
+        repository.findPage(TransactionFilter(includeText = listOf("nothing like this")), limit = 2)
+            .transactions shouldBe emptyList()
+    }
+
+    @Test
+    fun `a page with an amount filter is cut and counted`(): Unit = runBlocking {
+        (0 until 4).forEach { save(expense(euro, 16.2, title = "eur $it", at = it * 86_400L + 43_200)) } // 18 USD
+        save(expense(yen, 1800.0, title = "jpy", at = 9 * 86_400L)) // no rate: in no range
+        val filter = TransactionFilter(amount = AmountRange.exact(BigDecimal("18")))
+
+        val page = repository.findPage(filter, AmountContextLoader(db.exchangeRatesDao).load("USD"), limit = 3)
+
+        page.total shouldBe 4
+        page.notShown shouldBe 1
+        page.transactions.map { it.title?.value } shouldBe listOf("eur 3", "eur 2", "eur 1")
+    }
+
+    @Test
+    fun `a day that is far over the limit is cut, not read in full`(): Unit = runBlocking {
+        (0 until 10).forEach { save(expense(wallet, 1.0, title = "same day $it", at = 43_200L + it)) }
+
+        val page = repository.findPage(TransactionFilter(), limit = 2)
+
+        page.total shouldBe 10
+        page.transactions.size shouldBe 4
+    }
+
+    @Test
+    fun `a page does not end half-way through a day`(): Unit = runBlocking {
+        val day = 86_400L
+        (0 until 3).forEach { save(expense(wallet, 1.0, title = "late $it", at = 2 * day + 43_200 + it)) }
+        (0 until 2).forEach { save(expense(wallet, 1.0, title = "early $it", at = day + 43_200 + it)) }
+
+        val page = repository.findPage(TransactionFilter(), limit = 2)
+
+        page.transactions.map { it.title?.value }.toSet() shouldBe setOf("late 0", "late 1", "late 2")
+        page.total shouldBe 5
+        page.notShown shouldBe 2
+    }
+
+    @Test
+    fun `a page is read in batches and still counts every match`(): Unit = runBlocking {
+        db.writeTransactionDao.saveMany(
+            (0..5000).map { expense(wallet, 1.0, title = "row $it", at = it * 86_400L + 43_200) }
+        )
+
+        val page = repository.findPage(TransactionFilter(), limit = 10)
+
+        page.total shouldBe 5001
+        page.transactions.size shouldBe 10
+        page.transactions.first().title?.value shouldBe "row 5000"
+    }
+
+    @Test
     fun `text finds titles and descriptions, in Unicode, literally, never deleted rows`(): Unit = runBlocking {
         listOf("Café", "CAFÉ", "cafe", "100% done", "100 done", "a_b", "axb", "İzmir taxi").forEachIndexed { i, title ->
             save(expense(wallet, 1.0, title = title, at = i.toLong()))

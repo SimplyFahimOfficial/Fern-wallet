@@ -33,6 +33,8 @@ object Journeys {
     private const val ADD_TRANSACTION = "com.fernwallet.app.intent.action.ADD_TRANSACTION"
     private const val TYPE_EXTRA = "add_transaction_type_extra"
     private const val FLINGS = 3
+    private const val FLING_ATTEMPTS = 2
+    private const val BAR_ATTEMPTS = 6
     private const val MAX_BACKS = 2
     private const val BACK_WAIT_MS = 2_000L
     private const val POLL_MS = 250L
@@ -81,12 +83,17 @@ object Journeys {
     fun sections(mode: TraceSectionMetric.Mode, vararg names: String): List<Metric> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) names.map { TraceSectionMetric(it, mode) } else emptyList()
 
-    fun MacrobenchmarkScope.launchHome() {
+    /**
+     * [strict] is for measurements: the journey fails when the screen never settles, since a number taken while
+     * it still changes means little. A profile only records which code runs, so its generator launches with
+     * `strict = false` and goes on after the wait (a slow emulator may never show a still screen in [TIMEOUT_MS]).
+     */
+    fun MacrobenchmarkScope.launchHome(strict: Boolean = true) {
         pressHome()
         startActivityAndWait()
         waitForHome()
         // The greeting shows before Home has loaded its list; wait until the screen stops changing.
-        waitUntilStable()
+        waitUntilStable(strict)
     }
 
     private fun MacrobenchmarkScope.waitForHome() {
@@ -96,14 +103,38 @@ object Journeys {
     }
 
     fun MacrobenchmarkScope.scrollHome() {
-        val list = find(By.scrollable(true), "a scrollable list on Home")
-        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR) // stay clear of the system gesture edges
-        repeat(FLINGS) { list.fling(Direction.DOWN) }
-        repeat(FLINGS) { list.fling(Direction.UP) }
+        find(By.scrollable(true), "a scrollable list on Home") // fails with a name when there is none
+        repeat(FLINGS) { fling(Direction.DOWN) }
+        repeat(FLINGS) { fling(Direction.UP) }
         device.waitForIdle()
     }
 
+    // Home redraws while it settles, so a list found a moment ago can be stale: look it up again, once more if needed.
+    private fun MacrobenchmarkScope.fling(direction: Direction) {
+        repeat(FLING_ATTEMPTS) {
+            val list = checkNotNull(device.findObject(By.scrollable(true))) { "No scrollable list to fling" }
+            list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR) // clear of the system gesture edges
+            try {
+                list.fling(direction)
+                return
+            } catch (e: StaleObjectException) {
+                // the list was replaced under us: the next attempt finds the new one
+            }
+        }
+        error("The list went stale on every one of $FLING_ATTEMPTS attempts")
+    }
+
+    // The floating bar hides while Home is read down and comes back on a scroll up or at the top.
+    private fun MacrobenchmarkScope.showBar() {
+        repeat(BAR_ATTEMPTS) {
+            if (device.hasObject(By.desc("Accounts"))) return
+            fling(Direction.UP)
+            device.waitForIdle()
+        }
+    }
+
     fun MacrobenchmarkScope.openAccount() {
+        showBar()
         find(By.desc("Accounts"), "the Accounts tab").click()
         find(By.textContains(FIRST_ACCOUNT), "the account card '$FIRST_ACCOUNT'").click()
         device.waitForIdle()
@@ -114,11 +145,11 @@ object Journeys {
         device.findObject(By.desc("Home"))?.click()
     }
 
-    fun MacrobenchmarkScope.search() {
+    fun MacrobenchmarkScope.search(strict: Boolean = true) {
         // The hub's chevron is "Quick access" while closed; it may still be open from the last run.
         device.findObject(By.desc("Quick access"))?.click()
         find(By.text("Search transactions..."), "the search entry").click()
-        val before = waitUntilStable() // the unfiltered list, once it has loaded
+        val before = waitUntilStable(strict) // the unfiltered list, once it has loaded
         find(By.clazz(EDIT_TEXT), "the search field").text = SEARCH_WORD
         waitForSearchResult(before)
         backToHome()
@@ -150,11 +181,12 @@ object Journeys {
     }
 
     /** Returns when a non-empty fingerprint has been the same for [STABLE_POLLS] polls, and that fingerprint. */
-    private fun MacrobenchmarkScope.waitUntilStable(): List<String> {
+    private fun MacrobenchmarkScope.waitUntilStable(strict: Boolean = true): List<String> {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
         var latest = clickableTexts()
         var same = 0
         while (same < STABLE_POLLS || latest.isEmpty()) { // empty: nothing has loaded yet
+            if (!strict && SystemClock.uptimeMillis() >= deadline) return latest
             check(SystemClock.uptimeMillis() < deadline) { "The screen never stopped changing" }
             SystemClock.sleep(POLL_MS)
             val now = clickableTexts()
