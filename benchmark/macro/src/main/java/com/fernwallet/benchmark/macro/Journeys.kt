@@ -82,8 +82,8 @@ object Journeys {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) names.map { TraceSectionMetric(it, mode) } else emptyList()
 
     /**
-     * [strict] is for measurements: the journey fails when the screen never settles, since a number taken while it still
-     * changes means little. A profile only records which code runs, so its generator launches with `strict = false`
+     * [strict] is for measurements: the journey fails when the screen never settles, since a number taken while
+     * it still changes means little. A profile only records which code runs, so its generator launches with `strict = false`
      * and goes on after the wait (a slow emulator may never show a still screen within [TIMEOUT_MS]).
      */
     fun MacrobenchmarkScope.launchHome(strict: Boolean = true) {
