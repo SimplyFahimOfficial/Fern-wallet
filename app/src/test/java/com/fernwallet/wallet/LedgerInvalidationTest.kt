@@ -33,6 +33,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -61,7 +62,8 @@ class LedgerInvalidationTest {
     private fun awaitMain(seconds: Long = 5, done: () -> Boolean): Boolean {
         val end = System.nanoTime() + seconds * 1_000_000_000L
         while (System.nanoTime() < end) {
-            shadowOf(Looper.getMainLooper()).idle()
+            // Advances the looper's clock too: the app's collector debounces, and a delay never ends otherwise.
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LOOPER_STEP_MILLIS))
             if (done()) return true
             Thread.sleep(10)
         }
@@ -190,5 +192,6 @@ class LedgerInvalidationTest {
 
     private companion object {
         const val WIDGET_ID = 7
+        const val LOOPER_STEP_MILLIS = 50L
     }
 }
