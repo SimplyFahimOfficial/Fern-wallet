@@ -33,6 +33,7 @@ object Journeys {
     private const val ADD_TRANSACTION = "com.fernwallet.app.intent.action.ADD_TRANSACTION"
     private const val TYPE_EXTRA = "add_transaction_type_extra"
     private const val FLINGS = 3
+    private const val FLING_ATTEMPTS = 2
     private const val MAX_BACKS = 2
     private const val BACK_WAIT_MS = 2_000L
     private const val POLL_MS = 250L
@@ -101,11 +102,24 @@ object Journeys {
     }
 
     fun MacrobenchmarkScope.scrollHome() {
-        val list = find(By.scrollable(true), "a scrollable list on Home")
-        list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR) // stay clear of the system gesture edges
-        repeat(FLINGS) { list.fling(Direction.DOWN) }
-        repeat(FLINGS) { list.fling(Direction.UP) }
+        find(By.scrollable(true), "a scrollable list on Home") // fails with a name when there is none
+        repeat(FLINGS) { fling(Direction.DOWN) }
+        repeat(FLINGS) { fling(Direction.UP) }
         device.waitForIdle()
+    }
+
+    // Home redraws while it settles, so a list found a moment ago can be stale: look it up again, once more if needed.
+    private fun MacrobenchmarkScope.fling(direction: Direction) {
+        repeat(FLING_ATTEMPTS) {
+            val list = device.findObject(By.scrollable(true)) ?: return
+            list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR) // clear of the system gesture edges
+            try {
+                list.fling(direction)
+                return
+            } catch (e: StaleObjectException) {
+                // the list was replaced under us: the next attempt finds the new one
+            }
+        }
     }
 
     fun MacrobenchmarkScope.openAccount() {
