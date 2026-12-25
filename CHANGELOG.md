@@ -5,6 +5,20 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Search, background work and backups: less work, same results
+- **Search lists at most 500 matches and says how many more there are.** A one-letter search in a large wallet used
+  to build every match and read every tag in the wallet on each keystroke. Now the list is cut after the text rule and
+  only those rows are built ("1,204 more transactions match. Narrow the search to see them."). Reports still use every
+  row, because its totals need them.
+- **The balance widget is only updated when one is on your home screen**, and a burst of changes (an import, a bulk
+  edit) is one update shortly after the last. Before, every change started a background job whether or not you had a
+  widget.
+- **Planned payment reminders do nothing on a change when they are off** and nothing is on screen to take back.
+- **The import step says what a restore does:** it adds to and updates what is already in Fern, removes nothing, and
+  saves a copy first so you can undo it.
+- Developers: committed backup files of formats 2, 3, 4 and a password protected 4 (`generate_fixtures.py`) are opened
+  by `BackupFixtureCompatibilityTest`, so a change cannot quietly stop old backups from opening.
+
 ### Loans, category totals and CSV import: no silent wrong numbers (money-path completion)
 - **A loan record in another currency is never counted at its face value.** Saving a payment or an increase in a
   currency that has no exchange rate to the loan's currency is now refused ("No exchange rate between EUR and USD.
