@@ -27,6 +27,9 @@ dependencies {
         add("testImplementation", "org.bouncycastle:bcprov-jdk18on:1.87") {
             because("Security floor for the test runtime; the older 1.80 release has critical advisories.")
         }
+        add("androidTestImplementation", "com.google.guava:guava:33.8.0-android") {
+            because("The accessibility checker brings guava 32, which has GHSA-xxph-c9ww-hj94.")
+        }
     }
 
     testImplementation(projects.feature.accounts)
