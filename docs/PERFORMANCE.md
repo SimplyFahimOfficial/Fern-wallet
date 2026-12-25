@@ -158,6 +158,16 @@ generated one has been produced, validated and measured:
    the table below.
 4. Only if it is not worse: delete `app/src/main/baseline-prof.txt` in the same pull request.
 
+**State after PR-2 (run on CI, nothing adopted).** The workflow was dispatched on an emulator for the first time. It
+failed at the start because the baseline profile plugin 1.5.0 passed no instrumentation arguments with AGP 9.5 (every test
+ran, and failed for want of `targetAppId`); the module now sets them itself when the workflow passes
+`-Pfern.benchmark.emulator=true`. The startup collection and the first part of the journeys then ran (launch,
+the list scroll, which needed the list looked up again after Home redrew). It still stops in `openAccount`, which
+does not find the "Accounts" tab of the redesigned floating bar by its content description, even after scrolling up
+to bring the bar back; that selector needs a look on a device or a UI dump. So **no profile was adopted**: the
+handwritten `baseline-prof.txt` stays, and it has no entry for the floating bar, the sheet or the dialogs.
+The journeys for those surfaces were not added, because they could not be tried.
+
 The workflow never runs on pull requests or pushes. Emulator profiles are good enough to cover the
 code paths; they say nothing about timing. The wallet is seeded before each collection, so the import
 isn't recorded; that is why generation needs Android 14 or newer or a rooted device (below that the
