@@ -85,9 +85,6 @@ class PlannedPaymentReminders @Inject constructor(
         val days = daysSetting(sharedPrefs)
         val on = days >= 0 && sharedPrefs.getBoolean(SharedPrefs.SHOW_NOTIFICATIONS, true)
         val stored = sentKeys()
-        // Off, and nothing was ever posted that could still be on screen: every write would only ask the system
-        // for its notifications and rewrite an empty list.
-        if (!on && stored.isEmpty()) return@withLock
         val zone = timeProvider.getZoneId()
         val today = timeProvider.localDateNow()
         val rows = if (on) {

@@ -109,7 +109,7 @@ class SearchViewModelTest {
             val filter = firstArg<TransactionFilter>()
             filters += filter
             contexts += secondArg<AmountContext?>()
-            block(filter).let { TransactionPage(it, it.size) }
+            block(filter).let { TransactionPage(it, it.size, it.size) }
         }
     }
 

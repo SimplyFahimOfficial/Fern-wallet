@@ -209,7 +209,7 @@ class SearchViewModel @Inject constructor(
                 val amountContext = transactionFilter.amount?.let { amountContextLoader.load(base) }
                 val page = transactionRepository.findPage(transactionFilter, amountContext, limit = MAX_RESULTS)
                 count = page.total
-                notShown = page.total - page.transactions.size
+                notShown = page.notShown
                 trnsWithDateDivsAct(
                     TrnsWithDateDivsAct.Input(baseCurrency = base, transactions = page.transactions)
                 ).toImmutableList()

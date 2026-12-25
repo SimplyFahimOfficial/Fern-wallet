@@ -41,6 +41,16 @@ class BackupFixtureCompatibilityTest {
     }
 
     @Test
+    fun `the bare legacy file opens, with every row and no rates`() = runTest {
+        val target = wallet()
+
+        target.import(fixture("450-150.json")).failure shouldBe null
+
+        target.sameRowsAs(reference())
+        target.rates.findAllRates() shouldBe emptyList()
+    }
+
+    @Test
     fun `format 2 opens, with every row and no rates`() = runTest {
         val target = wallet()
 

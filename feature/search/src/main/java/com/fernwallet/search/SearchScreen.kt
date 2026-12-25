@@ -175,6 +175,16 @@ private fun SearchUi(
                     onClear = { onEvent(SearchEvent.ClearRecent) },
                 )
             }
+            if (uiState.notShown > 0) {
+                item(key = "not_shown") {
+                    Text(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                        text = pluralStringResource(R.plurals.search_not_shown, uiState.notShown, uiState.notShown),
+                        style = UI.typo.c.style(color = UI.colors.gray),
+                    )
+                }
+            }
+
             transactions(
                 baseData = AppBaseData(
                     baseCurrency = uiState.baseCurrency,
@@ -193,16 +203,6 @@ private fun SearchUi(
                 highlight = uiState.searchQuery,
                 selection = selection,
             )
-
-            if (uiState.notShown > 0) {
-                item(key = "not_shown") {
-                    Text(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-                        text = pluralStringResource(R.plurals.search_not_shown, uiState.notShown, uiState.notShown),
-                        style = UI.typo.c.style(color = UI.colors.gray),
-                    )
-                }
-            }
 
             item {
                 // Keyboard height at the bottom so the list can scroll to its end.

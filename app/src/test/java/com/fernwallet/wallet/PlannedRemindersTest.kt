@@ -166,20 +166,16 @@ class PlannedRemindersTest {
     }
 
     @Test
-    fun turningRemindersOffRemovesWhatWasShown_andLaterWritesDoNothing(): Unit = runBlocking {
+    fun turningRemindersOffRemovesWhatWasShownAndForgetsIt(): Unit = runBlocking {
         givenRentDueToday()
         reminders.sync()
         shown.size shouldBe 1
         fx.prefs.getString(SharedPrefs.PLANNED_REMINDERS_SENT, null) shouldNotBe null
 
         fx.prefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, -1)
-        reminders.sync() // the one run that has something to take back
-        shown shouldBe emptyList()
-        fx.prefs.getString(SharedPrefs.PLANNED_REMINDERS_SENT, null) shouldBe null
-
-        // Off with nothing left to take back: a write asks the system for nothing (it would be a no-op anyway).
         reminders.sync()
         shown shouldBe emptyList()
+        fx.prefs.getString(SharedPrefs.PLANNED_REMINDERS_SENT, null) shouldBe null
     }
 
     @Test

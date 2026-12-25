@@ -187,10 +187,11 @@ the body, and its wipe, run even when the screen is gone before it starts.
 
 ### Fixtures of the formats on disk
 
-`shared/data/core/src/test/resources/backups/` holds a committed file of every format: `fern-v2.zip`, `fern-v3.zip`,
+`shared/data/core/src/test/resources/backups/` holds a committed file of each ZIP format: `fern-v2.zip`, `fern-v3.zip`,
 `fern-v4.zip` (with one image) and `fern-v4-encrypted.fern` (password `fixture password 1`), made from `450-150.json` by
 `generate_fixtures.py` (fixed timestamps, salt and nonce, so a second run gives the same bytes). `BackupFixtureCompatibilityTest`
-opens each through the use case and compares the rows with the legacy file's. The files never change with the writer: a
+opens each through the use case and compares the rows with the legacy file's. The legacy bare JSON (`450-150.json`
+itself) is imported by the same test, so every format the reader accepts has a file. The files never change with the writer: a
 change that makes the reader refuse one of them is the bug. A fixture is regenerated only with a format bump.
 
 ### Test vectors

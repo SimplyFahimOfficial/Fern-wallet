@@ -112,7 +112,7 @@ object Journeys {
     // Home redraws while it settles, so a list found a moment ago can be stale: look it up again, once more if needed.
     private fun MacrobenchmarkScope.fling(direction: Direction) {
         repeat(FLING_ATTEMPTS) {
-            val list = device.findObject(By.scrollable(true)) ?: return
+            val list = checkNotNull(device.findObject(By.scrollable(true))) { "No scrollable list to fling" }
             list.setGestureMargin(device.displayWidth / GESTURE_MARGIN_DIVISOR) // clear of the system gesture edges
             try {
                 list.fling(direction)
@@ -121,6 +121,7 @@ object Journeys {
                 // the list was replaced under us: the next attempt finds the new one
             }
         }
+        error("The list went stale on every one of $FLING_ATTEMPTS attempts")
     }
 
     // The floating bar hides while Home is read down and comes back on a scroll up or at the top.

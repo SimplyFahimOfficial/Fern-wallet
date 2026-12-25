@@ -253,7 +253,7 @@
     <string name="import_csv_month_first">Month (1,2..12 / Jan, Feb..Dec)</string>
     <string name="import_fern_export_description">Settings &gt; Backup &amp; data &gt; Backup data (do NOT use \"Export to CSV\"!)\nBackup files from older versions are read too.</string>
     <string name="import_upload_backup_step">Upload Backup (ZIP/CSV/JSON) file</string>
-    <string name="import_restore_merges_note">It adds to and updates what is already in Fern, and removes nothing. A copy of your data is saved first, so you can undo.</string>
+    <string name="import_restore_merges_note">It adds to what is already in Fern and replaces items that have the same ID. If your wallet has data, a copy is saved first, so you can undo.</string>
     <string name="import_upload_backup_button">Upload Backup file</string>
     <string name="piechart_empty_title">Nothing to chart</string>
     <string name="piechart_empty_expenses">No expenses in this period. Pick another period to see them.</string>

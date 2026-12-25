@@ -18,16 +18,24 @@ import com.fernwallet.data.model.primitive.NonNegativeLong
 import com.fernwallet.data.model.primitive.toNonNegative
 import com.fernwallet.data.repository.mapper.TransactionMapper
 import com.fernwallet.data.search.AmountContext
+import com.fernwallet.data.search.FilterQuery
 import com.fernwallet.data.search.TransactionFilter
 import com.fernwallet.data.search.TransactionFilterSql
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import javax.inject.Inject
 
-/** A cut of a result: the [transactions] to show and the [total] that matched. */
-data class TransactionPage(val transactions: List<Transaction>, val total: Int)
+/**
+ * A cut of a result: the [transactions] to show, the [total] that matched and the [rows] kept before the mapper
+ * dropped any it rejects. [notShown] is what matched but is not in the cut.
+ */
+data class TransactionPage(val transactions: List<Transaction>, val total: Int, val rows: Int) {
+    val notShown: Int get() = total - rows
+}
 
 class TransactionRepository @Inject constructor(
     private val mapper: TransactionMapper,
@@ -63,23 +71,34 @@ class TransactionRepository @Inject constructor(
 
     /**
      * The first [limit] transactions that pass [filter], and how many pass in all (PERF-04, REL-03). Search shows a
-     * list, so it must not map every match of a one-letter query in a large wallet, nor read every tag
-     * association. The rows are narrowed in SQL, checked with the exact text rule on the raw entities, cut to
-     * [limit], and only then mapped, with the tags of those rows alone. [TransactionPage.total] counts the rows
-     * that pass the filter before the mapper drops any it rejects, so it can exceed the full list by those.
+     * list, so it must not hold or map every match of a one-letter query in a large wallet. The statement is read
+     * in batches of [PAGE_BATCH] rows; each row is checked with the exact text rule, only the first [limit] are
+     * kept, and only those are mapped, with their tags alone. Rows on the same local day as the last kept row are
+     * kept too, so a date divider never totals half a day. [TransactionPage.total] counts the rows that pass the
+     * filter before the mapper drops any it rejects, so it can exceed the full list by those.
      */
     suspend fun findPage(filter: TransactionFilter, amount: AmountContext? = null, limit: Int): TransactionPage =
         withContext(dispatchersProvider.io) {
             require(limit > 0) { "limit must be above zero" }
-            val query = TransactionFilterSql.build(filter, amount).toSupportQuery()
-            val matches = transactionDao.findAllByFilter(query).filter { filter.matchesText(it.title, it.description) }
-            val page = matches.take(limit)
-            val tags = if (page.isEmpty()) emptyMap() else getTagsForTransactionIds(page)
+            val query = TransactionFilterSql.build(filter, amount)
+            val page = PageCollector(limit)
+            var offset = 0
+            do {
+                val batch = transactionDao.findAllByFilter(
+                    FilterQuery("${query.sql} LIMIT ? OFFSET ?", query.args + listOf(PAGE_BATCH, offset))
+                        .toSupportQuery()
+                )
+                offset += batch.size
+                batch.filter { filter.matchesText(it.title, it.description) }.forEach(page::add)
+            } while (batch.size == PAGE_BATCH)
+            val kept = page.kept
+            val tags = if (kept.isEmpty()) emptyMap() else getTagsForTransactionIds(kept)
             TransactionPage(
-                transactions = page.mapNotNull {
+                transactions = kept.mapNotNull {
                     with(mapper) { it.toDomain(tags = tags[it.id] ?: emptyList()) }.getOrNull()
                 },
-                total = matches.size,
+                total = page.total,
+                rows = kept.size,
             )
         }
 
@@ -420,3 +439,27 @@ class TransactionRepository @Inject constructor(
         }
     }
 }
+
+/** Keeps the first [limit] rows and the rest of their days, and counts every row it is given. */
+private class PageCollector(private val limit: Int) {
+    val kept = mutableListOf<TransactionEntity>()
+    var total = 0
+        private set
+    private var days: Set<LocalDate?>? = null // the days of the first [limit] rows, once there are that many
+
+    fun add(row: TransactionEntity) {
+        total++
+        if (kept.size < limit) {
+            kept += row
+            if (kept.size == limit) days = kept.mapTo(mutableSetOf(), ::listedDay)
+        } else if (days?.contains(listedDay(row)) == true) {
+            kept += row
+        }
+    }
+
+    /** The day a row is listed under, as the date dividers group it: when it happened, else its due date. */
+    private fun listedDay(row: TransactionEntity): LocalDate? =
+        (row.dateTime ?: row.dueDate)?.atZone(ZoneId.systemDefault())?.toLocalDate()
+}
+
+private const val PAGE_BATCH = 5000

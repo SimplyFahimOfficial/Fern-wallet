@@ -117,10 +117,40 @@ class FilterRoomTest {
         val page = repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 2)
 
         page.total shouldBe 5
+        page.notShown shouldBe 3
         page.transactions.map { it.title?.value } shouldBe listOf("Café 4", "Café 3")
-        repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 50).total shouldBe 5
+        repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 50).let {
+            it.total shouldBe 5
+            it.notShown shouldBe 0
+        }
         repository.findPage(TransactionFilter(includeText = listOf("nothing like this")), limit = 2)
             .transactions shouldBe emptyList()
+    }
+
+    @Test
+    fun `a page does not end half-way through a day`(): Unit = runBlocking {
+        val day = 86_400L
+        (0 until 3).forEach { save(expense(wallet, 1.0, title = "late $it", at = 2 * day + 43_200 + it)) }
+        (0 until 2).forEach { save(expense(wallet, 1.0, title = "early $it", at = day + 43_200 + it)) }
+
+        val page = repository.findPage(TransactionFilter(), limit = 2)
+
+        page.transactions.map { it.title?.value }.toSet() shouldBe setOf("late 0", "late 1", "late 2")
+        page.total shouldBe 5
+        page.notShown shouldBe 2
+    }
+
+    @Test
+    fun `a page is read in batches and still counts every match`(): Unit = runBlocking {
+        db.writeTransactionDao.saveMany(
+            (0..5000).map { expense(wallet, 1.0, title = "row $it", at = it * 86_400L + 43_200) }
+        )
+
+        val page = repository.findPage(TransactionFilter(), limit = 10)
+
+        page.total shouldBe 5001
+        page.transactions.size shouldBe 10
+        page.transactions.first().title?.value shouldBe "row 5000"
     }
 
     @Test
