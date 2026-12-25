@@ -18,6 +18,7 @@ Release notes for published builds are generated on the
 ### Release gate: accessibility, hygiene and clearer wording
 - **The compact "add transaction" widget's buttons are now spoken by TalkBack**, and so are the switches on the
   experimental features screen, which had no name.
+- **TalkBack names the area around a dialog "Close"** instead of landing on a silent button.
 - **Messages that were system toasts** (a logo that failed to import, the support QR, a link with no app to open it) now
   show in the same place as every other message.
 - **"Hide balance" and "Hide income" say what they cover** and what stays visible.
