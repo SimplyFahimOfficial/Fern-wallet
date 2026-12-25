@@ -79,9 +79,6 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
 
 ## What intentionally did not change (legacy identities)
 
-- **Launcher-icon aliases** `com.ivy.wallet.Launcher{Default,Mono,Graphite,Midnight}` (`AppIcon`, the manifest and
-  `.github/apk-policy.json`). Android stores the enabled icon per component name, so a new name would reset the icon
-  a user picked.
 - **The `Ivy` appearance preset** is stored as `preset=Ivy` in `appearance_v1` and in backups. It is shown as
   "Violet" (`AppearancePreset.Ivy`).
 - **The debug keystore** `debug.jks` (owner `O=Ivy Apps`) and its password (`IVY7834!DEbug`). A new key would change the signature and Android would refuse to update installed debug, demo and benchmark builds. Release signing is separate (`SIGNING_*` secrets) and never uses it.
@@ -90,22 +87,12 @@ before anything opens them; the Room database, the DataStore and `SharedPrefs` t
 - **Historical references:** `.gitleaksignore` fingerprints and the "before" column above.
 - **Enforcement:** `scripts/ci/tests/test_legacy_branding.py` pins every allowed legacy reference to its file and wording; any other one, and any pinned one that is no longer needed, fails CI.
 
-## Compatibility components (builds from before the package rename)
+## Compatibility components (removed before the first release)
 
-Android stores widgets, the Quick Settings tile, the chosen launcher icon and WorkManager jobs by class name, so
-the old `com.ivy` names stay where a renamed class would drop installed state:
-
-| Stored by | Old name | Handled by |
-|---|---|---|
-| WorkManager (`AutoBackupWorker`, `CreditCardReminderWorker`, `TransactionReminderWorker`, `WalletBalanceWidgetWorker`) | `com.ivy.data.backup.auto.*`, `com.ivy.wallet.domain.deprecated.logic.notification.*`, `com.ivy.widget.balance.*` | `LegacyWorkerNames.kt` maps them in the worker factory. The periodic jobs (backup, reminders) keep their ids, constraints and unique-work names (KEEP); nothing is re-enqueued. A pending one-time refresh of the balance widget or card reminders is replaced by one job under the current name, as before. |
-| Home-screen widgets | `com.ivy.widget.transaction.AddTransactionWidget`, `...AddTransactionWidgetCompact`, `com.ivy.widget.balance.WalletBalanceWidgetReceiver` | Empty subclasses in `com.ivy.*`, declared in the manifest with `widgetFeatures="hide_from_picker"` (a hint to the launcher, so the picker may list a widget twice on some launchers). |
-| Quick Settings tile | `com.ivy.wallet.PaymentTileService` | The only tile declaration (a subclass of the real service), so the tile editor has no duplicate. |
-| Launcher icon | `com.ivy.wallet.Launcher*` | Unchanged names (see above). |
-
-Shortcuts (`xml/shortcuts.xml`) and the app's pending intents name no old class (an action, or the current
-classes), so they need nothing. A notification posted before the update keeps an intent that Android cancels with
-the update; tapping it does nothing. The shims and aliases stay while builds from before the rename (including
-sideloaded ones) can still be upgraded; removing them would drop the user's widgets, tile, icon or scheduled jobs.
+Earlier CI builds kept `com.ivy.*` class names for placed widgets, the Quick Settings tile, the chosen launcher icon
+and WorkManager jobs. No Fern release existed, so they were removed (owner decision, 2026-12-25). Updating such a
+build drops its widgets and tile (add them again), resets the launcher icon to the default, and drops its scheduled
+jobs until the app schedules them again when opened.
 
 ## Consequences of the new application ID
 

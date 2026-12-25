@@ -61,19 +61,4 @@ class AddTransactionWidgetsTest {
         AddTransactionWidgetCompact::class.java.name shouldBe
             "com.fernwallet.widget.transaction.AddTransactionWidgetCompact"
     }
-
-    @Test
-    fun `widgets placed by builds before the package rename keep their provider names and draw the same layouts`() {
-        val full = com.ivy.widget.transaction.AddTransactionWidget()
-        val compact = com.ivy.widget.transaction.AddTransactionWidgetCompact()
-
-        full.javaClass.name shouldBe "com.ivy.widget.transaction.AddTransactionWidget"
-        compact.javaClass.name shouldBe "com.ivy.widget.transaction.AddTransactionWidgetCompact"
-        val fullView = updated { c, m, ids -> full.onUpdate(c, m, ids) }
-        fullView.tappable(
-            R.id.ivIncome, R.id.tvIncome, R.id.ivExpense, R.id.tvExpense, R.id.ivTransfer, R.id.tvTransfer,
-        ) shouldBe List(6) { true }
-        updated { c, m, ids -> compact.onUpdate(c, m, ids) }
-            .tappable(R.id.ivIncome, R.id.ivExpense, R.id.ivTransfer) shouldBe List(3) { true }
-    }
 }

@@ -213,12 +213,7 @@ class WalletBalanceWidgetWorker @AssistedInject constructor(
          * `onUpdate`, so the first widget still gets its numbers.
          */
         fun enqueueIfPlaced(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val placed = listOf(
-                WalletBalanceWidgetReceiver::class.java,
-                com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java,
-            ).any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
-            if (placed) enqueue(context)
+            if (placedBalanceWidgets(context).isNotEmpty()) enqueue(context)
         }
     }
 
@@ -330,16 +325,18 @@ private data class WidgetAmounts(
 )
 
 /**
- * Every balance widget on the home screen. Glance only knows a receiver once it has handled a broadcast, so a widget
- * placed by a build from before the package rename (bound to the legacy receiver) is added by its ids.
+ * Every balance widget on the home screen. Glance only knows a receiver once it has handled a broadcast, so the ids
+ * the launcher holds are added.
  */
 suspend fun balanceWidgetIds(context: Context): List<GlanceId> {
     val manager = GlanceAppWidgetManager(context)
-    val legacy = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java))
-        .map { manager.getGlanceIdBy(it) }
-    return (manager.getGlanceIds(WalletBalanceWidget::class.java) + legacy).distinct()
+    val placed = placedBalanceWidgets(context).map { manager.getGlanceIdBy(it) }
+    return (manager.getGlanceIds(WalletBalanceWidget::class.java) + placed).distinct()
 }
+
+private fun placedBalanceWidgets(context: Context): List<Int> = AppWidgetManager.getInstance(context)
+    .getAppWidgetIds(ComponentName(context, WalletBalanceWidgetReceiver::class.java))
+    .toList()
 
 /** Shows "Balance hidden" on every balance widget, with no amounts stored. */
 suspend fun publishHidden(context: Context, widget: GlanceAppWidget) {

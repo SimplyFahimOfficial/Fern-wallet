@@ -1,6 +1,6 @@
 """
-Privacy: a widget refresh ("Hide balance", app lock, wipe) must reach widgets bound to the legacy `com.ivy`
-receivers too. Only WidgetRefresh.kt may build an APPWIDGET_UPDATE intent, because it sends to both identities.
+Privacy: a widget refresh ("Hide balance", app lock, wipe) goes through one function. Only WidgetRefresh.kt may build an
+APPWIDGET_UPDATE intent.
 """
 import pathlib
 import subprocess
@@ -16,12 +16,6 @@ class WidgetRefreshTest(unittest.TestCase):
             ["git", "grep", "--untracked", "-l", "ACTION_APPWIDGET_UPDATE", "--", "*.kt", ":!*Test.kt"], cwd=ROOT, text=True
         ).split()
         self.assertEqual(files, [CENTRAL])
-
-    def test_every_current_receiver_has_its_legacy_counterpart(self):
-        text = (ROOT / CENTRAL).read_text(encoding="utf-8")
-        for name in ("AddTransactionWidget", "AddTransactionWidgetCompact", "WalletBalanceWidgetReceiver"):
-            self.assertRegex(text, rf'"com\.fernwallet\.widget\.\w+\.{name}" to\s+"com\.ivy\.widget\.\w+\.{name}"')
-
 
 if __name__ == "__main__":
     unittest.main()

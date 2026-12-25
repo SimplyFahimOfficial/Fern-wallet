@@ -25,6 +25,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.fernwallet.ui.R
 import com.fernwallet.widget.balance.PrefsKey
 import com.fernwallet.widget.balance.WalletBalanceWidget
+import com.fernwallet.widget.balance.WalletBalanceWidgetReceiver
 import com.fernwallet.widget.balance.balanceWidgetIds
 import com.fernwallet.widget.balance.publishHidden
 import io.kotest.matchers.collections.shouldContain
@@ -111,27 +112,27 @@ class BalanceWidgetRenderTest {
     }
 
     @Test
-    fun `a balance widget placed by a build before the package rename is still found for updates`() {
+    fun `a placed balance widget Glance has not seen yet is still found for updates`() {
         // Bound directly: the Robolectric helper that creates a widget also runs the (Hilt) receiver.
-        val legacyId = AppWidgetHost(context, 1).allocateAppWidgetId()
+        val placedId = AppWidgetHost(context, 1).allocateAppWidgetId()
         val info = AppWidgetProviderInfo().apply {
-            provider = ComponentName(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java)
+            provider = ComponentName(context, WalletBalanceWidgetReceiver::class.java)
         }
-        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(legacyId, info)
+        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(placedId, info)
 
-        runBlocking { balanceWidgetIds(context) } shouldContain GlanceAppWidgetManager(context).getGlanceIdBy(legacyId)
+        runBlocking { balanceWidgetIds(context) } shouldContain GlanceAppWidgetManager(context).getGlanceIdBy(placedId)
     }
 
     @Test
-    fun `hiding the balance reaches a widget placed by a build before the package rename`() {
-        val legacyId = AppWidgetHost(context, 1).allocateAppWidgetId()
+    fun `hiding the balance reaches a widget Glance has not seen yet`() {
+        val placedId = AppWidgetHost(context, 1).allocateAppWidgetId()
         val info = AppWidgetProviderInfo().apply {
-            provider = ComponentName(context, com.ivy.widget.balance.WalletBalanceWidgetReceiver::class.java)
+            provider = ComponentName(context, WalletBalanceWidgetReceiver::class.java)
         }
-        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(legacyId, info)
+        shadowOf(AppWidgetManager.getInstance(context)).addBoundWidget(placedId, info)
         WorkManagerTestInitHelper.initializeTestWorkManager(context) // Glance's session runs as unique work
         val widget = WalletBalanceWidget(getAppStarter = { error("not clicked") }, hidesAmounts = flowOf(true))
-        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(legacyId)
+        val glanceId = GlanceAppWidgetManager(context).getGlanceIdBy(placedId)
 
         runBlocking {
             publishHidden(context, widget)
