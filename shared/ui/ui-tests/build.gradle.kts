@@ -30,6 +30,9 @@ dependencies {
         add("androidTestImplementation", "com.google.guava:guava:33.8.0-android") {
             because("The accessibility checker brings guava 32, which has GHSA-xxph-c9ww-hj94.")
         }
+        add("androidTestImplementation", "org.jsoup:jsoup:1.23.2") {
+            because("The accessibility checker brings jsoup, which has GHSA-65r4-943x-97jj before 1.23.2.")
+        }
     }
 
     testImplementation(projects.feature.accounts)
