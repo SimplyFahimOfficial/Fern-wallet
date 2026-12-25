@@ -81,12 +81,17 @@ object Journeys {
     fun sections(mode: TraceSectionMetric.Mode, vararg names: String): List<Metric> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) names.map { TraceSectionMetric(it, mode) } else emptyList()
 
-    fun MacrobenchmarkScope.launchHome() {
+    /**
+     * [strict] is for measurements: the journey fails when the screen never settles, since a number taken while it still
+     * changes means little. A profile only records which code runs, so its generator launches with `strict = false`
+     * and goes on after the wait (a slow emulator may never show a still screen within [TIMEOUT_MS]).
+     */
+    fun MacrobenchmarkScope.launchHome(strict: Boolean = true) {
         pressHome()
         startActivityAndWait()
         waitForHome()
         // The greeting shows before Home has loaded its list; wait until the screen stops changing.
-        waitUntilStable()
+        waitUntilStable(strict)
     }
 
     private fun MacrobenchmarkScope.waitForHome() {
@@ -114,11 +119,11 @@ object Journeys {
         device.findObject(By.desc("Home"))?.click()
     }
 
-    fun MacrobenchmarkScope.search() {
+    fun MacrobenchmarkScope.search(strict: Boolean = true) {
         // The hub's chevron is "Quick access" while closed; it may still be open from the last run.
         device.findObject(By.desc("Quick access"))?.click()
         find(By.text("Search transactions..."), "the search entry").click()
-        val before = waitUntilStable() // the unfiltered list, once it has loaded
+        val before = waitUntilStable(strict) // the unfiltered list, once it has loaded
         find(By.clazz(EDIT_TEXT), "the search field").text = SEARCH_WORD
         waitForSearchResult(before)
         backToHome()
@@ -150,11 +155,12 @@ object Journeys {
     }
 
     /** Returns when a non-empty fingerprint has been the same for [STABLE_POLLS] polls, and that fingerprint. */
-    private fun MacrobenchmarkScope.waitUntilStable(): List<String> {
+    private fun MacrobenchmarkScope.waitUntilStable(strict: Boolean = true): List<String> {
         val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
         var latest = clickableTexts()
         var same = 0
         while (same < STABLE_POLLS || latest.isEmpty()) { // empty: nothing has loaded yet
+            if (!strict && SystemClock.uptimeMillis() >= deadline) return latest
             check(SystemClock.uptimeMillis() < deadline) { "The screen never stopped changing" }
             SystemClock.sleep(POLL_MS)
             val now = clickableTexts()
