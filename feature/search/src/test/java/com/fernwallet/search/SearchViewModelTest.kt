@@ -23,12 +23,14 @@ import com.fernwallet.base.time.TimeProvider
 import com.fernwallet.legacy.FernWalletCtx
 import com.fernwallet.legacy.domain.action.exchange.MissingExchangeRatesAct
 import java.math.BigDecimal
+import com.fernwallet.data.repository.TransactionPage
 import com.fernwallet.data.repository.TransactionRepository
 import com.fernwallet.wallet.domain.action.account.AccountsAct
 import com.fernwallet.wallet.domain.action.settings.BaseCurrencyAct
 import com.fernwallet.wallet.domain.action.transaction.TrnsWithDateDivsAct
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -103,11 +105,11 @@ class SearchViewModelTest {
     }
 
     private fun answer(block: suspend (TransactionFilter) -> List<Transaction>) {
-        coEvery { repository.findAll(any(), any()) } coAnswers {
+        coEvery { repository.findPage(any(), any(), any()) } coAnswers {
             val filter = firstArg<TransactionFilter>()
             filters += filter
             contexts += secondArg<AmountContext?>()
-            block(filter)
+            block(filter).let { TransactionPage(it, it.size) }
         }
     }
 
@@ -119,6 +121,16 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         filters.map { it.includeText } shouldBe listOf(listOf("Cof"))
+    }
+
+    @Test
+    fun `a search asks for at most 500 rows`() = runTest(dispatcher) {
+        answer { emptyList() }
+
+        type("c")
+        advanceUntilIdle()
+
+        coVerify { repository.findPage(any(), any(), 500) }
     }
 
     @Test

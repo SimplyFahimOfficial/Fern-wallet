@@ -22,6 +22,8 @@ data class SearchState(
     /** Currencies whose amounts can't be compared in the base currency (no usable rate); see FIN-03. */
     val missingRates: ImmutableList<String> = persistentListOf(),
     val saveMessage: Int? = null,
+    /** Matches beyond the rows listed: a search shows at most 500, so a broad one says how many it left out. */
+    val notShown: Int = 0,
     /** Ticked transactions (INT-08) and what they add up to; null until the rates are read. */
     val selectedIds: Set<UUID> = emptySet(),
     val selectionTotal: SelectionTotal? = null,

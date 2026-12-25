@@ -789,6 +789,10 @@
     <string name="cc_add_card_short">Add card</string>
     <string name="cc_total_outstanding">Card outstanding</string>
     <string name="cc_no_cards_hint">Track purchases, statements and due dates for your credit cards.</string>
+    <plurals name="search_not_shown">
+        <item quantity="one">%1$d more transaction matches. Narrow the search to see it.</item>
+        <item quantity="other">%1$d more transactions match. Narrow the search to see them.</item>
+    </plurals>
     <plurals name="cc_delete_card_text">
         <item quantity="one">This also deletes its %d transaction and statement notes. Payments you made from other accounts stay in those accounts. Consider closing the card instead to keep its history.</item>
         <item quantity="other">This also deletes its %d transactions and statement notes. Payments you made from other accounts stay in those accounts. Consider closing the card instead to keep its history.</item>

@@ -110,6 +110,20 @@ class FilterRoomTest {
     }
 
     @Test
+    fun `a page is cut after the exact text rule, newest first, and counts every match`(): Unit = runBlocking {
+        (0 until 5).forEach { save(expense(wallet, 1.0, title = "Café $it", at = it.toLong())) }
+        save(expense(wallet, 1.0, title = "100% done", at = 10)) // not a match, however new
+
+        val page = repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 2)
+
+        page.total shouldBe 5
+        page.transactions.map { it.title?.value } shouldBe listOf("Café 4", "Café 3")
+        repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 50).total shouldBe 5
+        repository.findPage(TransactionFilter(includeText = listOf("nothing like this")), limit = 2)
+            .transactions shouldBe emptyList()
+    }
+
+    @Test
     fun `text finds titles and descriptions, in Unicode, literally, never deleted rows`(): Unit = runBlocking {
         listOf("Café", "CAFÉ", "cafe", "100% done", "100 done", "a_b", "axb", "İzmir taxi").forEachIndexed { i, title ->
             save(expense(wallet, 1.0, title = title, at = i.toLong()))

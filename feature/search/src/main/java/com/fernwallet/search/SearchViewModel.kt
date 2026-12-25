@@ -78,6 +78,7 @@ class SearchViewModel @Inject constructor(
     private val recent = mutableStateOf<ImmutableList<String>>(persistentListOf())
     private val missingRates = mutableStateOf<ImmutableList<String>>(persistentListOf())
     private val saveMessage = mutableStateOf<Int?>(null)
+    private val notShownCount = mutableStateOf(0)
     private val selection = SelectionHost(bulkActions, viewModelScope)
 
     // Every refresh (typing, a chip, a committed change or Undo elsewhere) goes through runSearch: only the latest
@@ -117,6 +118,7 @@ class SearchViewModel @Inject constructor(
             recentSearches = recent.value,
             missingRates = missingRates.value,
             saveMessage = saveMessage.value,
+            notShown = notShownCount.value,
             selectedIds = selection.ids,
             selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
@@ -199,15 +201,17 @@ class SearchViewModel @Inject constructor(
         val chips = filter.value
         val base = baseCurrencyAct(Unit)
         var count = 0
+        var notShown = 0
         val queryResult = traceAsync("FernSearch") {
             withContext(dispatchers.io) {
                 val range = chips.period?.toRange(fernContext.startDayOfMonth, timeConverter, timeProvider)
                 val transactionFilter = chips.toTransactionFilter(query, range)
                 val amountContext = transactionFilter.amount?.let { amountContextLoader.load(base) }
-                val found = transactionRepository.findAll(transactionFilter, amountContext)
-                count = found.size
+                val page = transactionRepository.findPage(transactionFilter, amountContext, limit = MAX_RESULTS)
+                count = page.total
+                notShown = page.total - page.transactions.size
                 trnsWithDateDivsAct(
-                    TrnsWithDateDivsAct.Input(baseCurrency = base, transactions = found)
+                    TrnsWithDateDivsAct.Input(baseCurrency = base, transactions = page.transactions)
                 ).toImmutableList()
             }
         }
@@ -230,6 +234,7 @@ class SearchViewModel @Inject constructor(
         categories.value = allCategories
         tags.value = allTags
         missingRates.value = missing
+        notShownCount.value = notShown
         completedQuery = query
         completedCount = count
     }
@@ -242,5 +247,8 @@ class SearchViewModel @Inject constructor(
 
     private companion object {
         const val DEBOUNCE_MILLIS = 150L
+
+        /** A search lists at most this many rows; the screen says how many more matched (PERF-04). */
+        const val MAX_RESULTS = 500
     }
 }

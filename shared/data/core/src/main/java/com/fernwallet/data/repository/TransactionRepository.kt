@@ -26,6 +26,9 @@ import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 
+/** A cut of a result: the [transactions] to show and the [total] that matched. */
+data class TransactionPage(val transactions: List<Transaction>, val total: Int)
+
 class TransactionRepository @Inject constructor(
     private val mapper: TransactionMapper,
     private val transactionDao: TransactionDao,
@@ -56,6 +59,28 @@ class TransactionRepository @Inject constructor(
                 dbCall = { transactionDao.findAllByFilter(query) },
                 retrieveTags = { tagMap.await()[it.id] ?: emptyList() },
             ).filter { filter.matchesText(it.title?.value, it.description?.value) }
+        }
+
+    /**
+     * The first [limit] transactions that pass [filter], and how many pass in all (PERF-04, REL-03). Search shows a
+     * list, so it must not map every match of a one-letter query in a large wallet, nor read every tag
+     * association. The rows are narrowed in SQL, checked with the exact text rule on the raw entities, cut to
+     * [limit], and only then mapped, with the tags of those rows alone. [TransactionPage.total] counts the rows
+     * that pass the filter before the mapper drops any it rejects, so it can exceed the full list by those.
+     */
+    suspend fun findPage(filter: TransactionFilter, amount: AmountContext? = null, limit: Int): TransactionPage =
+        withContext(dispatchersProvider.io) {
+            require(limit > 0) { "limit must be above zero" }
+            val query = TransactionFilterSql.build(filter, amount).toSupportQuery()
+            val matches = transactionDao.findAllByFilter(query).filter { filter.matchesText(it.title, it.description) }
+            val page = matches.take(limit)
+            val tags = if (page.isEmpty()) emptyMap() else getTagsForTransactionIds(page)
+            TransactionPage(
+                transactions = page.mapNotNull {
+                    with(mapper) { it.toDomain(tags = tags[it.id] ?: emptyList()) }.getOrNull()
+                },
+                total = matches.size,
+            )
         }
 
     suspend fun findAllIncomeByAccount(

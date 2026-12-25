@@ -1,5 +1,8 @@
 package com.fernwallet.wallet
 
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,6 +14,7 @@ import com.fernwallet.base.model.TransactionType
 import com.fernwallet.data.db.RoomDbTransactionRunner
 import com.fernwallet.data.db.entity.ExchangeRateEntity
 import com.fernwallet.data.db.entity.TransactionEntity
+import com.fernwallet.widget.balance.WalletBalanceWidgetReceiver
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
@@ -53,9 +57,9 @@ class LedgerInvalidationTest {
     private fun widgetWork() =
         WorkManager.getInstance(app).getWorkInfosForUniqueWork("wallet_balance_widget_update").get()
 
-    /** Runs the main looper, where the app's collector runs, until [done] or 5 seconds. */
-    private fun awaitMain(done: () -> Boolean): Boolean {
-        val end = System.nanoTime() + 5_000_000_000L
+    /** Runs the main looper, where the app's collector runs, until [done] or [seconds]. */
+    private fun awaitMain(seconds: Long = 5, done: () -> Boolean): Boolean {
+        val end = System.nanoTime() + seconds * 1_000_000_000L
         while (System.nanoTime() < end) {
             shadowOf(Looper.getMainLooper()).idle()
             if (done()) return true
@@ -64,17 +68,43 @@ class LedgerInvalidationTest {
         return done()
     }
 
+    /** A balance widget on the home screen: without one the app asks for no update at all. */
+    private fun placeWidget() {
+        val info = AppWidgetProviderInfo().apply {
+            provider = ComponentName(app.packageName, WalletBalanceWidgetReceiver::class.java.name)
+        }
+        shadowOf(AppWidgetManager.getInstance(app)).addBoundWidget(WIDGET_ID, info)
+    }
+
+    /**
+     * Writes, then waits out the debounce for an update. Repeated, since Room starts tracking a table asynchronously
+     * after the app subscribes and the first writes can go unreported; each write restarts the debounce, so they are
+     * spaced further apart than it is long.
+     */
+    private fun writesUntilUpdated(before: Set<UUID>): Boolean {
+        repeat(6) {
+            runBlocking { app.db.writeExchangeRatesDao.save(ExchangeRateEntity("USD", "EUR", 0.9)) }
+            if (awaitMain(seconds = 1) { widgetWork().any { it.id !in before } }) return true
+        }
+        return false
+    }
+
     @Test
     fun `a committed write refreshes the balance widget, whichever code wrote it`() {
+        placeWidget()
         awaitMain { true } // lets the app start collecting
         // Work left by an earlier test's app may exist: the write must enqueue a new request.
         val before = widgetWork().map { it.id }.toSet()
 
-        // Repeated: Room starts tracking a table asynchronously after the app subscribes.
-        awaitMain {
-            runBlocking { app.db.writeExchangeRatesDao.save(ExchangeRateEntity("USD", "EUR", 0.9)) }
-            widgetWork().any { it.id !in before }
-        } shouldBe true
+        writesUntilUpdated(before) shouldBe true
+    }
+
+    @Test
+    fun `with no balance widget on the home screen a write starts no update`() {
+        awaitMain { true }
+        val before = widgetWork().map { it.id }.toSet()
+
+        writesUntilUpdated(before) shouldBe false
     }
 
     private val row = TransactionEntity(
@@ -156,5 +186,9 @@ class LedgerInvalidationTest {
         }
         withTimeout(5_000) { reported.receive() } shouldContain "transactions"
         collector.cancel()
+    }
+
+    private companion object {
+        const val WIDGET_ID = 7
     }
 }

@@ -20,6 +20,7 @@ import com.fernwallet.data.DataObserver
 import com.fernwallet.data.backup.BackupDataUseCase
 import com.fernwallet.wallet.domain.deprecated.logic.notification.PlannedPaymentActions
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
 import io.mockk.every
@@ -162,6 +163,23 @@ class PlannedRemindersTest {
         shadowOf(manager).setNotificationsEnabled(true) // allowed later: still reminded, within the window
         reminders.sync()
         shown.size shouldBe 1
+    }
+
+    @Test
+    fun turningRemindersOffRemovesWhatWasShown_andLaterWritesDoNothing(): Unit = runBlocking {
+        givenRentDueToday()
+        reminders.sync()
+        shown.size shouldBe 1
+        fx.prefs.getString(SharedPrefs.PLANNED_REMINDERS_SENT, null) shouldNotBe null
+
+        fx.prefs.putInt(SharedPrefs.PLANNED_REMINDER_DAYS, -1)
+        reminders.sync() // the one run that has something to take back
+        shown shouldBe emptyList()
+        fx.prefs.getString(SharedPrefs.PLANNED_REMINDERS_SENT, null) shouldBe null
+
+        // Off with nothing left to take back: a write asks the system for nothing (it would be a no-op anyway).
+        reminders.sync()
+        shown shouldBe emptyList()
     }
 
     @Test
