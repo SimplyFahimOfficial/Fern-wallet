@@ -47,6 +47,7 @@ class FernAndroidApp : Application(), Configuration.Provider {
 
     private companion object {
         const val REMINDER_SYNC_DELAY_MILLIS = 1_500L
+        const val WIDGET_SYNC_DELAY_MILLIS = 300L
     }
 
     override val workManagerConfiguration: Configuration
@@ -68,6 +69,7 @@ class FernAndroidApp : Application(), Configuration.Provider {
         // payments, imports, planned payments...), so the balance widget no longer depends on each
         // screen remembering to refresh it. The worker is unique work: a burst of writes is one update.
         appScope.launch {
+            @OptIn(FlowPreview::class)
             db.invalidationTracker
                 // What the widget shows: balances, card openings, rates and the base currency.
                 .createFlow(
@@ -78,7 +80,9 @@ class FernAndroidApp : Application(), Configuration.Provider {
                     "settings",
                     emitInitialState = false,
                 )
-                .enqueueOnEach { WalletBalanceWidgetWorker.enqueue(this@FernAndroidApp) }
+                // A burst of writes (an import, a bulk edit) is one update, a moment after the last one.
+                .debounce(WIDGET_SYNC_DELAY_MILLIS)
+                .enqueueOnEach { WalletBalanceWidgetWorker.enqueueIfPlaced(this@FernAndroidApp) }
         }
 
         // NEW-02: paying, skipping, editing or deleting a planned payment (or restoring a backup) ends or

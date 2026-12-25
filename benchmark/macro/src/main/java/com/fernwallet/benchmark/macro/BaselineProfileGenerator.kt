@@ -31,7 +31,7 @@ class BaselineProfileGenerator {
     fun startup(): Unit = rule.collect(
         packageName = Journeys.packageName,
         includeInStartupProfile = true,
-        profileBlock = { launchHome() },
+        profileBlock = { launchHome(strict = false) },
     )
 
     @Test
@@ -39,10 +39,10 @@ class BaselineProfileGenerator {
         packageName = Journeys.packageName,
         includeInStartupProfile = false,
         profileBlock = {
-            launchHome()
+            launchHome(strict = false)
             scrollHome()
             openAccount()
-            search()
+            search(strict = false)
             saveTransaction()
         },
     )

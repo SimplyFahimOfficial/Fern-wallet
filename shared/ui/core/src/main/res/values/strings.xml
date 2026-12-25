@@ -253,6 +253,7 @@
     <string name="import_csv_month_first">Month (1,2..12 / Jan, Feb..Dec)</string>
     <string name="import_fern_export_description">Settings &gt; Backup &amp; data &gt; Backup data (do NOT use \"Export to CSV\"!)\nBackup files from older versions are read too.</string>
     <string name="import_upload_backup_step">Upload Backup (ZIP/CSV/JSON) file</string>
+    <string name="import_restore_merges_note">It adds to what is already in Fern. Items with the same ID and the settings in the backup replace yours. If your wallet has data, a copy is saved first, so you can undo.</string>
     <string name="import_upload_backup_button">Upload Backup file</string>
     <string name="piechart_empty_title">Nothing to chart</string>
     <string name="piechart_empty_expenses">No expenses in this period. Pick another period to see them.</string>
@@ -789,6 +790,10 @@
     <string name="cc_add_card_short">Add card</string>
     <string name="cc_total_outstanding">Card outstanding</string>
     <string name="cc_no_cards_hint">Track purchases, statements and due dates for your credit cards.</string>
+    <plurals name="search_not_shown">
+        <item quantity="one">%1$d more transaction matches. Narrow the search to see it.</item>
+        <item quantity="other">%1$d more transactions match. Narrow the search to see them.</item>
+    </plurals>
     <plurals name="cc_delete_card_text">
         <item quantity="one">This also deletes its %d transaction and statement notes. Payments you made from other accounts stay in those accounts. Consider closing the card instead to keep its history.</item>
         <item quantity="other">This also deletes its %d transactions and statement notes. Payments you made from other accounts stay in those accounts. Consider closing the card instead to keep its history.</item>

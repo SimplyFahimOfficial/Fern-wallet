@@ -41,7 +41,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./gradlew --no-configuration-cache :app:generateBaselineProfile -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+          script: ./gradlew --no-configuration-cache :app:generateBaselineProfile -Pfern.benchmark.emulator=true
 
       # A profile that is empty, or that misses a journey, would make the next release slower than
       # the handwritten one it replaces, so refuse it here instead of in review.
