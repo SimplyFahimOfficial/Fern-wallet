@@ -38,6 +38,7 @@ import com.fernwallet.legacy.data.EditTransactionDisplayLoan
 import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.legacy.datamodel.temp.toDomain
 import com.fernwallet.legacy.domain.deprecated.logic.AccountCreator
+import com.fernwallet.legacy.domain.deprecated.logic.loantrasactions.MissingLoanRateException
 import com.fernwallet.legacy.utils.computationThread
 import com.fernwallet.legacy.utils.ioThread
 import com.fernwallet.legacy.utils.toLowerCaseLocal
@@ -805,16 +806,22 @@ class EditTransactionViewModel @Inject constructor(
      * stays as it is, so the user can retry). Cancellation is not a failure and is rethrown.
      */
     private suspend fun savedOrReported(since: Int, save: suspend () -> Boolean): Boolean {
+        var reported = false
         val saved = try {
             // Refused (not saved) if "Delete all data" ran, or is running, since the user asked to save.
             ioThread { logoutLogic.unlessWiping(since, save) ?: false }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: MissingLoanRateException) {
+            // A loan record can't be converted: the whole save was rolled back, and the user is told which rate.
+            toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            reported = true
+            false
         } catch (e: Exception) {
             Timber.e(e, "Saving the transaction failed; nothing was changed")
             false
         }
-        if (!saved) toaster.error(R.string.save_failed)
+        if (!saved && !reported) toaster.error(R.string.save_failed)
         return saved
     }
 

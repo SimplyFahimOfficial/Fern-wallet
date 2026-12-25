@@ -16,6 +16,7 @@ import com.fernwallet.frp.action.thenMap
 import com.fernwallet.frp.thenInvokeAfter
 import com.fernwallet.legacy.data.model.TimePeriod
 import com.fernwallet.legacy.datamodel.Account
+import com.fernwallet.legacy.domain.action.exchange.MissingExchangeRatesAct
 import com.fernwallet.legacy.utils.ioThread
 import com.fernwallet.ui.ComposeViewModel
 import com.fernwallet.wallet.domain.action.account.AccountsAct
@@ -51,6 +52,7 @@ class CategoriesViewModel @Inject constructor(
     private val features: Features,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
+    private val missingExchangeRatesAct: MissingExchangeRatesAct,
 ) : ComposeViewModel<CategoriesScreenState, CategoriesScreenEvent>() {
 
     private val baseCurrency = mutableStateOf("")
@@ -62,6 +64,7 @@ class CategoriesViewModel @Inject constructor(
     private val sortModalVisible = mutableStateOf(false)
     private val sortOrder = mutableStateOf(SortOrder.DEFAULT)
     private val loaded = mutableStateOf(false)
+    private val missingRates = mutableStateOf<ImmutableList<String>>(persistentListOf())
 
     @Composable
     override fun uiState(): CategoriesScreenState {
@@ -80,6 +83,7 @@ class CategoriesViewModel @Inject constructor(
             showCategorySearchBar = getShowCategorySearchBar(),
             loaded = loaded.value,
             hasCategories = categories.value.isNotEmpty(),
+            missingRates = missingRates.value,
         )
     }
 
@@ -150,6 +154,8 @@ class CategoriesViewModel @Inject constructor(
 
             allAccounts = accountsAct(Unit)
             baseCurrency.value = baseCurrencyAct(Unit)
+            // Totals leave out an account whose currency has no rate; the screen says so (FIN-03).
+            missingRates.value = missingExchangeRatesAct(baseCurrency.value, withExcluded = true).toImmutableList()
 
             transactions = trnsWithRangeAndAccFiltersAct(
                 TrnsWithRangeAndAccFiltersAct.Input(

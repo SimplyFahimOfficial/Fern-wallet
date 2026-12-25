@@ -27,6 +27,7 @@ dependencies {
     testImplementation(projects.feature.creditCards)
     testImplementation(projects.feature.budgets)
     testImplementation(projects.feature.home)
+    testImplementation(projects.feature.loans)
     testImplementation(projects.feature.main)
     testImplementation(projects.feature.piechart)
     testImplementation(projects.feature.reports)

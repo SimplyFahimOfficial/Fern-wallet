@@ -49,6 +49,7 @@ import com.fernwallet.legacy.datamodel.Loan
 import com.fernwallet.legacy.datamodel.LoanRecord
 import com.fernwallet.legacy.humanReadableType
 import com.fernwallet.legacy.ui.component.ItemStatisticToolbar
+import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.ui.component.transaction.TypeAmountCurrency
 import com.fernwallet.legacy.utils.clickableNoIndication
 import com.fernwallet.legacy.utils.drawColoredShadow
@@ -166,6 +167,13 @@ private fun BoxWithConstraintsScope.UI(
                         .fillMaxWidth()
                         .background(itemColor) // itemColor is displayed below the clip
                         .background(UI.colors.pure, UI.shapes.r1Top)
+                )
+            }
+
+            item {
+                MissingRatesNotice(
+                    currencies = state.leftOutCurrencies,
+                    message = R.string.loan_records_left_out_notice,
                 )
             }
 
@@ -884,6 +892,7 @@ private fun Preview_Empty() {
                 amountPaid = 3821.00,
                 loanTotalAmount = 4023.54,
                 loanAmountPaid = 100.0,
+                leftOutCurrencies = persistentListOf(),
                 accounts = persistentListOf(),
                 selectedLoanAccount = null,
                 createLoanTransaction = false,
@@ -945,6 +954,7 @@ private fun Preview_Records(theme: Theme = Theme.LIGHT) {
                 loanTotalAmount = 4023.54,
                 amountPaid = 3821.00,
                 loanAmountPaid = 100.0,
+                leftOutCurrencies = persistentListOf(),
                 accounts = persistentListOf(),
                 selectedLoanAccount = null,
                 createLoanTransaction = false,

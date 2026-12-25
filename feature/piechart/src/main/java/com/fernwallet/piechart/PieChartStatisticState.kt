@@ -23,4 +23,6 @@ data class PieChartStatisticState(
     val choosePeriodModal: ChoosePeriodModalData?,
     /** False until the first calculation finished, so an empty list isn't shown as "nothing here" while loading. */
     val loaded: Boolean,
+    /** Account currencies without an exchange rate: their amounts are left out of the chart (FIN-03). */
+    val missingRates: ImmutableList<String>,
 )
