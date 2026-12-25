@@ -5,6 +5,23 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Loans, category totals and CSV import: no silent wrong numbers (money-path completion)
+- **A loan record in another currency is never counted at its face value.** Saving a payment or an increase in a
+  currency that has no exchange rate to the loan's currency is now refused ("No exchange rate between EUR and USD.
+  Add the rate in Exchange rates, then save again. Nothing was changed."). Before, it was saved without a conversion
+  and then added 1:1. The same message appears when editing a loan's account would need a missing rate, or when a
+  loan-linked transaction is edited. Records that were already saved without a conversion are left out of the loan
+  figures and named in a notice; add the rate, then open each record and save it again. Insights leaves out a loan
+  that has such a record and names the currency.
+- **Changing a loan's account to another currency now converts its records again.** Stored conversions were into the
+  old currency and stayed that way for records in a third currency.
+- **Editing a record's amount no longer divides by an old amount of zero** (it converts again instead).
+- **Categories and Pie chart say which currencies have no exchange rate**, like Home, Accounts and Reports. Their
+  totals already left such amounts out; now the screen says so and links to Exchange rates.
+- **The CSV import for other apps (and Fern's own file) is all-or-nothing.** Accounts, categories and transactions are
+  written in one database transaction, so an error or an interrupted import leaves the wallet exactly as it was.
+  Before, rows were saved one by one and a stop left part of the file and the accounts created for it.
+
 ### Sheets, dialogs, editor type, cards, search, charts and lists (redesign PR 3)
 - **One bottom sheet.** The legacy modals and the former Material sheets (add account, bank picker, import from a
   website, card background, icon colour, appearance reset) share one drag, spring and scrim. A back swipe shrinks the

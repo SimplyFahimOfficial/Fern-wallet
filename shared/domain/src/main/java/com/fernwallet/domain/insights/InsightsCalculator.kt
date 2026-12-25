@@ -42,6 +42,11 @@ data class InsightLoan(
     val startedAt: Instant?,
     val principal: BigDecimal,
     val changes: List<LoanChange>,
+    /**
+     * Currencies of records in another currency than the loan that were saved without a conversion. Counting such a
+     * record at face value would add two currencies 1:1, so a loan that has one is left out and these are named.
+     */
+    val unconverted: List<String> = emptyList(),
 )
 
 /** [delta] raises (a loan increase) or lowers (a repayment) what is still outstanding. */
@@ -94,6 +99,12 @@ data class TrendSeries(
     val missingRates: List<String>,
     /** True when some value was converted from another currency: past values then use today's rates. */
     val convertedAtCurrentRates: Boolean,
+    /**
+     * Currencies of loan records saved without a conversion. Their loans are left out of every figure until the
+     * record is saved again: adding a rate does not change a stored record, so this is not a [missingRates] case.
+     */
+    @Suppress("DataClassDefaultValues")
+    val unconvertedLoanRecords: List<String> = emptyList(),
 )
 
 data class CategorySpend(
@@ -137,6 +148,7 @@ object InsightsCalculator {
         rates: RateTable,
     ): TrendSeries {
         val missing = sortedSetOf<String>()
+        val unconverted = sortedSetOf<String>()
         var converted = false
         val size = buckets.size
         val assets = Array(size) { BigDecimal.ZERO }
@@ -199,10 +211,10 @@ object InsightsCalculator {
         }
 
         for (loan in loans) {
-            if (!rates.canConvert(loan.currency)) {
-                missing += loan.currency.trim().uppercase()
-                continue
-            }
+            val noRate = !rates.canConvert(loan.currency)
+            if (noRate) missing += loan.currency.trim().uppercase()
+            loan.unconverted.forEach { unconverted += it.trim().uppercase() }
+            if (noRate || loan.unconverted.isNotEmpty()) continue
             if (!sameCurrency(loan.currency, rates)) converted = true
             for (i in 0 until size) {
                 val end = buckets[i].end
@@ -223,6 +235,7 @@ object InsightsCalculator {
             },
             missingRates = missing.toList(),
             convertedAtCurrentRates = converted,
+            unconvertedLoanRecords = unconverted.toList(),
         )
     }
 

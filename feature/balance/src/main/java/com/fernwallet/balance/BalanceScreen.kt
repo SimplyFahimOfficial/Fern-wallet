@@ -270,6 +270,12 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
             ) { onEvent(BalanceEvent.OnSelect(index)) }
         }
         item { MissingRatesNotice(currencies = insights.missingRates.toImmutableList()) }
+        item {
+            MissingRatesNotice(
+                currencies = insights.unconvertedLoanRecords.toImmutableList(),
+                message = R.string.loan_records_left_out_notice,
+            )
+        }
     }
 }
 

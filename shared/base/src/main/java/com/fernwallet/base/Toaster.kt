@@ -44,6 +44,10 @@ class Toaster @Inject constructor(
         error(resourceProvider.getString(messageId))
     }
 
+    suspend fun error(@StringRes messageId: Int, vararg args: Any) {
+        error(resourceProvider.getString(messageId, *args))
+    }
+
     suspend fun error(message: String) {
         send(ToastRequest(message, isError = true), Toast.LENGTH_LONG)
     }

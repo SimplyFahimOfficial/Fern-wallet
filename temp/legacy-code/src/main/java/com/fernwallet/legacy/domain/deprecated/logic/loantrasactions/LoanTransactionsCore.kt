@@ -273,29 +273,26 @@ class LoanTransactionsCore @Inject constructor(
 
             val loanRecordCurrenciesChanged = oldLoanRecordCurrency != newLoanRecordCurrency
 
-            val newConverted: Double? = when {
-                newLoanRecordCurrency == loanCurrency -> {
-                    null
-                }
-
-                reCalculateLoanAmount || loanRecordCurrenciesChanged ||
-                        oldLonRecordConvertedAmount == null -> {
-                    ioThread {
-                        exchangeRatesLogic.convertAmount(
-                            baseCurrency = baseCurrency(),
-                            amount = newLoanRecordAmount,
-                            fromCurrency = newLoanRecordCurrency,
-                            toCurrency = loanCurrency
-                        )
-                    }
-                }
-
-                oldLoanRecordAmount != newLoanRecordAmount -> {
-                    newLoanRecordAmount * (oldLonRecordConvertedAmount / oldLoanRecordAmount)
-                }
-
-                else -> {
-                    oldLonRecordConvertedAmount
+            val newConverted: Double? = when (
+                val step = conversionStep(
+                    sameCurrency = newLoanRecordCurrency == loanCurrency,
+                    recalculate = reCalculateLoanAmount,
+                    currenciesChanged = loanRecordCurrenciesChanged,
+                    oldConverted = oldLonRecordConvertedAmount,
+                    oldAmount = oldLoanRecordAmount,
+                    newAmount = newLoanRecordAmount,
+                )
+            ) {
+                ConversionStep.None -> null
+                is ConversionStep.Use -> step.amount
+                // No rate is an error, never null: a null conversion is counted at face value (FIN-03).
+                ConversionStep.Convert -> ioThread {
+                    exchangeRatesLogic.convertAmount(
+                        baseCurrency = baseCurrency(),
+                        amount = newLoanRecordAmount,
+                        fromCurrency = newLoanRecordCurrency,
+                        toCurrency = loanCurrency
+                    ) ?: throw MissingLoanRateException(newLoanRecordCurrency, loanCurrency)
                 }
             }
             newConverted

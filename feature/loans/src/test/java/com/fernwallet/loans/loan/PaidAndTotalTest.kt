@@ -13,14 +13,21 @@ import java.util.UUID
 class PaidAndTotalTest {
     private val loanId = UUID.randomUUID()
 
-    private fun record(amount: Double, type: LoanRecordType = LoanRecordType.DECREASE, interest: Boolean = false) =
-        LoanRecordEntity(
-            loanId = loanId,
-            amount = amount,
-            dateTime = Instant.EPOCH,
-            interest = interest,
-            loanRecordType = type,
-        )
+    private fun record(
+        amount: Double,
+        type: LoanRecordType = LoanRecordType.DECREASE,
+        interest: Boolean = false,
+        converted: Double? = null,
+        account: UUID? = null,
+    ) = LoanRecordEntity(
+        loanId = loanId,
+        amount = amount,
+        dateTime = Instant.EPOCH,
+        interest = interest,
+        loanRecordType = type,
+        convertedAmount = converted,
+        accountId = account,
+    )
 
     @Test
     fun `ten payments of 0_1 pay off a loan of 1 exactly`() {
@@ -39,6 +46,54 @@ class PaidAndTotalTest {
 
         paid.compareTo(BigDecimal("0.2")) shouldBe 0
         total.compareTo(BigDecimal("1.1")) shouldBe 0
+    }
+
+    private val euroAccount = UUID.randomUUID()
+    private val currencies = mapOf(euroAccount to "EUR")
+    private val currencyOf: (LoanRecordEntity) -> String = { currencies[it.accountId] ?: "USD" }
+
+    @Test
+    fun `a record in another currency counts through its stored conversion`() {
+        val result = paidAndTotal(
+            loanAmount = 1000.0,
+            records = listOf(record(100.0, converted = 110.0, account = euroAccount)),
+            currencyOf = currencyOf,
+            loanCurrency = "USD",
+        )
+
+        result.paid.compareTo(BigDecimal("110")) shouldBe 0
+        result.leftOut shouldBe emptyList()
+    }
+
+    @Test
+    fun `a record in another currency without a conversion is left out, never added at its face value`() {
+        val result = paidAndTotal(
+            loanAmount = 1000.0,
+            records = listOf(
+                record(100.0, account = euroAccount), // no conversion: 100 EUR is not 100 USD
+                record(40.0), // the loan's own currency needs none
+                record(25.0, LoanRecordType.INCREASE, account = euroAccount),
+            ),
+            currencyOf = currencyOf,
+            loanCurrency = "USD",
+        )
+
+        result.paid.compareTo(BigDecimal("40")) shouldBe 0
+        result.total.compareTo(BigDecimal("1000")) shouldBe 0
+        result.leftOut shouldBe listOf("EUR")
+    }
+
+    @Test
+    fun `interest records are not counted and need no conversion`() {
+        val result = paidAndTotal(
+            loanAmount = 10.0,
+            records = listOf(record(5.0, interest = true, account = euroAccount)),
+            currencyOf = currencyOf,
+            loanCurrency = "USD",
+        )
+
+        result.leftOut shouldBe emptyList()
+        result.paid.signum() shouldBe 0
     }
 
     // Base USD; one EUR is 1.1 USD; INR has no rate.

@@ -75,9 +75,11 @@ class LTLoanMapper @Inject constructor(
                 return@computationThread
             }
 
+            // The loan's currency changed, so every stored conversion (into the old one) is converted again.
             val newLoanRecords = calculateLoanRecords(
                 loanId = loanId,
                 newAccountId = newLoanAccountId,
+                reCalculateLoanAmount = true,
             )
 
             ltCore.saveLoanRecords(newLoanRecords)
@@ -90,36 +92,46 @@ class LTLoanMapper @Inject constructor(
         onBackgroundProcessingEnd: suspend () -> Unit = {},
         accountsChanged: Boolean = true
     ) {
-        computationThread {
-            transaction?.loanId ?: return@computationThread
+        try {
+            computationThread {
+                transaction?.loanId ?: return@computationThread
 
-            onBackgroundProcessingStart()
+                onBackgroundProcessingStart()
 
-            val loan = ltCore.fetchLoan(transaction.loanId!!) ?: return@computationThread
+                val loan = ltCore.fetchLoan(transaction.loanId!!) ?: return@computationThread
 
-            if (accountsChanged) {
-                val newLoanRecords: List<LoanRecord> = calculateLoanRecords(
-                    loanId = transaction.loanId!!,
-                    newAccountId = transaction.accountId
+                if (accountsChanged) {
+                    // The stored conversions are into the old loan currency: a new one needs them converted again.
+                    val accounts = ltCore.fetchAccounts().map { it.toLegacyDomain() }
+                    val currencyChanged = loan.accountId.fetchAssociatedCurrencyCode(accounts) !=
+                        transaction.accountId.fetchAssociatedCurrencyCode(accounts)
+                    val newLoanRecords: List<LoanRecord> = calculateLoanRecords(
+                        loanId = transaction.loanId!!,
+                        newAccountId = transaction.accountId,
+                        reCalculateLoanAmount = currencyChanged,
+                    )
+                    ltCore.saveLoanRecords(newLoanRecords)
+                }
+
+                val modifiedLoan = loan.copy(
+                    amount = transaction.amount.toDouble(),
+                    name = if (transaction.title.isNullOrEmpty()) loan.name else transaction.title!!,
+                    type = if (transaction.type == TransactionType.INCOME) LoanType.BORROW else LoanType.LEND,
+                    accountId = transaction.accountId
                 )
-                ltCore.saveLoanRecords(newLoanRecords)
+
+                ltCore.saveLoan(modifiedLoan.toLegacyDomain())
             }
-
-            val modifiedLoan = loan.copy(
-                amount = transaction.amount.toDouble(),
-                name = if (transaction.title.isNullOrEmpty()) loan.name else transaction.title!!,
-                type = if (transaction.type == TransactionType.INCOME) LoanType.BORROW else LoanType.LEND,
-                accountId = transaction.accountId
-            )
-
-            ltCore.saveLoan(modifiedLoan.toLegacyDomain())
+        } finally {
+            // Also when the save is refused (no exchange rate): the editor must not stay "processing".
+            onBackgroundProcessingEnd()
         }
-        onBackgroundProcessingEnd()
     }
 
     private suspend fun calculateLoanRecords(
         newAccountId: UUID?,
-        loanId: UUID
+        loanId: UUID,
+        reCalculateLoanAmount: Boolean,
     ): List<LoanRecord> {
         return scopedIOThread { scope ->
             val loanRecords =
@@ -136,6 +148,7 @@ class LTLoanMapper @Inject constructor(
                                     newLoanRecordAmount = loanRecord.amount,
                                     loanAccountId = newAccountId,
                                     accounts = ltCore.fetchAccounts().map { it.toLegacyDomain() },
+                                    reCalculateLoanAmount = reCalculateLoanAmount,
                                 )
                             loanRecord.copy(convertedAmount = convertedAmount)
                         }

@@ -604,6 +604,8 @@ class AtomicWritesRoomTest {
             accountRepository = accountRepository,
             currencyRepository = currencies,
             timeConverter = TestTimeConverter(),
+            transactionRunner = RoomDbTransactionRunner(db),
+            dataObserver = DataObserver(),
         ).import(csv, CSVMapper().mapping(ImportType.FERN, csv.lineSequence().first())) {}
 
         db.transactionDao.findAll().single().let {
@@ -663,6 +665,8 @@ class AtomicWritesRoomTest {
             accountRepository = accountRepository,
             currencyRepository = currencies,
             timeConverter = TestTimeConverter(),
+            transactionRunner = RoomDbTransactionRunner(db),
+            dataObserver = DataObserver(),
         ).import(csv, CSVMapper().mapping(ImportType.FERN, csv.lineSequence().first())) {}
 
         db.transactionDao.findAll().map { it.title } shouldBe listOf("GOODROW")

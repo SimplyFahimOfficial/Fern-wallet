@@ -1092,6 +1092,8 @@
     <string name="cc_reminder_redacted">A card payment is due</string>
     <string name="save_failed">Couldn\'t save. Nothing was changed; please try again.</string>
     <string name="delete_failed">Couldn\'t delete. Nothing was changed; please try again.</string>
+    <string name="loan_rate_missing">No exchange rate between %1$s and %2$s, so this loan can\'t be converted. Add the rate in Exchange rates, then save again. Nothing was changed.</string>
+    <string name="loan_records_left_out_notice">Loan records in %1$s were saved without a conversion, so these loan figures leave them out. Add the exchange rate, then open each record and save it again. Tap to add a rate.</string>
     <string name="save_enter_amount">Enter an amount</string>
     <string name="save_enter_exchange_rate">Enter the exchange rate: Fern has no rate for these currencies</string>
     <string name="save_choose_start_and_interval">Choose a start date and how often it repeats</string>

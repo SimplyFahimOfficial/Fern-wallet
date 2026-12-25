@@ -7,8 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernwallet.base.TestDispatchersProvider
 import com.fernwallet.base.legacy.Theme
 import com.fernwallet.base.time.impl.TestTimeConverter
+import com.fernwallet.data.DataObserver
 import com.fernwallet.data.backup.ImportResult
 import com.fernwallet.data.db.FernRoomDatabase
+import com.fernwallet.data.db.RoomDbTransactionRunner
 import com.fernwallet.data.db.entity.AccountEntity
 import com.fernwallet.data.db.entity.SettingsEntity
 import com.fernwallet.data.db.entity.TransactionEntity
@@ -116,6 +118,8 @@ abstract class CsvImportFixture {
             accountRepository = accountRepository,
             currencyRepository = currencies,
             timeConverter = TestTimeConverter(),
+            transactionRunner = RoomDbTransactionRunner(db),
+            dataObserver = DataObserver(),
         ).import(csv, mapping) {}
     }
 

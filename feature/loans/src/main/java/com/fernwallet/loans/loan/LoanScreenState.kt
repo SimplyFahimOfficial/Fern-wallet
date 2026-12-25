@@ -18,6 +18,8 @@ data class LoanScreenState(
     val totalOwedAmount: String,
     /** Currencies of loans left out of the totals for lack of an exchange rate; the screen says so. */
     val missingRates: ImmutableList<String>,
+    /** Currencies of loan records saved without a conversion: left out of every loan's progress, and named. */
+    val leftOutCurrencies: ImmutableList<String>,
     val paidOffLoanVisibility: Boolean,
     val dateTime: Instant,
     val selectedTab: LoanTab,

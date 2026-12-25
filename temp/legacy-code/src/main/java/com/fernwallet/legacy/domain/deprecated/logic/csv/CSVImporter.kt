@@ -5,8 +5,11 @@ import arrow.core.raise.either
 import com.fernwallet.base.legacy.Transaction
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.base.time.TimeConverter
+import com.fernwallet.data.DataObserver
+import com.fernwallet.data.DataWriteEvent
 import com.fernwallet.data.backup.CSVRow
 import com.fernwallet.data.backup.ImportResult
+import com.fernwallet.data.db.DbTransactionRunner
 import com.fernwallet.data.db.dao.read.AccountDao
 import com.fernwallet.data.db.dao.read.SettingsDao
 import com.fernwallet.data.model.Category
@@ -39,6 +42,8 @@ import com.opencsv.RFC4180Parser
 import com.opencsv.validators.LineValidator
 import com.opencsv.validators.RowValidator
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import java.io.StringReader
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -59,6 +64,8 @@ class CSVImporter @Inject constructor(
     private val accountRepository: AccountRepository,
     private val currencyRepository: CurrencyRepository,
     private val timeConverter: TimeConverter,
+    private val transactionRunner: DbTransactionRunner,
+    private val dataObserver: DataObserver,
 ) {
 
     lateinit var accounts: List<LegacyAccount>
@@ -133,7 +140,37 @@ class CSVImporter @Inject constructor(
             valid
         }
 
-        // 3. Only now create accounts and categories, and count what was really saved.
+        // 3. Only now create accounts and categories, and count what was really saved. All of it is one database
+        // transaction: a failure, a cancellation or a killed process leaves the wallet as it was (FIN-05).
+        val counts = try {
+            transactionRunner.run { saveDrafts(drafts, baseCurrency, rowMapping, failedRows, onProgress) }
+        } finally {
+            // Also after a rollback: the repositories cache what they saved inside the transaction.
+            withContext(NonCancellable) { dataObserver.post(DataWriteEvent.AllDataChange) }
+        }
+        val saved = counts.transactions
+        val savedPairs = counts.pairs
+
+        return ImportResult(
+            rowsFound = rowsCount - savedPairs,
+            transactionsImported = saved,
+            accountsImported = accounts.size - initialAccountsCount,
+            categoriesImported = categories.size - initialCategoriesCount,
+            // 2: the header is skipped, and rows are counted from 1.
+            failedRows = failedRows.map { CSVRow(index = it + 2, content = rows[it]) }.toImmutableList()
+        )
+    }
+
+    private class SavedCounts(val transactions: Int, val pairs: Int)
+
+    /** Creates what the rows need and saves them; a row that cannot be built is added to [failedRows]. */
+    private suspend fun saveDrafts(
+        drafts: List<CsvDraft>,
+        baseCurrency: String,
+        rowMapping: RowMapping,
+        failedRows: MutableSet<Int>,
+        onProgress: suspend (progressPercent: Double) -> Unit,
+    ): SavedCounts {
         var saved = 0
         var savedPairs = 0
         for ((index, draft) in drafts.withIndex()) {
@@ -148,15 +185,7 @@ class CSVImporter @Inject constructor(
             saved++
             if (draft.rows.size > 1) savedPairs++
         }
-
-        return ImportResult(
-            rowsFound = rowsCount - savedPairs,
-            transactionsImported = saved,
-            accountsImported = accounts.size - initialAccountsCount,
-            categoriesImported = categories.size - initialCategoriesCount,
-            // 2: the header is skipped, and rows are counted from 1.
-            failedRows = failedRows.map { CSVRow(index = it + 2, content = rows[it]) }.toImmutableList()
-        )
+        return SavedCounts(saved, savedPairs)
     }
 
     /**

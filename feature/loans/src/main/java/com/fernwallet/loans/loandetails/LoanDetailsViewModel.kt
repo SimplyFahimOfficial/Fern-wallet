@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.fernwallet.base.Toaster
 import com.fernwallet.base.legacy.Transaction
-import com.fernwallet.base.model.LoanRecordType
 import com.fernwallet.base.time.TimeConverter
 import com.fernwallet.base.time.TimeProvider
 import com.fernwallet.data.db.DbTransactionRunner
@@ -27,9 +26,12 @@ import com.fernwallet.legacy.datamodel.LoanRecord
 import com.fernwallet.legacy.datamodel.temp.toLegacy
 import com.fernwallet.legacy.datamodel.temp.toLegacyDomain
 import com.fernwallet.legacy.domain.deprecated.logic.AccountCreator
+import com.fernwallet.legacy.domain.deprecated.logic.loantrasactions.MissingLoanRateException
 import com.fernwallet.legacy.utils.computationThread
 import com.fernwallet.legacy.utils.ioThread
 import com.fernwallet.loans.loan.data.DisplayLoanRecord
+import com.fernwallet.loans.loan.data.figures
+import com.fernwallet.loans.loan.data.unconvertedCurrencies
 import com.fernwallet.loans.loandetails.events.DeleteLoanModalEvent
 import com.fernwallet.loans.loandetails.events.LoanDetailsScreenEvent
 import com.fernwallet.loans.loandetails.events.LoanModalEvent
@@ -42,7 +44,6 @@ import com.fernwallet.ui.time.impl.DateTimePicker
 import com.fernwallet.wallet.domain.action.account.AccountsAct
 import com.fernwallet.wallet.domain.action.account.selectable
 import com.fernwallet.wallet.domain.action.loan.LoanByIdAct
-import com.fernwallet.wallet.domain.deprecated.logic.LoanCreator
 import com.fernwallet.wallet.domain.deprecated.logic.LoanRecordCreator
 import com.fernwallet.wallet.domain.deprecated.logic.loantrasactions.LoanTransactionsLogic
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateAccountData
@@ -66,7 +67,6 @@ import javax.inject.Inject
 @HiltViewModel
 class LoanDetailsViewModel @Inject constructor(
     private val loanRecordDao: LoanRecordDao,
-    private val loanCreator: LoanCreator,
     private val loanRecordCreator: LoanRecordCreator,
     private val settingsDao: SettingsDao,
     private val transactionRepository: TransactionRepository,
@@ -96,11 +96,15 @@ class LoanDetailsViewModel @Inject constructor(
     private val amountPaid = mutableDoubleStateOf(0.0)
     private val accounts = mutableStateOf<ImmutableList<Account>>(persistentListOf())
     private val loanInterestAmountPaid = mutableDoubleStateOf(0.0)
+    private val leftOutCurrencies = mutableStateOf<ImmutableList<String>>(persistentListOf())
     private val selectedLoanAccount = mutableStateOf<Account?>(null)
     private var associatedTransaction: Transaction? = null
     private val createLoanTransaction = mutableStateOf(false)
     private var defaultCurrencyCode = ""
     private val loanModalData = mutableStateOf<LoanModalData?>(null)
+
+    // A record is saved asynchronously while its form stays open; a second tap meanwhile saves nothing.
+    private var savingRecord = false
     private val loanRecordModalData = mutableStateOf<LoanRecordModalData?>(null)
     private val waitModalVisible = mutableStateOf(false)
     private val isDeleteModalVisible = mutableStateOf(false)
@@ -120,6 +124,7 @@ class LoanDetailsViewModel @Inject constructor(
             loanTotalAmount = loanTotalAmount.doubleValue,
             amountPaid = amountPaid.doubleValue,
             loanAmountPaid = loanInterestAmountPaid.doubleValue,
+            leftOutCurrencies = leftOutCurrencies.value,
             // Full list stays in [accounts] so existing records on a closed card still resolve.
             accounts = accounts.value.selectable(
                 closedCardIds.value,
@@ -166,8 +171,7 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             LoanRecordModalEvent.OnDismissLoanRecord -> {
-                loanRecordModalData.value = null
-                dateTime.value = timeProvider.utcNow()
+                closeRecordForm()
             }
 
             is LoanRecordModalEvent.OnEditLoanRecord -> {
@@ -323,41 +327,13 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             computationThread {
-                // Using a local variable to calculate the amount and then reassigning to
-                // the State variable to reduce the amount of compose re-draws
-                var amtPaid = 0.0
-                var loanInterestAmtPaid = 0.0
-                displayLoanRecords.value.forEach {
-                    // We do not want to calculate records that increase loan.
-                    if (it.loanRecord.loanRecordType == LoanRecordType.INCREASE) {
-                        return@forEach
-                    }
-                    val convertedAmount = it.loanRecord.convertedAmount ?: it.loanRecord.amount
-                    if (!it.loanRecord.interest) {
-                        amtPaid += convertedAmount
-                    } else {
-                        loanInterestAmtPaid += convertedAmount
-                    }
-                }
-
-                amountPaid.doubleValue = amtPaid
-                loanInterestAmountPaid.doubleValue = loanInterestAmtPaid
-            }
-
-            computationThread {
-                // Calculate total amount of loan borrowed or lent.
-                // That is initial amount + each record that increased the loan.
-                val totalAmount =
-                    displayLoanRecords.value.fold(loan.value?.amount ?: 0.0) { value, record ->
-                        if (record.loanRecord.loanRecordType == LoanRecordType.INCREASE) {
-                            val convertedAmount =
-                                record.loanRecord.convertedAmount ?: record.loanRecord.amount
-                            value + convertedAmount
-                        } else {
-                            value
-                        }
-                    }
-                loanTotalAmount.doubleValue = totalAmount
+                // Calculated off the state first, then assigned, to keep the number of compose re-draws down.
+                val records = displayLoanRecords.value
+                val figures = records.figures(loan.value?.amount ?: 0.0)
+                amountPaid.doubleValue = figures.paid
+                loanInterestAmountPaid.doubleValue = figures.interestPaid
+                loanTotalAmount.doubleValue = figures.total
+                leftOutCurrencies.value = records.unconvertedCurrencies().toImmutableList()
             }
 
             associatedTransaction = ioThread {
@@ -381,28 +357,46 @@ class LoanDetailsViewModel @Inject constructor(
         val since = LogoutLogic.wipeCount.get()
         viewModelScope.launch {
             TestIdlingResource.increment()
+            try {
+                // The records' conversions, the linked transaction and the loan itself are saved together, or none is:
+                // conversions into a currency the loan never took would be counted as if it were its own (FIN-03).
+                val saved = ioThread {
+                    logoutLogic.unlessWiping(since) {
+                        transactionRunner.run {
+                            this@LoanDetailsViewModel.loan.value?.let {
+                                loanTransactionsLogic.Loan.recalculateLoanRecords(
+                                    oldLoanAccountId = it.accountId,
+                                    newLoanAccountId = loan.accountId,
+                                    loanId = loan.id
+                                )
+                            }
 
-            logoutLogic.unlessWiping(since) {
-                this@LoanDetailsViewModel.loan.value?.let {
-                    loanTransactionsLogic.Loan.recalculateLoanRecords(
-                        oldLoanAccountId = it.accountId,
-                        newLoanAccountId = loan.accountId,
-                        loanId = loan.id
-                    )
+                            loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
+                                loan = loan,
+                                createLoanTransaction = createLoanTransaction,
+                                transaction = associatedTransaction
+                            )
+
+                            // As LoanCreator.edit: a loan without a name or an amount is not saved.
+                            if (loan.name.isNotBlank() && loan.amount > 0.0) {
+                                loanWriter.save(loan.toEntity().copy(isSynced = false))
+                            }
+                        }
+                    }
                 }
-
-                loanTransactionsLogic.Loan.editAssociatedLoanTransaction(
-                    loan = loan,
-                    createLoanTransaction = createLoanTransaction,
-                    transaction = associatedTransaction
-                )
+                if (saved != null) load(loanId = loan.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: MissingLoanRateException) {
+                toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            } catch (e: Exception) {
+                Timber.e(e, "Saving the loan failed; nothing was changed")
+                toaster.error(R.string.save_failed)
+            } finally {
+                // The "changing the account" dialog ends with the attempt, whichever way it went.
+                waitModalVisible.value = false
+                TestIdlingResource.decrement()
             }
-
-            loanCreator.edit(loan, since) {
-                load(loanId = it.id)
-            }
-
-            TestIdlingResource.decrement()
         }
     }
 
@@ -438,75 +432,102 @@ class LoanDetailsViewModel @Inject constructor(
     }
 
     private fun createLoanRecord(data: CreateLoanRecordData) {
-        if (loan.value == null) return
-        val loanId = loan.value?.id ?: return
-        val localLoan = loan.value!!
+        val localLoan = loan.value ?: return
+        val loanId = localLoan.id
+        if (savingRecord) return
+        savingRecord = true
         val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
 
         viewModelScope.launch {
             TestIdlingResource.increment()
-
-            val modifiedData = data.copy(
-                convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
-                    data = data,
-                    loanAccountId = localLoan.accountId
-                )
-            )
-
-            val loanRecordUUID = loanRecordCreator.create(
-                loanId = loanId,
-                data = modifiedData,
-                since = since,
-            ) {
-                load(loanId = loanId)
-            }
-
-            loanRecordUUID?.let {
-                logoutLogic.unlessWiping(since) {
-                    loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
-                        data = modifiedData,
-                        loan = localLoan,
-                        loanRecordId = it
+            var refused = false
+            try {
+                val modifiedData = data.copy(
+                    convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
+                        data = data,
+                        loanAccountId = localLoan.accountId
                     )
-                }
-            }
+                )
 
-            TestIdlingResource.decrement()
+                val loanRecordUUID = loanRecordCreator.create(
+                    loanId = loanId,
+                    data = modifiedData,
+                    since = since,
+                ) {
+                    load(loanId = loanId)
+                }
+
+                loanRecordUUID?.let {
+                    logoutLogic.unlessWiping(since) {
+                        loanTransactionsLogic.LoanRecord.createAssociatedLoanRecordTransaction(
+                            data = modifiedData,
+                            loan = localLoan,
+                            loanRecordId = it
+                        )
+                    }
+                }
+            } catch (e: MissingLoanRateException) {
+                // Nothing was saved: a record without its conversion would be counted at face value. The form
+                // stays open with what was typed, so the rate can be added and the record saved again.
+                refused = true
+                toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            } finally {
+                finishRecordSave(refused)
+            }
         }
     }
 
     private fun editLoanRecord(editLoanRecordData: EditLoanRecordData) {
+        if (savingRecord) return
+        savingRecord = true
         val since = LogoutLogic.wipeCount.get() // when the user acted, before any calculation below
         viewModelScope.launch {
             val loanRecord = editLoanRecordData.newLoanRecord
             TestIdlingResource.increment()
+            var refused = false
+            try {
+                val localLoan: Loan = loan.value ?: return@launch
 
-            val localLoan: Loan = loan.value ?: return@launch
-
-            val convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
-                loanAccountId = localLoan.accountId,
-                newLoanRecord = editLoanRecordData.newLoanRecord,
-                oldLoanRecord = editLoanRecordData.originalLoanRecord,
-                reCalculateLoanAmount = editLoanRecordData.reCalculateLoanAmount
-            )
-
-            val modifiedLoanRecord =
-                editLoanRecordData.newLoanRecord.copy(convertedAmount = convertedAmount)
-
-            logoutLogic.unlessWiping(since) {
-                loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
-                    loan = localLoan,
-                    createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
-                    loanRecord = loanRecord,
+                val convertedAmount = loanTransactionsLogic.LoanRecord.calculateConvertedAmount(
+                    loanAccountId = localLoan.accountId,
+                    newLoanRecord = editLoanRecordData.newLoanRecord,
+                    oldLoanRecord = editLoanRecordData.originalLoanRecord,
+                    reCalculateLoanAmount = editLoanRecordData.reCalculateLoanAmount
                 )
-            }
 
-            loanRecordCreator.edit(modifiedLoanRecord, since) {
-                load(loanId = it.loanId)
-            }
+                val modifiedLoanRecord =
+                    editLoanRecordData.newLoanRecord.copy(convertedAmount = convertedAmount)
 
-            TestIdlingResource.decrement()
+                logoutLogic.unlessWiping(since) {
+                    loanTransactionsLogic.LoanRecord.editAssociatedLoanRecordTransaction(
+                        loan = localLoan,
+                        createLoanRecordTransaction = editLoanRecordData.createLoanRecordTransaction,
+                        loanRecord = loanRecord,
+                    )
+                }
+
+                loanRecordCreator.edit(modifiedLoanRecord, since) {
+                    load(loanId = it.loanId)
+                }
+            } catch (e: MissingLoanRateException) {
+                refused = true
+                toaster.error(R.string.loan_rate_missing, e.from, e.to)
+            } finally {
+                finishRecordSave(refused)
+            }
         }
+    }
+
+    /** The form closes once a save went through (or was dropped), but not when it was refused: nothing is lost. */
+    private fun finishRecordSave(refused: Boolean) {
+        savingRecord = false
+        if (!refused) closeRecordForm()
+        TestIdlingResource.decrement()
+    }
+
+    private fun closeRecordForm() {
+        loanRecordModalData.value = null
+        dateTime.value = timeProvider.utcNow()
     }
 
     private fun deleteLoanRecord(loanRecord: LoanRecord) {
