@@ -20,6 +20,13 @@ android {
         minSdk = libs.versions.min.sdk.get().toInt()
         targetSdk = libs.versions.target.sdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The baseline profile workflow runs on an emulator, whose timings the library refuses to measure. Passing
+        // this as -Pandroid.testInstrumentationRunnerArguments.* instead replaced the arguments the baseline profile
+        // plugin adds (targetAppId, which tests to run), so every test ran and failed. A profile records which code
+        // runs, not how long it takes, so the refusal doesn't matter there. Never set it for a real measurement.
+        if (providers.gradleProperty("fern.benchmark.emulator").isPresent) {
+            testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
+        }
         // :app has the distribution flavors play and foss with identical code; benchmarks run the foss one.
         missingDimensionStrategy("distribution", "foss")
     }
