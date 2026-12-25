@@ -73,9 +73,10 @@ class TransactionRepository @Inject constructor(
      * The first [limit] transactions that pass [filter], and how many pass in all (PERF-04, REL-03). Search shows a
      * list, so it must not hold or map every match of a one-letter query in a large wallet. The statement is read
      * in batches of [PageBatch] rows; each row is checked with the exact text rule, only the first [limit] are
-     * kept, and only those are mapped, with their tags alone. Rows on a local day that the kept rows already cover are
-     * kept too, up to [limit] more, so a date divider is whole for any day that is not huge. [TransactionPage.total] counts the rows that pass the
-     * filter before the mapper drops any it rejects, so it can exceed the full list by those.
+     * kept, and only those are mapped, with their tags alone. Rows on a local day that the kept rows already cover
+     * are kept too, up to [limit] more, so a date divider is whole for any day that is not huge.
+     * [TransactionPage.total] counts the rows that pass the filter before the mapper drops any it rejects, so it
+     * can exceed the full list by those.
      */
     suspend fun findPage(filter: TransactionFilter, amount: AmountContext? = null, limit: Int): TransactionPage =
         withContext(dispatchersProvider.io) {
