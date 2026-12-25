@@ -410,26 +410,20 @@ There is no `AGENTS.md` in the repository; `CONTRIBUTING.md`, `docs/Guidelines.m
 
 ## 9. What was not verified, and what to do before publishing
 
-Nothing below was possible here. Run it before the first tag:
+Replaced by the owner run-sheet below, which is the current list. CI covers the emulator jobs (migrations, backup,
+accessibility checks, the release smoke test on API 34 and 36, foss and play). Nothing has run on a physical device.
 
-1. The emulator jobs of `android-checks.yml` (androidTest migrations and backup, the extended smoke test on API 34 and 36,
-   foss and play) and `release.yml` on a real tag. The smoke test's reading of the display rotation (`dumpsys input`
-   `SurfaceOrientation`, then `dumpsys window displays`) was first run against a fake device only. **The emulator jobs of CI
-   on `ba679e896` confirm it**: API 36 (foss and play) reached rotation 1 in an 800 dp window and the app survived; API 34 held
-   portrait and reported "NOT exercised". `release.yml`'s smoke test runs on API 34, where landscape is, by design, not exercised.
-2. **Upgrade test** on a device: install the last build the users have (there is no Fern release yet; use `main`'s APK),
-   load a reference wallet, upgrade, check balances, planned payments, card statements and the icons of categories and
-   accounts (fix 1). Then import a backup from the previous build, and check the previous build refuses a new backup
-   cleanly.
-3. API 28, 31, 34 and 36, phone and tablet: the PR-09 platform changes (target 36, predictive back, orientation) have never
-   run on a device.
-4. TalkBack, the lock, notification and privacy checklists, the widgets on a launcher, share of a backup to another app.
-5. The macrobenchmarks and the baseline profile on the low-end reference device (`PERF-07`; budgets in 11.1).
-6. Play Console: the **App signing key certificate SHA-256 equals `RELEASE_CERT_SHA256`**; data-safety form (network used only for a user-started logo import, nothing sent about the user or
-   collected); internal testing track first.
-7. Owner decisions: the first version number
-   (`prepare_release.yml`), the release notes (say that a restore merges, and that a downgrade is not supported).
-8. `fdroid lint`, `fdroid build` and the F-Droid scanner after the first tag.
+| # | Before the first tag | Owner | Needs |
+|---|---|---|---|
+| 1 | Device matrix, API 28, 31, 34 and 36, phone and tablet: install `main`'s APK, load a reference wallet, upgrade, check balances, planned payments, card statements and category and account icons; restore a backup both ways, and check the previous build refuses a new backup cleanly. | Repository owner | Devices |
+| 2 | Macrobenchmarks on a low-end device (about 2 GB RAM, Android 12) and a current phone, with and without battery saver: the three glass tiers against the budgets in plan section 11.1. Include a one-letter search on the seeded wallet (`InsightsAndSearchBenchmarks`). | Repository owner | Devices |
+| 3 | TalkBack and 200% font scale over the redesigned screens; keyboard and D-pad on the lens controls. | Repository owner | Device |
+| 4 | Lock, notification and privacy checklists; widgets on a real launcher (the compact widget's three buttons are spoken); the launcher shows exactly one icon and the picker switches between all four; share a backup to another app. | Repository owner | Device |
+| 5 | A real folder provider (Drive, Nextcloud, SD card) for automatic backups; the Keystore-wrapped password on hardware. | Repository owner | Device, account |
+| 6 | Keyboard and predictive back with `FernSheet` on API 28 and 29; the long-press card menu placement. | Repository owner | Device |
+| 7 | Choose the first version number and tag (`prepare_release.yml`); release notes from `CHANGELOG.md`. | Repository owner | Decision |
+| 8 | Play Console: app signing certificate SHA-256 equals `RELEASE_CERT_SHA256`; data-safety form (network only for the user-started logo import); internal testing track first. | Repository owner | Play account |
+| 9 | `fdroid lint`, `fdroid build` and the F-Droid scanner after the first tag. | Repository owner | The tag |
 
 Rollback of this PR: revert the commits. The keep rule, the importer and the contrast helper are independent. The flavors
 are one commit: revert it and the CI paths return to `app/build/outputs/apk/release/`.
