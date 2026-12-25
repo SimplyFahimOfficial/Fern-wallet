@@ -73,8 +73,8 @@ class TransactionRepository @Inject constructor(
      * The first [limit] transactions that pass [filter], and how many pass in all (PERF-04, REL-03). Search shows a
      * list, so it must not hold or map every match of a one-letter query in a large wallet. The statement is read
      * in batches of [PageBatch] rows; each row is checked with the exact text rule, only the first [limit] are
-     * kept, and only those are mapped, with their tags alone. Rows on the same local day as the last kept row are
-     * kept too, so a date divider never totals half a day. [TransactionPage.total] counts the rows that pass the
+     * kept, and only those are mapped, with their tags alone. Rows on a local day that the kept rows already cover are
+     * kept too, up to [limit] more, so a date divider is whole for any day that is not huge. [TransactionPage.total] counts the rows that pass the
      * filter before the mapper drops any it rejects, so it can exceed the full list by those.
      */
     suspend fun findPage(filter: TransactionFilter, amount: AmountContext? = null, limit: Int): TransactionPage =
@@ -440,7 +440,11 @@ class TransactionRepository @Inject constructor(
     }
 }
 
-/** Keeps the first [limit] rows and the rest of their days, and counts every row it is given. */
+/**
+ * Keeps the first [limit] rows and counts every row it is given. Later rows that fall on a day already kept are
+ * kept too, so a date divider is whole, up to [limit] more (shortcut: one huge day is cut there, so its divider
+ * is partial; upgrade if real wallets hit it).
+ */
 private class PageCollector(private val limit: Int) {
     val kept = mutableListOf<TransactionEntity>()
     var total = 0
@@ -452,7 +456,7 @@ private class PageCollector(private val limit: Int) {
         if (kept.size < limit) {
             kept += row
             if (kept.size == limit) days = kept.mapTo(mutableSetOf(), ::listedDay)
-        } else if (days?.contains(listedDay(row)) == true) {
+        } else if (kept.size < limit * 2 && days?.contains(listedDay(row)) == true) {
             kept += row
         }
     }

@@ -129,6 +129,29 @@ class FilterRoomTest {
     }
 
     @Test
+    fun `a page with an amount filter is cut and counted`(): Unit = runBlocking {
+        (0 until 4).forEach { save(expense(euro, 16.2, title = "eur $it", at = it * 86_400L + 43_200)) } // 18 USD
+        save(expense(yen, 1800.0, title = "jpy", at = 9 * 86_400L)) // no rate: in no range
+        val filter = TransactionFilter(amount = AmountRange.exact(BigDecimal("18")))
+
+        val page = repository.findPage(filter, AmountContextLoader(db.exchangeRatesDao).load("USD"), limit = 3)
+
+        page.total shouldBe 4
+        page.notShown shouldBe 1
+        page.transactions.map { it.title?.value } shouldBe listOf("eur 3", "eur 2", "eur 1")
+    }
+
+    @Test
+    fun `a day that is far over the limit is cut, not read in full`(): Unit = runBlocking {
+        (0 until 10).forEach { save(expense(wallet, 1.0, title = "same day $it", at = 43_200L + it)) }
+
+        val page = repository.findPage(TransactionFilter(), limit = 2)
+
+        page.total shouldBe 10
+        page.transactions.size shouldBe 4
+    }
+
+    @Test
     fun `a page does not end half-way through a day`(): Unit = runBlocking {
         val day = 86_400L
         (0 until 3).forEach { save(expense(wallet, 1.0, title = "late $it", at = 2 * day + 43_200 + it)) }

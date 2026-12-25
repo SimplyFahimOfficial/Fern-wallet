@@ -6,17 +6,17 @@ Release notes for published builds are generated on the
 ## Unreleased
 
 ### Search, background work and backups: less work, same results
-- **Search lists at most 500 matches and says how many more there are.** A one-letter search in a large wallet used
-  to build every match and read every tag in the wallet on each keystroke. Now the list is cut after the text rule and
-  only those rows are built ("1,204 more transactions match. Narrow the search to see them."). The list never ends
-  half-way through a day, so a date's totals are whole. Reports still use every row, because its totals need them.
+- **Search lists about 500 matches (up to 1,000 when one day is crowded) and says how many more there are.** A
+  one-letter search in a large wallet used to build every match and read every tag in the wallet on each keystroke. Now the list is cut after the text rule and
+  only those rows are built ("1,204 more transactions match. Narrow the search to see them."). The list does not end
+  half-way through a day (unless one day holds more than 500 matches), so a date's totals are whole. Reports still use every row, because its totals need them.
 - **The balance widget is only updated when one is on your home screen**, and a burst of changes (an import, a bulk
   edit) is one update shortly after the last. Before, every change started a background job whether or not you had a
   widget.
 - **Planned payment reminders write their list of sent reminders only when it changed.** A change while they are off
   still takes back anything left on screen.
 - **The import step says what a restore does:** it adds to what is already in Fern, replaces items that have the same
-  ID, and, if the wallet has data, saves a copy first so you can undo it.
+  ID and your settings, and, if the wallet has data, saves a copy first so you can undo it.
 - Developers: committed backup files of formats 2, 3, 4 and a password protected 4 (`generate_fixtures.py`) are opened
   by `BackupFixtureCompatibilityTest`, so a change cannot quietly stop old backups from opening.
 
