@@ -111,8 +111,9 @@ class FilterRoomTest {
 
     @Test
     fun `a page is cut after the exact text rule, newest first, and counts every match`(): Unit = runBlocking {
-        (0 until 5).forEach { save(expense(wallet, 1.0, title = "Café $it", at = it.toLong())) }
-        save(expense(wallet, 1.0, title = "100% done", at = 10)) // not a match, however new
+        // One day apart, so the cut after two rows does not take more of a day.
+        (0 until 5).forEach { save(expense(wallet, 1.0, title = "Café $it", at = it * 86_400L + 43_200)) }
+        save(expense(wallet, 1.0, title = "100% done", at = 10 * 86_400L)) // not a match, however new
 
         val page = repository.findPage(TransactionFilter(includeText = listOf("café")), limit = 2)
 
