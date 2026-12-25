@@ -180,7 +180,7 @@
         errorLine2="                                                                    ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="85"
+            line="86"
             column="69"/>
     </issue>
 
@@ -191,7 +191,7 @@
         errorLine2="                                                                    ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="86"
+            line="87"
             column="69"/>
     </issue>
 
@@ -202,7 +202,7 @@
         errorLine2="                                                                        ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="87"
+            line="88"
             column="73"/>
     </issue>
 
@@ -389,7 +389,7 @@
         errorLine2="                                                                                                                ~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="82"
+            line="83"
             column="113"/>
     </issue>
 
@@ -400,7 +400,7 @@
         errorLine2="                                                               ~~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="88"
+            line="89"
             column="64"/>
     </issue>
 
@@ -411,7 +411,7 @@
         errorLine2="                                                             ~~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="110"
+            line="111"
             column="62"/>
     </issue>
 
@@ -422,7 +422,7 @@
         errorLine2="                                                           ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="157"
+            line="158"
             column="60"/>
     </issue>
 
@@ -433,7 +433,7 @@
         errorLine2="                                                        ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="166"
+            line="167"
             column="57"/>
     </issue>
 
@@ -444,7 +444,7 @@
         errorLine2="                                                                                ~~~~~~~">
         <location
             file="../gradle/libs.versions.toml"
-            line="174"
+            line="175"
             column="81"/>
     </issue>
 
@@ -565,7 +565,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="68"
+            line="54"
             column="5"/>
     </issue>
 
@@ -576,7 +576,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="69"
+            line="55"
             column="5"/>
     </issue>
 
@@ -587,7 +587,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="70"
+            line="56"
             column="5"/>
     </issue>
 
@@ -598,7 +598,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="72"
+            line="58"
             column="5"/>
     </issue>
 
@@ -609,7 +609,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="230"
+            line="194"
             column="5"/>
     </issue>
 
@@ -620,7 +620,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="812"
+            line="726"
             column="5"/>
     </issue>
 
@@ -631,7 +631,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="873"
+            line="785"
             column="5"/>
     </issue>
 
@@ -642,7 +642,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1051"
+            line="963"
             column="5"/>
     </issue>
 
@@ -653,7 +653,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1053"
+            line="965"
             column="5"/>
     </issue>
 
@@ -664,7 +664,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1064"
+            line="976"
             column="5"/>
     </issue>
 
@@ -675,7 +675,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1071"
+            line="983"
             column="5"/>
     </issue>
 
@@ -686,7 +686,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1072"
+            line="984"
             column="5"/>
     </issue>
 
@@ -697,7 +697,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1076"
+            line="988"
             column="5"/>
     </issue>
 
@@ -708,7 +708,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1147"
+            line="1059"
             column="5"/>
     </issue>
 
@@ -719,7 +719,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1157"
+            line="1069"
             column="5"/>
     </issue>
 
@@ -730,7 +730,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1158"
+            line="1070"
             column="5"/>
     </issue>
 
@@ -741,7 +741,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1167"
+            line="1078"
             column="5"/>
     </issue>
 
@@ -752,7 +752,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1172"
+            line="1082"
             column="5"/>
     </issue>
 
@@ -763,7 +763,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1222"
+            line="1132"
             column="5"/>
     </issue>
 
@@ -774,7 +774,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1224"
+            line="1134"
             column="5"/>
     </issue>
 
@@ -785,7 +785,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1225"
+            line="1135"
             column="5"/>
     </issue>
 
@@ -796,7 +796,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1251"
+            line="1161"
             column="5"/>
     </issue>
 
@@ -807,7 +807,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1281"
+            line="1189"
             column="5"/>
     </issue>
 
@@ -818,7 +818,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1282"
+            line="1190"
             column="5"/>
     </issue>
 
@@ -829,7 +829,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1283"
+            line="1191"
             column="5"/>
     </issue>
 
@@ -840,7 +840,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1303"
+            line="1207"
             column="5"/>
     </issue>
 
@@ -851,7 +851,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1311"
+            line="1215"
             column="5"/>
     </issue>
 
@@ -862,7 +862,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1312"
+            line="1216"
             column="5"/>
     </issue>
 
@@ -873,7 +873,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1329"
+            line="1232"
             column="5"/>
     </issue>
 
@@ -884,7 +884,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1336"
+            line="1239"
             column="5"/>
     </issue>
 
@@ -895,7 +895,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1348"
+            line="1251"
             column="5"/>
     </issue>
 
@@ -906,7 +906,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1351"
+            line="1254"
             column="5"/>
     </issue>
 
@@ -917,7 +917,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1352"
+            line="1255"
             column="5"/>
     </issue>
 
@@ -928,7 +928,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1353"
+            line="1256"
             column="5"/>
     </issue>
 
@@ -939,7 +939,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1354"
+            line="1257"
             column="5"/>
     </issue>
 
@@ -950,7 +950,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1355"
+            line="1258"
             column="5"/>
     </issue>
 
@@ -961,7 +961,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="1362"
+            line="1265"
             column="5"/>
     </issue>
 
@@ -972,11 +972,11 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-hi/strings.xml"
-            line="128"
+            line="112"
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="131"
+            line="115"
             column="5"
             message="Conflicting number of arguments (0) here"/>
     </issue>
@@ -988,11 +988,11 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-id/strings.xml"
-            line="129"
+            line="113"
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="131"
+            line="115"
             column="5"
             message="Conflicting number of arguments (0) here"/>
     </issue>
@@ -1004,11 +1004,11 @@
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-in/strings.xml"
-            line="129"
+            line="113"
             column="5"/>
         <location
             file="src/main/res/values/strings.xml"
-            line="131"
+            line="115"
             column="5"
             message="Conflicting number of arguments (0) here"/>
     </issue>
@@ -1363,45 +1363,12 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.color.colorPrimary` appears to be unused"
-        errorLine1="    &lt;color name=&quot;colorPrimary&quot;>@color/fern&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="3"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.colorPrimaryDark` appears to be unused"
-        errorLine1="    &lt;color name=&quot;colorPrimaryDark&quot;>@color/black&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="4"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.colorAccent` appears to be unused"
-        errorLine1="    &lt;color name=&quot;colorAccent&quot;>@color/black&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="5"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.color.black` appears to be unused"
         errorLine1="    &lt;color name=&quot;black&quot;>#FF111114&lt;/color>"
         errorLine2="           ~~~~~~~~~~~~">
         <location
             file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="9"
+            line="6"
             column="12"/>
     </issue>
 
@@ -1412,7 +1379,7 @@
         errorLine2="           ~~~~~~~~~~~~~~~~~~">
         <location
             file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="11"
+            line="8"
             column="12"/>
     </issue>
 
@@ -1423,40 +1390,7 @@
         errorLine2="           ~~~~~~~~~~~~~~~~~~">
         <location
             file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="13"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.orange` appears to be unused"
-        errorLine1="    &lt;color name=&quot;orange&quot;>#FFC44D&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="20"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.red` appears to be unused"
-        errorLine1="    &lt;color name=&quot;red&quot;>#FF4D6B&lt;/color>"
-        errorLine2="           ~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="22"
-            column="12"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.color.redL1` appears to be unused"
-        errorLine1="    &lt;color name=&quot;redL1&quot;>#FF94A6&lt;/color>"
-        errorLine2="           ~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/colors.xml"
-            line="23"
+            line="10"
             column="12"/>
     </issue>
 
@@ -2385,1084 +2319,6 @@
     </issue>
 
     <issue
-        id="UnusedResources"
-        message="The resource `R.string.current_balance` appears to be unused"
-        errorLine1="    &lt;string name=&quot;current_balance&quot;>CURRENT BALANCE&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="13"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.balance_after_payments` appears to be unused"
-        errorLine1="    &lt;string name=&quot;balance_after_payments&quot;>BALANCE AFTER PLANNED PAYMENTS&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="14"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.connect` appears to be unused"
-        errorLine1="    &lt;string name=&quot;connect&quot;>Connect&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="15"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sync_transactions` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sync_transactions&quot;>Sync transactions&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="16"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.syncing_transactions` appears to be unused"
-        errorLine1="    &lt;string name=&quot;syncing_transactions&quot;>Syncing transactions…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="17"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.bank_sync_enabled` appears to be unused"
-        errorLine1="    &lt;string name=&quot;bank_sync_enabled&quot;>Bank sync enabled:&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="18"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.remove_customer` appears to be unused"
-        errorLine1="    &lt;string name=&quot;remove_customer&quot;>Remove customer&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="19"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.expenses_count` appears to be unused"
-        errorLine1="    &lt;string name=&quot;expenses_count&quot;>Expenses count&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="33"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.income_count` appears to be unused"
-        errorLine1="    &lt;string name=&quot;income_count&quot;>Income count&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="35"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.balance_chart` appears to be unused"
-        errorLine1="    &lt;string name=&quot;balance_chart&quot;>Balance chart&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="36"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.balance` appears to be unused"
-        errorLine1="    &lt;string name=&quot;balance&quot;>BALANCE %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="37"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.charts` appears to be unused"
-        errorLine1="    &lt;string name=&quot;charts&quot;>Charts&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="38"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.period` appears to be unused"
-        errorLine1="    &lt;string name=&quot;period&quot;>Period:&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="39"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.upload_csv_zip_file` appears to be unused"
-        errorLine1="    &lt;string name=&quot;upload_csv_zip_file&quot;>Upload a CSV/ZIP file&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="52"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.transaction_confirm_deletion_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;transaction_confirm_deletion_description&quot;>Deleting this transaction will remove it from the transaction history and update the balance accordingly.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="91"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.add_loan` appears to be unused"
-        errorLine1="    &lt;string name=&quot;add_loan&quot;>Add loan&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="115"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.from_date` appears to be unused"
-        errorLine1="    &lt;string name=&quot;from_date&quot;>From %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="148"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.to_date` appears to be unused"
-        errorLine1="    &lt;string name=&quot;to_date&quot;>To %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="149"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.range` appears to be unused"
-        errorLine1="    &lt;string name=&quot;range&quot;>Range&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="150"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.privacy_and_data_collection` appears to be unused"
-        errorLine1="    &lt;string name=&quot;privacy_and_data_collection&quot;>Privacy and\ndata collection&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="151"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.swipe_to_agree_terms_conditions` appears to be unused"
-        errorLine1="    &lt;string name=&quot;swipe_to_agree_terms_conditions&quot;>Swipe to accept our Terms and Conditions&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="152"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.agreed_terms_conditions` appears to be unused"
-        errorLine1="    &lt;string name=&quot;agreed_terms_conditions&quot;>Agreed to our Terms and Conditions&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="153"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.swipe_to_agree_privacy_policy` appears to be unused"
-        errorLine1="    &lt;string name=&quot;swipe_to_agree_privacy_policy&quot;>Swipe to agree with our Privacy Policy&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="154"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.agreed_privacy_policy` appears to be unused"
-        errorLine1="    &lt;string name=&quot;agreed_privacy_policy&quot;>Agreed to our Privacy Policy&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="155"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.terms_and_conditions` appears to be unused"
-        errorLine1="    &lt;string name=&quot;terms_and_conditions&quot;>Terms and Conditions&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="156"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.wallet_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;wallet_description&quot;>Track your income, expenses, and budget with Fern Wallet!\n\nEnjoy an intuitive interface, manage recurring and planned payments, oversee multiple accounts, categorize transactions, access powerful statistics, export to CSV, and much more.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="158"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.enter_your_name` appears to be unused"
-        errorLine1="    &lt;string name=&quot;enter_your_name&quot;>Enter your name\nto personalize your\nwallet&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="159"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.suggestion` appears to be unused"
-        errorLine1="    &lt;string name=&quot;suggestion&quot;>Suggestion&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="163"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.google_error_try_again` appears to be unused"
-        errorLine1="    &lt;string name=&quot;google_error_try_again&quot;>Error. Try again: %1$s&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="170"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.google_signing_in` appears to be unused"
-        errorLine1="    &lt;string name=&quot;google_signing_in&quot;>Signing in…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="171"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.google_signing_in_success` appears to be unused"
-        errorLine1="    &lt;string name=&quot;google_signing_in_success&quot;>Success!&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="172"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.login_with_google` appears to be unused"
-        errorLine1="    &lt;string name=&quot;login_with_google&quot;>Sign in with Google&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="173"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sync_data_fern_cloud` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sync_data_fern_cloud&quot;>SYNC YOUR DATA IN THE CLOUD&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="175"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.data_integrity_protection_warning` appears to be unused"
-        errorLine1="    &lt;string name=&quot;data_integrity_protection_warning&quot;>Data integrity and protection are not guaranteed!&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="176"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.or_enter_with_offline_account` appears to be unused"
-        errorLine1="    &lt;string name=&quot;or_enter_with_offline_account&quot;>OR ENTER WITH OFFLINE ACCOUNT&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="177"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.offline_warning` appears to be unused"
-        errorLine1="    &lt;string name=&quot;offline_warning&quot;>Your data will be saved only on your device and won\&apos;t sync with the cloud. Uninstalling the app or changing devices may result in data loss. You can enable sync later if needed.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="178"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.rate_us_on_google_play` appears to be unused"
-        errorLine1="    &lt;string name=&quot;rate_us_on_google_play&quot;>Rate us on Google Play&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="304"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.product` appears to be unused"
-        errorLine1="    &lt;string name=&quot;product&quot;>Product&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="306"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.fern_telegram` appears to be unused"
-        errorLine1="    &lt;string name=&quot;fern_telegram&quot;>Community&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="318"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.help_center` appears to be unused"
-        errorLine1="    &lt;string name=&quot;help_center&quot;>Help center&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="319"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.roadmap` appears to be unused"
-        errorLine1="    &lt;string name=&quot;roadmap&quot;>Roadmap&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="320"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.request_a_feature` appears to be unused"
-        errorLine1="    &lt;string name=&quot;request_a_feature&quot;>Request a feature&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="322"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.contact_support` appears to be unused"
-        errorLine1="    &lt;string name=&quot;contact_support&quot;>Community support&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="323"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.logout` appears to be unused"
-        errorLine1="    &lt;string name=&quot;logout&quot;>Logout&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="325"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.login` appears to be unused"
-        errorLine1="    &lt;string name=&quot;login&quot;>Login&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="326"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.syncing` appears to be unused"
-        errorLine1="    &lt;string name=&quot;syncing&quot;>Syncing…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="327"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.data_synced_to_cloud` appears to be unused"
-        errorLine1="    &lt;string name=&quot;data_synced_to_cloud&quot;>Data synced to the cloud&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="328"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.tap_to_sync` appears to be unused"
-        errorLine1="    &lt;string name=&quot;tap_to_sync&quot;>Tap to sync&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="329"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.sync_failed` appears to be unused"
-        errorLine1="    &lt;string name=&quot;sync_failed&quot;>Sync failed. Tap to retry&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="330"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.create` appears to be unused"
-        errorLine1="    &lt;string name=&quot;create&quot;>Create&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="369"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.submit` appears to be unused"
-        errorLine1="    &lt;string name=&quot;submit&quot;>Submit&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="394"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.what_do_you_need` appears to be unused"
-        errorLine1="    &lt;string name=&quot;what_do_you_need&quot;>What do you need?&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="395"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.explain_it_in_one_sentence` appears to be unused"
-        errorLine1="    &lt;string name=&quot;explain_it_in_one_sentence&quot;>Explain it in one sentence (supports markdown).&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="396"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.last_12_months` appears to be unused"
-        errorLine1="    &lt;string name=&quot;last_12_months&quot;>Last 12 months&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="397"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.last_6_months` appears to be unused"
-        errorLine1="    &lt;string name=&quot;last_6_months&quot;>Last 6 months&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="398"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.last_4_weeks` appears to be unused"
-        errorLine1="    &lt;string name=&quot;last_4_weeks&quot;>Last 4 weeks&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="399"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.last_7_days` appears to be unused"
-        errorLine1="    &lt;string name=&quot;last_7_days&quot;>Last 7 days&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="400"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.expired` appears to be unused"
-        errorLine1="    &lt;string name=&quot;expired&quot;>Expired&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="404"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.authentication_succeeded` appears to be unused"
-        errorLine1="    &lt;string name=&quot;authentication_succeeded&quot;>Authentication successful!&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="405"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.authentication_failed` appears to be unused"
-        errorLine1="    &lt;string name=&quot;authentication_failed&quot;>Authentication failed.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="406"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.set_a_budget` appears to be unused"
-        errorLine1="    &lt;string name=&quot;set_a_budget&quot;>Set a budget&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="444"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.set_a_budget_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;set_a_budget_description&quot;>Fern Wallet not only helps you passively track your spending, but also empowers you to actively manage your financial future by setting and sticking to budgets.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="445"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.expenses_piechart_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;expenses_piechart_description&quot;>You can view your spending breakdown by category! Give it a try by tapping the gray/black Expenses button located just below your balance.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="446"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.review_fern_wallet` appears to be unused"
-        errorLine1="    &lt;string name=&quot;review_fern_wallet&quot;>Leave a review&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="448"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.review_fern_wallet_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;review_fern_wallet_description&quot;>Share your feedback with us! Help Fern Wallet improve by sharing feedback on GitHub. Compliments, suggestions, and constructive criticism are all welcome!&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="449"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.help_us_grow` appears to be unused"
-        errorLine1="    &lt;string name=&quot;help_us_grow&quot;>Help us grow! Your support allows us to invest more in development and improve the app for you. By sharing Fern Wallet, you not only bring joy to all contributors, but you also help a friend take control of their finances.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="450"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.share_with_friends` appears to be unused"
-        errorLine1="    &lt;string name=&quot;share_with_friends&quot;>Share with friends&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="451"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.make_a_report_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;make_a_report_description&quot;>Generate detailed reports to gain valuable insights into your income and spending. Filter your transactions by type, time period, category, accounts, amount, keywords, and more to better manage your finances.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="452"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.make_a_report` appears to be unused"
-        errorLine1="    &lt;string name=&quot;make_a_report&quot;>Generate a report&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="453"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.make_fern_wallet_better_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;make_fern_wallet_better_description&quot;>Do you want to help improve Fern Wallet? Share your feedback on GitHub!\nYour feedback is the key to implementing the features you need.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="454"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.we_need_your_help` appears to be unused"
-        errorLine1="    &lt;string name=&quot;we_need_your_help&quot;>We need your help!&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="455"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.we_need_your_help_description` appears to be unused"
-        errorLine1="    &lt;string name=&quot;we_need_your_help_description&quot;>We need your support to continue improving the app. Please share Fern Wallet with your friends and family. Your contributions will help us continue our mission.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="456"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.contribute` appears to be unused"
-        errorLine1="    &lt;string name=&quot;contribute&quot;>Contribute&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="459"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.adjust_balance` appears to be unused"
-        errorLine1="    &lt;string name=&quot;adjust_balance&quot;>Adjust balance&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="460"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.switch_to_offline_mode` appears to be unused"
-        errorLine1="    &lt;string name=&quot;switch_to_offline_mode&quot;>Switch to offline mode&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="496"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.experimental` appears to be unused"
-        errorLine1="    &lt;string name=&quot;experimental&quot;>Experimental&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="497"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.experimental_settings` appears to be unused"
-        errorLine1="    &lt;string name=&quot;experimental_settings&quot;>Experimental Settings&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="498"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.tech_stack` appears to be unused"
-        errorLine1="    &lt;string name=&quot;tech_stack&quot;>Tech Stack&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="521"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.error` appears to be unused"
-        errorLine1="    &lt;string name=&quot;error&quot;>Error&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="524"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.one_contribution` appears to be unused"
-        errorLine1="    &lt;string name=&quot;one_contribution&quot;>1 contribution&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="527"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.contributions_number` appears to be unused"
-        errorLine1="    &lt;string name=&quot;contributions_number&quot;>%1$s contributions&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="528"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.it_looks_like_that_you_are_enjoying` appears to be unused"
-        errorLine1="    &lt;string name=&quot;it_looks_like_that_you_are_enjoying&quot;>It looks like you\&apos;re enjoying Fern Wallet! Share ideas and report issues on GitHub to help make the app better.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="530"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.fern_community` appears to be unused"
-        errorLine1="    &lt;string name=&quot;fern_community&quot;>Fern Wallet on GitHub&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="531"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.join_now` appears to be unused"
-        errorLine1="    &lt;string name=&quot;join_now&quot;>Join now&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="532"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.it_looks_like_that_you_are_enjoying_telegram` appears to be unused"
-        errorLine1="    &lt;string name=&quot;it_looks_like_that_you_are_enjoying_telegram&quot;>It looks like you\&apos;re enjoying Fern Wallet! Share ideas and report issues on GitHub to help make the app better.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="533"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.cc_credit_cards` appears to be unused"
-        errorLine1="    &lt;string name=&quot;cc_credit_cards&quot;>Credit cards&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="615"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.appearance_preview` appears to be unused"
-        errorLine1="    &lt;string name=&quot;appearance_preview&quot;>Preview&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="863"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.appearance_reset_all_confirm` appears to be unused"
-        errorLine1="    &lt;string name=&quot;appearance_reset_all_confirm&quot;>Go back to the Fern preset and remove all custom colours, for light and dark?&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="872"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.backup_password_hide` appears to be unused"
-        errorLine1="    &lt;string name=&quot;backup_password_hide&quot;>Hide password&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1162"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.backup_export_working` appears to be unused"
-        errorLine1="    &lt;string name=&quot;backup_export_working&quot;>Saving the backup…&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1169"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.recent_searches_clear` appears to be unused"
-        errorLine1="    &lt;string name=&quot;recent_searches_clear&quot;>Clear recent searches&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1269"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.search_no_chips_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;search_no_chips_hint&quot;>Search by text, or narrow it down with the filters above.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1271"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.reports_amount_range_missing_rates` appears to be unused"
-        errorLine1="    &lt;string name=&quot;reports_amount_range_missing_rates&quot;>Left out of the amount range: no exchange rate for %1$s.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1285"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.insights_income` appears to be unused"
-        errorLine1="    &lt;string name=&quot;insights_income&quot;>Income&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1296"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.insights_expenses` appears to be unused"
-        errorLine1="    &lt;string name=&quot;insights_expenses&quot;>Expenses&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1297"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.insights_net` appears to be unused"
-        errorLine1="    &lt;string name=&quot;insights_net&quot;>Net&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1298"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.insights_empty` appears to be unused"
-        errorLine1="    &lt;string name=&quot;insights_empty&quot;>Add accounts and transactions, and your net worth shows here.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1323"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.bank_field_change` appears to be unused"
-        errorLine1="    &lt;string name=&quot;bank_field_change&quot;>Change bank&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="../shared/ui/core/src/main/res/values/strings.xml"
-            line="1485"
-            column="13"/>
-    </issue>
-
-    <issue
         id="UselessParent"
         message="This `LinearLayout` layout or its `LinearLayout` parent is unnecessary; transfer the `background` attribute to the other view"
         errorLine1="    &lt;LinearLayout"
@@ -3487,55 +2343,11 @@
     <issue
         id="TypographyEllipsis"
         message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;syncing_transactions&quot;>Menyinkronkan transaksi...&lt;/string>"
-        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-id/strings.xml"
-            line="17"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;syncing_transactions&quot;>Menyinkronkan transaksi...&lt;/string>"
-        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-in/strings.xml"
-            line="17"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;syncing_transactions&quot;>Sincronizando transações...&lt;/string>"
-        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-pt-rBR/strings.xml"
-            line="17"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
-        errorLine1="    &lt;string name=&quot;syncing_transactions&quot;>正在同步交易...&lt;/string>"
-        errorLine2="                                        ~~~~~~~~~">
-        <location
-            file="src/main/res/values-zh-rCN/strings.xml"
-            line="17"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="TypographyEllipsis"
-        message="Replace &quot;...&quot; with ellipsis character (…, &amp;#8230;) ?"
         errorLine1="    &lt;string name=&quot;download_email_file&quot;>Unduh file &quot;transactions_export...&quot; yang dilampirkan dalam email.&lt;/string>"
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-id/strings.xml"
-            line="59"
+            line="45"
             column="40"/>
     </issue>
 
@@ -3546,7 +2358,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-in/strings.xml"
-            line="59"
+            line="45"
             column="40"/>
     </issue>
 
@@ -3557,7 +2369,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-pt-rBR/strings.xml"
-            line="59"
+            line="45"
             column="40"/>
     </issue>
 
@@ -3568,7 +2380,7 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-id/strings.xml"
-            line="60"
+            line="46"
             column="52"/>
     </issue>
 
@@ -3579,7 +2391,7 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-in/strings.xml"
-            line="60"
+            line="46"
             column="52"/>
     </issue>
 
@@ -3590,7 +2402,7 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-pt-rBR/strings.xml"
-            line="60"
+            line="46"
             column="52"/>
     </issue>
 
@@ -3601,7 +2413,7 @@
         errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="61"
+            line="47"
             column="52"/>
     </issue>
 
@@ -3612,7 +2424,7 @@
         errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="99"
+            line="84"
             column="40"/>
     </issue>
 
@@ -3623,7 +2435,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values/strings.xml"
-            line="252"
+            line="216"
             column="42"/>
     </issue>
 
@@ -3634,7 +2446,7 @@
         errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-pl/strings.xml"
-            line="258"
+            line="221"
             column="47"/>
     </issue>
 
@@ -3645,7 +2457,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/res/values-pl/strings.xml"
-            line="422"
+            line="353"
             column="38"/>
     </issue>
 
