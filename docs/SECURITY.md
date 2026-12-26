@@ -150,7 +150,8 @@ secrets in the current tree.
 - **Security floors** for build and test tooling (`security-floors` in `gradle/libs.versions.toml`, with the advisory
   beside each). The plugins (AGP, Hilt, Paparazzi, CycloneDX, wrapper upgrade, lint) ask for older versions of Bouncy
   Castle, Guava, commons-io, commons-lang3, httpclient, jose4j, jdom2, FreeMarker and jsoup. The root
-  `build.gradle.kts` and `buildSrc` raise them; a floor never lowers a version. None of this is in the APK. Delete a
+  `build.gradle.kts` and `buildSrc` raise them; a floor never lowers a version. None of these is on the app's release classpath today (the rule would apply there
+  too, so check that when adding an app dependency). Delete a
   floor once nothing asks for less. Jackson has its own platform floor in the root build.
 - Not done, by decision: **Gradle dependency verification** (`verification-metadata.xml`) and **dependency
   locking**. Both are valuable but Dependabot doesn't update `verification-metadata.xml` or Gradle lockfiles, so every

@@ -38,15 +38,17 @@ moduleGraphAssert {
     )
 }
 
-// The same floors for every module's tool and test classpaths. A resolution rule, not constraints: a second
-// constraint on Guava conflicts with the variant constraint in fern.paparazzi. It only ever raises a version.
+// The same floors for every configuration in every module. None of these is on :app's release classpath today, but the
+// rule would apply there too. A resolution rule, not constraints: a second constraint on Guava conflicts with the
+// variant constraint in fern.paparazzi. It only ever raises a version.
 val securityFloors = libs.bundles.security.floors.get().associate { "${it.module}" to "${it.versionConstraint}" }
 allprojects {
     configurations.configureEach {
         resolutionStrategy.eachDependency {
             val floor = securityFloors["${requested.group}:${requested.name}"] ?: return@eachDependency
-            val asked = requested.version.orEmpty()
-            if (asked.isNotEmpty() && ModuleVersion.parse(asked) < ModuleVersion.parse(floor)) useVersion(floor)
+            // Empty and range versions don't parse and are left alone: whatever supplies the number is checked itself.
+            val asked = runCatching { ModuleVersion.parse(requested.version.orEmpty()) }.getOrNull()
+            if (asked != null && asked < ModuleVersion.parse(floor)) useVersion(floor)
         }
     }
 }

@@ -36,7 +36,7 @@ detekt = "1.23.8" # https://detekt.dev/docs/gettingstarted/gradle/
 [libraries]
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version = "9.5.0" }
 
-# Security floors for build and test tooling; nothing here ships in the app. A floor only raises a version that
+# Security floors for build and test tooling; none of these is in the app today. A floor only raises a version that
 # something else asks for. Jackson is for the CycloneDX and wrapper-upgrade plugins (GHSA-p6pp-m3f8-5c89,
 # GHSA-7hhh-6rmp-j9qf, GHSA-wv8q-qhhj-9h54, GHSA-cxp5-3px4-pw24); the rest are the `security-floors` bundle.
 build-classpath-jackson-bom = { module = "com.fasterxml.jackson:jackson-bom", version = "2.23.0" }
