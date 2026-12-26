@@ -218,8 +218,10 @@ data class FernCurrency(
             fiatCurrency = getDefaultFIATCurrency()
         )
 
-        fun getDecimalPlaces(assetCode: String): Int =
-            if (fromCode(assetCode) in CRYPTO) CRYPTO_DECIMAL else FIAT_DECIMAL
+        /** Without building a [FernCurrency], whose localized name costs a lookup: this runs for every amount shown. */
+        fun isCrypto(code: String): Boolean = CRYPTO.any { it.code == code }
+
+        fun getDecimalPlaces(assetCode: String): Int = if (isCrypto(assetCode)) CRYPTO_DECIMAL else FIAT_DECIMAL
     }
 
     constructor(fiatCurrency: Currency) : this(

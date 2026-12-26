@@ -58,6 +58,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -117,9 +119,11 @@ class HomeViewModel @Inject constructor(
     init {
         // e.g. a deleted transaction restored by Undo while Home is already showing.
         viewModelScope.launch {
-            dataObserver.writeEvents.collect { event ->
-                if (event is DataWriteEvent.TransactionsChanged) reload()
-            }
+            // Writes that arrive during a reload are answered by one more reload, not one each.
+            dataObserver.writeEvents
+                .filter { it is DataWriteEvent.TransactionsChanged }
+                .conflate()
+                .collect { reload() }
         }
     }
 
@@ -298,11 +302,7 @@ class HomeViewModel @Inject constructor(
     // -----------------------------------------------------------------------------------
     private suspend fun reload(
         timePeriod: TimePeriod = fernContext.selectedPeriod
-    ) {
-        // Before waiting for the lock: the next month-arrow tap counts from this one.
-        period = timePeriod
-        reloadLock.withLock { traceAsync("FernHomeReload") { reloadPipeline(timePeriod) } }
-    }
+    ) = reloadLock.withLock { traceAsync("FernHomeReload") { reloadPipeline(timePeriod) } }
 
     private suspend fun reloadPipeline(
         timePeriod: TimePeriod
@@ -311,13 +311,14 @@ class HomeViewModel @Inject constructor(
 
         currentTheme = settings.theme
         name = settings.name
+        period = timePeriod
 
         // This method is used to restore the theme when user imports locally backed up data
         fernContext.switchTheme(theme = settings.theme)
 
         Pair(
             settings,
-            timePeriod.toRange(
+            period.toRange(
                 startDateOfMonth = fernContext.startDayOfMonth,
                 timeConverter = timeConverter,
                 timeProvider = timeProvider
@@ -553,18 +554,20 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun onSelectNextMonth() {
-        val month = period.month
-        val year = period.year ?: dateNowUTC().year
-        val period = month?.incrementMonthPeriod(fernContext, 1L, year = year)
+        // The requested month, not the shown one, which waits for its data.
+        val requested = fernContext.selectedPeriod
+        val year = requested.year ?: dateNowUTC().year
+        val period = requested.month?.incrementMonthPeriod(fernContext, 1L, year = year)
         if (period != null) {
             setPeriod(period)
         }
     }
 
     private suspend fun onSelectPreviousMonth() {
-        val month = period.month
-        val year = period.year ?: dateNowUTC().year
-        val period = month?.incrementMonthPeriod(fernContext, -1L, year = year)
+        // The requested month, not the shown one, which waits for its data.
+        val requested = fernContext.selectedPeriod
+        val year = requested.year ?: dateNowUTC().year
+        val period = requested.month?.incrementMonthPeriod(fernContext, -1L, year = year)
         if (period != null) {
             setPeriod(period)
         }

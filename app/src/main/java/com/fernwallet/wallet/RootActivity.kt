@@ -52,6 +52,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.fernwallet.app.BuildConfig
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.CompositeDateValidator
+import com.google.android.material.datepicker.DateValidatorPointBackward
+import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
@@ -333,9 +337,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     private fun setupDatePicker() {
-        // Cancelling picks nothing. The bounds are unused.
-        fernContext.onShowDatePicker = { _,
-                _,
+        // Cancelling picks nothing.
+        fernContext.onShowDatePicker = { minDate,
+                maxDate,
                 initialDate,
                 onDatePicked ->
             val datePicker =
@@ -347,12 +351,23 @@ class RootActivity : AppCompatActivity(), RootScreen {
                             MaterialDatePicker.todayInUtcMilliseconds()
                         }
                     )
+                    .setCalendarConstraints(dateBounds(minDate, maxDate))
                     .build()
             datePicker.show(supportFragmentManager, "datePicker")
             datePicker.addOnPositiveButtonClickListener {
                 onDatePicked(LocalDate.ofEpochDay(it / MILLISECONDS_IN_DAY))
             }
         }
+    }
+
+    private fun dateBounds(minDate: LocalDate?, maxDate: LocalDate?): CalendarConstraints {
+        val validators = listOfNotNull(
+            minDate?.let { DateValidatorPointForward.from(it.toEpochDay() * MILLISECONDS_IN_DAY) },
+            maxDate?.let { DateValidatorPointBackward.before(it.toEpochDay() * MILLISECONDS_IN_DAY) },
+        )
+        return CalendarConstraints.Builder()
+            .setValidator(CompositeDateValidator.allOf(validators))
+            .build()
     }
 
     private fun setupTimePicker() {

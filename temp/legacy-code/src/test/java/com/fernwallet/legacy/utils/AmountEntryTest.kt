@@ -1,5 +1,6 @@
 package com.fernwallet.legacy.utils
 
+import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.ui.theme.modal.edit.amountAfterBackspace
 import com.fernwallet.wallet.ui.theme.modal.edit.formatExpression
 import com.fernwallet.wallet.ui.theme.modal.edit.formatForKeypad
@@ -42,6 +43,14 @@ class AmountEntryTest {
         formatInputAmount("USD", "-0.", "0") shouldBe "-0.0"
         formatInputAmount("USD", "-0.0", "5") shouldBe "-0.05"
         amountAfterBackspace("-0.5") shouldBe "-0."
+    }
+
+    @Test
+    fun `only crypto codes get crypto precision`() {
+        FernCurrency.getDecimalPlaces("BTC") shouldBe 18
+        listOf("USD", "", "not a code").forEach { FernCurrency.getDecimalPlaces(it) shouldBe 2 }
+        0.123456789.format("BTC") shouldBe "0.123456789"
+        0.123456789.format("USD") shouldBe "0.12"
     }
 
     @Test

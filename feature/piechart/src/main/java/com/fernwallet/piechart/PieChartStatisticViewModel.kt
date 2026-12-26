@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import com.fernwallet.base.legacy.SharedPrefs
 import com.fernwallet.base.legacy.Transaction
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.base.time.TimeConverter
@@ -38,7 +37,6 @@ class PieChartStatisticViewModel @Inject constructor(
     private val settingsDao: SettingsDao,
     private val fernContext: FernWalletCtx,
     private val pieChartAct: PieChartAct,
-    private val sharedPrefs: SharedPrefs,
     private val timeProvider: TimeProvider,
     private val timeConverter: TimeConverter,
     private val nav: Navigation,
@@ -203,11 +201,8 @@ class PieChartStatisticViewModel @Inject constructor(
         val baseCurrency = baseCurrency
         val range = periodValue.toRange(fernContext.startDayOfMonth, timeConverter, timeProvider)
 
-        val treatTransferAsIncExp =
-            sharedPrefs.getBoolean(
-                SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE,
-                false
-            ) && accountIdFilterList.isNotEmpty() && treatTransfersAsIncomeExpense
+        // The screen that opened the chart decides: the report has its own checkbox.
+        val treatTransferAsIncExp = accountIdFilterList.isNotEmpty() && treatTransfersAsIncomeExpense
 
         val pieChartActOutput = ioThread {
             pieChartAct(

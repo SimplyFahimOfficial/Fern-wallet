@@ -290,6 +290,7 @@ fun BoxWithConstraintsScope.BottomBar(
     }
 
     if (menuOnScreen) {
+        val closeLabel = stringResource(R.string.close)
         // The backdrop fades in place (it used to sweep the whole screen up) while the actions
         // fly out of the FAB, so the motion stays anchored to the button that opened it.
         Spacer(
@@ -297,7 +298,7 @@ fun BoxWithConstraintsScope.BottomBar(
                 .fillMaxSize()
                 .graphicsLayer { alpha = buttonsShown.value.coerceIn(0f, 1f) }
                 .background(UI.colors.pure.copy(alpha = 0.95f))
-                .clearAndSetSemantics {} // screen readers close the menu with the labelled Close button
+                .semantics { contentDescription = closeLabel } // a node here hides what's behind from screen readers
                 .clickableNoIndication(rememberInteractionSource()) {
                     // Tapping outside the actions closes the menu, like every other overlay.
                     expanded = false
