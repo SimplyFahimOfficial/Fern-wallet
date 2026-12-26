@@ -13,6 +13,7 @@ import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernPalette
 import com.fernwallet.design.system.appearance.LocalFernPalette
 import com.fernwallet.design.system.appearance.contentColor
+import com.fernwallet.design.system.appearance.controlBorder
 import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.appearance.resolve
 import com.fernwallet.design.system.colors.FernColors
@@ -80,7 +81,7 @@ private fun FernPalette.toColorScheme(): ColorScheme {
         onError = error.contentColor(),
         errorContainer = container(error),
         onErrorContainer = text,
-        outline = outline,
+        outline = controlBorder(),
         outlineVariant = lerp(outline, background, OutlineVariantMix),
         scrim = (if (isLight) FernColors.ExtraDarkGray else FernColors.ExtraLightGray).copy(alpha = ScrimAlpha),
         surfaceBright = elevated,
@@ -93,7 +94,7 @@ private fun FernPalette.toColorScheme(): ColorScheme {
     )
 }
 
-private const val DarkPrimaryLift = 0.4f
+internal const val DarkPrimaryLift = 0.4f
 private const val ContainerMix = 0.7f
 private const val OutlineVariantMix = 0.5f
 private const val ScrimAlpha = 0.8f

@@ -1,5 +1,8 @@
 package com.fernwallet.ui.logo
 
+import com.fernwallet.design.system.appearance.FernTheme
+import com.fernwallet.design.system.appearance.ColorToken
+import com.fernwallet.design.system.appearance.smallText
 import com.fernwallet.ui.sheet.FernSheet
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
@@ -240,7 +243,7 @@ private fun ErrorText(error: ImportError) {
         ).semantics { liveRegion = LiveRegionMode.Polite }.testTag("logo_url_error"),
         text = stringResource(error.message()),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
+        color = FernTheme.palette.smallText(ColorToken.Overdue),
     )
 }
 

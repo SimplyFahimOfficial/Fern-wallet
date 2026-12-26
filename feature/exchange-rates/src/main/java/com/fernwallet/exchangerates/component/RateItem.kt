@@ -24,6 +24,7 @@ import com.fernwallet.design.l1_buildingBlocks.SpacerWeight
 import com.fernwallet.exchangerates.data.RateUi
 import com.fernwallet.legacy.FernWalletComponentPreview
 import com.fernwallet.legacy.utils.format
+import com.fernwallet.legacy.utils.formatRate
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.components.DeleteButton
 import java.time.Instant
@@ -70,7 +71,7 @@ fun RateItem(
             RateColumn(
                 label = stringResource(R.string.exchange_rate_buy),
                 rate = rate.to,
-                value = rate.rate.format(currencyCode = rate.to)
+                value = formatRate(rate.rate)
             )
 
             if (onDelete != null) {

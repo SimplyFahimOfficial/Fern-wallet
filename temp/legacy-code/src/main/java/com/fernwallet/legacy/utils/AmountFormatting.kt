@@ -2,6 +2,8 @@ package com.fernwallet.legacy.utils
 
 import com.fernwallet.ui.amount.AmountFormat
 import com.fernwallet.wallet.domain.data.FernCurrency
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import kotlin.math.abs
@@ -23,6 +25,7 @@ fun String.amountToDouble(): Double {
 fun String.normalizeAmount(): String {
     return this.removeGroupingSeparator()
         .normalizeDecimalSeparator()
+        .replace('\u2212', '-') // the minus sign some locales print, e.g. sv-SE
 }
 
 fun String.normalizeExpression(): String {
@@ -63,6 +66,10 @@ fun Double.formatCrypto(): String =
     if (isFinite()) AmountFormat.crypto(AmountFormat.decimalOf(this, CryptoDecimals)) else formatFIAT()
 
 private const val CryptoDecimals = 9
+private const val MaxAmountDigits = 15
+
+/** An exchange rate as typed (up to 18 decimals, as for crypto): rounding to money's 2 shows small rates as 0.00. */
+fun formatRate(rate: Double): String = DecimalFormat("#,##0.00################").format(rate)
 
 // NaN and infinities have no BigDecimal; DecimalFormat prints them as it always did.
 private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)
@@ -72,7 +79,7 @@ fun shortenAmount(amount: Double): String = AmountFormat.compact(amount.toBigDec
 
 fun hasSignificantDecimalPart(number: Double): Boolean {
     // TODO: Review, might cause trouble when integrating crypto
-    val intPart = number.toInt()
+    val intPart = truncate(number)
     return abs(number - intPart) >= 0.009
 }
 
@@ -80,7 +87,7 @@ fun shouldShortAmount(amount: Double): Boolean {
     return abs(amount) >= N_100K
 }
 
-fun formatInt(number: Int): String {
+fun formatInt(number: BigDecimal): String {
     return DecimalFormat("#,###,###,###").format(number)
 }
 
@@ -127,19 +134,25 @@ fun formatInputAmount(
         .getOrNull(1)
     val decimalCount = decimalPartString?.length ?: 0
 
-    val amountDouble = newlyEnteredNumberString.amountToDoubleOrNull()
+    // BigDecimal, not Double or Int: large amounts must keep every digit.
+    val normalized = newlyEnteredNumberString.normalizeAmount()
+    val number = normalized.toBigDecimalOrNull()
+    // Amounts are stored as Double, so typing stops where it would start rounding.
+    val tooLong = newSymbol.isNotEmpty() && number != null && number.precision() > MaxAmountDigits
 
     val decimalCountOkay = FernCurrency.fromCode(currency)?.isCrypto == true ||
             decimalCount <= decimalCountMax
-    if (amountDouble != null && decimalCountOkay) {
-        val intPart = truncate(amountDouble).toInt()
+    if (number != null && decimalCountOkay && !tooLong) {
+        val intPart = number.setScale(0, RoundingMode.DOWN)
+        // The integer part of -0.5 is 0, which has no sign of its own.
+        val sign = if (normalized.startsWith("-") && intPart.signum() == 0) "-" else ""
         val decimalPartFormatted = if (decimalPartString != null) {
             "${localDecimalSeparator()}$decimalPartString"
         } else {
             ""
         }
 
-        return formatInt(intPart) + decimalPartFormatted
+        return sign + formatInt(intPart) + decimalPartFormatted
     }
 
     return null
@@ -151,7 +164,7 @@ So, this function append negative sign in that case
  */
 fun integerPartFormatted(value: Double): String {
     val preciseValue = value.toBigDecimal()
-    val formattedValue = DecimalFormat("###,###").format(preciseValue.toInt())
+    val formattedValue = DecimalFormat("###,###").format(preciseValue.setScale(0, RoundingMode.DOWN))
     return if (value > -1.0 && value < 0.0) {
         "-$formattedValue"
     } else {

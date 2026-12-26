@@ -22,9 +22,9 @@ import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletPreview
-import com.fernwallet.legacy.utils.amountToDoubleOrNull
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.formatInputAmount
+import com.fernwallet.legacy.utils.formatRate
 import com.fernwallet.legacy.utils.localDecimalSeparator
 import com.fernwallet.legacy.utils.normalizeExpression
 import com.fernwallet.ui.R
@@ -48,7 +48,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
       onCalculation: (Double) -> Unit
 ) {
     var expression by remember(id, initialAmount) {
-        mutableStateOf(initialAmount?.format(currency) ?: "")
+        mutableStateOf(initialAmount?.let { formatForKeypad(it, currency) } ?: "")
     }
 
     FernModal(
@@ -151,7 +151,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
                 ) {
                     val result = calculate(expression)
                     if (result != null) {
-                        expression = result.format(currency)
+                        expression = formatForKeypad(result, currency)
                     }
                 }
             },
@@ -192,32 +192,17 @@ fun Char.isOperator(): Boolean = when (this) {
     else -> false
 }
 
-private fun formatExpression(expression: String, currency: String): String {
-    var formattedExpression = expression
+// No currency means an exchange rate, which money's 2 decimals would round away.
+internal fun formatForKeypad(value: Double, currency: String): String =
+    if (currency.isEmpty()) formatRate(value) else value.format(currency)
 
-    expression
-        .split("(", ")", "÷", "×", "−", "+")
-        .ifEmpty {
-            // handle only number expression formatting
-            listOf(expression)
-        }
-        .forEach { part ->
-            val numberPart = part.amountToDoubleOrNull()
-            if (numberPart != null) {
-                val formattedPart = formatInputAmount(
-                    currency = currency,
-                    amount = part,
-                    newSymbol = ""
-                )
+// Each number is formatted where it stands: a text replace would also rewrite it inside other numbers.
+internal fun formatExpression(expression: String, currency: String): String =
+    NumberInExpression.replace(expression) { part ->
+        formatInputAmount(currency = currency, amount = part.value, newSymbol = "") ?: part.value
+    }
 
-                if (formattedPart != null) {
-                    formattedExpression = formattedExpression.replace(part, formattedPart)
-                }
-            }
-        }
-
-    return formattedExpression
-}
+private val NumberInExpression = Regex("[^()÷×−+]+")
 
 private fun calculate(expression: String): Double? {
     return try {

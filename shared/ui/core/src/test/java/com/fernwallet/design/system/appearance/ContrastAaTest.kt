@@ -3,7 +3,9 @@ package com.fernwallet.design.system.appearance
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import com.fernwallet.design.system.DarkPrimaryLift
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 
@@ -77,6 +79,25 @@ class ContrastAaTest {
     }
 
     @Test
+    fun `a label on the accent fill and a control border read in every preset and mode`() {
+        val failures = named.flatMap { preset ->
+            modes.flatMap { (mode, dark, amoled) ->
+                val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark, amoled)
+                val accent = palette[ColorToken.Accent]
+                val fill = if (palette.isLight) accent else lerp(accent, Color.White, DarkPrimaryLift)
+                val label = contrastRatio(fill, fill.contentColor())
+                val borders = listOf(ColorToken.Background, ColorToken.Card)
+                    .map { contrastRatio(palette.controlBorder(), palette[it]) }
+                listOfNotNull(
+                    "$preset $mode label: $label".takeIf { label < text },
+                    "$preset $mode border: $borders".takeIf { borders.any { it < graphic } },
+                )
+            }
+        }
+        failures shouldBe emptyList()
+    }
+
+    @Test
     fun `the selected tab reads as text and the unselected one as an icon`() {
         val failures = named.flatMap { preset ->
             modes.flatMap { (mode, dark, amoled) ->
@@ -93,9 +114,10 @@ class ContrastAaTest {
     }
 
     @Test
-    fun `only secondary text and the selected tab moved, nothing else of the shipped palettes`() {
+    fun `only the colours that failed contrast moved, nothing else of the shipped palettes`() {
         val fernLight = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
-        fernLight[ColorToken.Accent] shouldBe Color(0xFF13876A)
+        // Was 13876A: 4.28:1 under a button label.
+        fernLight[ColorToken.Accent] shouldBe Color(0xFF128266)
         fernLight[ColorToken.Income] shouldBe Color(0xFF14CC9E)
         fernLight[ColorToken.Overdue] shouldBe Color(0xFFFF4060)
         fernLight[ColorToken.Card] shouldBe Color(0xFFEFEEF0)
