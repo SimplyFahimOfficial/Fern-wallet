@@ -416,7 +416,7 @@ accessibility checks, the release smoke test on API 34 and 36, foss and play). N
 | # | Before the first tag | Owner | Needs |
 |---|---|---|---|
 | 1 | Device matrix, API 28, 31, 34 and 36, phone and tablet: install `main`'s APK, load a reference wallet, upgrade, check balances, planned payments, card statements and category and account icons; restore a backup both ways, and check the previous build refuses a new backup cleanly. | Repository owner | Devices |
-| 2 | Macrobenchmarks on a low-end device (about 2 GB RAM, Android 12) and a current phone, with and without battery saver: the three glass tiers against the budgets in plan section 11.1. Include a one-letter search on the seeded wallet (`InsightsAndSearchBenchmarks`). | Repository owner | Devices |
+| 2 | Macrobenchmarks (`benchmark/macro`) on a low-end device (about 2 GB RAM, Android 12) and a current phone, with and without battery saver: the three glass tiers against the budgets in plan section 11.1. Also run the search microbenchmarks (`InsightsAndSearchBenchmarks` in `benchmark/micro`). | Repository owner | Devices |
 | 3 | TalkBack and 200% font scale over the redesigned screens; keyboard and D-pad on the lens controls. | Repository owner | Device |
 | 4 | Lock, notification and privacy checklists; widgets on a real launcher (the compact widget's three buttons are spoken); the launcher shows exactly one icon and the picker switches between all four; share a backup to another app. | Repository owner | Device |
 | 5 | A real folder provider (Drive, Nextcloud, SD card) for automatic backups; the Keystore-wrapped password on hardware. | Repository owner | Device, account |
