@@ -24,6 +24,7 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.formatInputAmount
+import com.fernwallet.legacy.utils.formatRate
 import com.fernwallet.legacy.utils.localDecimalSeparator
 import com.fernwallet.legacy.utils.normalizeExpression
 import com.fernwallet.ui.R
@@ -47,7 +48,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
       onCalculation: (Double) -> Unit
 ) {
     var expression by remember(id, initialAmount) {
-        mutableStateOf(initialAmount?.format(currency) ?: "")
+        mutableStateOf(initialAmount?.let { formatForCalculator(it, currency) } ?: "")
     }
 
     FernModal(
@@ -150,7 +151,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
                 ) {
                     val result = calculate(expression)
                     if (result != null) {
-                        expression = result.format(currency)
+                        expression = formatForCalculator(result, currency)
                     }
                 }
             },
@@ -190,6 +191,10 @@ fun Char.isOperator(): Boolean = when (this) {
     '+', '−', '×', '÷' -> true
     else -> false
 }
+
+// No currency means an exchange rate, which money's 2 decimals would round away.
+internal fun formatForCalculator(value: Double, currency: String): String =
+    if (currency.isEmpty()) formatRate(value) else value.format(currency)
 
 // Each number is formatted where it stands: a text replace would also rewrite it inside other numbers.
 internal fun formatExpression(expression: String, currency: String): String =

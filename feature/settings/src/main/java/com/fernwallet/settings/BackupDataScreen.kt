@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.MinTextContrast
+import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.appearance.readableOn
 import com.fernwallet.design.system.appearance.smallText
 import com.fernwallet.legacy.rootScreen
@@ -26,7 +27,6 @@ import com.fernwallet.settings.backup.relativeTime
 import com.fernwallet.settings.backup.statusUi
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.Gray
-import com.fernwallet.wallet.ui.theme.Red
 import com.fernwallet.wallet.ui.theme.White
 import com.fernwallet.wallet.ui.theme.modal.DeleteModal
 import com.fernwallet.wallet.ui.theme.modal.ProgressModal
@@ -123,7 +123,7 @@ internal fun BoxWithConstraintsScope.BackupDataUi(
             SettingsRow(
                 icon = R.drawable.ic_delete,
                 title = stringResource(R.string.delete_all_user_data),
-                background = Red.readableOn(White, MinTextContrast),
+                background = FernTheme.palette[ColorToken.Overdue].readableOn(White, MinTextContrast),
                 contentColor = White,
                 onClick = { deleteAllDataModalVisible = true },
             )

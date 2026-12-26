@@ -3,7 +3,9 @@ package com.fernwallet.design.system.appearance
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import com.fernwallet.design.system.DarkPrimaryLift
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 
@@ -74,6 +76,25 @@ class ContrastAaTest {
         // On the light theme the fill colour fails as text (2.07:1 on white) and is darkened, not replaced.
         (contrastRatio(light[ColorToken.Income], light[ColorToken.Background]) < text) shouldBe true
         (light.smallText(ColorToken.Income).luminance() < light[ColorToken.Income].luminance()) shouldBe true
+    }
+
+    @Test
+    fun `a label on the accent fill and a control border read in every preset and mode`() {
+        val failures = named.flatMap { preset ->
+            modes.flatMap { (mode, dark, amoled) ->
+                val palette = AppearanceSettings.Default.withPreset(preset).resolve(dark, amoled)
+                val accent = palette[ColorToken.Accent]
+                val fill = if (palette.isLight) accent else lerp(accent, Color.White, DarkPrimaryLift)
+                val label = contrastRatio(fill, fill.contentColor())
+                val borders = listOf(ColorToken.Background, ColorToken.Card)
+                    .map { contrastRatio(palette.controlBorder(), palette[it]) }
+                listOfNotNull(
+                    "$preset $mode label: $label".takeIf { label < text },
+                    "$preset $mode border: $borders".takeIf { borders.any { it < graphic } },
+                )
+            }
+        }
+        failures shouldBe emptyList()
     }
 
     @Test

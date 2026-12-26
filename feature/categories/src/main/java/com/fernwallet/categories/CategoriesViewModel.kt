@@ -28,6 +28,7 @@ import com.fernwallet.wallet.domain.deprecated.logic.CategoryCreator
 import com.fernwallet.wallet.domain.deprecated.logic.model.CreateCategoryData
 import com.fernwallet.wallet.ui.theme.modal.edit.CategoryModalData
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.math.abs
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -37,6 +38,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+// Above the float residue of a sum, below the smallest crypto unit that matters.
+private const val ZeroBalance = 1e-9
 
 @Stable
 @HiltViewModel
@@ -239,7 +243,7 @@ class CategoriesViewModel @Inject constructor(
 
             SortOrder.BALANCE_AMOUNT -> categoryData.sortedByDescending {
                 it.monthlyBalance
-            }.partition { it.monthlyBalance.toInt() != 0 } // Partition into non-zero and zero lists
+            }.partition { abs(it.monthlyBalance) > ZeroBalance } // Partition into non-zero and zero lists
                 .let { (nonZero, zero) -> nonZero + zero }
 
             SortOrder.ALPHABETICAL -> categoryData.sortedBy {

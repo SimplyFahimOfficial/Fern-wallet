@@ -1,5 +1,6 @@
 package com.fernwallet.exchangerates.component
 
+import com.fernwallet.legacy.utils.formatRate
 import io.kotest.matchers.shouldBe
 import org.junit.After
 import org.junit.Before

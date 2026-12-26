@@ -19,6 +19,7 @@ class DuplicateTransactionTest {
             loanRecordId = UUID.randomUUID(),
             recurringRuleId = UUID.randomUUID(),
             paidFor = Instant.EPOCH,
+            dateTime = Instant.EPOCH,
         )
         val id = UUID.randomUUID()
         val at = Instant.ofEpochSecond(1)
@@ -30,5 +31,20 @@ class DuplicateTransactionTest {
             amount = original.amount,
             dateTime = at,
         )
+    }
+
+    @Test
+    fun `a duplicate of an unpaid item is still unpaid`() {
+        val unpaid = Transaction(
+            accountId = UUID.randomUUID(),
+            type = TransactionType.EXPENSE,
+            amount = BigDecimal.TEN,
+            dueDate = Instant.EPOCH,
+        )
+
+        val copy = unpaid.duplicated(UUID.randomUUID(), Instant.ofEpochSecond(1))
+
+        copy.dateTime shouldBe null
+        copy.dueDate shouldBe Instant.EPOCH
     }
 }

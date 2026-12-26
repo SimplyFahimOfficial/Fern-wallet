@@ -46,6 +46,13 @@ fun FernPalette.smallText(token: ColorToken): Color =
     listOf(ColorToken.Background, ColorToken.Card, ColorToken.Elevated)
         .fold(this[token]) { colour, surface -> colour.readableOn(this[surface], AaTextContrast) }
 
+/**
+ * The border of a field, checkbox or switch: the palette's outline, moved to 3:1 on the screen and on cards.
+ * Dividers keep the raw, fainter token.
+ */
+fun FernPalette.controlBorder(): Color =
+    this[ColorToken.Outline].readableOn(this[ColorToken.Background]).readableOn(this[ColorToken.Card])
+
 /** Accepts RRGGBB or AARRGGBB, with or without '#'. */
 fun parseHexColor(text: String): Color? {
     val hex = text.trim().removePrefix("#")

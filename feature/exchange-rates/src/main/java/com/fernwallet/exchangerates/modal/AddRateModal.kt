@@ -3,6 +3,7 @@ package com.fernwallet.exchangerates.modal
 import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.smallText
+import com.fernwallet.legacy.utils.formatRate
 import com.fernwallet.ui.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -88,7 +89,7 @@ fun BoxWithConstraintsScope.AddRateModal(
                     amountModalVisible = true
                 }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            text = "$baseCurrency-${toCurrency.text} = ${rate ?: "???"}",
+            text = "$baseCurrency-${toCurrency.text} = ${rate?.let(::formatRate) ?: "???"}",
             style = UI.typo.nH2.style(
                 color = FernTheme.palette.smallText(ColorToken.Upcoming),
                 textAlign = TextAlign.Center,

@@ -22,9 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletComponentPreview
-import com.fernwallet.legacy.utils.format
+import com.fernwallet.legacy.utils.formatRate
 import com.fernwallet.ui.R
-import com.fernwallet.wallet.domain.data.FernCurrency
 import com.fernwallet.wallet.ui.theme.Orange
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
@@ -104,7 +103,7 @@ fun CustomExchangeRateCard(
                 FernIcon(icon = R.drawable.ic_arrow_right, tint = Orange)
                 Text(
                     // "?" until the user enters a rate: there is no saved one.
-                    text = exchangeRate?.format(FernCurrency.getDecimalPlaces(toCurrencyCode)) ?: "?",
+                    text = exchangeRate?.let(::formatRate) ?: "?",
                     style = UI.typo.nB2.style(
                         fontWeight = FontWeight.ExtraBold,
                         color = Orange

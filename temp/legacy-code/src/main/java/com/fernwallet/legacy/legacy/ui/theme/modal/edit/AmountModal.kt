@@ -135,7 +135,7 @@ fun BoxWithConstraintsScope.AmountModal(
                         btnSize = 52.dp,
                         onClick = {
                             when {
-                                amount.firstOrNull() == '-' -> {
+                                amount.firstOrNull() == '-' || amount.firstOrNull() == '\u2212' -> {
                                     amount = amount.drop(1)
                                 }
 

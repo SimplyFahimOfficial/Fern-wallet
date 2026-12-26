@@ -298,7 +298,11 @@ class HomeViewModel @Inject constructor(
     // -----------------------------------------------------------------------------------
     private suspend fun reload(
         timePeriod: TimePeriod = fernContext.selectedPeriod
-    ) = reloadLock.withLock { traceAsync("FernHomeReload") { reloadPipeline(timePeriod) } }
+    ) {
+        // Before waiting for the lock: the next month-arrow tap counts from this one.
+        period = timePeriod
+        reloadLock.withLock { traceAsync("FernHomeReload") { reloadPipeline(timePeriod) } }
+    }
 
     private suspend fun reloadPipeline(
         timePeriod: TimePeriod
@@ -307,14 +311,13 @@ class HomeViewModel @Inject constructor(
 
         currentTheme = settings.theme
         name = settings.name
-        period = timePeriod
 
         // This method is used to restore the theme when user imports locally backed up data
         fernContext.switchTheme(theme = settings.theme)
 
         Pair(
             settings,
-            period.toRange(
+            timePeriod.toRange(
                 startDateOfMonth = fernContext.startDayOfMonth,
                 timeConverter = timeConverter,
                 timeProvider = timeProvider
