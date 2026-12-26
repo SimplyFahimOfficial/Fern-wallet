@@ -65,7 +65,7 @@ gh attestation verify FernWallet-<version>.apk --repo SimplyFahimOfficial/Fern-w
 
 ## 🔨 Build from source
 
-**Requirements:** JDK 21 (the build targets Java 17 bytecode) and Android SDK platform 37. The Gradle wrapper downloads Gradle 9.9.3.
+**Requirements:** JDK 21 (the build targets Java 17 bytecode) and Android SDK platform 37. The Gradle wrapper downloads Gradle 9.9.4.
 
 ```bash
 git clone https://github.com/SimplyFahimOfficial/Fern-wallet.git

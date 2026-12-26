@@ -1,3 +1,5 @@
+import java.lang.module.ModuleDescriptor.Version as ModuleVersion
+
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
 // Security floors for the build classpath of the root project, which subprojects inherit
@@ -6,7 +8,7 @@ buildscript {
     dependencies {
         classpath(platform(libs.build.classpath.jackson.bom))
         constraints {
-            classpath(libs.build.classpath.guava)
+            libs.bundles.security.floors.get().forEach { classpath(it) }
         }
     }
 }
@@ -34,6 +36,19 @@ moduleGraphAssert {
         ":shared:.* -X> :temp:.*",
         ":widget:(add-transaction|shared-base) -X> :temp:.*",
     )
+}
+
+// The same floors for every module's tool and test classpaths. A resolution rule, not constraints: a second
+// constraint on Guava conflicts with the variant constraint in fern.paparazzi. It only ever raises a version.
+val securityFloors = libs.bundles.security.floors.get().associate { "${it.module}" to "${it.versionConstraint}" }
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            val floor = securityFloors["${requested.group}:${requested.name}"] ?: return@eachDependency
+            val asked = requested.version.orEmpty()
+            if (asked.isNotEmpty() && ModuleVersion.parse(asked) < ModuleVersion.parse(floor)) useVersion(floor)
+        }
+    }
 }
 
 subprojects {
