@@ -46,11 +46,10 @@ import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletComponentPreview
-import com.fernwallet.legacy.utils.addKeyboardListener
+import com.fernwallet.legacy.utils.OnKeyboardVisibility
 import com.fernwallet.legacy.utils.densityScope
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.legacy.utils.keyboardOnlyWindowInsets
-import com.fernwallet.legacy.utils.onScreenStart
 import com.fernwallet.legacy.utils.toLowerCaseLocal
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.domain.data.FernCurrency
@@ -74,14 +73,11 @@ fun CurrencyPicker(
 
     onSelectedCurrencyChanged: (FernCurrency) -> Unit
 ) {
-    val rootView = LocalView.current
     var keyboardShown by remember { mutableStateOf(false) }
 
-    onScreenStart {
-        rootView.addKeyboardListener {
-            keyboardShown = it
-            onKeyboardShown(it)
-        }
+    OnKeyboardVisibility {
+        keyboardShown = it
+        onKeyboardShown(it)
     }
 
     // The keyboard's own animation, frame by frame (INT-07), not a timed chase after it.

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -89,6 +90,7 @@ fun WalletBalanceWidgetContent(
 @Composable
 fun RowScope.WidgetClickableItem(
     @DrawableRes image: Int,
+    contentDescription: String,
     onClick: () -> Unit,
 ) {
     Column(
@@ -100,7 +102,7 @@ fun RowScope.WidgetClickableItem(
         Image(
             modifier = GlanceModifier.size(52.dp),
             provider = ImageProvider(image),
-            contentDescription = null
+            contentDescription = contentDescription
         )
     }
 }
@@ -152,13 +154,17 @@ fun IncomeExpenseSection(
                 .background(ImageProvider(R.drawable.income_shape_widget_background)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(ImageProvider(R.drawable.ic_income_white), resources.getString((R.string.income)))
+            Image(
+                ImageProvider(R.drawable.ic_income_white),
+                resources.getString(R.string.income),
+                colorFilter = ColorFilter.tint(ColorProvider(Color.Black)), // white is 2:1 on the green pill
+            )
             Text(
                 text = "$income $currency",
                 style = TextStyle(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = ColorProvider(Color.White)
+                    color = ColorProvider(Color.Black)
                 )
             )
         }
@@ -204,6 +210,7 @@ fun ButtonsSection(
         buttons.forEach { (image, text) ->
             WidgetClickableItem(
                 image = image,
+                contentDescription = LocalContext.current.resources.getString(text),
                 onClick = {
                     when (text) {
                         R.string.income -> onIncomeClick()

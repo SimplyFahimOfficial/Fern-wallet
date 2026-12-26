@@ -49,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import com.fernwallet.design.system.appearance.FernTheme
+import com.fernwallet.design.system.appearance.ColorToken
+import com.fernwallet.design.system.appearance.smallText
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.ui.R
 import com.fernwallet.ui.component.dismissOnEscape
@@ -140,7 +143,7 @@ fun FernConfirmDialog(
             ) {
                 Text(
                     text = confirmLabel,
-                    color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified,
+                    color = if (destructive) FernTheme.palette.smallText(ColorToken.Overdue) else Color.Unspecified,
                 )
             }
         }

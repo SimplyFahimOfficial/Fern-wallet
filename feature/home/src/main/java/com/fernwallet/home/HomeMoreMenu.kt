@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import com.fernwallet.design.system.appearance.controlBorder
 import com.fernwallet.design.system.motion.pressScale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -480,7 +481,7 @@ private fun SearchButton(
             .padding(horizontal = 16.dp)
             .clip(UI.shapes.rFull)
             .background(UI.colors.pure)
-            .border(1.dp, FernTheme.palette[ColorToken.Outline], UI.shapes.rFull)
+            .border(1.dp, FernTheme.palette.controlBorder(), UI.shapes.rFull)
             .clickable {
                 onClick()
             },

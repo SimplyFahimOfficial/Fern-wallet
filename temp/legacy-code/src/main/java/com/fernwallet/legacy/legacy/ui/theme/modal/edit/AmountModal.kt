@@ -44,9 +44,7 @@ import com.fernwallet.domain.di.FeaturesEntryPoint
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.utils.amountToDouble
 import com.fernwallet.legacy.utils.amountToDoubleOrNull
-import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.formatInputAmount
-import com.fernwallet.legacy.utils.formatInt
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.legacy.utils.localDecimalSeparator
 import com.fernwallet.legacy.utils.onScreenStart
@@ -58,7 +56,6 @@ import com.fernwallet.wallet.ui.theme.modal.ModalPositiveButton
 import com.fernwallet.wallet.ui.theme.modal.modalPreviewActionRowHeight
 import dagger.hilt.android.EntryPointAccessors
 import java.util.UUID
-import kotlin.math.truncate
 import timber.log.Timber
 
 @SuppressLint("ComposeModifierMissing")
@@ -78,15 +75,7 @@ fun BoxWithConstraintsScope.AmountModal(
     onAmountChanged: (Double) -> Unit,
 ) {
     var amount by remember(id) {
-        mutableStateOf(
-            if (currency.isNotEmpty()) {
-                initialAmount?.takeIf { it != 0.0 }?.format(currency)
-                    ?: ""
-            } else {
-                initialAmount?.takeIf { it != 0.0 }?.format(decimalCountMax)
-                    ?: ""
-            }
-        )
+        mutableStateOf(initialAmount?.takeIf { it != 0.0 }?.let { formatForKeypad(it, currency) } ?: "")
     }
 
     var calculatorModalVisible by remember(id) {
@@ -137,7 +126,7 @@ fun BoxWithConstraintsScope.AmountModal(
                         btnSize = 52.dp,
                         onClick = {
                             when {
-                                amount.firstOrNull() == '-' -> {
+                                amount.firstOrNull() == '-' || amount.firstOrNull() == '\u2212' -> {
                                     amount = amount.drop(1)
                                 }
 
@@ -186,7 +175,7 @@ fun BoxWithConstraintsScope.AmountModal(
             calculatorModalVisible = false
         },
         onCalculation = {
-            amount = if (currency.isNotEmpty()) it.format(currency) else it.format(decimalCountMax)
+            amount = formatForKeypad(it, currency)
         }
     )
 }
@@ -222,6 +211,14 @@ fun AmountCurrency(
         Spacer(Modifier.weight(1f))
     }
 }
+
+// Deleting a digit never adds decimals, so there is no limit to enforce here.
+internal fun amountAfterBackspace(amount: String): String = formatInputAmount(
+    currency = "",
+    amount = amount.dropLast(1),
+    newSymbol = "",
+    decimalCountMax = Int.MAX_VALUE,
+) ?: ""
 
 @Composable
 fun AmountInput(
@@ -272,34 +269,11 @@ fun AmountInput(
                 firstInput = false
             } else {
                 if (amount.isNotEmpty()) {
-                    val formattedNumber = formatNumber(amount.dropLast(1))
-                    setAmount(formattedNumber ?: "")
+                    setAmount(amountAfterBackspace(amount))
                 }
             }
         }
     )
-}
-
-private fun formatNumber(number: String): String? {
-    val decimalPartString = number
-        .split(localDecimalSeparator())
-        .getOrNull(1)
-    val newDecimalCount = decimalPartString?.length ?: 0
-
-    val amountDouble = number.amountToDoubleOrNull()
-
-    if (newDecimalCount <= 2 && amountDouble != null) {
-        val intPart = truncate(amountDouble).toInt()
-        val decimalFormatted = if (decimalPartString != null) {
-            "${localDecimalSeparator()}$decimalPartString"
-        } else {
-            ""
-        }
-
-        return formatInt(intPart) + decimalFormatted
-    }
-
-    return null
 }
 
 @SuppressLint(

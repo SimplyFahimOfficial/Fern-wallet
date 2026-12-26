@@ -37,7 +37,9 @@ import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
 import com.fernwallet.ui.notice.LocalToaster
 import com.fernwallet.wallet.ui.theme.components.FernToolbar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Everything the Support screen can do. Plain lambdas keep the UI stateless and previewable. */
 @Immutable
@@ -78,8 +80,8 @@ fun SupportScreenImpl() {
         ActivityResultContracts.CreateDocument(SupportQrExport.MIME_TYPE)
     ) { uri ->
         if (uri != null) {
-            val saved = SupportQrExport.save(context, uri)
             scope.launch {
+                val saved = withContext(Dispatchers.IO) { SupportQrExport.save(context, uri) }
                 if (saved) toaster?.show(savedMessage) else toaster?.error(saveFailedMessage)
             }
         }

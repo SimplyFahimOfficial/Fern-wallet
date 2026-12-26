@@ -788,7 +788,7 @@ class EditTransactionViewModel @Inject constructor(
             val saved = savedOrReported(since) {
                 val id = UUID.randomUUID()
                 val copy = loadedTransaction()
-                    .copy(id = id, dateTime = timeProvider.utcNow())
+                    .duplicated(id, timeProvider.utcNow())
                     .toDomain(transactionMapper) ?: return@savedOrReported false
                 val tags = tagRepository.findByIds(transactionAssociatedTags)
                 transactionRunner.run {

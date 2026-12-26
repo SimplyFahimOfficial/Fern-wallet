@@ -689,8 +689,10 @@ private fun BoxWithConstraintsScope.UI(
         currency = "",
         initialAmount = customExchangeRateState.exchangeRate,
         dismiss = { exchangeRateAmountModalShown = false },
-        decimalCountMax = FernCurrency.getDecimalPlaces(
-            customExchangeRateState.toCurrencyCode ?: baseCurrency
+        // A rate needs more decimals than the money it converts to; 12 as on the rates screen.
+        decimalCountMax = maxOf(
+            FernCurrency.getDecimalPlaces(customExchangeRateState.toCurrencyCode ?: baseCurrency),
+            12,
         ),
         onAmountChanged = {
             onExchangeRateChange(it)

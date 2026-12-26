@@ -72,6 +72,8 @@ import com.fernwallet.ui.R
 import com.fernwallet.widget.balance.WalletBalanceWidgetReceiver
 import com.fernwallet.data.DataWriteEvent
 import com.fernwallet.ui.notice.NoticeController
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Stable
 @HiltViewModel
@@ -108,6 +110,9 @@ class HomeViewModel @Inject constructor(
     @Suppress("DEPRECATION") // the Flags overload needs API 33; this works on every supported version
     private val installStamp = appContext.packageManager
         .getPackageInfo(appContext.packageName, 0).lastUpdateTime
+
+    // Events and data writes both reload; one at a time, so an older run can't overwrite a newer one.
+    private val reloadLock = Mutex()
 
     init {
         // e.g. a deleted transaction restored by Undo while Home is already showing.
@@ -293,7 +298,11 @@ class HomeViewModel @Inject constructor(
     // -----------------------------------------------------------------------------------
     private suspend fun reload(
         timePeriod: TimePeriod = fernContext.selectedPeriod
-    ) = traceAsync("FernHomeReload") { reloadPipeline(timePeriod) }
+    ) {
+        // Before waiting for the lock: the next month-arrow tap counts from this one.
+        period = timePeriod
+        reloadLock.withLock { traceAsync("FernHomeReload") { reloadPipeline(timePeriod) } }
+    }
 
     private suspend fun reloadPipeline(
         timePeriod: TimePeriod
@@ -302,14 +311,13 @@ class HomeViewModel @Inject constructor(
 
         currentTheme = settings.theme
         name = settings.name
-        period = timePeriod
 
         // This method is used to restore the theme when user imports locally backed up data
         fernContext.switchTheme(theme = settings.theme)
 
         Pair(
             settings,
-            period.toRange(
+            timePeriod.toRange(
                 startDateOfMonth = fernContext.startDayOfMonth,
                 timeConverter = timeConverter,
                 timeProvider = timeProvider

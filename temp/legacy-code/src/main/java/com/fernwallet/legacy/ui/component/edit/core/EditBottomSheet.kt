@@ -62,14 +62,13 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.frp.test.TestingContext
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.fernWalletCtx
-import com.fernwallet.legacy.utils.addKeyboardListener
+import com.fernwallet.legacy.utils.OnKeyboardVisibility
 import com.fernwallet.legacy.utils.clickableNoIndication
 import com.fernwallet.legacy.utils.consumeClicks
 import com.fernwallet.legacy.utils.densityScope
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.legacy.utils.lerp
-import com.fernwallet.legacy.utils.onScreenStart
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.legacy.utils.rememberInteractionSource
 import com.fernwallet.ui.R
@@ -205,10 +204,8 @@ fun BoxWithConstraintsScope.EditBottomSheet(
     val rootView = LocalView.current
     var keyboardShown by remember { mutableStateOf(false) }
 
-    onScreenStart {
-        rootView.addKeyboardListener {
-            keyboardShown = it
-        }
+    OnKeyboardVisibility {
+        keyboardShown = it
     }
 
     // Followed frame by frame during the IME animation (see InsetsExt).
