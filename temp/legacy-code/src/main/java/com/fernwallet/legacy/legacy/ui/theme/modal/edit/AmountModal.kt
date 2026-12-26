@@ -44,7 +44,6 @@ import com.fernwallet.domain.di.FeaturesEntryPoint
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.utils.amountToDouble
 import com.fernwallet.legacy.utils.amountToDoubleOrNull
-import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.formatInputAmount
 import com.fernwallet.legacy.utils.hideKeyboard
 import com.fernwallet.legacy.utils.localDecimalSeparator
@@ -76,15 +75,7 @@ fun BoxWithConstraintsScope.AmountModal(
     onAmountChanged: (Double) -> Unit,
 ) {
     var amount by remember(id) {
-        mutableStateOf(
-            if (currency.isNotEmpty()) {
-                initialAmount?.takeIf { it != 0.0 }?.format(currency)
-                    ?: ""
-            } else {
-                initialAmount?.takeIf { it != 0.0 }?.format(decimalCountMax)
-                    ?: ""
-            }
-        )
+        mutableStateOf(initialAmount?.takeIf { it != 0.0 }?.let { formatForKeypad(it, currency) } ?: "")
     }
 
     var calculatorModalVisible by remember(id) {
@@ -184,7 +175,7 @@ fun BoxWithConstraintsScope.AmountModal(
             calculatorModalVisible = false
         },
         onCalculation = {
-            amount = if (currency.isNotEmpty()) it.format(currency) else it.format(decimalCountMax)
+            amount = formatForKeypad(it, currency)
         }
     )
 }

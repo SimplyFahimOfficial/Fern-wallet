@@ -2,7 +2,7 @@ package com.fernwallet.legacy.utils
 
 import com.fernwallet.wallet.ui.theme.modal.edit.amountAfterBackspace
 import com.fernwallet.wallet.ui.theme.modal.edit.formatExpression
-import com.fernwallet.wallet.ui.theme.modal.edit.formatForCalculator
+import com.fernwallet.wallet.ui.theme.modal.edit.formatForKeypad
 import io.kotest.matchers.shouldBe
 import org.junit.After
 import org.junit.Before
@@ -51,9 +51,10 @@ class AmountEntryTest {
 
     @Test
     fun `the calculator keeps an exchange rate's decimals`() {
-        formatForCalculator(0.000061, "") shouldBe "0.000061"
-        formatForCalculator(1.95583, "") shouldBe "1.95583"
-        formatForCalculator(1.95583, "USD") shouldBe "1.96"
+        formatForKeypad(0.000061, "") shouldBe "0.000061"
+        formatForKeypad(0.000000000000005, "") shouldBe "0.000000000000005"
+        formatForKeypad(1.95583, "") shouldBe "1.95583"
+        formatForKeypad(1.95583, "USD") shouldBe "1.96"
     }
 
     @Test

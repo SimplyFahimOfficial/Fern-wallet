@@ -68,8 +68,8 @@ fun Double.formatCrypto(): String =
 private const val CryptoDecimals = 9
 private const val MaxAmountDigits = 15
 
-/** An exchange rate as typed (up to 12 decimals): rounding to money's 2 shows small rates as 0.00. */
-fun formatRate(rate: Double): String = DecimalFormat("#,##0.00##########").format(rate)
+/** An exchange rate as typed (up to 18 decimals, as for crypto): rounding to money's 2 shows small rates as 0.00. */
+fun formatRate(rate: Double): String = DecimalFormat("#,##0.00################").format(rate)
 
 // NaN and infinities have no BigDecimal; DecimalFormat prints them as it always did.
 private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)

@@ -48,7 +48,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
       onCalculation: (Double) -> Unit
 ) {
     var expression by remember(id, initialAmount) {
-        mutableStateOf(initialAmount?.let { formatForCalculator(it, currency) } ?: "")
+        mutableStateOf(initialAmount?.let { formatForKeypad(it, currency) } ?: "")
     }
 
     FernModal(
@@ -151,7 +151,7 @@ fun BoxWithConstraintsScope.CalculatorModal(
                 ) {
                     val result = calculate(expression)
                     if (result != null) {
-                        expression = formatForCalculator(result, currency)
+                        expression = formatForKeypad(result, currency)
                     }
                 }
             },
@@ -193,7 +193,7 @@ fun Char.isOperator(): Boolean = when (this) {
 }
 
 // No currency means an exchange rate, which money's 2 decimals would round away.
-internal fun formatForCalculator(value: Double, currency: String): String =
+internal fun formatForKeypad(value: Double, currency: String): String =
     if (currency.isEmpty()) formatRate(value) else value.format(currency)
 
 // Each number is formatted where it stands: a text replace would also rewrite it inside other numbers.
