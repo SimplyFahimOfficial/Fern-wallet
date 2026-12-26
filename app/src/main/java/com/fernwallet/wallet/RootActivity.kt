@@ -333,8 +333,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     private fun setupDatePicker() {
-        fernContext.onShowDatePicker = { minDate,
-                maxDate,
+        // Cancelling picks nothing. The bounds are unused.
+        fernContext.onShowDatePicker = { _,
+                _,
                 initialDate,
                 onDatePicked ->
             val datePicker =
@@ -350,24 +351,6 @@ class RootActivity : AppCompatActivity(), RootScreen {
             datePicker.show(supportFragmentManager, "datePicker")
             datePicker.addOnPositiveButtonClickListener {
                 onDatePicked(LocalDate.ofEpochDay(it / MILLISECONDS_IN_DAY))
-            }
-
-            if (minDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(minDate)
-                }
-            }
-
-            if (maxDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(maxDate)
-                }
-            }
-
-            if (initialDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(initialDate)
-                }
             }
         }
     }

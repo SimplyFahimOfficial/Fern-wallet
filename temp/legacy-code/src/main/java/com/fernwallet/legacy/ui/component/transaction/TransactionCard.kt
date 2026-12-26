@@ -653,7 +653,7 @@ private fun TransferHeader(
         },
         toName = {
             TransferAccountName(
-                name = toAccount?.name.toString(),
+                name = toAccount?.name ?: stringResource(R.string.deleted),
                 color = toContrast,
                 tag = "transfer_to_name",
             )

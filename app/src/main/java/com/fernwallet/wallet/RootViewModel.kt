@@ -266,8 +266,8 @@ class RootViewModel @Inject constructor(
         if (fresh) acceptPlannedRequest(intent)
         if (!(fresh && handleSpecialStart(intent))) {
             nav.navigateTo(MainScreen)
-            scheduleReminders()
         }
+        scheduleReminders() // also when a shortcut, widget or tile opened the editor
     }
 
     private fun handleSpecialStart(intent: Intent): Boolean {

@@ -2,6 +2,7 @@ package com.fernwallet.importdata.csvimport
 
 import android.content.Context
 import android.net.Uri
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -65,6 +66,9 @@ class ImportViewModel @Inject constructor(
     private val _importProgressPercent = MutableLiveData<Int>()
     val importProgressPercent = _importProgressPercent.asLiveData()
 
+    private val _restoredBackup = MutableLiveData(false)
+    val restoredBackup: LiveData<Boolean> = _restoredBackup
+
     private val _importResult = MutableLiveData<ImportResult>()
     val importResult = _importResult.asLiveData()
 
@@ -127,6 +131,7 @@ class ImportViewModel @Inject constructor(
                 _importStep.value = ImportStep.LOADING
 
                 val isCsv = hasCSVExtension(context, fileUri)
+                _restoredBackup.value = !isCsv
                 val result = if (isCsv) {
                     restoreCSVFile(fileUri = fileUri, importType = importType)
                 } else {

@@ -217,8 +217,7 @@ class PieChartStatisticViewModel @Inject constructor(
                     type = type,
                     accountIdFilterList = accountIdFilterList,
                     treatTransferAsIncExp = treatTransferAsIncExp,
-                    existingTransactions = transactions,
-                    showAccountTransfersCategory = accountIdFilterList.isNotEmpty()
+                    existingTransactions = transactions
                 )
             )
         }

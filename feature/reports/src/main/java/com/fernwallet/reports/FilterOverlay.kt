@@ -227,7 +227,7 @@ fun BoxWithConstraintsScope.FilterOverlay(
                 filter = localFilter,
                 onShowPeriodChooserModal = {
                     choosePeriodModal = ChoosePeriodModalData(
-                        period = filter?.period ?: fernContext.selectedPeriod
+                        period = localFilter?.period ?: fernContext.selectedPeriod
                     )
                 }
             )
@@ -342,8 +342,8 @@ fun BoxWithConstraintsScope.FilterOverlay(
     }
 
     val minAmountModalId = remember(
-        nonNullFilter(filter).id,
-        nonNullFilter(filter).minAmount
+        nonNullFilter(localFilter).id,
+        nonNullFilter(localFilter).minAmount
     ) {
         UUID.randomUUID()
     }
@@ -351,7 +351,7 @@ fun BoxWithConstraintsScope.FilterOverlay(
         id = minAmountModalId,
         visible = minAmountModalShown,
         currency = baseCurrency,
-        initialAmount = filter?.minAmount?.takeIf { it > 0 },
+        initialAmount = localFilter?.minAmount?.takeIf { it > 0 },
         dismiss = {
             minAmountModalShown = false
         }
@@ -371,7 +371,7 @@ fun BoxWithConstraintsScope.FilterOverlay(
         id = maxAmountModalId,
         visible = maxAmountModalShown,
         currency = baseCurrency,
-        initialAmount = filter?.maxAmount?.takeIf { it > 0 },
+        initialAmount = localFilter?.maxAmount?.takeIf { it > 0 },
         dismiss = {
             maxAmountModalShown = false
         }
