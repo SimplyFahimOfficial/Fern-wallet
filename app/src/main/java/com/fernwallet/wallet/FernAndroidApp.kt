@@ -3,6 +3,7 @@ package com.fernwallet.wallet
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import androidx.work.WorkManager
 import com.fernwallet.app.BuildConfig
 import com.fernwallet.base.di.AppCoroutineScope
 import com.fernwallet.base.legacy.appContext
@@ -52,7 +53,7 @@ class FernAndroidApp : Application(), Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(LegacyWorkerNameFactory(workerFactory))
+            .setWorkerFactory(workerFactory)
             .build()
 
     override fun onCreate() {
@@ -64,6 +65,9 @@ class FernAndroidApp : Application(), Configuration.Provider {
         super.onCreate()
         appContext = this
         OfflineImages.install(this) // INTERNET exists for the logo import only: images never load from an address
+        // Here, not in a coroutine: WorkManager runs requests in order, so this is ahead of every scheduler.
+        // shortcut: for test builds from before the package rename only; delete once none is left.
+        cancelRetiredWork(WorkManager.getInstance(this))
 
         // PERF-05: Room reports a write once it's committed, whichever code path made it (loans, card
         // payments, imports, planned payments...), so the balance widget no longer depends on each

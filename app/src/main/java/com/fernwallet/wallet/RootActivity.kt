@@ -91,6 +91,7 @@ import com.fernwallet.navigation.ScreenViewModelStores
 import com.fernwallet.ui.CenteredContentColumn
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.ProvideAmountPrivacy
+import com.fernwallet.ui.notice.LocalToaster
 import com.fernwallet.ui.notice.NoticeController
 import com.fernwallet.ui.notice.NoticeHost
 import com.fernwallet.ui.time.TimeFormatter
@@ -273,6 +274,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         ProvideAmountPrivacy(hideBalance = hides.first, hideIncome = hides.second) {
         CompositionLocalProvider(
             LocalAccountMediaStore provides accountMediaStore,
+            LocalToaster provides toaster,
             LocalAccountColorsInTransactions provides (accountColors == true),
             LocalCompactTransactionRows provides (compactRows == true),
             content = content,
@@ -607,11 +609,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
         } catch (e: ActivityNotFoundException) {
             Timber.w(e, "No app can open URL")
             copyToClipboard(label = url, text = url, showToast = false)
-            Toast.makeText(
-                this,
-                getString(R.string.no_app_to_open_link, url),
-                Toast.LENGTH_LONG
-            ).show()
+            lifecycleScope.launch { toaster.error(R.string.no_app_to_open_link, url) }
         }
     }
 
@@ -642,11 +640,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
             if (upiId.isNotBlank()) {
                 copyToClipboard(label = upiId, text = upiId, showToast = false)
             }
-            Toast.makeText(
-                this,
-                getString(R.string.support_no_upi_app),
-                Toast.LENGTH_LONG
-            ).show()
+            lifecycleScope.launch { toaster.error(R.string.support_no_upi_app) }
         }
     }
 
@@ -659,8 +653,9 @@ class RootActivity : AppCompatActivity(), RootScreen {
         clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
         // Android 13+ shows its own clipboard confirmation.
         if (showToast && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, getString(R.string.copied_to_clipboard, text), Toast.LENGTH_SHORT)
-                .show()
+            lifecycleScope.launch {
+                toaster.show(getString(R.string.copied_to_clipboard, text), Toast.LENGTH_SHORT)
+            }
         }
     }
 

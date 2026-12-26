@@ -19,14 +19,9 @@ def lit(*words: str) -> list[str]:
     return [re.escape(w) for w in words]
 
 
-COMPONENT = (
-    r"com\.ivy\.(?:wallet\.(?:Launcher(?:Default|Mono|Graphite|Midnight)|PaymentTileService)"
-    r"|widget\.(?:transaction\.AddTransactionWidget(?:Compact)?|balance\.WalletBalanceWidgetReceiver))"
-)
-WORKER = (
+RETIRED_WORKER = (
     r"com\.ivy\.(?:data\.backup\.auto\.AutoBackupWorker"
-    r"|wallet\.domain\.deprecated\.logic\.notification\.(?:CreditCardReminderWorker|TransactionReminderWorker)"
-    r"|widget\.balance\.WalletBalanceWidgetWorker)"
+    r"|wallet\.domain\.deprecated\.logic\.notification\.(?:CreditCardReminderWorker|TransactionReminderWorker))"
 )
 UPSTREAM_URL = r"github\.com/Ivy-Apps/ivy-wallet(?:/graphs/contributors)?"
 PRESET = r"AppearancePreset\.Ivy|preset=Ivy"
@@ -34,18 +29,8 @@ LEGACY_STORAGE = lit("ivywallet.db", "ivy_wallet_datastore_v1", "ivy_wallet_pref
 
 # path -> (reason, [exact wording]). Order matters: the first regex that matches removes the text.
 EXCEPTIONS: dict[str, tuple[str, list[str]]] = {
-    # Compatibility: Android stores these by class name (docs/Package-Identity.md).
-    "app/src/main/AndroidManifest.xml": ("launcher aliases, widgets, tile", [COMPONENT, *lit("com.ivy.* shims")]),
-    "app/src/main/java/com/ivy/wallet/PaymentTileService.kt": ("tile shim", lit("package com.ivy.wallet")),
-    "widget/add-transaction/src/main/java/com/ivy/widget/transaction/LegacyAddTransactionWidgets.kt": (
-        "widget shims", lit("package com.ivy.widget.transaction")),
-    "widget/balance/src/main/java/com/ivy/widget/balance/WalletBalanceWidgetReceiver.kt": (
-        "widget shim", lit("package com.ivy.widget.balance")),
-    "widget/balance/src/main/java/com/fernwallet/widget/balance/WalletBalanceWidget.kt": ("legacy widget ids", [COMPONENT]),
-    "app/src/main/java/com/fernwallet/wallet/LegacyWorkerNames.kt": ("WorkManager mapping", [WORKER, *lit("`com.ivy` names")]),
-    "shared/base/src/main/java/com/fernwallet/base/legacy/WidgetRefresh.kt": ("legacy widget receivers", [COMPONENT, *lit("`com.ivy` receivers")]),
-    "shared/domain/src/main/java/com/fernwallet/domain/appicon/AppIcon.kt": ("launcher alias ids", [COMPONENT, *lit("`com.ivy.wallet` prefix")]),
-    ".github/apk-policy.json": ("policy for the shims", [COMPONENT]),
+    "app/src/main/java/com/fernwallet/wallet/RetiredWork.kt": ("cancels jobs of retired classes", [RETIRED_WORKER]),
+    "app/src/test/java/com/fernwallet/wallet/RetiredWorkTest.kt": ("retired job test", [RETIRED_WORKER]),
     "shared/base/src/main/java/com/fernwallet/base/storage/StorageIdentity.kt": ("legacy storage names to migrate", [*LEGACY_STORAGE, "Ivy Wallet"]),
     "temp/legacy-code/src/main/java/com/fernwallet/legacy/LogoutLogic.kt": ("legacy file wipe", lit("datastore/ivy_wallet.preferences_pb")),
     # Persisted preference value `preset=Ivy`, shown as "Violet".
@@ -64,7 +49,7 @@ EXCEPTIONS: dict[str, tuple[str, list[str]]] = {
     # Attribution, licence and history.
     "shared/base/src/main/java/com/fernwallet/base/links/AppLinks.kt": ("upstream repository link", [UPSTREAM_URL, "IVY_WALLET_REPOSITORY", "Ivy Wallet"]),
     "feature/attributions/src/main/java/com/fernwallet/attributions/AttributionsProvider.kt": ("credits screen", ["Ivy Wallet by Ivy Apps", "IVY_WALLET_REPOSITORY"]),
-    "README.md": ("acknowledgement and import guide", [UPSTREAM_URL, "Ivy Wallet", "Ivy Apps", r"a few `com\.ivy\.\*` compatibility classes"]),
+    "README.md": ("acknowledgement and import guide", [UPSTREAM_URL, "Ivy Wallet", "Ivy Apps"]),
     "CONTRIBUTING.md": ("fork notice", [r"github\.com/Ivy-Apps/ivy-wallet", "Ivy Wallet"]),
     "PRIVACY.md": ("removed upstream SDKs", ["Ivy Wallet"]),
     "ICON_LICENSES.md": ("icon provenance", ["Ivy Wallet"]),
@@ -80,7 +65,7 @@ EXCEPTIONS: dict[str, tuple[str, list[str]]] = {
     "CHANGELOG.md": ("history of the fork", [
         "Ivy Wallet", *lit("`com.ivy.*` packages", "`Ivy*` classes", '"Ivy Classic"', "`IvyMotion`", "Fern and Ivy `#939199`", "Ivy's Telegram")]),
     "docs/Package-Identity.md": ("migration record: before and after names", [
-        r"com\.ivy\.(?:wallet|widget|data)(?:\.[\w*{},]+)*", r"com\.ivy\.\*", "`com.ivy` names", r"ivy\.wallet\.intent\.action\.add_transaction",
+        r"com\.ivy\.(?:wallet|widget|data)(?:\.[\w*{},]+)*", r"com\.ivy\.\*", r"ivy\.wallet\.intent\.action\.add_transaction",
         r"ivy\.automate\.\*", r"`ivy\.\*`", r"`Ivy\*`", "`IvyTheme`", "`IvyTypography`", '"Ivy" colour', "`IvyExplicit`", "`Ivy-Apps`",
         "com.github.Ivy-Apps", "Ivy Apps", "Ivy Wallet", "Ivy publishing", PRESET, "`Ivy`", r"ivy_wallet_datastore_v1\.preferences_pb", r"ivy_wallet_prefs\.xml", r"ivywallet\.db", r"ivy_wallet\.preferences_pb",
         "IVY7834!DEbug", "ivy-widget"]),
@@ -90,21 +75,14 @@ EXCEPTIONS: dict[str, tuple[str, list[str]]] = {
     "temp/legacy-code/src/test/java/com/fernwallet/wallet/domain/deprecated/logic/csv/CSVMapperTest.kt": ("Ivy export test", lit("an old Ivy export")),
     "shared/data/core/src/androidTest/java/com/fernwallet/data/db/FernRoomDatabaseMigrationTest.kt": ("old Ivy schema versions", lit("Ivy Wallet versions")),
     # Tests that pin one legacy identity each.
-    "app/src/test/java/com/fernwallet/wallet/ComponentIdentitiesTest.kt": ("legacy components", [COMPONENT]),
-    "app/src/test/java/com/fernwallet/wallet/LegacyWorkerNamesTest.kt": ("legacy workers", [WORKER, *lit("`com.ivy` worker")]),
-    "app/src/test/java/com/fernwallet/wallet/WidgetRefreshTest.kt": ("legacy widgets", [COMPONENT]),
     "app/src/test/java/com/fernwallet/wallet/StorageMigrationTest.kt": ("persisted preset", [PRESET]),
-    "shared/ui/ui-tests/src/test/java/com/fernwallet/uitests/AddTransactionWidgetsTest.kt": ("legacy widgets", [COMPONENT]),
-    "shared/ui/ui-tests/src/test/java/com/fernwallet/uitests/BalanceWidgetRenderTest.kt": ("legacy widget", [COMPONENT]),
     "shared/ui/core/src/test/java/com/fernwallet/design/system/appearance/AppearanceTest.kt": ("persisted preset", [PRESET]),
     "feature/settings/src/test/java/com/fernwallet/settings/appearance/AppearanceViewModelTest.kt": ("persisted preset", [PRESET]),
     "shared/base/src/test/java/com/fernwallet/base/links/SupportDestinationsTest.kt": ("no upstream link in support links", lit('"Ivy-Apps"')),
     "scripts/ci/tests/test_deprecations.py": ("a removed name stays removed", lit("IvyWalletDataStore")),
     "scripts/ci/tests/test_import_steps.py": ("no Ivy text in import steps", lit("(?i)ivy")),
     "scripts/ci/tests/test_storage_names.py": ("storage names", lit(r"ivywallet\.db", "ivy_wallet_datastore_v1", "ivy_wallet_prefs")),
-    "scripts/ci/tests/test_widget_refresh.py": ("legacy widgets", [*lit("`com.ivy`"), r"com\\\.ivy\\\.widget"]),
 }
-SHIMS = {p for p in EXCEPTIONS if "/src/main/java/com/ivy/" in p}
 
 
 def git(root: pathlib.Path, *args: str) -> list[str]:
@@ -147,14 +125,11 @@ class LegacyBrandingTest(unittest.TestCase):
         bad = [f"{p}: {l.strip()[:160]}" for p, l in hits() if not allowed(p, l)]
         self.assertEqual([], bad, "unreviewed legacy branding; rename it or pin a documented exception")
 
-    def test_no_ivy_file_names_outside_the_compatibility_shims(self):
-        self.assertEqual([], [f for f in file_names() if f not in SHIMS])
+    def test_no_ivy_file_names(self):
+        self.assertEqual([], file_names())
 
     def test_every_exception_is_needed_and_distinct(self):
         self.assertEqual([], redundant(hits()), "exception matches nothing, or only what another one covers; delete it")
-
-    def test_every_shim_file_exists(self):
-        self.assertEqual([], [p for p in SHIMS if not (ROOT / p).is_file()])
 
 
 class MatcherTest(unittest.TestCase):
@@ -164,7 +139,7 @@ class MatcherTest(unittest.TestCase):
         old = "Kotlin sources keep the `com.ivy.*` packages so upstream fixes stay easy to apply."
         self.assertFalse(allowed("README.md", old))
         self.assertTrue(allowed("README.md", "a fork of [**Ivy Wallet**](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps Ltd"))
-        self.assertTrue(allowed("README.md", "a few `com.ivy.*` compatibility classes keep widgets working"))
+        self.assertFalse(allowed("README.md", "a few `com.ivy.*` compatibility classes keep widgets working"))
 
     def test_old_architecture_labels_cannot_come_back(self):
         self.assertFalse(allowed("docs/FERN_WALLET_MASTER_PLAN.md", '| Ivy legacy | `temp/legacy-code` |'))

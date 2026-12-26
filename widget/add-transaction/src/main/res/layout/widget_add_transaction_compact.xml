@@ -28,6 +28,7 @@
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="48dp"
+            android:contentDescription="@string/income"
             android:src="@drawable/ic_widget_income" />
 
 
@@ -36,6 +37,7 @@
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="48dp"
+            android:contentDescription="@string/expense"
             android:src="@drawable/ic_widget_expense" />
 
 
@@ -44,6 +46,7 @@
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="48dp"
+            android:contentDescription="@string/transfer"
             android:src="@drawable/ic_widget_transfer" />
     </LinearLayout>
 
