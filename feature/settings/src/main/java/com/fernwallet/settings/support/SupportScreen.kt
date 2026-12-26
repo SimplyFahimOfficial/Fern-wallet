@@ -1,6 +1,5 @@
 package com.fernwallet.settings.support
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -18,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,7 +35,9 @@ import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.rootScreen
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
+import com.fernwallet.ui.notice.LocalToaster
 import com.fernwallet.wallet.ui.theme.components.FernToolbar
+import kotlinx.coroutines.launch
 
 /** Everything the Support screen can do. Plain lambdas keep the UI stateless and previewable. */
 @Immutable
@@ -60,6 +62,8 @@ fun SupportScreenImpl() {
     val nav = navigation()
     val rootScreen = rootScreen()
     val context = LocalContext.current
+    val toaster = LocalToaster.current
+    val scope = rememberCoroutineScope()
     val savedMessage = stringResource(R.string.support_qr_saved)
     val saveFailedMessage = stringResource(R.string.support_qr_save_failed)
     val shareFailedMessage = stringResource(R.string.support_share_qr_failed)
@@ -75,7 +79,9 @@ fun SupportScreenImpl() {
     ) { uri ->
         if (uri != null) {
             val saved = SupportQrExport.save(context, uri)
-            Toast.makeText(context, if (saved) savedMessage else saveFailedMessage, Toast.LENGTH_SHORT).show()
+            scope.launch {
+                if (saved) toaster?.show(savedMessage) else toaster?.error(saveFailedMessage)
+            }
         }
     }
 
@@ -89,7 +95,7 @@ fun SupportScreenImpl() {
             onOpenUpiApp = { rootScreen.openUpiPayment(SupportDestinations.upiPaymentUri()) },
             onShareQr = {
                 if (!SupportQrExport.share(context, shareTitle, shareText)) {
-                    Toast.makeText(context, shareFailedMessage, Toast.LENGTH_SHORT).show()
+                    scope.launch { toaster?.error(shareFailedMessage) }
                 }
             },
             onSaveQr = { saveLauncher.launch(SupportQrExport.FILE_NAME) },

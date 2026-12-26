@@ -78,6 +78,7 @@ paparazzi-plugin = { module = "app.cash.paparazzi:paparazzi-gradle-plugin", vers
 paparazzi = { module = "app.cash.paparazzi:paparazzi", version.ref = "paparazzi" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-junit4-accessibility = { module = "androidx.compose.ui:ui-test-junit4-accessibility" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 google-testparameterinjector = { module = "com.google.testparameterinjector:test-parameter-injector", version = "1.25" }
 

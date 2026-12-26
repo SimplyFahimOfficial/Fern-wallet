@@ -5,6 +5,29 @@ Release notes for published builds are generated on the
 
 ## Unreleased
 
+### Before you update (release notes)
+- **A restore merges.** It adds to your wallet; items with the same ID and the settings in the backup replace yours. A
+  copy is saved first when the wallet has data, so you can undo.
+- **Loan totals can change.** A record in a currency with no exchange rate is now left out and named, instead of being
+  counted one for one.
+- **Downgrading is not supported.** Once this version has opened your data, an older build can't.
+- **The internet is used for one thing:** importing a logo from a website, when you tap Fetch. Nothing from your wallet
+  is sent; the website you name, and any host you allow, see your IP address and a request from "FernWallet".
+- **A new look:** a floating bar, glass lens controls, redesigned sheets, dialogs, cards and charts, and one place for
+  messages. Details below.
+
+### Release gate: accessibility, hygiene and clearer wording
+- **The compact "add transaction" widget's buttons are now spoken by TalkBack**, and so are the switches on the
+  experimental features screen, which had no name.
+- **TalkBack names the area around a dialog "Close"** instead of landing on a silent button.
+- **Messages that were system toasts** (a logo that failed to import, the support QR, a link with no app to open it) now
+  show in the same place as every other message.
+- **"Hide balance" and "Hide income" say what they cover** and what stays visible.
+- **Test builds installed before this one** (from CI) lose their home-screen widgets, the Quick Settings tile and a
+  chosen app icon once; add them again. No released version is affected, because there is none.
+- Developers: the emulator job runs Android's accessibility checks over the main controls and screens; the app's lint
+  baseline was regenerated; unused strings, colours and five unused files are gone.
+
 ### Search, background work and backups: less work, same results
 - **Search lists about 500 matches (up to 1,000 when one day is crowded) and says how many more there are.** A
   one-letter search in a large wallet used to build every match and read every tag in the wallet on each keystroke. Now the list is cut after the text rule and

@@ -1,4 +1,5 @@
-// Compose UI tests of app screens, run on the JVM with Robolectric (no emulator needed).
+// Compose UI tests of app screens, run on the JVM with Robolectric (no emulator needed). The one exception is
+// src/androidTest: the accessibility checker does nothing under Robolectric, so it runs on the emulator job.
 // Test-only: nothing here ships. Kept out of the feature modules because Paparazzi and
 // Robolectric don't mix in one module.
 plugins {
@@ -9,8 +10,14 @@ plugins {
 
 android {
     namespace = "com.fernwallet.uitests"
+    defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+    packaging {
+        resources.excludes.add("META-INF/**")
     }
 }
 
@@ -19,6 +26,12 @@ dependencies {
         // Robolectric's Bouncy Castle transitive dependency must stay on a patched release.
         add("testImplementation", "org.bouncycastle:bcprov-jdk18on:1.87") {
             because("Security floor for the test runtime; the older 1.80 release has critical advisories.")
+        }
+        add("androidTestImplementation", "com.google.guava:guava:33.8.0-android") {
+            because("The accessibility checker brings guava 32, which has GHSA-xxph-c9ww-hj94.")
+        }
+        add("androidTestImplementation", "org.jsoup:jsoup:1.23.2") {
+            because("The accessibility checker brings jsoup, which has GHSA-65r4-943x-97jj before 1.23.2.")
         }
     }
 
@@ -51,6 +64,20 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.ext)
     debugImplementation(libs.compose.ui.test.manifest)
+
+    androidTestImplementation(projects.feature.balance)
+    androidTestImplementation(projects.feature.main)
+    androidTestImplementation(projects.feature.piechart)
+    androidTestImplementation(projects.shared.base)
+    androidTestImplementation(projects.shared.data.core)
+    androidTestImplementation(projects.shared.domain)
+    androidTestImplementation(projects.shared.ui.core)
+    androidTestImplementation(projects.temp.legacyCode)
+    androidTestImplementation(projects.temp.oldDesign)
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext)
 }
 
 tasks.withType<Test>().configureEach {

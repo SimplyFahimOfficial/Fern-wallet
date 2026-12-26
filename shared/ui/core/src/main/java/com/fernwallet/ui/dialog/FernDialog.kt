@@ -41,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.fernwallet.design.system.motion.FernMotion
+import com.fernwallet.ui.R
 import com.fernwallet.ui.component.dismissOnEscape
 import kotlinx.coroutines.launch
 
@@ -208,6 +211,7 @@ private fun FernDialogHost(onDismissRequest: () -> Unit, content: @Composable (D
                 if (!closing) scope.launch { back.animateTo(0f, FernMotion.Springs.surface()) }
             }
         }
+        val closeLabel = stringResource(R.string.close)
         Box(
             Modifier
                 .fillMaxSize()
@@ -218,6 +222,8 @@ private fun FernDialogHost(onDismissRequest: () -> Unit, content: @Composable (D
                     .fillMaxSize()
                     .graphicsLayer { alpha = shown.value }
                     .background(Color.Black.copy(alpha = ScrimAlpha))
+                    // What a screen reader and a keyboard use to close the dialog, as the sheet's scrim does.
+                    .semantics { contentDescription = closeLabel }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,

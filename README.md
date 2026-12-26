@@ -101,7 +101,7 @@ Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_C
 
 ## 🙏 Credits
 
-Fern Wallet is a fork of [**Ivy Wallet**](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps Ltd and the [Ivy Wallet contributors](https://github.com/Ivy-Apps/ivy-wallet/graphs/contributors), which is no longer maintained upstream. Most of the code is theirs. The original design system is by Stefan Ilijev. Kotlin packages are `com.fernwallet.*`; a few `com.ivy.*` compatibility classes keep existing widgets, the Quick Settings tile and launcher icons working across updates ([docs/Package-Identity.md](docs/Package-Identity.md)). Third-party libraries, fonts and icons are listed in the app under **Settings → Attributions**.
+Fern Wallet is a fork of [**Ivy Wallet**](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps Ltd and the [Ivy Wallet contributors](https://github.com/Ivy-Apps/ivy-wallet/graphs/contributors), which is no longer maintained upstream. Most of the code is theirs. The original design system is by Stefan Ilijev. Kotlin packages are `com.fernwallet.*` ([docs/Package-Identity.md](docs/Package-Identity.md)). Third-party libraries, fonts and icons are listed in the app under **Settings → Attributions**.
 
 ## 📄 License
 

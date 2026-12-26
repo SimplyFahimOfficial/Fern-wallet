@@ -6,7 +6,7 @@ import timber.log.Timber
 
 class WidgetBase {
     companion object {
-        /** Updates the widgets of [widget] and of its legacy receiver (see `sendWidgetUpdates`). */
+        /** Updates the widgets of [widget] (see `sendWidgetUpdates`). */
         fun <T> updateBroadcast(context: Context, widget: Class<T>) {
             Timber.d("update()")
             sendWidgetUpdates(context, widget)
