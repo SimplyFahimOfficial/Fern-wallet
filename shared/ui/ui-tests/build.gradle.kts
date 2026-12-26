@@ -22,19 +22,6 @@ android {
 }
 
 dependencies {
-    constraints {
-        // Robolectric's Bouncy Castle transitive dependency must stay on a patched release.
-        add("testImplementation", "org.bouncycastle:bcprov-jdk18on:1.87") {
-            because("Security floor for the test runtime; the older 1.80 release has critical advisories.")
-        }
-        add("androidTestImplementation", "com.google.guava:guava:33.8.0-android") {
-            because("The accessibility checker brings guava 32, which has GHSA-xxph-c9ww-hj94.")
-        }
-        add("androidTestImplementation", "org.jsoup:jsoup:1.23.2") {
-            because("The accessibility checker brings jsoup, which has GHSA-65r4-943x-97jj before 1.23.2.")
-        }
-    }
-
     testImplementation(projects.feature.accounts)
     testImplementation(projects.feature.balance)
     testImplementation(projects.feature.creditCards)
