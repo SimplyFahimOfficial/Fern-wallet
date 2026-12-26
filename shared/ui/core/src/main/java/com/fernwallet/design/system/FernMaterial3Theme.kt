@@ -14,6 +14,7 @@ import com.fernwallet.design.system.appearance.FernPalette
 import com.fernwallet.design.system.appearance.LocalFernPalette
 import com.fernwallet.design.system.appearance.contentColor
 import com.fernwallet.design.system.appearance.get
+import com.fernwallet.design.system.appearance.readableOn
 import com.fernwallet.design.system.appearance.resolve
 import com.fernwallet.design.system.colors.FernColors
 import com.fernwallet.design.system.motion.FernMotionScheme
@@ -80,7 +81,8 @@ private fun FernPalette.toColorScheme(): ColorScheme {
         onError = error.contentColor(),
         errorContainer = container(error),
         onErrorContainer = text,
-        outline = outline,
+        // Borders of fields, checkboxes and switches need 3:1; the dividers below stay as faint as the preset.
+        outline = outline.readableOn(background),
         outlineVariant = lerp(outline, background, OutlineVariantMix),
         scrim = (if (isLight) FernColors.ExtraDarkGray else FernColors.ExtraLightGray).copy(alpha = ScrimAlpha),
         surfaceBright = elevated,

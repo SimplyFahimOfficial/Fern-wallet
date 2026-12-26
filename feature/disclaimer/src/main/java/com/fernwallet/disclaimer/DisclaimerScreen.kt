@@ -1,5 +1,6 @@
 package com.fernwallet.disclaimer
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import com.fernwallet.disclaimer.composables.AcceptTermsText
 import com.fernwallet.disclaimer.composables.AgreeButton
 import com.fernwallet.disclaimer.composables.AgreementCheckBox
 import com.fernwallet.disclaimer.composables.DisclaimerTopAppBar
+import com.fernwallet.navigation.StepBackHandler
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.component.OpenSourceCard
 
@@ -20,6 +22,9 @@ import com.fernwallet.ui.component.OpenSourceCard
 fun DisclaimerScreenImpl() {
     val viewModel: DisclaimerViewModel = screenScopedViewModel()
     val viewState = viewModel.uiState()
+    // Back leaves the app: popping this screen would skip the terms.
+    val activity = LocalActivity.current
+    StepBackHandler(enabled = true) { activity?.moveTaskToBack(true) }
     DisclaimerScreenUi(viewState = viewState, onEvent = viewModel::onEvent)
 }
 

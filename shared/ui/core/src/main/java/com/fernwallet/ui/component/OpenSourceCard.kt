@@ -20,6 +20,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.fernwallet.design.system.appearance.MinTextContrast
+import com.fernwallet.design.system.appearance.readableOn
 import com.fernwallet.design.system.colors.FernColors
 import com.fernwallet.ui.R
 
@@ -77,7 +79,10 @@ private fun OpenSourceTexts(modifier: Modifier = Modifier) {
         Text(
             text = FernWalletGitHubRepoUrl,
             style = MaterialTheme.typography.labelSmall,
-            color = FernColors.Blue.primary
+            color = FernColors.Blue.primary.readableOn(
+                MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
+                MinTextContrast,
+            )
         )
     }
 }

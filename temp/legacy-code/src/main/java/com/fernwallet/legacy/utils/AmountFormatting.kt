@@ -2,6 +2,8 @@ package com.fernwallet.legacy.utils
 
 import com.fernwallet.ui.amount.AmountFormat
 import com.fernwallet.wallet.domain.data.FernCurrency
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import kotlin.math.abs
@@ -72,7 +74,7 @@ fun shortenAmount(amount: Double): String = AmountFormat.compact(amount.toBigDec
 
 fun hasSignificantDecimalPart(number: Double): Boolean {
     // TODO: Review, might cause trouble when integrating crypto
-    val intPart = number.toInt()
+    val intPart = truncate(number)
     return abs(number - intPart) >= 0.009
 }
 
@@ -80,7 +82,7 @@ fun shouldShortAmount(amount: Double): Boolean {
     return abs(amount) >= N_100K
 }
 
-fun formatInt(number: Int): String {
+fun formatInt(number: BigDecimal): String {
     return DecimalFormat("#,###,###,###").format(number)
 }
 
@@ -127,19 +129,22 @@ fun formatInputAmount(
         .getOrNull(1)
     val decimalCount = decimalPartString?.length ?: 0
 
-    val amountDouble = newlyEnteredNumberString.amountToDoubleOrNull()
+    // BigDecimal, not Double or Int: large amounts must keep every digit.
+    val number = newlyEnteredNumberString.normalizeAmount().toBigDecimalOrNull()
 
     val decimalCountOkay = FernCurrency.fromCode(currency)?.isCrypto == true ||
             decimalCount <= decimalCountMax
-    if (amountDouble != null && decimalCountOkay) {
-        val intPart = truncate(amountDouble).toInt()
+    if (number != null && decimalCountOkay) {
+        val intPart = number.setScale(0, RoundingMode.DOWN)
+        // The integer part of -0.5 is 0, which has no sign of its own.
+        val sign = if (number.signum() < 0 && intPart.signum() == 0) "-" else ""
         val decimalPartFormatted = if (decimalPartString != null) {
             "${localDecimalSeparator()}$decimalPartString"
         } else {
             ""
         }
 
-        return formatInt(intPart) + decimalPartFormatted
+        return sign + formatInt(intPart) + decimalPartFormatted
     }
 
     return null
@@ -151,7 +156,7 @@ So, this function append negative sign in that case
  */
 fun integerPartFormatted(value: Double): String {
     val preciseValue = value.toBigDecimal()
-    val formattedValue = DecimalFormat("###,###").format(preciseValue.toInt())
+    val formattedValue = DecimalFormat("###,###").format(preciseValue.setScale(0, RoundingMode.DOWN))
     return if (value > -1.0 && value < 0.0) {
         "-$formattedValue"
     } else {
