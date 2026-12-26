@@ -344,13 +344,8 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 onDatePicked ->
             val datePicker =
                 MaterialDatePicker.Builder.datePicker()
-                    .setSelection(
-                        if (initialDate != null) {
-                            initialDate.toEpochDay() * MILLISECONDS_IN_DAY
-                        } else {
-                            MaterialDatePicker.todayInUtcMilliseconds()
-                        }
-                    )
+                    // A disabled day can still be confirmed if it's preselected, so keep it inside the bounds.
+                    .setSelection(selectableDay(initialDate, minDate, maxDate).toEpochDay() * MILLISECONDS_IN_DAY)
                     .setCalendarConstraints(dateBounds(minDate, maxDate))
                     .build()
             datePicker.show(supportFragmentManager, "datePicker")
@@ -358,6 +353,12 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 onDatePicked(LocalDate.ofEpochDay(it / MILLISECONDS_IN_DAY))
             }
         }
+    }
+
+    private fun selectableDay(initialDate: LocalDate?, minDate: LocalDate?, maxDate: LocalDate?): LocalDate {
+        val today = LocalDate.ofEpochDay(MaterialDatePicker.todayInUtcMilliseconds() / MILLISECONDS_IN_DAY)
+        val notBeforeMin = maxOf(initialDate ?: today, minDate ?: LocalDate.MIN)
+        return minOf(notBeforeMin, maxDate ?: LocalDate.MAX)
     }
 
     private fun dateBounds(minDate: LocalDate?, maxDate: LocalDate?): CalendarConstraints {
