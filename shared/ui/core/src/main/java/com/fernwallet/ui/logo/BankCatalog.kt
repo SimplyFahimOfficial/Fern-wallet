@@ -154,11 +154,13 @@ object BankCatalog {
 
     private fun String.startsWithWord(prefix: String): Boolean = split(' ').any { it.startsWith(prefix) }
 
+    private val Spaces = Regex("\\s+")
+
     /** Lower case, no accents, letters and digits only: "Société Générale" is "societe generale". */
     fun fold(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD).lowercase()
             .filter { it.isLetterOrDigit() || it == ' ' }
-            .replace(Regex("\\s+"), " ").trim()
+            .replace(Spaces, " ").trim()
 
     /** A country's name in [locale] (its code if the platform has none). */
     fun countryName(code: String, locale: Locale = Locale.getDefault()): String =

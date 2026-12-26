@@ -1,0 +1,47 @@
+package com.fernwallet.legacy.utils
+
+import com.fernwallet.wallet.ui.theme.modal.edit.amountAfterBackspace
+import com.fernwallet.wallet.ui.theme.modal.edit.formatExpression
+import io.kotest.matchers.shouldBe
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.util.Locale
+
+class AmountEntryTest {
+    private val locale = Locale.getDefault()
+
+    @Before
+    fun setUp() = Locale.setDefault(Locale.US)
+
+    @After
+    fun tearDown() = Locale.setDefault(locale)
+
+    @Test
+    fun `backspace keeps an amount with many decimals`() {
+        amountAfterBackspace("0.123456789") shouldBe "0.12345678"
+        amountAfterBackspace("1,234.5678") shouldBe "1,234.567"
+        amountAfterBackspace("5") shouldBe ""
+    }
+
+    @Test
+    fun `amounts above the Int range keep every digit`() {
+        formatInputAmount("IDR", "300,000,000", "0") shouldBe "3,000,000,000"
+        formatInputAmount("IDR", "12,345,678,901,234,567", "8") shouldBe "123,456,789,012,345,678"
+        amountAfterBackspace("30,000,000,000") shouldBe "3,000,000,000"
+        integerPartFormatted(3_000_000_000.0) shouldBe "3,000,000,000"
+    }
+
+    @Test
+    fun `a negative amount below one keeps its sign`() {
+        formatInputAmount("USD", "-0.", "5") shouldBe "-0.5"
+    }
+
+    @Test
+    fun `the calculator formats each number without touching the others`() {
+        formatExpression("105+05", "USD") shouldBe "105+5"
+        formatExpression("100+00", "USD") shouldBe "100+0"
+        formatExpression("1000+1", "USD") shouldBe "1,000+1"
+        formatExpression("(1000.5×2)", "USD") shouldBe "(1,000.5×2)"
+    }
+}

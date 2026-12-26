@@ -26,6 +26,7 @@ import com.fernwallet.legacy.FernWalletComponentPreview
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.components.DeleteButton
+import java.text.DecimalFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -70,7 +71,7 @@ fun RateItem(
             RateColumn(
                 label = stringResource(R.string.exchange_rate_buy),
                 rate = rate.to,
-                value = rate.rate.format(currencyCode = rate.to)
+                value = formatRate(rate.rate)
             )
 
             if (onDelete != null) {
@@ -81,6 +82,9 @@ fun RateItem(
         UpdatedLine(rate.updatedAt, rate.mayBeOutdated)
     }
 }
+
+/** As typed (up to 12 decimals): rounding to money's 2 shows small rates as 0.00. */
+internal fun formatRate(rate: Double): String = DecimalFormat("#,##0.00##########").format(rate)
 
 /** "Updated 3 Dec 2026", with a warning when that is long ago or unknown: Fern never updates rates itself. */
 @Composable

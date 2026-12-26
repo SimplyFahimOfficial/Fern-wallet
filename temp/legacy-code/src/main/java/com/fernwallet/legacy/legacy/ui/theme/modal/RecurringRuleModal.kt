@@ -39,7 +39,7 @@ import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletCtx
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.fernWalletCtx
-import com.fernwallet.legacy.utils.addKeyboardListener
+import com.fernwallet.legacy.utils.OnKeyboardVisibility
 import com.fernwallet.legacy.utils.clickableNoIndication
 import com.fernwallet.legacy.utils.closeDay
 import com.fernwallet.legacy.utils.formatDateWeekDayLong
@@ -300,16 +300,13 @@ private fun MultipleTimes(
 
     Spacer(Modifier.height(16.dp))
 
-    val rootView = LocalView.current
     val coroutineScope = rememberCoroutineScope()
 
-    onScreenStart {
-        rootView.addKeyboardListener { keyboardShown ->
-            if (keyboardShown) {
-                coroutineScope.launch {
-                    delay(200)
-                    modalScrollState.animateScrollTo(modalScrollState.maxValue)
-                }
+    OnKeyboardVisibility { keyboardShown ->
+        if (keyboardShown) {
+            coroutineScope.launch {
+                delay(200)
+                modalScrollState.animateScrollTo(modalScrollState.maxValue)
             }
         }
     }

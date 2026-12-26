@@ -7,15 +7,19 @@ import android.content.Context
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.Window
 import android.view.WindowInsetsController
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.FloatRange
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -27,39 +31,38 @@ import timber.log.Timber
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun keyboardVisibleState(): State<Boolean> {
-    val rootView = LocalView.current
-
     val keyboardVisible = remember {
         mutableStateOf(false)
     }
 
-    com.fernwallet.legacy.utils.onScreenStart {
-        rootView.addKeyboardListener {
-            keyboardVisible.value = it
-        }
+    OnKeyboardVisibility {
+        keyboardVisible.value = it
     }
 
     return keyboardVisible
 }
 
-@Deprecated("Old design system. Use `:shared:ui:core` and Material3")
-fun View.addKeyboardListener(keyboardCallback: (visible: Boolean) -> Unit) {
-    doOnLayout {
-        // get init state of keyboard
-        var keyboardVisible = isKeyboardOpen(this)
+/** Reports the keyboard now and on every change, until the caller leaves the composition. */
+@Composable
+fun OnKeyboardVisibility(onChange: (visible: Boolean) -> Unit) {
+    val rootView = LocalView.current
+    val callback by rememberUpdatedState(onChange)
 
-        // callback as soon as the layout is set with whether the keyboard is open or not
-        keyboardCallback(keyboardVisible)
+    DisposableEffect(rootView) {
+        var keyboardVisible: Boolean? = null
 
-        // whenever the layout resizes/changes, callback with the state of the keyboard.
-        viewTreeObserver.addOnGlobalLayoutListener {
-            val keyboardUpdateCheck = isKeyboardOpen(this)
-            // since the observer is hit quite often, only callback when there is a change.
-            if (keyboardUpdateCheck != keyboardVisible) {
-                keyboardCallback(keyboardUpdateCheck)
-                keyboardVisible = keyboardUpdateCheck
+        // since the observer is hit quite often, only callback when there is a change.
+        fun report() {
+            val visible = isKeyboardOpen(rootView)
+            if (visible != keyboardVisible) {
+                keyboardVisible = visible
+                callback(visible)
             }
         }
+        val listener = ViewTreeObserver.OnGlobalLayoutListener { report() }
+        rootView.doOnLayout { report() }
+        rootView.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        onDispose { rootView.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
     }
 }
 

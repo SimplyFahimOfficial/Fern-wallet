@@ -93,9 +93,10 @@ class ContrastAaTest {
     }
 
     @Test
-    fun `only secondary text and the selected tab moved, nothing else of the shipped palettes`() {
+    fun `only the colours that failed contrast moved, nothing else of the shipped palettes`() {
         val fernLight = AppearanceSettings.Default.resolve(dark = false, trueBlack = false)
-        fernLight[ColorToken.Accent] shouldBe Color(0xFF13876A)
+        // Was 13876A: 4.28:1 under a button label.
+        fernLight[ColorToken.Accent] shouldBe Color(0xFF128266)
         fernLight[ColorToken.Income] shouldBe Color(0xFF14CC9E)
         fernLight[ColorToken.Overdue] shouldBe Color(0xFFFF4060)
         fernLight[ColorToken.Card] shouldBe Color(0xFFEFEEF0)

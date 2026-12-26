@@ -8,6 +8,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.fernwallet.design.system.appearance.FernTheme
+import com.fernwallet.design.system.appearance.ColorToken
+import com.fernwallet.design.system.appearance.MinTextContrast
+import com.fernwallet.design.system.appearance.readableOn
+import com.fernwallet.design.system.appearance.smallText
 import com.fernwallet.legacy.rootScreen
 import com.fernwallet.navigation.AutoBackupScreen
 import com.fernwallet.navigation.ImportScreen
@@ -112,13 +117,13 @@ internal fun BoxWithConstraintsScope.BackupDataUi(
 
         SettingsGroup(
             title = stringResource(R.string.danger_zone),
-            titleColor = Red,
+            titleColor = FernTheme.palette.smallText(ColorToken.Overdue),
             topSpacing = 48.dp,
         ) {
             SettingsRow(
                 icon = R.drawable.ic_delete,
                 title = stringResource(R.string.delete_all_user_data),
-                background = Red,
+                background = Red.readableOn(White, MinTextContrast),
                 contentColor = White,
                 onClick = { deleteAllDataModalVisible = true },
             )

@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.legacy.FernWalletPreview
-import com.fernwallet.legacy.utils.amountToDoubleOrNull
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.formatInputAmount
 import com.fernwallet.legacy.utils.localDecimalSeparator
@@ -192,32 +191,13 @@ fun Char.isOperator(): Boolean = when (this) {
     else -> false
 }
 
-private fun formatExpression(expression: String, currency: String): String {
-    var formattedExpression = expression
+// Each number is formatted where it stands: a text replace would also rewrite it inside other numbers.
+internal fun formatExpression(expression: String, currency: String): String =
+    NumberInExpression.replace(expression) { part ->
+        formatInputAmount(currency = currency, amount = part.value, newSymbol = "") ?: part.value
+    }
 
-    expression
-        .split("(", ")", "÷", "×", "−", "+")
-        .ifEmpty {
-            // handle only number expression formatting
-            listOf(expression)
-        }
-        .forEach { part ->
-            val numberPart = part.amountToDoubleOrNull()
-            if (numberPart != null) {
-                val formattedPart = formatInputAmount(
-                    currency = currency,
-                    amount = part,
-                    newSymbol = ""
-                )
-
-                if (formattedPart != null) {
-                    formattedExpression = formattedExpression.replace(part, formattedPart)
-                }
-            }
-        }
-
-    return formattedExpression
-}
+private val NumberInExpression = Regex("[^()÷×−+]+")
 
 private fun calculate(expression: String): Double? {
     return try {

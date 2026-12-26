@@ -11,6 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
+import com.fernwallet.design.system.appearance.FernTheme
+import com.fernwallet.design.system.appearance.ColorToken
+import com.fernwallet.design.system.appearance.smallText
 import com.fernwallet.ui.dialog.FernAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
@@ -121,7 +124,7 @@ fun AmountRangeDialog(
                 Text(stringResource(R.string.filter_amount_hint, currency))
                 AmountField(stringResource(R.string.filter_amount_from), minText, error != null) { minText = it }
                 AmountField(stringResource(R.string.filter_amount_to), maxText, error != null) { maxText = it }
-                error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+                error?.let { Text(it, color = FernTheme.palette.smallText(ColorToken.Overdue)) }
             }
         },
         dismissButton = {

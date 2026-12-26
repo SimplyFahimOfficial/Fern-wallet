@@ -516,6 +516,7 @@ private fun BoxWithConstraintsScope.UI(
     DeleteModals(
         account = account,
         category = category,
+        overdue = overdue,
         updateAccountNameConfirmation = updateAccountNameConfirmation,
         enableDeletionButton = enableDeletionButton,
         onDelete = onDelete,
