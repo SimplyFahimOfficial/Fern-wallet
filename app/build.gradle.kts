@@ -361,12 +361,6 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext)
-    constraints {
-        // Robolectric's Bouncy Castle transitive dependency must stay on a patched release (as in ui-tests).
-        add("testImplementation", "org.bouncycastle:bcprov-jdk18on:1.87") {
-            because("Security floor for the test runtime; the older 1.80 release has critical advisories.")
-        }
-    }
 
     lintChecks(libs.slack.lint.compose)
 }

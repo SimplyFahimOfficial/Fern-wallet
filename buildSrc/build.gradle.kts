@@ -13,6 +13,9 @@ repositories {
 }
 
 dependencies {
+    constraints {
+        libs.bundles.security.floors.get().forEach { implementation(it) }
+    }
     implementation(libs.android.gradle.plugin)
     implementation(libs.androidx.baselineprofile.plugin)
     implementation(libs.androidx.benchmark.plugin)
