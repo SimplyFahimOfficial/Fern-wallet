@@ -148,11 +148,10 @@ private fun SearchUi(
         MissingRatesNotice(currencies = uiState.missingRates)
 
         // Scroll to the top for the results of a new search, not when an edit or Undo changes the same one.
-        val search = uiState.searchQuery + uiState.filter
         var scrolledFor by rememberSaveable { mutableStateOf("") }
-        LaunchedEffect(uiState.transactions) {
-            if (search != scrolledFor) {
-                scrolledFor = search
+        LaunchedEffect(uiState.resultsFor) {
+            if (uiState.resultsFor != scrolledFor) {
+                scrolledFor = uiState.resultsFor
                 listState.animateScrollToItem(index = 0, scrollOffset = 0)
             }
         }

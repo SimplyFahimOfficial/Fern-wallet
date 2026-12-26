@@ -130,7 +130,11 @@ fun BoxWithConstraintsScope.FilterOverlay(
         mutableStateOf(null)
     }
     var minAmountModalShown by remember { mutableStateOf(false) }
+    // New on each opening, so input that was cancelled last time isn't shown again.
+    var minAmountModalId by remember { mutableStateOf(UUID.randomUUID()) }
     var maxAmountModalShown by remember { mutableStateOf(false) }
+    // New on each opening, so input that was cancelled last time isn't shown again.
+    var maxAmountModalId by remember { mutableStateOf(UUID.randomUUID()) }
     var includeKeywordModalShown by remember { mutableStateOf(false) }
     var excludeKeywordModalShown by remember { mutableStateOf(false) }
     var includedTagModalVisible by remember { mutableStateOf(false) }
@@ -256,9 +260,11 @@ fun BoxWithConstraintsScope.FilterOverlay(
                 baseCurrency = baseCurrency,
                 filter = localFilter,
                 onShowMinAmountModal = {
+                    minAmountModalId = UUID.randomUUID()
                     minAmountModalShown = true
                 },
                 onShowMaxAmountModal = {
+                    maxAmountModalId = UUID.randomUUID()
                     maxAmountModalShown = true
                 }
             )
@@ -341,12 +347,6 @@ fun BoxWithConstraintsScope.FilterOverlay(
         )
     }
 
-    val minAmountModalId = remember(
-        nonNullFilter(localFilter).id,
-        nonNullFilter(localFilter).minAmount
-    ) {
-        UUID.randomUUID()
-    }
     AmountModal(
         id = minAmountModalId,
         visible = minAmountModalShown,
@@ -361,12 +361,6 @@ fun BoxWithConstraintsScope.FilterOverlay(
         )
     }
 
-    val maxAmountModalId = remember(
-        nonNullFilter(localFilter).id,
-        nonNullFilter(localFilter).maxAmount
-    ) {
-        UUID.randomUUID()
-    }
     AmountModal(
         id = maxAmountModalId,
         visible = maxAmountModalShown,
