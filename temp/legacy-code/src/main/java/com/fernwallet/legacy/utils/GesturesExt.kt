@@ -32,12 +32,9 @@ fun Modifier.verticalSwipeListener(
 ): Modifier {
     return this.pointerInput(Unit) {
         detectVerticalDragGestures(
-            onDragEnd = {
-                state.value = SwipeListenerState(
-                    swipeOffset = 0f,
-                    gestureConsumed = false,
-                )
-            },
+            onDragEnd = { state.value = SwipeListenerState(swipeOffset = 0f, gestureConsumed = false) },
+            // A cancelled drag must reset too, or the next swipe is ignored.
+            onDragCancel = { state.value = SwipeListenerState(swipeOffset = 0f, gestureConsumed = false) },
             onVerticalDrag = { _, dragAmount ->
                 // dragAmount: positive when scrolling down; negative when scrolling up
                 val swipeOffset = state.value.swipeOffset + dragAmount
@@ -77,12 +74,9 @@ fun Modifier.horizontalSwipeListener(
 ): Modifier {
     return this.pointerInput(Unit) {
         detectHorizontalDragGestures(
-            onDragEnd = {
-                state.value = SwipeListenerState(
-                    swipeOffset = 0f,
-                    gestureConsumed = false,
-                )
-            },
+            onDragEnd = { state.value = SwipeListenerState(swipeOffset = 0f, gestureConsumed = false) },
+            // A cancelled drag must reset too, or the next swipe is ignored.
+            onDragCancel = { state.value = SwipeListenerState(swipeOffset = 0f, gestureConsumed = false) },
             onHorizontalDrag = { _, dragAmount ->
                 // dragAmount: positive when scrolling down; negative when scrolling up
                 val swipeOffset = state.value.swipeOffset + dragAmount

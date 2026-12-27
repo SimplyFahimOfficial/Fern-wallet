@@ -329,15 +329,16 @@ private fun ColumnScope.FromToRange(
         dateTime = with(converter) { timeRange?.to?.toLocalDateTime() },
         otherEndDateTime = with(converter) { timeRange?.from?.toLocalDateTime() },
     ) { to ->
+        val end = to?.plusDays(1)?.minusNanos(1)
         onSelected(
             if (timeRange?.from == null && to == null) {
                 null
             } else {
                 timeRange?.copy(
-                    to = with(converter) { to?.plusDays(1)?.minusNanos(1)?.toUTC() }
+                    to = with(converter) { end?.toUTC() }
                 ) ?: FromToTimeRange(
                     from = null,
-                    to = with(converter) { to?.toUTC() }
+                    to = with(converter) { end?.toUTC() }
                 )
             }
         )
@@ -363,16 +364,12 @@ private fun IntervalFromToDate(
             .clickable {
                 fernContext.datePicker(
                     minDate = if (border == IntervalBorder.TO) {
-                        otherEndDateTime
-                            ?.toLocalDate()
-                            ?.plusDays(1)
+                        otherEndDateTime?.toLocalDate()
                     } else {
                         null
                     },
                     maxDate = if (border == IntervalBorder.FROM) {
-                        otherEndDateTime
-                            ?.toLocalDate()
-                            ?.minusDays(1)
+                        otherEndDateTime?.toLocalDate()
                     } else {
                         null
                     },

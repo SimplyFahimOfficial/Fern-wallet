@@ -32,6 +32,7 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
     val importType by viewModel.importType.observeAsState()
     val importProgressPercent by viewModel.importProgressPercent.observeAsState(0)
     val importResult by viewModel.importResult.observeAsState()
+    val restoredBackup by viewModel.restoredBackup.observeAsState(false)
     val orphanQuestion by viewModel.orphanQuestion.observeAsState()
     val passwordPrompt by viewModel.passwordPrompt.observeAsState()
 
@@ -47,6 +48,7 @@ fun BoxWithConstraintsScope.ImportCSVScreen(screen: ImportScreen) {
         importType = importType,
         importProgressPercent = importProgressPercent,
         importResult = importResult,
+        restoredBackup = restoredBackup,
 
         onChooseImportType = viewModel::setImportType,
         onUploadCSVFile = { viewModel.uploadFile(context) },
@@ -103,6 +105,7 @@ private fun BoxWithConstraintsScope.UI(
     importType: ImportType?,
     importProgressPercent: Int,
     importResult: ImportResult?,
+    restoredBackup: Boolean = false,
 
     onChooseImportType: (ImportType) -> Unit = {},
     onUploadCSVFile: () -> Unit = {},
@@ -139,6 +142,7 @@ private fun BoxWithConstraintsScope.UI(
             ImportResultUI(
                 result = importResult!!,
                 launchedFromOnboarding = screen.launchedFromOnboarding,
+                showManualCsvHint = !restoredBackup,
                 onUndoImport = onUndoImport,
             ) {
                 onFinish()

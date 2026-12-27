@@ -2,6 +2,7 @@
 
 package com.fernwallet.search
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.fernwallet.ui.component.listItemMotion
 import android.content.res.Resources
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -146,9 +147,13 @@ private fun SearchUi(
         }
         MissingRatesNotice(currencies = uiState.missingRates)
 
-        LaunchedEffect(uiState.transactions) {
-            // scroll to top when transactions are changed
-            listState.animateScrollToItem(index = 0, scrollOffset = 0)
+        // Scroll to the top for the results of a new search, not when an edit or Undo changes the same one.
+        var scrolledFor by rememberSaveable { mutableStateOf("") }
+        LaunchedEffect(uiState.resultsFor) {
+            if (uiState.resultsFor != scrolledFor) {
+                scrolledFor = uiState.resultsFor
+                listState.animateScrollToItem(index = 0, scrollOffset = 0)
+            }
         }
 
         Spacer(Modifier.height(8.dp))

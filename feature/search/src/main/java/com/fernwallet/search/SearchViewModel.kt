@@ -89,6 +89,7 @@ class SearchViewModel @Inject constructor(
     // The last query that finished with a result: the only one worth keeping in "recent".
     private var completedQuery: String? = null
     private var completedCount = 0
+    private val resultsFor = mutableStateOf("")
 
     init {
         viewModelScope.launch {
@@ -122,6 +123,7 @@ class SearchViewModel @Inject constructor(
             selectedIds = selection.ids,
             selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
+            resultsFor = resultsFor.value,
         )
     }
 
@@ -228,6 +230,7 @@ class SearchViewModel @Inject constructor(
         // No suspension from here: a newer search cannot slip in half-way, and a cancelled one stops here.
         currentCoroutineContext().ensureActive()
         transactions.value = queryResult
+        resultsFor.value = query + chips
         selection.retain(queryResult.filterIsInstance<Transaction>().map { it.id })
         baseCurrency.value = base
         accounts.value = allAccounts

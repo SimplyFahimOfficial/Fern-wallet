@@ -68,7 +68,7 @@ fun CSVScreen(
         is UIState.Review -> CSVReviewUI(review = ui, onEvent = viewModel::onEvent)
         is UIState.Result -> ImportResultUI(
             result = ui.importResult,
-            isManualCsvImport = true,
+            showManualCsvHint = false,
             launchedFromOnboarding = screen.launchedFromOnboarding,
             onTryAgain = null,
             onFinish = {

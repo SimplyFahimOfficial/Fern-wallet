@@ -128,8 +128,9 @@ fun CreditCardTile(
                     )
                     Text(
                         text = listOfNotNull(
-                            tile.visual.issuerName,
+                            // First, so a long bank name is what gets cut, never the number.
                             tile.visual.lastFour?.let { "•• $it" },
+                            tile.visual.issuerName,
                             tile.visual.network?.displayName,
                         ).joinToString(" · "),
                         style = UI.typo.nC.style(color = UI.colors.gray),

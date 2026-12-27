@@ -189,6 +189,15 @@ private fun InsightsContent(state: BalanceState, insights: InsightsResult, onEve
             )
         }
         item {
+            // The figures below are the last ones that loaded: say the reload failed.
+            if (state.failed) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(stringResource(R.string.insights_failed), style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { onEvent(BalanceEvent.OnRetry) }) {
+                        Text(stringResource(R.string.insights_retry))
+                    }
+                }
+            }
             Summary(insights, points.last(), ::money)
             if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         }

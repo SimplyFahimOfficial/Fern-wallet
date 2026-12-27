@@ -52,13 +52,12 @@ fun localGroupingSeparator(): String {
 // Display Formatting
 fun Double.format(digits: Int) = "%.${digits}f".format(this)
 
-fun Double.format(currencyCode: String): String {
-    return this.format(FernCurrency.fromCode(currencyCode))
-}
+fun Double.format(currencyCode: String): String = formatAmount(FernCurrency.isCrypto(currencyCode))
 
-fun Double.format(currency: FernCurrency?): String {
+fun Double.format(currency: FernCurrency?): String = formatAmount(currency?.isCrypto == true)
+
+private fun Double.formatAmount(isCrypto: Boolean): String {
     if (!isFinite()) return formatFIAT()
-    val isCrypto = currency?.isCrypto == true
     return AmountFormat.format(AmountFormat.decimalOf(this, if (isCrypto) CryptoDecimals else 2), isCrypto)
 }
 

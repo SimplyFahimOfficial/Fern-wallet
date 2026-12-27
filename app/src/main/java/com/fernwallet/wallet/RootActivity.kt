@@ -52,6 +52,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.fernwallet.app.BuildConfig
+import com.google.android.material.datepicker.CalendarConstraints
+import com.google.android.material.datepicker.CompositeDateValidator
+import com.google.android.material.datepicker.DateValidatorPointBackward
+import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
@@ -333,43 +337,38 @@ class RootActivity : AppCompatActivity(), RootScreen {
     }
 
     private fun setupDatePicker() {
+        // Cancelling picks nothing.
         fernContext.onShowDatePicker = { minDate,
                 maxDate,
                 initialDate,
                 onDatePicked ->
             val datePicker =
                 MaterialDatePicker.Builder.datePicker()
-                    .setSelection(
-                        if (initialDate != null) {
-                            initialDate.toEpochDay() * MILLISECONDS_IN_DAY
-                        } else {
-                            MaterialDatePicker.todayInUtcMilliseconds()
-                        }
-                    )
+                    // A disabled day can still be confirmed if it's preselected, so keep it inside the bounds.
+                    .setSelection(selectableDay(initialDate, minDate, maxDate).toEpochDay() * MILLISECONDS_IN_DAY)
+                    .setCalendarConstraints(dateBounds(minDate, maxDate))
                     .build()
             datePicker.show(supportFragmentManager, "datePicker")
             datePicker.addOnPositiveButtonClickListener {
                 onDatePicked(LocalDate.ofEpochDay(it / MILLISECONDS_IN_DAY))
             }
-
-            if (minDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(minDate)
-                }
-            }
-
-            if (maxDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(maxDate)
-                }
-            }
-
-            if (initialDate != null) {
-                datePicker.addOnCancelListener {
-                    onDatePicked(initialDate)
-                }
-            }
         }
+    }
+
+    private fun selectableDay(initialDate: LocalDate?, minDate: LocalDate?, maxDate: LocalDate?): LocalDate {
+        val today = LocalDate.ofEpochDay(MaterialDatePicker.todayInUtcMilliseconds() / MILLISECONDS_IN_DAY)
+        val notBeforeMin = maxOf(initialDate ?: today, minDate ?: LocalDate.MIN)
+        return minOf(notBeforeMin, maxDate ?: LocalDate.MAX)
+    }
+
+    private fun dateBounds(minDate: LocalDate?, maxDate: LocalDate?): CalendarConstraints {
+        val validators = listOfNotNull(
+            minDate?.let { DateValidatorPointForward.from(it.toEpochDay() * MILLISECONDS_IN_DAY) },
+            maxDate?.let { DateValidatorPointBackward.before(it.toEpochDay() * MILLISECONDS_IN_DAY) },
+        )
+        return CalendarConstraints.Builder()
+            .setValidator(CompositeDateValidator.allOf(validators))
+            .build()
     }
 
     private fun setupTimePicker() {

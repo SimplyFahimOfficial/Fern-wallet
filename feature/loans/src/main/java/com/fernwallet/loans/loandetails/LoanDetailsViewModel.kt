@@ -337,7 +337,7 @@ class LoanDetailsViewModel @Inject constructor(
             }
 
             associatedTransaction = ioThread {
-                transactionRepository.findLoanTransaction(loanId = loan.value!!.id).let {
+                transactionRepository.findLoanTransaction(loanId = loanId).let {
                     it?.toLegacy(transactionMapper)
                 }
             }

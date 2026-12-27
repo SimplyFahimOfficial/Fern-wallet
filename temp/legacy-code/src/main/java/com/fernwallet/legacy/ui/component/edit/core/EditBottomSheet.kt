@@ -498,7 +498,7 @@ private fun TransferRowMini(
         val fromColor = fromAccount?.color?.toComposeColor() ?: Fern
         val fromContrastColor = findContrastTextColor(fromColor)
         FernButton(
-            text = fromAccount?.name ?: "Null",
+            text = fromAccount?.name ?: stringResource(R.string.account),
             iconStart = R.drawable.ic_accounts,
             backgroundGradient = Gradient.solid(fromColor),
             iconTint = fromContrastColor,
@@ -519,7 +519,7 @@ private fun TransferRowMini(
         val toColor = toAccount?.color?.toComposeColor() ?: Fern
         val toContrastColor = findContrastTextColor(toColor)
         FernButton(
-            text = toAccount?.name ?: "Null",
+            text = toAccount?.name ?: stringResource(R.string.account),
             iconStart = R.drawable.ic_accounts,
             backgroundGradient = Gradient.solid(toColor),
             iconTint = toContrastColor,

@@ -52,7 +52,7 @@ import kotlinx.collections.immutable.persistentListOf
 fun ImportResultUI(
     result: ImportResult,
     launchedFromOnboarding: Boolean,
-    isManualCsvImport: Boolean = false,
+    showManualCsvHint: Boolean = true,
     onTryAgain: (() -> Unit)? = null,
     onUndoImport: (() -> Unit)? = null,
     onFinish: () -> Unit,
@@ -110,7 +110,7 @@ fun ImportResultUI(
             BudgetNotes(result)
             ImportCounts(
                 result = result,
-                isManualCsvImport = isManualCsvImport,
+                showManualCsvHint = showManualCsvHint,
                 launchedFromOnboarding = launchedFromOnboarding,
             )
         }
@@ -210,7 +210,7 @@ private fun UndoImportSection(onUndoImport: () -> Unit) {
 @Composable
 private fun ImportCounts(
     result: ImportResult,
-    isManualCsvImport: Boolean,
+    showManualCsvHint: Boolean,
     launchedFromOnboarding: Boolean,
 ) {
     val nav = navigation()
@@ -226,16 +226,19 @@ private fun ImportCounts(
             successPercent = successPercent,
         )
 
-        FernDividerLine(
-            modifier = Modifier.padding(horizontal = 24.dp)
-        )
+        // A file without transaction rows has no success or failure rate.
+        if (result.rowsFound > 0) {
+            FernDividerLine(
+                modifier = Modifier.padding(horizontal = 24.dp)
+            )
 
-        FailedSectionUI(
-            result = result,
-            successPercent = successPercent,
-        )
+            FailedSectionUI(
+                result = result,
+                successPercent = successPercent,
+            )
+        }
 
-        if (!isManualCsvImport) {
+        if (showManualCsvHint) {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
@@ -286,13 +289,15 @@ private fun SuccessSectionUI(
 
         Spacer(Modifier.height(8.dp))
 
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = "${successPercent.format(2)}%",
-            style = UI.typo.nH2.style(
-                fontWeight = FontWeight.Normal
+        if (result.rowsFound > 0) {
+            Text(
+                modifier = Modifier.padding(horizontal = 32.dp),
+                text = "${successPercent.format(2)}%",
+                style = UI.typo.nH2.style(
+                    fontWeight = FontWeight.Normal
+                )
             )
-        )
+        }
 
         Text(
             modifier = Modifier.padding(horizontal = 32.dp),
