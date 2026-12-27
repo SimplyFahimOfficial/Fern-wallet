@@ -418,8 +418,9 @@ private fun LoanInfoCard(
     }
 
     val contrastColor = findContrastTextColor(backgroundColor)
-    val percentPaid = amountPaid / loanTotalAmount
-    val loanPercentPaid = loanAmountPaid / loanTotalAmount
+    // The totals are computed after the loan is shown; 0/0 would read "NaN%".
+    val percentPaid = if (loanTotalAmount > 0) amountPaid / loanTotalAmount else 0.0
+    val loanPercentPaid = if (loanTotalAmount > 0) loanAmountPaid / loanTotalAmount else 0.0
     val leftToPay = loanTotalAmount - amountPaid
     val nav = navigation()
 
@@ -780,7 +781,7 @@ private fun LoanRecordItem(
         if (loanRecord.convertedAmount != null) {
             Text(
                 modifier = Modifier.padding(start = 68.dp),
-                text = loanRecord.convertedAmount!!.format(baseCurrency) + " $loanBaseCurrency",
+                text = loanRecord.convertedAmount!!.format(loanBaseCurrency) + " $loanBaseCurrency",
                 style = UI.typo.nB2.style(
                     color = Gray,
                     fontWeight = FontWeight.Normal

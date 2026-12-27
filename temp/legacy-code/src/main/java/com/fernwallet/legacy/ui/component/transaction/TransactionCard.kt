@@ -636,8 +636,7 @@ private fun TransferHeader(
         },
         fromName = {
             TransferAccountName(
-                // used toString() in case of null
-                name = account?.name.toString(),
+                name = account?.name ?: stringResource(R.string.deleted),
                 color = fromContrast,
                 tag = "transfer_from_name",
             )
@@ -653,7 +652,7 @@ private fun TransferHeader(
         },
         toName = {
             TransferAccountName(
-                name = toAccount?.name.toString(),
+                name = toAccount?.name ?: stringResource(R.string.deleted),
                 color = toContrast,
                 tag = "transfer_to_name",
             )

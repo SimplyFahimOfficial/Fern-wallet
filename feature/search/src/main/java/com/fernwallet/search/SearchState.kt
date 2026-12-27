@@ -28,4 +28,6 @@ data class SearchState(
     val selectedIds: Set<UUID> = emptySet(),
     val selectionTotal: SelectionTotal? = null,
     val selectionBusy: Boolean = false,
+    /** The query and filter that [transactions] are the results of. */
+    val resultsFor: String = "",
 )

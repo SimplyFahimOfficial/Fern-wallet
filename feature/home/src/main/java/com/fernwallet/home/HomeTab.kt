@@ -232,21 +232,11 @@ fun BoxWithConstraintsScope.HomeUi(
             customerJourneyCards = uiState.customerJourneyCards,
             missingRates = uiState.missingRates,
 
-            onPayOrGet = forward<Transaction>() then2 {
-                HomeEvent.PayOrGetPlanned(it)
-            } then2 onEvent,
-            onDismiss = forward<CustomerJourneyCardModel>() then2 {
-                HomeEvent.DismissCustomerJourneyCard(it)
-            } then2 onEvent,
-            onSkipTransaction = forward<Transaction>() then2 {
-                HomeEvent.SkipPlanned(it)
-            } then2 onEvent,
-            setUpcomingExpanded = forward<Boolean>() then2 {
-                HomeEvent.SetUpcomingExpanded(it)
-            } then2 onEvent,
-            setOverdueExpanded = forward<Boolean>() then2 {
-                HomeEvent.SetOverdueExpanded(it)
-            } then2 onEvent,
+            onPayOrGet = { onEvent(HomeEvent.PayOrGetPlanned(it)) },
+            onDismiss = { onEvent(HomeEvent.DismissCustomerJourneyCard(it)) },
+            onSkipTransaction = { onEvent(HomeEvent.SkipPlanned(it)) },
+            setUpcomingExpanded = { onEvent(HomeEvent.SetUpcomingExpanded(it)) },
+            setOverdueExpanded = { onEvent(HomeEvent.SetOverdueExpanded(it)) },
             onSkipAllTransactions = {
                 skipAllModalVisible = true
             },

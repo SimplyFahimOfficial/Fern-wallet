@@ -290,6 +290,7 @@ fun BoxWithConstraintsScope.BottomBar(
     }
 
     if (menuOnScreen) {
+        val closeLabel = stringResource(R.string.close)
         // The backdrop fades in place (it used to sweep the whole screen up) while the actions
         // fly out of the FAB, so the motion stays anchored to the button that opened it.
         Spacer(
@@ -297,6 +298,7 @@ fun BoxWithConstraintsScope.BottomBar(
                 .fillMaxSize()
                 .graphicsLayer { alpha = buttonsShown.value.coerceIn(0f, 1f) }
                 .background(UI.colors.pure.copy(alpha = 0.95f))
+                .semantics { contentDescription = closeLabel } // a node here hides what's behind from screen readers
                 .clickableNoIndication(rememberInteractionSource()) {
                     // Tapping outside the actions closes the menu, like every other overlay.
                     expanded = false
@@ -375,7 +377,7 @@ fun BoxWithConstraintsScope.BottomBar(
                         onDragCancel = { settle() },
                         onDragEnd = { settle() },
                         onDrag = { _, dragAmount ->
-                            if (swipeCommitted) return@detectDragGestures
+                            if (swipeCommitted || expanded) return@detectDragGestures
                             dragOffset += dragAmount
                             val pull = Offset(
                                 x = rubberBand(dragOffset.x, fabPullRangePx),
@@ -383,8 +385,8 @@ fun BoxWithConstraintsScope.BottomBar(
                             )
                             scope.launch { fabPull.snapTo(pull) }
 
-                            val horizontalThreshold = 40
-                            val verticalThreshold = 60
+                            val horizontalThreshold = 16.dp.toPx()
+                            val verticalThreshold = 24.dp.toPx()
 
                             when {
                                 abs(dragOffset.x) < horizontalThreshold &&
@@ -699,6 +701,7 @@ private fun AddIncomeButton(
                 }
             }
             .zIndex(199f)
+            .clearAndSetSemantics {} // a larger touch area only; the button and its label are what's read
             .liveClickable(rememberInteractionSource(), live) {
                 onAddIncome()
             }
@@ -791,6 +794,7 @@ private fun AddExpenseButton(
                 }
             }
             .zIndex(199f)
+            .clearAndSetSemantics {} // a larger touch area only; the button and its label are what's read
             .liveClickable(rememberInteractionSource(), live) {
                 onAddExpense()
             }
@@ -883,6 +887,7 @@ private fun AddTransferButton(
                 }
             }
             .zIndex(199f)
+            .clearAndSetSemantics {} // a larger touch area only; the button and its label are what's read
             .liveClickable(rememberInteractionSource(), live) {
                 onAddTransfer()
             }
