@@ -146,10 +146,15 @@ internal fun HomeHeader(
     }
 }
 
-private fun Modifier.centeredWithoutHeight(): Modifier = layout { measurable, constraints ->
+// Measured freely but reported no taller than the row's month button, so the row keeps its height and the
+// content keeps a full-size touch target.
+private fun Modifier.heightWithinRow(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-    layout(placeable.width, 0) { placeable.place(0, -placeable.height / 2) }
+    val height = minOf(placeable.height, HeaderRowHeight.roundToPx())
+    layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
 }
+
+private val HeaderRowHeight = 48.dp
 
 private fun Modifier.drawnAbove(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
@@ -207,8 +212,8 @@ private fun HeaderStickyRow(
             if (showMiniBalance) {
                 BalanceRowMini(
                     modifier = Modifier
-                        // Taller than the greeting: adds no height, or the list would jump as scrolling starts.
-                        .centeredWithoutHeight()
+                        // Never taller than the row, or the list would jump as scrolling starts.
+                        .heightWithinRow()
                         .graphicsLayer { alpha = 1f - percentExpanded() }
                         .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
                             if (hideBalance) {

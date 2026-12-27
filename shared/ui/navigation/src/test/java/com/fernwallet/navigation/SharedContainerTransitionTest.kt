@@ -66,6 +66,7 @@ class SharedContainerTransitionTest : PaparazziRenderTest() {
 
     @Test
     fun `a transaction opens as one screen, never growing out of a card`() {
+        check(editTransaction(tapped).destinationKey() == null)
         assertScreenTransition(cardKey = SharedKeys.account(tapped), destination = editTransaction(tapped))
     }
 

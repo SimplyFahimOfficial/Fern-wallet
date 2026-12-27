@@ -1,6 +1,10 @@
 package com.fernwallet.transactions
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.State
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.ui.component.account.accountBackground
@@ -159,7 +163,7 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
 
         history = uiState.history,
-        loaded = uiState.loaded,
+        loaded = uiState.loadedFor == screen,
         selectedIds = uiState.selectedIds,
         selectionTotal = uiState.selectionTotal,
         selectionBusy = uiState.selectionBusy,
@@ -377,6 +381,7 @@ private fun BoxWithConstraintsScope.UI(
                     treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense,
 
                     onDelete = {
+                        if (!loaded) return@Header
                         if (account?.type == AccountType.CREDIT_CARD) {
                             // Card closure/deletion explains the effect on history first.
                             nav.navigateTo(CreditCardDetailsScreen(account.id))
@@ -385,6 +390,7 @@ private fun BoxWithConstraintsScope.UI(
                         }
                     },
                     onEdit = {
+                        if (!loaded) return@Header
                         when {
                             account?.type == AccountType.CREDIT_CARD -> {
                                 // Cards are edited on their own screen (no balance adjustment).
@@ -410,6 +416,7 @@ private fun BoxWithConstraintsScope.UI(
                     },
 
                     onBalanceClick = {
+                        if (!loaded) return@Header
                         when {
                             account?.type == AccountType.CREDIT_CARD -> {
                                 // Cards are edited on their own screen (no balance adjustment).
@@ -720,6 +727,19 @@ private fun BoxWithConstraintsScope.DeleteModals(
     }
 }
 
+// Laid out from the start, so nothing jumps; until the data is in, not drawn, touchable or read aloud.
+private fun Modifier.shownWhen(loaded: Boolean, alpha: State<Float>): Modifier {
+    val faded = graphicsLayer { this.alpha = alpha.value }
+    if (loaded) return faded
+    return faded
+        .clearAndSetSemantics {}
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+}
+
 private const val SkeletonRows = 4
 
 @Composable
@@ -813,7 +833,7 @@ private fun Header(
         val reveal = if (account != null) privacy::revealBalance else privacy::revealIncome
         BalanceRow(
             modifier = Modifier
-                .graphicsLayer { alpha = figures.value }
+                .shownWhen(loaded, figures)
                 .padding(start = 32.dp)
                 .testTag("balance")
                 .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
@@ -861,7 +881,7 @@ private fun Header(
 
         val nav = navigation()
         IncomeExpensesCards(
-            modifier = Modifier.graphicsLayer { alpha = figures.value },
+            modifier = Modifier.shownWhen(loaded, figures),
             history = history,
             currency = currency,
             income = income,

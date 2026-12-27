@@ -218,13 +218,13 @@ object FernMotion {
             )
         }
 
+    /** The covered end of a container transform: stays nearly opaque until the other end has covered it. */
+    fun <T> containerExit(): FiniteAnimationSpec<T> = exitSpec(Duration.Long)
+
     /**
      * Shared-axis (X) between sibling steps that replace each other with no layer behind
      * (onboarding): the outgoing step fades out quickly, the incoming one fades in a moment later.
      */
-    /** The covered end of a container transform: stays nearly opaque until the other end has covered it. */
-    fun <T> containerExit(): FiniteAnimationSpec<T> = exitSpec(Duration.Long)
-
     fun sharedAxisX(forward: Boolean): ContentTransform = ContentTransform(
         targetContentEnter = slideInHorizontally(enterSpec<IntOffset>(Duration.Long)) { width ->
             val offset = (width * SlideFraction).toInt()

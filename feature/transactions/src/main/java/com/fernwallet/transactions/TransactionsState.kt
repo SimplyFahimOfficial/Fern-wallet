@@ -48,7 +48,7 @@ data class TransactionsState(
     val selectedIds: Set<java.util.UUID> = emptySet(),
     val selectionTotal: com.fernwallet.domain.bulk.SelectionTotal? = null,
     val selectionBusy: Boolean = false,
-    val loaded: Boolean = true,
+    val loadedFor: com.fernwallet.navigation.TransactionsScreen? = null,
     val tags: ImmutableList<com.fernwallet.data.model.Tag> = kotlinx.collections.immutable.persistentListOf(),
 )
 

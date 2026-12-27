@@ -154,8 +154,9 @@ class TransactionsViewModel @Inject constructor(
         )
     }
 
-    // False until the first load has its rows: the screen keeps placeholders, not "No transactions".
-    private val loaded = mutableStateOf(false)
+    // The screen whose rows are loaded: until it is the one shown, it keeps placeholders, not "No transactions"
+    // or the previous account's figures (this view model is shared between screens).
+    private val loadedFor = mutableStateOf<TransactionsScreen?>(null)
     private var loadJob: Job? = null
 
     // The screen [start] last loaded, to reload it when its transactions change elsewhere.
@@ -230,7 +231,7 @@ class TransactionsViewModel @Inject constructor(
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
             missingRates = missingRates.value,
-            loaded = loaded.value,
+            loadedFor = loadedFor.value,
             selectedIds = selection.ids,
             selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
@@ -1098,7 +1099,7 @@ class TransactionsViewModel @Inject constructor(
 
                 else -> error("no id provided")
             }
-            loaded.value = true
+            loadedFor.value = screen
         }
     }
 }
