@@ -3,6 +3,7 @@ package com.fernwallet.transactions
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.State
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.fernwallet.design.system.motion.FernMotion
@@ -727,7 +728,7 @@ private fun BoxWithConstraintsScope.DeleteModals(
     }
 }
 
-// Laid out from the start, so nothing jumps; until the data is in, not drawn, touchable or read aloud.
+// Laid out from the start, so nothing jumps; until the data is in, not drawn, tappable or read aloud.
 private fun Modifier.shownWhen(loaded: Boolean, alpha: State<Float>): Modifier {
     val faded = graphicsLayer { this.alpha = alpha.value }
     if (loaded) return faded
@@ -735,7 +736,12 @@ private fun Modifier.shownWhen(loaded: Boolean, alpha: State<Float>): Modifier {
         .clearAndSetSemantics {}
         .pointerInput(Unit) {
             awaitPointerEventScope {
-                while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                // Only the lift is taken: no click happens, while a drag still scrolls the list.
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes
+                        .filter { it.changedToUp() }
+                        .forEach { it.consume() }
+                }
             }
         }
 }
@@ -858,6 +864,7 @@ private fun Header(
             BalanceRowMedium(
                 modifier = Modifier
                     .graphicsLayer { alpha = if (balanceBaseCurrency == null) 0f else 1f }
+                    .shownWhen(loaded, figures) // else the previous account's converted balance shows
                     .padding(start = 32.dp)
                     .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
                         if (balanceHidden) reveal() else onBalanceClick()
