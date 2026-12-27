@@ -1,5 +1,7 @@
 package com.fernwallet.transactions
 
+import androidx.compose.animation.core.animateFloatAsState
+import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.ui.component.account.accountBackground
 import com.fernwallet.legacy.ui.component.account.accountPaint
@@ -157,6 +159,7 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
 
         history = uiState.history,
+        loaded = uiState.loaded,
         selectedIds = uiState.selectedIds,
         selectionTotal = uiState.selectionTotal,
         selectionBusy = uiState.selectionBusy,
@@ -280,6 +283,7 @@ private fun BoxWithConstraintsScope.UI(
     onBulk: (com.fernwallet.domain.bulk.BulkChange) -> Unit = {},
 
     initWithTransactions: Boolean = false,
+    loaded: Boolean = true,
     treatTransfersAsIncomeExpense: Boolean = false,
     upcomingExpanded: Boolean = true,
     setUpcomingExpanded: (Boolean) -> Unit = {},
@@ -344,7 +348,7 @@ private fun BoxWithConstraintsScope.UI(
         val timeProvider = LocalTimeProvider.current
         val timeConverter = LocalTimeConverter.current
         val timeFormatter = LocalTimeFormatter.current
-        val listReady = screenEnterSettled()
+        val listReady = screenEnterSettled() && loaded
         val selectionState = remember(selectedIds) { TransactionSelection(selectedIds) { onToggleSelect(it.id) } }
         LazyColumn(
             modifier = Modifier
@@ -359,6 +363,7 @@ private fun BoxWithConstraintsScope.UI(
             item(key = "header", contentType = "header") {
                 Header(
                     screen = screen,
+                    loaded = loaded,
                     history = history,
                     income = income,
                     expenses = expenses,
@@ -732,6 +737,7 @@ private fun SkeletonRow() {
 @Suppress("LongParameterList")
 @Composable
 private fun Header(
+    loaded: Boolean,
     screen: TransactionsScreen,
     history: ImmutableList<TransactionHistoryItem>,
     currency: String,
@@ -756,6 +762,13 @@ private fun Header(
         remember(it.appearance, itemColor, surface) { accountPaint(it.appearance, itemColor, surface) }
     }
     val contrastColor = accountPaint?.ink ?: findContrastTextColor(itemColor)
+
+    // Figures fade in with the data instead of showing 0.00 and then jumping.
+    val figures = animateFloatAsState(
+        targetValue = if (loaded) 1f else 0f,
+        animationSpec = FernMotion.standard(FernMotion.Duration.Short),
+        label = "figures",
+    )
 
     val darkColor = isDarkColor(itemColor)
     // A window side effect: once per colour, not on every recomposition of the header.
@@ -800,6 +813,7 @@ private fun Header(
         val reveal = if (account != null) privacy::revealBalance else privacy::revealIncome
         BalanceRow(
             modifier = Modifier
+                .graphicsLayer { alpha = figures.value }
                 .padding(start = 32.dp)
                 .testTag("balance")
                 .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
@@ -847,6 +861,7 @@ private fun Header(
 
         val nav = navigation()
         IncomeExpensesCards(
+            modifier = Modifier.graphicsLayer { alpha = figures.value },
             history = history,
             currency = currency,
             income = income,

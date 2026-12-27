@@ -25,17 +25,6 @@ class SharedContainerTransitionTest : PaparazziRenderTest() {
     private val other = UUID(2, 2)
 
     @Test
-    fun `opened transaction grows out of its own card`() {
-        val frames = transition(cardKey = SharedKeys.transaction(tapped), destination = editTransaction(tapped))
-        val first = frames.firstDestinationFrame()
-
-        // Starts where the card is (card: 120 x 80 dp at 40, 400 on a 412 dp wide screen).
-        check(first.width < first.screenWidth * GrowingMaxWidth) { firstFrameMessage(first) }
-        check(first.left > first.screenWidth * CardLeftMin) { firstFrameMessage(first) }
-        frames.last().destinationBounds().assertFullScreen()
-    }
-
-    @Test
     fun `opened account grows out of its own card`() {
         val frames = transition(
             cardKey = SharedKeys.account(tapped),
@@ -76,18 +65,8 @@ class SharedContainerTransitionTest : PaparazziRenderTest() {
     }
 
     @Test
-    fun `a different transaction's card doesn't connect, the screen transition plays`() {
-        assertScreenTransition(cardKey = SharedKeys.transaction(other), destination = editTransaction(tapped))
-    }
-
-    @Test
-    fun `an account card doesn't connect to a transaction with the same id`() {
+    fun `a transaction opens as one screen, never growing out of a card`() {
         assertScreenTransition(cardKey = SharedKeys.account(tapped), destination = editTransaction(tapped))
-    }
-
-    @Test
-    fun `a new transaction has no card to grow from`() {
-        assertScreenTransition(cardKey = SharedKeys.transaction(tapped), destination = editTransaction(null))
     }
 
     @Test
@@ -102,7 +81,7 @@ class SharedContainerTransitionTest : PaparazziRenderTest() {
     fun `outside NavigationRoot the modifier does nothing`() {
         var unchanged = false
         render {
-            unchanged = Modifier.sharedContainer(SharedKeys.transaction(tapped), RectangleShape) === Modifier
+            unchanged = Modifier.sharedContainer(SharedKeys.account(tapped), RectangleShape) === Modifier
         }
         check(unchanged)
     }

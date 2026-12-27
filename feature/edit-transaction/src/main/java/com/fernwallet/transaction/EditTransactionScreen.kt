@@ -1,6 +1,5 @@
 package com.fernwallet.transaction
 
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -79,8 +78,6 @@ import com.fernwallet.navigation.EditPlannedScreen
 import com.fernwallet.navigation.EditTransactionScreen
 import com.fernwallet.navigation.FernPreview
 import com.fernwallet.navigation.navigation
-import com.fernwallet.navigation.sharedContainer
-import com.fernwallet.navigation.sharedKey
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
 import com.fernwallet.ui.component.messageRes
@@ -312,9 +309,7 @@ private fun BoxWithConstraintsScope.UI(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // The opened transaction card grows into this screen.
-            .sharedContainer(screen.sharedKey, RectangleShape)
-            // Opaque, so the screen covers what's behind while it grows out of the card.
+            // Opaque, so the screen covers what's behind while it slides in.
             .background(UI.colors.pure)
             .statusBarsPadding()
             .navigationBarsPadding()

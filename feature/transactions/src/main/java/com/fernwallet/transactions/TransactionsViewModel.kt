@@ -73,6 +73,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import java.util.UUID
@@ -151,6 +154,10 @@ class TransactionsViewModel @Inject constructor(
         )
     }
 
+    // False until the first load has its rows: the screen keeps placeholders, not "No transactions".
+    private val loaded = mutableStateOf(false)
+    private var loadJob: Job? = null
+
     // The screen [start] last loaded, to reload it when its transactions change elsewhere.
     private var startedFor: TransactionsScreen? = null
     private val categories = mutableStateOf<ImmutableList<Category>>(persistentListOf())
@@ -223,6 +230,7 @@ class TransactionsViewModel @Inject constructor(
             deleteModal1Visible = getDeleteModal1Visible(),
             choosePeriodModal = getChoosePeriodModal(),
             missingRates = missingRates.value,
+            loaded = loaded.value,
             selectedIds = selection.ids,
             selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
@@ -441,69 +449,86 @@ class TransactionsViewModel @Inject constructor(
 
         val account = accountRepository.findById(AccountId(accountId)) ?: return
 
-        val balanceValue = calcAccBalanceAct(
-            CalcAccBalanceAct.Input(
-                account = account
-            )
-        ).balance.toDouble()
-        val balanceInBase = if (baseCurrency.value != accountCurrency) {
-            exchangeAct(
-                ExchangeAct.Input(
-                    data = ExchangeData(
-                        baseCurrency = baseCurrency.value,
-                        fromCurrency = accountCurrency.toOption()
-                    ),
-                    amount = balanceValue.toBigDecimal()
-                )
-            ).getOrNull()?.toDouble()
-        } else {
-            balanceBaseCurrency.value
-        }
-
         val includeTransfersInCalc =
             sharedPrefs.getBoolean(SharedPrefs.TRANSFERS_AS_INCOME_EXPENSE, false)
+        val base = baseCurrency.value
+        val previousBalanceInBase = balanceBaseCurrency.value
 
-        val incomeExpensePair = calcAccIncomeExpenseAct(
-            CalcAccIncomeExpenseAct.Input(
-                account = account,
-                range = range.toCloseTimeRange(),
-                includeTransfersInCalc = includeTransfersInCalc
-            )
-        ).incomeExpensePair
-
-        val historyValue = (
-            accTrnsAct then {
-                trnsWithDateDivsAct(
-                    LegacyTrnsWithDateDivsAct.Input(
-                        baseCurrency = baseCurrency.value,
-                        transactions = with(transactionMapper) {
-                            it.map {
-                                val tags =
-                                    tagRepository.findByIds(it.tags).toImmutableLegacyTags()
-                                it.toEntity().toLegacyDomain(tags = tags)
-                            }
+        // Off the main thread, so the screen's opening animation keeps its frames, and side by side, so
+        // the rows arrive sooner.
+        val data = computationThread {
+            coroutineScope {
+                val balanceValue = async {
+                    calcAccBalanceAct(CalcAccBalanceAct.Input(account = account)).balance.toDouble()
+                }
+                val incomeExpensePair = async {
+                    calcAccIncomeExpenseAct(
+                        CalcAccIncomeExpenseAct.Input(
+                            account = account,
+                            range = range.toCloseTimeRange(),
+                            includeTransfersInCalc = includeTransfersInCalc
+                        )
+                    ).incomeExpensePair
+                }
+                val historyValue = async {
+                    (
+                        accTrnsAct then {
+                            trnsWithDateDivsAct(
+                                LegacyTrnsWithDateDivsAct.Input(
+                                    baseCurrency = base,
+                                    transactions = with(transactionMapper) {
+                                        it.map {
+                                            val tags =
+                                                tagRepository.findByIds(it.tags).toImmutableLegacyTags()
+                                            it.toEntity().toLegacyDomain(tags = tags)
+                                        }
+                                    }
+                                )
+                            )
                         }
-                    )
-                )
-            }
-            )(
-            AccTrnsAct.Input(
-                accountId = initialAccount.id,
-                range = range.toCloseTimeRange()
-            )
-        ).toImmutableList()
-
-        val due = ioThread {
-            with(transactionMapper) {
-                DueValues(
-                    upcomingIncome = accountLogic.calculateUpcomingIncome(initialAccount, range),
-                    upcomingExpenses = accountLogic.calculateUpcomingExpenses(initialAccount, range),
-                    upcoming = accountLogic.upcoming(initialAccount, range)
-                        .map { it.toEntity().toLegacyDomain() }.toImmutableList(),
-                    overdueIncome = accountLogic.calculateOverdueIncome(initialAccount, range),
-                    overdueExpenses = accountLogic.calculateOverdueExpenses(initialAccount, range),
-                    overdue = accountLogic.overdue(initialAccount, range)
-                        .map { it.toEntity().toLegacyDomain() }.toImmutableList(),
+                        )(
+                        AccTrnsAct.Input(
+                            accountId = initialAccount.id,
+                            range = range.toCloseTimeRange()
+                        )
+                    ).toImmutableList()
+                }
+                val due = async {
+                    ioThread {
+                        with(transactionMapper) {
+                            DueValues(
+                                upcomingIncome = accountLogic.calculateUpcomingIncome(initialAccount, range),
+                                upcomingExpenses = accountLogic.calculateUpcomingExpenses(initialAccount, range),
+                                upcoming = accountLogic.upcoming(initialAccount, range)
+                                    .map { it.toEntity().toLegacyDomain() }.toImmutableList(),
+                                overdueIncome = accountLogic.calculateOverdueIncome(initialAccount, range),
+                                overdueExpenses = accountLogic.calculateOverdueExpenses(initialAccount, range),
+                                overdue = accountLogic.overdue(initialAccount, range)
+                                    .map { it.toEntity().toLegacyDomain() }.toImmutableList(),
+                            )
+                        }
+                    }
+                }
+                val balanceInBase = if (base != accountCurrency) {
+                    exchangeAct(
+                        ExchangeAct.Input(
+                            data = ExchangeData(
+                                baseCurrency = base,
+                                fromCurrency = accountCurrency.toOption()
+                            ),
+                            amount = balanceValue.await().toBigDecimal()
+                        )
+                    ).getOrNull()?.toDouble()
+                } else {
+                    previousBalanceInBase
+                }
+                AccountValues(
+                    balance = balanceValue.await(),
+                    balanceInBase = balanceInBase,
+                    income = incomeExpensePair.await().income.toDouble(),
+                    expenses = incomeExpensePair.await().expense.toDouble(),
+                    history = historyValue.await(),
+                    due = due.await(),
                 )
             }
         }
@@ -511,19 +536,28 @@ class TransactionsViewModel @Inject constructor(
         Snapshot.withMutableSnapshot {
             this.account.value = initialAccount
             currency.value = accountCurrency
-            balance.doubleValue = balanceValue
-            balanceBaseCurrency.value = balanceInBase
-            income.doubleValue = incomeExpensePair.income.toDouble()
-            expenses.doubleValue = incomeExpensePair.expense.toDouble()
-            history.value = historyValue
-            upcomingIncome.doubleValue = due.upcomingIncome
-            upcomingExpenses.doubleValue = due.upcomingExpenses
-            upcoming.value = due.upcoming
-            overdueIncome.doubleValue = due.overdueIncome
-            overdueExpenses.doubleValue = due.overdueExpenses
-            overdue.value = due.overdue
+            balance.doubleValue = data.balance
+            balanceBaseCurrency.value = data.balanceInBase
+            income.doubleValue = data.income
+            expenses.doubleValue = data.expenses
+            history.value = data.history
+            upcomingIncome.doubleValue = data.due.upcomingIncome
+            upcomingExpenses.doubleValue = data.due.upcomingExpenses
+            upcoming.value = data.due.upcoming
+            overdueIncome.doubleValue = data.due.overdueIncome
+            overdueExpenses.doubleValue = data.due.overdueExpenses
+            overdue.value = data.due.overdue
         }
     }
+
+    private class AccountValues(
+        val balance: Double,
+        val balanceInBase: Double?,
+        val income: Double,
+        val expenses: Double,
+        val history: ImmutableList<TransactionHistoryItem>,
+        val due: DueValues,
+    )
 
     private class DueValues(
         val upcomingIncome: Double,
@@ -1014,7 +1048,8 @@ class TransactionsViewModel @Inject constructor(
             }
         }
 
-        viewModelScope.launch {
+        loadJob?.cancel() // a quicker, newer load must not be overwritten by this one
+        loadJob = viewModelScope.launch {
             period.value = timePeriod ?: fernContext.selectedPeriod
 
             val baseCurrencyValue = baseCurrencyAct(Unit)
@@ -1063,6 +1098,7 @@ class TransactionsViewModel @Inject constructor(
 
                 else -> error("no id provided")
             }
+            loaded.value = true
         }
     }
 }
