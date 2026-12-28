@@ -278,6 +278,7 @@ class HomeViewModel @Inject constructor(
                 is HomeEvent.SetBuffer -> setBuffer(event.buffer)
                 is HomeEvent.SetCurrency -> setCurrency(event.currency).fixUnit()
                 HomeEvent.SwitchTheme -> switchTheme()
+                is HomeEvent.SetDarkMode -> setDarkMode(event.dark)
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
                 is HomeEvent.SetExpanded -> setExpanded(event.expanded)
                 HomeEvent.Refresh -> start()
@@ -501,6 +502,22 @@ class HomeViewModel @Inject constructor(
                 currentTheme = this.theme
             }
         }
+    }
+
+    private suspend fun setDarkMode(dark: Boolean) {
+        val theme = when {
+            !dark -> {
+                sharedPrefs.putBoolean(SharedPrefs.DARK_WAS_AMOLED, fernContext.theme == Theme.AMOLED_DARK)
+                Theme.LIGHT
+            }
+
+            sharedPrefs.getBoolean(SharedPrefs.DARK_WAS_AMOLED, false) -> Theme.AMOLED_DARK
+            else -> Theme.DARK
+        }
+        // Applied before anything suspends: the reveal animation draws it in the next frame.
+        fernContext.switchTheme(theme)
+        currentTheme = theme
+        updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
     }
 
     private fun setBuffer(newBuffer: Double) {

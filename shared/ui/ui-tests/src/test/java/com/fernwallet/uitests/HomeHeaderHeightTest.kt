@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernwallet.base.legacy.Theme
@@ -47,6 +48,16 @@ class HomeHeaderHeightTest {
         balance.performTouchInput { click(Offset(centerX, height - 1f)) }
 
         events shouldBe listOf(HomeEvent.BalanceClick, HomeEvent.BalanceClick)
+    }
+
+    @Test
+    fun `tapping the name asks for the other of light and dark`() {
+        val events = mutableListOf<HomeEvent>()
+        rule.setContent { FernWalletPreview(Theme.LIGHT) { HomeSampleUi(onEvent = events::add) } }
+
+        rule.onNodeWithTag("home_greeting_text").performClick()
+
+        events shouldBe listOf(HomeEvent.SetDarkMode(dark = true))
     }
 
     @Test

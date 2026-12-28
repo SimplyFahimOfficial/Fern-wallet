@@ -1,6 +1,9 @@
 package com.fernwallet.home
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Constraints
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
@@ -87,9 +90,12 @@ import androidx.compose.ui.semantics.Role
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.hiddenAmount
 
+private const val HalfShown = 0.5f
+
 // Larger surfaces shrink less, so a pressed card reads as pressed, not as moving.
 private const val CardPressedScale = 0.98f
 
+@Suppress("LongParameterList")
 @ExperimentalAnimationApi
 @Composable
 internal fun HomeHeader(
@@ -104,6 +110,7 @@ internal fun HomeHeader(
     hideBalance: Boolean,
     onHiddenBalanceClick: () -> Unit,
     onSelectPreviousMonth: () -> Unit,
+    onGreetingClick: (Offset) -> Unit,
 ) {
     Column {
         // Read only in graphics layers and derived visibility checks: collapsing the header
@@ -129,6 +136,7 @@ internal fun HomeHeader(
             onHiddenBalanceClick = onHiddenBalanceClick,
             onSelectNextMonth = onSelectNextMonth,
             onSelectPreviousMonth = onSelectPreviousMonth,
+            onGreetingClick = onGreetingClick,
         )
 
         Spacer(Modifier.height(16.dp))
@@ -161,6 +169,7 @@ private fun Modifier.drawnAbove(): Modifier = layout { measurable, constraints -
     layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun HeaderStickyRow(
     percentExpanded: () -> Float,
@@ -174,8 +183,12 @@ private fun HeaderStickyRow(
     hideBalance: Boolean,
     onHiddenBalanceClick: () -> Unit,
     onSelectPreviousMonth: () -> Unit,
+    onGreetingClick: (Offset) -> Unit,
 ) {
     val view = LocalView.current
+    // Where the theme reveal starts: the middle of the greeting.
+    var greetingCenter by remember { mutableStateOf(Offset.Zero) }
+    val switchThemeLabel = stringResource(R.string.switch_light_dark)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -190,6 +203,16 @@ private fun HeaderStickyRow(
             Text(
                 modifier = Modifier
                     .graphicsLayer { alpha = percentExpanded() }
+                    .onGloballyPositioned { greetingCenter = it.boundsInRoot().center }
+                    .clickable(
+                        interactionSource = rememberInteractionSource(),
+                        indication = null,
+                        onClickLabel = switchThemeLabel,
+                        role = Role.Button,
+                    ) {
+                        // Not while the header is collapsed and the greeting can't be seen.
+                        if (percentExpanded() > HalfShown) onGreetingClick(greetingCenter)
+                    }
                     .testTag("home_greeting_text"),
                 text = if (name.isNotNullOrBlank()) {
                     stringResource(
