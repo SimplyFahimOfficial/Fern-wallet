@@ -356,6 +356,7 @@ private fun onTransactionClick(
     transaction: Transaction
 ) {
     ReturnPulse.opened(transaction.id)
+    OpenedTransaction.remember(transaction)
     nav.navigateTo(
         EditTransactionScreen(
             initialTransactionId = transaction.id,

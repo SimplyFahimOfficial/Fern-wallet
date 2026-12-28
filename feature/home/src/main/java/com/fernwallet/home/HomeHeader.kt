@@ -1,5 +1,7 @@
 package com.fernwallet.home
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.get
@@ -134,11 +136,29 @@ internal fun HomeHeader(
         val showDivider by remember { derivedStateOf { percentExpanded.value < 0.5f } }
         if (showDivider) {
             TransactionsDividerLine(
-                modifier = Modifier.graphicsLayer { alpha = 1f - percentExpanded.value },
+                // Drawn in the space above, so appearing doesn't move the list.
+                modifier = Modifier
+                    .drawnAbove()
+                    .graphicsLayer { alpha = 1f - percentExpanded.value },
                 paddingHorizontal = 0.dp
             )
         }
     }
+}
+
+// Measured freely but reported no taller than the row's month button, so the row keeps its height and the
+// content keeps a full-size touch target.
+private fun Modifier.heightWithinRow(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = minOf(placeable.height, HeaderRowHeight.roundToPx())
+    layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
+}
+
+private val HeaderRowHeight = 48.dp
+
+private fun Modifier.drawnAbove(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
 }
 
 @Composable
@@ -192,6 +212,8 @@ private fun HeaderStickyRow(
             if (showMiniBalance) {
                 BalanceRowMini(
                     modifier = Modifier
+                        // Never taller than the row, or the list would jump as scrolling starts.
+                        .heightWithinRow()
                         .graphicsLayer { alpha = 1f - percentExpanded() }
                         .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
                             if (hideBalance) {

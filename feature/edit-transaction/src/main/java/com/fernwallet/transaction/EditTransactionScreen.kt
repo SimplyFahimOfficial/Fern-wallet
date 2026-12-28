@@ -1,6 +1,5 @@
 package com.fernwallet.transaction
 
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -12,17 +11,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.contentColor
 import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.motion.FernHaptics
 import com.fernwallet.design.system.motion.FernMotion
+import com.fernwallet.legacy.ui.component.transaction.OpenedTransaction
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -79,8 +82,6 @@ import com.fernwallet.navigation.EditPlannedScreen
 import com.fernwallet.navigation.EditTransactionScreen
 import com.fernwallet.navigation.FernPreview
 import com.fernwallet.navigation.navigation
-import com.fernwallet.navigation.sharedContainer
-import com.fernwallet.navigation.sharedKey
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
 import com.fernwallet.ui.component.messageRes
@@ -122,7 +123,24 @@ import kotlin.math.roundToInt
 @Composable
 fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen) {
     val viewModel: EditTransactionViewModel = screenScopedViewModel()
+    val fernContext = fernWalletCtx()
+    // Before the state is read, so the first frame already shows the tapped transaction.
+    remember(viewModel) {
+        screen.initialTransactionId?.let(OpenedTransaction::take)?.also { tapped ->
+            val account = fernContext.accountMap[tapped.accountId] ?: return@also
+            viewModel.preview(
+                transaction = tapped,
+                account = account,
+                toAccount = tapped.toAccountId?.let { fernContext.accountMap[it] },
+                category = tapped.categoryId?.let { fernContext.categoryMap[it] },
+                knownAccounts = fernContext.accountMap.values.sortedBy { it.orderNum },
+            )
+        }
+    }
     val uiState = viewModel.uiState()
+
+    // A second tap during the opening animation stores the row again; it must not be shown later.
+    DisposableEffect(Unit) { onDispose { OpenedTransaction.clear() } }
 
     LaunchedEffect(Unit) {
         viewModel.start(screen)
@@ -217,9 +235,13 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         },
         onTagOperation = {
             viewModel.onEvent(it)
-        }
+        },
+        previewing = uiState.previewing,
     )
 }
+
+// Above the sheet and its buttons.
+private const val PreviewShieldZIndex = 1000f
 
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @ExperimentalFoundationApi
@@ -270,6 +292,7 @@ private fun BoxWithConstraintsScope.UI(
     onSwapAccounts: () -> Unit = {},
     amountError: FormError? = null,
     accountError: FormError? = null,
+    previewing: Boolean = false,
 ) {
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
@@ -291,7 +314,7 @@ private fun BoxWithConstraintsScope.UI(
             UUID.randomUUID()
         }
 
-    var titleTextFieldValue by remember(initialTitle) {
+    var titleTextFieldValue by remember(initialTitle, previewing) {
         mutableStateOf(
             TextFieldValue(
                 initialTitle ?: ""
@@ -312,9 +335,7 @@ private fun BoxWithConstraintsScope.UI(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // The opened transaction card grows into this screen.
-            .sharedContainer(screen.sharedKey, RectangleShape)
-            // Opaque, so the screen covers what's behind while it grows out of the card.
+            // Opaque, so the screen covers what's behind while it slides in.
             .background(UI.colors.pure)
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -727,6 +748,20 @@ private fun BoxWithConstraintsScope.UI(
             onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSearch(it))
         }
     )
+
+    if (previewing) {
+        // Takes the taps of these first moments, so nothing typed or saved is silently dropped. Back still works.
+        Spacer(
+            Modifier
+                .matchParentSize()
+                .zIndex(PreviewShieldZIndex)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                }
+        )
+    }
 }
 
 private fun shouldFocusCategory(

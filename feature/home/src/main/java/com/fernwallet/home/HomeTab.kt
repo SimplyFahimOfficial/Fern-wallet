@@ -511,6 +511,8 @@ fun BoxWithConstraintsScope.HomeSampleUi(
     tabSelected: Boolean = true,
     // The optional one-line rows (DSN-03), with enough sample rows to show how many fit.
     compactRows: Boolean = false,
+    // False renders the header as it is once the list was scrolled (UI tests).
+    headerExpanded: Boolean = true,
     // UI tests: sample transactions that were deleted (their rows are left out) and what Home does with its events,
     // so a test can delete, undo and scroll the real list with real gestures.
     deleted: Set<java.util.UUID> = emptySet(),
@@ -613,7 +615,7 @@ fun BoxWithConstraintsScope.HomeSampleUi(
                     expanded = false,
                 ),
                 period = TimePeriod(month = Month.monthsList()[2], year = 2025),
-                expanded = true,
+                expanded = headerExpanded,
                 celebrateSavingsGoal = false,
                 supportCards = if (overlay == HomeSampleOverlay.MoreMenuCardsDismissed) {
                     SupportCardsUi(help = false, highlightedSupport = false, permanentSupport = true)
