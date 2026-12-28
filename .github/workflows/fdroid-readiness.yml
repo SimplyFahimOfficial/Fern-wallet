@@ -9,6 +9,7 @@ on:
       - '**/libs.versions.toml'
       - '.github/workflows/fdroid-readiness.yml'
       - 'fdroid/**'
+      - 'shared/ui/core/src/main/res/**'
   workflow_dispatch:
 
 permissions:
@@ -83,3 +84,21 @@ jobs:
           fi
           summary ""
           summary "**Static prerequisite audit passed.** This is not a substitute for fdroidserver build, scanner, licence review or F-Droid maintainer approval."
+
+  build:
+    name: Build without brand logos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-build
+
+      # What the recipe's `rm:` does: the release must still build with only the neutral drawables.
+      - name: Build the foss release the way F-Droid does
+        run: |
+          rm -rf app/src/brandLogos
+          ./gradlew :app:assembleFossRelease

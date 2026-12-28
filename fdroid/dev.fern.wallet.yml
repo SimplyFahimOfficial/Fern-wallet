@@ -24,6 +24,11 @@ Repo: https://github.com/SimplyFahimOfficial/Fern-wallet.git
 #   - versionName: <version-name of the tag>
 #     versionCode: <version-code of the tag>
 #     commit: v<version-name>
+#     # Gradle 9.9 and AGP 9.5 need JDK 21 (gradle/libs.versions.toml, .github/actions/setup-build).
+#     sudo:
+#       - apt-get update
+#       - apt-get install -y openjdk-21-jdk-headless
+#       - update-alternatives --auto java
 #     # The foss flavor: no proprietary library (the build fails if one reaches its classpath), INTERNET
 #     # only for the user-started logo import, no signing secrets needed (the release APK is left unsigned without them; F-Droid signs it with
 #     # its own key, so a GitHub or Play copy cannot be updated in place: docs/STORE_DISTRIBUTION.md).
@@ -35,14 +40,12 @@ Repo: https://github.com/SimplyFahimOfficial/Fern-wallet.git
 #     # A backup ZIP used only by an emulator test, which the source scanner rejects.
 #     scandelete:
 #       - shared/data/core/src/androidTest/assets
-#     # Gradle 9.9 and AGP 9.5 need JDK 21 (gradle/libs.versions.toml, .github/actions/setup-build).
-#     sudo:
-#       - apt-get update
-#       - apt-get install -y openjdk-21-jdk-headless
-#       - update-alternatives --auto java
 
 AutoUpdateMode: Version
 # Stable release tags only: the catalog holds the same version for a prerelease, so it can't tell them apart.
 UpdateCheckMode: Tags ^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}$
 # The version lives in the Gradle version catalog, which the default check can't read.
 UpdateCheckData: gradle/libs.versions.toml|version-code = "(\d+)"|.|version-name = "(.*)"
+# Add with the first Builds entry, with that release's values: auto-update compares against them.
+# CurrentVersion: <version-name>
+# CurrentVersionCode: <version-code>

@@ -11,6 +11,11 @@ import os
 import re
 import sys
 
+# shortcut: out of date with LogoCatalog.kt and LOGO_LICENSES.md, which it would overwrite; repair it before the
+# next logo import (keep the "Builds without brand logos" section and app/src/brandLogos).
+if __name__ == "__main__":
+    sys.exit("import_simple_icons.py is out of date and would overwrite newer files; see the comment above this line.")
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SI = sys.argv[1]
 VERSION = json.load(open(SI + "/package.json"))["version"]

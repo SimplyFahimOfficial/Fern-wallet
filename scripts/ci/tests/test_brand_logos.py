@@ -18,6 +18,12 @@ class BrandLogos(unittest.TestCase):
         self.assertTrue(brand)
         self.assertEqual(set(), brand - names("shared/ui/core/src/main/res"))
 
+    def test_no_brand_drawable_is_just_the_neutral_one(self):
+        core = ROOT / "shared/ui/core/src/main/res"
+        for brand in (ROOT / "app/src/brandLogos/res").glob("drawable*/*"):
+            twins = list((core / brand.parent.name).glob(brand.stem + ".*"))
+            self.assertTrue(all(t.read_bytes() != brand.read_bytes() for t in twins), brand.name)
+
     def test_the_fdroid_recipe_removes_the_brand_folder(self):
         recipe = (ROOT / "fdroid/dev.fern.wallet.yml").read_text(encoding="utf-8")
         # The Builds block is commented out until the first release tag, so both forms are accepted.

@@ -202,7 +202,7 @@ platform 37.1, no emulator and no device (no KVM).
 
 See [STORE_DISTRIBUTION.md](STORE_DISTRIBUTION.md#build-flavors). Checked on the built APKs:
 
-- **Identity.** Both flavors: package `com.fernwallet.app`, label "Fern Wallet", `minSdk 28`, `targetSdk 36`. Against the
+- **Identity.** Both flavors: package `com.fernwallet.app` (the ID when this was measured), label "Fern Wallet", `minSdk 28`, `targetSdk 36`. Against the
   APK of `main`: the same package, SDK levels, ABIs, label and permission list; the only manifest difference is that the
   two Play-library entries (`com.google.android.gms.version`, `PlayCoreDialogWrapperActivity`) are gone. The Room schema is
   untouched (version 134), so installing the new APK over `main`'s runs no new migration.

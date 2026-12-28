@@ -81,6 +81,8 @@ and ids derived from names: the same `today` gives the same wallet on every run,
   isn't recorded; it therefore needs Android 14 or newer, or a rooted device. The dates are relative to the seeding day, so
   `Journeys.seed()` fails with a message if the wallet was seeded on an earlier day: uninstall the
   benchmark app (`adb uninstall dev.fern.wallet.benchmark`) to start from the reference wallet.
+  A benchmark build from before the application ID changed blocks the new one (both declare the same seed
+  provider): remove it with `adb uninstall com.fernwallet.app.benchmark`.
   The save journey adds a few rows per run, so uninstall between campaigns you want to compare.
 - Microbenchmarks use a fixed date (2026-12-31, the last day of the month queried), so their data is
   identical on every day.
