@@ -404,7 +404,7 @@ Reviewed against "does it block a release": none does.
 ## 8. Documentation and metadata updated
 
 `README.md`, `CONTRIBUTING.md`, `PRIVACY.md`, `CHANGELOG.md`, `docs/STORE_DISTRIBUTION.md`, `docs/RELEASE.md`, `docs/CI_CD.md`,
-`docs/CI-Troubleshooting.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`, `fdroid/README.md`, `fdroid/com.fernwallet.app.yml`
+`docs/CI-Troubleshooting.md`, `docs/SECURITY.md`, `docs/PERFORMANCE.md`, `fdroid/README.md`, `fdroid/dev.fern.wallet.yml`
 (draft), `fastlane/Fastfile`, and the master plan (status, `SUP-02`, `PERF-08`, `TST-05`, `TST-07`, PR-13, section 23.3).
 There is no `AGENTS.md` in the repository; `CONTRIBUTING.md`, `docs/Guidelines.md` and the master plan were followed.
 
