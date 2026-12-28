@@ -241,10 +241,11 @@ composeCompiler {
 
 // A release built without the signing secrets is unsigned, and its file name says so (app-foss-release-unsigned.apk).
 // Say it once, when such a build runs, so that nobody takes it for a signed one. Not on every Gradle invocation.
-val releaseIsSigned = System.getenv("SIGNING_STORE_PASSWORD") != null
 tasks.matching { it.name.matches(Regex("(assemble|bundle)(Foss|Play)Release")) }.configureEach {
+    // Read here, not from a script property: the configuration cache can't store a task that captures the script.
+    val signed = System.getenv("SIGNING_STORE_PASSWORD") != null
     doFirst {
-        if (!releaseIsSigned) {
+        if (!signed) {
             logger.warn("Release signing is not configured (SIGNING_STORE_PASSWORD is not set): the build is UNSIGNED.")
         }
     }
