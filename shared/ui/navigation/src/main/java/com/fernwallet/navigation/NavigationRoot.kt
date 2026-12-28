@@ -58,9 +58,13 @@ val LocalHostScreen = staticCompositionLocalOf<Screen?> { null }
 fun AnimatedContentTransitionScope<NavEntry>.defaultScreenTransition(): ContentTransform {
     val forward = targetState.id >= initialState.id
     val front = if (forward) targetState.screen else initialState.screen
-    if (front is EditTransactionScreen) return FernMotion.riseTransform(forward)
+    if (front.risesOnOpen()) return FernMotion.riseTransform(forward)
     return FernMotion.screenTransform(forward = forward, container = front.containerKey() != null)
 }
+
+/** Screens opened by tapping a transaction, an account or a credit card: all open the same way. */
+private fun Screen.risesOnOpen(): Boolean =
+    this is EditTransactionScreen || this is CreditCardDetailsScreen || this is TransactionsScreen && accountId != null
 
 /**
  * Shows the current screen and animates between screens.

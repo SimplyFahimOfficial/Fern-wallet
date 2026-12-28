@@ -24,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -63,8 +62,6 @@ import com.fernwallet.domain.creditcard.CardOverview
 import com.fernwallet.domain.creditcard.CardStatement
 import com.fernwallet.navigation.CreditCardDetailsScreen
 import com.fernwallet.navigation.navigation
-import com.fernwallet.navigation.sharedContainer
-import com.fernwallet.navigation.sharedKey
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
@@ -80,7 +77,7 @@ fun CreditCardDetailsScreenImpl(screen: CreditCardDetailsScreen, modifier: Modif
     CreditCardDetailsUi(
         state = viewModel.uiState(),
         onEvent = viewModel::onEvent,
-        modifier = modifier.sharedContainer(screen.sharedKey, RectangleShape),
+        modifier = modifier,
     )
 }
 

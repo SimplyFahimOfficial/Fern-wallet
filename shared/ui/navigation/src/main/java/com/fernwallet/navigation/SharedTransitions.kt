@@ -36,33 +36,28 @@ internal val LocalScreenAnimationScope = staticCompositionLocalOf<AnimatedVisibi
 
 /** Keys that connect an element on one screen to its counterpart on the next. */
 object SharedKeys {
-    fun account(id: UUID): Any = "account-$id"
-    fun creditCard(id: UUID): Any = "credit-card-$id"
     fun category(id: UUID): Any = "category-$id"
     fun loan(id: UUID): Any = "loan-$id"
 }
 
 /**
- * An account's card (or a category's card on the Categories list) grows into its screen's header. Lists opened from
- * elsewhere (a report, a pie chart, a held selection) have no card to grow from.
+ * A category's card on the Categories list grows into its screen. Accounts open like a transaction instead, and
+ * lists opened from elsewhere (a report, a pie chart, a held selection) have no card to grow from.
  */
 val TransactionsScreen.sharedKey: Any?
-    get() = accountId?.let(SharedKeys::account)
-        ?: categoryId?.takeIf { transactionType == null && selectionId == null && accountIdFilterList.isEmpty() }
-            ?.let(SharedKeys::category)
+    get() {
+        val fromList = accountId == null && transactionType == null && selectionId == null &&
+            accountIdFilterList.isEmpty()
+        return categoryId?.takeIf { fromList }?.let(SharedKeys::category)
+    }
 
 /** A loan's card in the Loans list grows into its details header. */
 val LoanDetailsScreen.sharedKey: Any
     get() = SharedKeys.loan(loanId)
 
-/** A credit card's tile in the Accounts list grows into its details screen. */
-val CreditCardDetailsScreen.sharedKey: Any
-    get() = SharedKeys.creditCard(accountId)
-
 /** The key this screen's container would grow out of, or null when it has none. */
 internal fun Screen.containerKey(): Any? = when (this) {
     is TransactionsScreen -> sharedKey
-    is CreditCardDetailsScreen -> sharedKey
     is LoanDetailsScreen -> sharedKey
     else -> null
 }
