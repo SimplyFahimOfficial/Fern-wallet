@@ -181,6 +181,27 @@ class EditTransactionViewModel @Inject constructor(
     private var tagSearchJob: Job? = null
     private val tagSearchDebounceTimeInMills: Long = 500
 
+    // True from [preview] until [start] has loaded: what is on screen must not be cleared in between.
+    private var previewing = false
+
+    /**
+     * Shows what the tapped row already knew, before the database answers. Display only: nothing can be changed or
+     * saved until [start] has loaded the stored transaction, which then replaces all of it.
+     */
+    fun preview(
+        transaction: Transaction,
+        account: Account,
+        toAccount: Account?,
+        category: Category?,
+        knownAccounts: List<Account>,
+    ) {
+        if (loadedTransaction != null) return
+        previewing = true
+        accounts = knownAccounts.toImmutableList()
+        baseUserCurrency = account.currency.orEmpty()
+        show(transaction, DisplayLookups(account, toAccount, category, EditTransactionDisplayLoan()))
+    }
+
     fun start(screen: EditTransactionScreen) {
         // Starting again (rotation) resets the state below; the draft in the handle must not be overwritten by it.
         draftJob?.cancel()
@@ -421,6 +442,8 @@ class EditTransactionViewModel @Inject constructor(
 
     @Suppress("CyclomaticComplexMethod")
     override fun onEvent(event: EditTransactionViewEvent) {
+        // What [preview] shows can't be changed until the stored transaction is loaded.
+        if (previewing) return
         // Anything the user changes may have fixed what was said.
         if (event.mayFixFormIssue()) formIssues = emptyList()
         when (event) {
@@ -990,12 +1013,16 @@ class EditTransactionViewModel @Inject constructor(
     private fun reset() {
         closing = false
         loadedTransaction = null
+        hasChanges = false
+        if (previewing) {
+            previewing = false
+            return
+        }
 
         initialTitle = null
         description = null
         dueDate = null
         category = null
-        hasChanges = false
     }
 
     private fun loadedTransaction() = loadedTransaction ?: error("Loaded transaction is null")

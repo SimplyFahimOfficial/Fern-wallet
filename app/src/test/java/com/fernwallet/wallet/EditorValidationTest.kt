@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.fernwallet.base.legacy.Theme
+import com.fernwallet.base.legacy.Transaction
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.data.db.entity.AccountEntity
 import com.fernwallet.data.db.entity.SettingsEntity
 import com.fernwallet.domain.forms.FormError
 import com.fernwallet.domain.forms.FormIssue
+import com.fernwallet.legacy.datamodel.Account
 import com.fernwallet.navigation.EditPlannedScreen
 import com.fernwallet.navigation.EditTransactionScreen
 import com.fernwallet.navigation.ScreenViewModelStores
@@ -18,6 +20,7 @@ import com.fernwallet.planned.edit.EditPlannedViewModel
 import com.fernwallet.transaction.EditTransactionViewEvent
 import com.fernwallet.transaction.EditTransactionViewModel
 import io.kotest.matchers.shouldBe
+import java.math.BigDecimal
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -67,6 +70,33 @@ class EditorValidationTest {
 
         vm.onEvent(EditTransactionViewEvent.OnAmountChanged(12.3))
         issues(vm) shouldBe emptyList()
+    }
+
+    @Test
+    fun `a preview shows the tapped row, takes no input, and gives way to the stored transaction`() {
+        val activity = Robolectric.buildActivity(RootActivity::class.java).create().get()
+        val owner = ViewModelProvider(activity)[ScreenViewModelStores::class.java].ownerFor(603, activity)
+        val vm = ViewModelProvider(owner)[EditTransactionViewModel::class.java]
+        val account = Account(name = "Wallet", color = 0, currency = "USD")
+        val tapped = Transaction(accountId = account.id, type = TransactionType.EXPENSE, amount = BigDecimal("42.5"))
+        fun amount(): Double {
+            val field = vm.javaClass.getDeclaredField("amount\$delegate").apply { isAccessible = true }
+            return (field.get(vm) as androidx.compose.runtime.DoubleState).doubleValue
+        }
+
+        vm.preview(tapped, account, toAccount = null, category = null, knownAccounts = listOf(account))
+        amount() shouldBe 42.5
+        vm.onEvent(EditTransactionViewEvent.OnAmountChanged(1.0)) // nothing is loaded to change
+        idle()
+        amount() shouldBe 42.5
+
+        vm.start(EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE))
+        val end = System.nanoTime() + 20_000_000_000L
+        while (amount() != 0.0) {
+            check(System.nanoTime() < end) { "The editor never finished loading" }
+            idle()
+            Thread.sleep(10)
+        }
     }
 
     @Test

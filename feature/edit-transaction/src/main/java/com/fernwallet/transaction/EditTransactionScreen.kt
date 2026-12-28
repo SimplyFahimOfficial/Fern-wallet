@@ -22,6 +22,7 @@ import com.fernwallet.design.system.appearance.contentColor
 import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.motion.FernHaptics
 import com.fernwallet.design.system.motion.FernMotion
+import com.fernwallet.legacy.ui.component.transaction.OpenedTransaction
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -119,6 +120,20 @@ import kotlin.math.roundToInt
 @Composable
 fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen) {
     val viewModel: EditTransactionViewModel = screenScopedViewModel()
+    val fernContext = fernWalletCtx()
+    // Before the state is read, so the first frame already shows the tapped transaction.
+    remember(viewModel) {
+        screen.initialTransactionId?.let(OpenedTransaction::take)?.also { tapped ->
+            val account = fernContext.accountMap[tapped.accountId] ?: return@also
+            viewModel.preview(
+                transaction = tapped,
+                account = account,
+                toAccount = tapped.toAccountId?.let { fernContext.accountMap[it] },
+                category = tapped.categoryId?.let { fernContext.categoryMap[it] },
+                knownAccounts = fernContext.accountMap.values.sortedBy { it.orderNum },
+            )
+        }
+    }
     val uiState = viewModel.uiState()
 
     LaunchedEffect(Unit) {

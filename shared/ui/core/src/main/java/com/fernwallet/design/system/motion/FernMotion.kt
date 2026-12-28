@@ -15,7 +15,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.PI
@@ -217,6 +219,33 @@ object FernMotion {
                 sizeTransform = NoSizeAnimation,
             )
         }
+
+    /**
+     * An editor opening over the screen it was started from: the whole screen rises a little while fading in.
+     * A spring, so it starts and lands softly; it goes back down the way it came.
+     */
+    fun riseTransform(forward: Boolean): ContentTransform =
+        if (forward) {
+            ContentTransform(
+                targetContentEnter = slideInVertically(Springs.spring<IntOffset>(1f, RiseResponse)) {
+                    (it * RiseFraction).toInt()
+                } + fadeIn(standard(Duration.Medium)),
+                initialContentExit = fadeOut(enterSpec(Duration.Long), targetAlpha = 1f),
+                sizeTransform = NoSizeAnimation,
+            )
+        } else {
+            ContentTransform(
+                targetContentEnter = EnterTransition.None,
+                initialContentExit = slideOutVertically(standard<IntOffset>(Duration.Medium)) {
+                    (it * RiseFraction).toInt()
+                } + fadeOut(standard(Duration.Exit)),
+                targetContentZIndex = -1f,
+                sizeTransform = NoSizeAnimation,
+            )
+        }
+
+    private const val RiseFraction = 0.12f
+    private const val RiseResponse = 0.35f
 
     /** The covered end of a container transform: stays nearly opaque until the other end has covered it. */
     fun <T> containerExit(): FiniteAnimationSpec<T> = exitSpec(Duration.Long)

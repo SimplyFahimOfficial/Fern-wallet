@@ -1,7 +1,5 @@
 package com.fernwallet.navigation
 
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.Box
@@ -60,6 +58,7 @@ val LocalHostScreen = staticCompositionLocalOf<Screen?> { null }
 fun AnimatedContentTransitionScope<NavEntry>.defaultScreenTransition(): ContentTransform {
     val forward = targetState.id >= initialState.id
     val front = if (forward) targetState.screen else initialState.screen
+    if (front is EditTransactionScreen) return FernMotion.riseTransform(forward)
     return FernMotion.screenTransform(forward = forward, container = front.containerKey() != null)
 }
 
@@ -122,14 +121,6 @@ fun NavigationRoot(
                         contentKey = { it.id },
                     ) { shown ->
                         val visibility = transition
-                        // Settled unless this screen is arriving in front (back reveals it at once).
-                        val enterSettled = remember(shown) {
-                            derivedStateOf {
-                                val arrivingInFront = screens.targetState.id == shown.id &&
-                                    screens.currentState.id < shown.id
-                                !arrivingInFront || visibility.currentState == EnterExitState.Visible
-                            }
-                        }
                         val other = if (shown.id == screens.targetState.id) {
                             screens.currentState
                         } else {
@@ -152,7 +143,6 @@ fun NavigationRoot(
                         }
                         CompositionLocalProvider(
                             LocalScreenAnimationScope provides this,
-                            LocalScreenEnterSettled provides enterSettled,
                         ) {
                             Box(
                                 Modifier.applyPreviousScreenRecedeEffect(behind) { covered.value },
@@ -259,17 +249,6 @@ private fun PredictiveBack(
         }
     }
 }
-
-@SuppressLint("ComposeCompositionLocalUsage")
-private val LocalScreenEnterSettled = staticCompositionLocalOf<State<Boolean>?> { null }
-
-/**
- * False while the screen is still sliding or growing in front of the previous one; true once it
- * has landed (and always when it is revealed by back, in previews and in tests). Use it to defer
- * heavy content, e.g. a long list, so the transition's frames stay cheap.
- */
-@Composable
-fun screenEnterSettled(): Boolean = LocalScreenEnterSettled.current?.value ?: true
 
 @Composable
 fun navigation(): Navigation {
