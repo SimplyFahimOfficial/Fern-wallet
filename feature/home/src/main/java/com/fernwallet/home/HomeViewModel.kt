@@ -116,6 +116,9 @@ class HomeViewModel @Inject constructor(
     // Events and data writes both reload; one at a time, so an older run can't overwrite a newer one.
     private val reloadLock = Mutex()
 
+    // Counts theme choices made here, so a reload that read the settings before one doesn't undo it.
+    private var themeChoices = 0
+
     init {
         // e.g. a deleted transaction restored by Undo while Home is already showing.
         viewModelScope.launch {
@@ -308,14 +311,16 @@ class HomeViewModel @Inject constructor(
     private suspend fun reloadPipeline(
         timePeriod: TimePeriod
     ): Unit = suspend {
+        val choicesBefore = themeChoices
         val settings = settingsAct(Unit)
+        val theme = if (choicesBefore == themeChoices) settings.theme else currentTheme
 
-        currentTheme = settings.theme
+        currentTheme = theme
         name = settings.name
         period = timePeriod
 
         // This method is used to restore the theme when user imports locally backed up data
-        fernContext.switchTheme(theme = settings.theme)
+        fernContext.switchTheme(theme = theme)
 
         Pair(
             settings,
@@ -507,6 +512,7 @@ class HomeViewModel @Inject constructor(
     private suspend fun setDarkMode(dark: Boolean) {
         val theme = when {
             !dark -> {
+                // Also for a theme chosen before this was recorded.
                 sharedPrefs.putBoolean(SharedPrefs.DARK_WAS_AMOLED, fernContext.theme == Theme.AMOLED_DARK)
                 Theme.LIGHT
             }
@@ -515,6 +521,7 @@ class HomeViewModel @Inject constructor(
             else -> Theme.DARK
         }
         // Applied before anything suspends: the reveal animation draws it in the next frame.
+        themeChoices++
         fernContext.switchTheme(theme)
         currentTheme = theme
         updateSettingsAct(settingsAct.getSettings().copy(theme = theme))

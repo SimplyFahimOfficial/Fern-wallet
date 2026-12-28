@@ -1,9 +1,13 @@
 package com.fernwallet.home
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.unit.Constraints
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
@@ -169,7 +173,8 @@ private fun Modifier.drawnAbove(): Modifier = layout { measurable, constraints -
     layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
 }
 
-@Suppress("LongParameterList")
+@OptIn(ExperimentalComposeUiApi::class)
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 private fun HeaderStickyRow(
     percentExpanded: () -> Float,
@@ -200,19 +205,28 @@ private fun HeaderStickyRow(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.CenterStart,
         ) {
+            // The greeting and the mini balance share this spot: whichever is mostly visible takes the taps.
+            val greetingShown by remember { derivedStateOf { percentExpanded() > HalfShown } }
+
             Text(
                 modifier = Modifier
                     .graphicsLayer { alpha = percentExpanded() }
                     .onGloballyPositioned { greetingCenter = it.boundsInRoot().center }
-                    .clickable(
-                        interactionSource = rememberInteractionSource(),
-                        indication = null,
-                        onClickLabel = switchThemeLabel,
-                        role = Role.Button,
-                    ) {
-                        // Not while the header is collapsed and the greeting can't be seen.
-                        if (percentExpanded() > HalfShown) onGreetingClick(greetingCenter)
-                    }
+                    .then(
+                        if (greetingShown) {
+                            Modifier
+                                .heightIn(min = HeaderRowHeight)
+                                .clickable(onClickLabel = switchThemeLabel, role = Role.Button) {
+                                    onGreetingClick(greetingCenter)
+                                }
+                        } else {
+                            // Faded out: nothing for a screen reader to find.
+                            Modifier
+                                .heightIn(min = HeaderRowHeight)
+                                .semantics { invisibleToUser() }
+                        }
+                    )
+                    .wrapContentHeight(Alignment.CenterVertically)
                     .testTag("home_greeting_text"),
                 text = if (name.isNotNullOrBlank()) {
                     stringResource(
@@ -239,10 +253,10 @@ private fun HeaderStickyRow(
                         .heightWithinRow()
                         .graphicsLayer { alpha = 1f - percentExpanded() }
                         .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
-                            if (hideBalance) {
-                                onHiddenBalanceClick()
-                            } else {
-                                onBalanceClick()
+                            when {
+                                greetingShown -> onGreetingClick(greetingCenter)
+                                hideBalance -> onHiddenBalanceClick()
+                                else -> onBalanceClick()
                             }
                         },
                     currency = currency,
