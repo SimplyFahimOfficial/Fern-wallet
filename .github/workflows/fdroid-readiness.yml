@@ -70,9 +70,9 @@ jobs:
 
           summary ""
           summary "### Build metadata"
-          if [[ ! -f fdroid/com.fernwallet.app.yml ]]; then
-            echo "::warning::Missing fdroid/com.fernwallet.app.yml (the draft fdroiddata recipe for the foss flavor)."
-            summary "Missing official fdroiddata metadata: fdroid/com.fernwallet.app.yml"
+          if [[ ! -f fdroid/dev.fern.wallet.yml ]]; then
+            echo "::warning::Missing fdroid/dev.fern.wallet.yml (the draft fdroiddata recipe for the foss flavor)."
+            summary "Missing official fdroiddata metadata: fdroid/dev.fern.wallet.yml"
             blockers=$((blockers + 1))
           fi
 

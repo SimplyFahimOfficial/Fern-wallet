@@ -1,16 +1,16 @@
 # DRAFT fdroiddata recipe for the `foss` flavor of Fern Wallet. It is not submitted and has not been run through
 # `fdroid lint` or `fdroid build`: see fdroid/README.md for what is verified and what is still open.
 #
-# The file belongs to https://gitlab.com/fdroid/fdroiddata (metadata/com.fernwallet.app.yml). It lives here so the
+# The file belongs to https://gitlab.com/fdroid/fdroiddata (metadata/dev.fern.wallet.yml). It lives here so the
 # recipe is reviewed with the code it builds. There is deliberately no `Builds:` entry yet: a recipe needs the
 # exact versionName, versionCode and tag of a published release, and none exists. When the first stable tag
 # exists, add the entry below with that tag's values (versionCode from gradle/libs.versions.toml) and run
-# `fdroid lint com.fernwallet.app` and `fdroid build -v -l com.fernwallet.app`.
+# `fdroid lint dev.fern.wallet` and `fdroid build -v -l dev.fern.wallet`.
 
 Categories:
-  - Money
+  - Finance Manager
 License: GPL-3.0-only
-WebSite: https://github.com/SimplyFahimOfficial/Fern-wallet
+WebSite: https://simplyfahim.pages.dev/fernwallet
 SourceCode: https://github.com/SimplyFahimOfficial/Fern-wallet
 IssueTracker: https://github.com/SimplyFahimOfficial/Fern-wallet/issues
 Changelog: https://github.com/SimplyFahimOfficial/Fern-wallet/blob/HEAD/CHANGELOG.md
@@ -29,6 +29,12 @@ Repo: https://github.com/SimplyFahimOfficial/Fern-wallet.git
 #     # its own key, so a GitHub or Play copy cannot be updated in place: docs/STORE_DISTRIBUTION.md).
 #     gradle:
 #       - foss
+#     # Third-party brand logos (trademarks): without this folder the app shows neutral drawables instead.
+#     rm:
+#       - app/src/brandLogos
+#     # A backup ZIP used only by an emulator test, which the source scanner rejects.
+#     scandelete:
+#       - shared/data/core/src/androidTest/assets
 #     # Gradle 9.9 and AGP 9.5 need JDK 21 (gradle/libs.versions.toml, .github/actions/setup-build).
 #     sudo:
 #       - apt-get update

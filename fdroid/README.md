@@ -1,6 +1,6 @@
 # F-Droid readiness: Fern Wallet
 
-Application ID: `com.fernwallet.app`
+Application ID: `dev.fern.wallet`
 
 ## Distribution boundary
 
@@ -26,7 +26,7 @@ import. Publishing the Fern-signed APK through F-Droid instead needs reproducibl
 | No signing secrets needed | done: without `SIGNING_*` the release APK is unsigned |
 | No encrypted dependency block | done: `dependenciesInfo.includeInApk = false` |
 | Network permission | `INTERNET` for the one-time logo import only (user-started, no background use); any other permission fails `scripts/ci/check_apk_policy.py` |
-| Build recipe | draft: `fdroid/com.fernwallet.app.yml` (no `Builds:` entry before the first release tag) |
+| Build recipe | draft: `fdroid/dev.fern.wallet.yml` (no `Builds:` entry before the first release tag) |
 | `fdroid lint` / `fdroid build` / scanner | **not run** |
 | Asset licences | done: the Iconsax icons were replaced (PR-16), see `ICON_LICENSES.md` |
 | First published release | **open** |
@@ -38,7 +38,7 @@ Build locally the way F-Droid does: `./gradlew :app:assembleFossRelease` with no
 
 1. Resolve the icon licence question.
 2. Publish a stable release; add its `Builds:` entry (versionName, versionCode, tag) to the recipe.
-3. Run `fdroid lint com.fernwallet.app` and `fdroid build -v -l com.fernwallet.app` in a fdroiddata checkout
+3. Run `fdroid lint dev.fern.wallet` and `fdroid build -v -l dev.fern.wallet` in a fdroiddata checkout
    (JDK 21), and the scanner.
 4. Submit a merge request to `https://gitlab.com/fdroid/fdroiddata`. GitHub Actions here cannot add the app to the
    catalogue.

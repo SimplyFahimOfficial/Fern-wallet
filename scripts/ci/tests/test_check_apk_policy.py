@@ -26,7 +26,7 @@ def manifest(permissions=("android.permission.INTERNET",), app_flags=None, compo
     lines = ["N: android=http://schemas.android.com/apk/res/android (line=2)"]
     lines += element(1, "manifest", attr("versionCode", "206", "0x0101021b", raw=False),
                      attr("versionName", "2025.07.17", "0x0101021c"),
-                     'A: package="com.fernwallet.app" (Raw: "com.fernwallet.app")')
+                     'A: package="dev.fern.wallet" (Raw: "dev.fern.wallet")')
     for p in permissions:
         lines += element(3, "uses-permission", attr("name", p))
     lines += element(3, "application", *[attr(k, v, "0x01010280", raw=False) for k, v in flags.items()])
@@ -47,7 +47,7 @@ def default_components() -> list[list[str]]:
     ]
 
 
-BADGING = ("package: name='com.fernwallet.app' versionCode='206' versionName='2025.07.17'\n"
+BADGING = ("package: name='dev.fern.wallet' versionCode='206' versionName='2025.07.17'\n"
            "minSdkVersion:'28'\ntargetSdkVersion:'34'\napplication-label:'Fern Wallet'\n"
            "native-code: 'arm64-v8a' 'x86_64'\n")
 
@@ -60,7 +60,7 @@ POLICY = {
     },
 }
 
-EXPECTED = {"application ID": "com.fernwallet.app", "application label": "Fern Wallet",
+EXPECTED = {"application ID": "dev.fern.wallet", "application label": "Fern Wallet",
             "versionCode": "206", "versionName": "2025.07.17"}
 
 
@@ -80,7 +80,7 @@ class EvaluateTest(unittest.TestCase):
         self.assertIn("minSdk=28 targetSdk=34", report.notes[0])
 
     def test_identity_and_version_mismatch(self):
-        report, _, _ = evaluate(expected={**EXPECTED, "application ID": "com.fernwallet.app.debug",
+        report, _, _ = evaluate(expected={**EXPECTED, "application ID": "dev.fern.wallet.debug",
                                                "versionCode": "207"})
         self.assertEqual(len(report.errors), 2)
         self.assertTrue(any("application ID" in e for e in report.errors))
@@ -243,7 +243,7 @@ class MainTest(ScriptTestCase):
     def args(self, aapt2: str) -> list[str]:
         return ["--apk", self.write("app.apk", b"PK"), "--aapt2", aapt2,
                 "--policy", self.write("policy.json", json.dumps(POLICY)),
-                "--package", "com.fernwallet.app", "--label", "Fern Wallet"]
+                "--package", "dev.fern.wallet", "--label", "Fern Wallet"]
 
     def test_end_to_end_pass_and_fail(self):
         code, out = self.run_main(check_apk_policy.main, self.args(self.fake_aapt2(manifest())))

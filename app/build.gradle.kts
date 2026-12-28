@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fernwallet.app"
+        applicationId = "dev.fern.wallet"
         minSdk = libs.versions.min.sdk.get().toInt()
         targetSdk = libs.versions.target.sdk.get().toInt()
         versionName = libs.versions.version.name.get()
@@ -43,6 +43,10 @@ android {
         create("play") { dimension = "distribution" }
         create("foss") { dimension = "distribution" }
     }
+
+    // Brand logos are trademarks: the F-Droid recipe deletes this folder, and those builds show the neutral drawables
+    // of the same names from shared/ui/core. Every other build has the logos (app resources win over a library's).
+    sourceSets.getByName("main").res.directories.add("src/brandLogos/res")
 
     dependenciesInfo {
         // Google Play reads the bundle's dependency block; an opaque encrypted blob inside every APK is not

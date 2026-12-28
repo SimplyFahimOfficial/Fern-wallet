@@ -14,9 +14,9 @@ class AddTransactionWidgetClick @Inject constructor(
     private val appStarter: AppStarter
 ) {
     companion object {
-        const val ACTION_ADD_INCOME = "com.fernwallet.app.ACTION_ADD_INCOME"
-        const val ACTION_ADD_EXPENSE = "com.fernwallet.app.ACTION_ADD_EXPENSE"
-        const val ACTION_ADD_TRANSFER = "com.fernwallet.app.ACTION_ADD_TRANSFER"
+        const val ACTION_ADD_INCOME = "dev.fern.wallet.ACTION_ADD_INCOME"
+        const val ACTION_ADD_EXPENSE = "dev.fern.wallet.ACTION_ADD_EXPENSE"
+        const val ACTION_ADD_TRANSFER = "dev.fern.wallet.ACTION_ADD_TRANSFER"
     }
 
     // ============================= <HANDLE> =======================================================

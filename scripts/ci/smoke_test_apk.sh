@@ -282,7 +282,7 @@ adb_sh "animations reset" settings put global animator_duration_scale 1.0
 # 4. The entry point the app exports: the Add transaction action, as a widget or a shortcut sends it
 #    (a new launch, not a restore).
 adb logcat -c || fail "could not clear the log"
-start_activity "add transaction intent" -a com.fernwallet.app.intent.action.ADD_TRANSACTION \
+start_activity "add transaction intent" -a dev.fern.wallet.intent.action.ADD_TRANSACTION \
   --es add_transaction_type_extra EXPENSE -n "$activity"
 pause 5
 check_step "add transaction intent"

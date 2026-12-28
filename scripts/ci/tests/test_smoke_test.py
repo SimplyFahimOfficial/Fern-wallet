@@ -18,7 +18,7 @@ from tests.helpers import ScriptTestCase
 
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASH = shutil.which("bash") or "/bin/bash"
-PKG = "com.fernwallet.app"
+PKG = "dev.fern.wallet"
 
 # What a user's phone might look like before the test: custom values everywhere.
 CUSTOM = {

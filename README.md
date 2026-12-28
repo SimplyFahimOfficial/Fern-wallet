@@ -12,6 +12,8 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/SimplyFahimOfficial/Fern-wallet?include_prereleases&style=for-the-badge&logo=github&label=Release)](https://github.com/SimplyFahimOfficial/Fern-wallet/releases)
 [![GitHub stars](https://img.shields.io/github/stars/SimplyFahimOfficial/Fern-wallet?style=for-the-badge&logo=github)](https://github.com/SimplyFahimOfficial/Fern-wallet/stargazers)
+[![Website](https://img.shields.io/badge/Website-Fern_Wallet-13876A?style=for-the-badge&logo=googlechrome&logoColor=white)](https://simplyfahim.pages.dev/fernwallet)
+[![Report a bug](https://img.shields.io/badge/Report-a_bug-C62828?style=for-the-badge&logo=github&logoColor=white)](https://github.com/SimplyFahimOfficial/Fern-wallet/issues/new/choose)
 [![Join the Fern Wallet Telegram group](https://img.shields.io/badge/Join_the-Telegram_group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Fernwallet)
 
 [Features](#-features) · [Download](#-download) · [Build](#-build-from-source) · [Credits](#-credits) · [Contact](#-contact) · [Support](#-support-the-project)
@@ -61,7 +63,7 @@ gh attestation verify FernWallet-<version>.apk --repo SimplyFahimOfficial/Fern-w
 ```
 
 > [!NOTE]
-> **Coming from Ivy Wallet?** Fern Wallet uses its own app ID (`com.fernwallet.app`), so it installs next to Ivy Wallet and starts empty. Export with **Settings → Backup data** in Ivy Wallet, then use **Settings → Import data** in Fern Wallet. See [docs/Package-Identity.md](docs/Package-Identity.md).
+> **Coming from Ivy Wallet?** Fern Wallet uses its own app ID (`dev.fern.wallet`), so it installs next to Ivy Wallet and starts empty. Export with **Settings → Backup data** in Ivy Wallet, then use **Settings → Import data** in Fern Wallet. See [docs/Package-Identity.md](docs/Package-Identity.md).
 
 ## 🔨 Build from source
 
@@ -78,10 +80,10 @@ cd Fern-wallet
 
 | Build type | App ID | Signing | Use |
 |---|---|---|---|
-| `debug` | `com.fernwallet.app.debug` | public debug key | development |
-| `demo` | `com.fernwallet.app.demo` | public debug key | minified test build, never distribute |
-| `release` | `com.fernwallet.app` | `SIGNING_*` environment variables; unsigned when they are not set | published builds |
-| `benchmarkRelease`, `nonMinifiedRelease` | `com.fernwallet.app.benchmark` | public debug key | benchmarks and baseline profile generation ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); they contain a data-seeding entry point, never distribute |
+| `debug` | `dev.fern.wallet.debug` | public debug key | development |
+| `demo` | `dev.fern.wallet.demo` | public debug key | minified test build, never distribute |
+| `release` | `dev.fern.wallet` | `SIGNING_*` environment variables; unsigned when they are not set | published builds |
+| `benchmarkRelease`, `nonMinifiedRelease` | `dev.fern.wallet.benchmark` | public debug key | benchmarks and baseline profile generation ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)); they contain a data-seeding entry point, never distribute |
 
 Every build type comes in two distribution flavors that share the application ID and all code (and the key that signs them here): `foss` (the APK of GitHub and F-Droid, `:app:assembleFossRelease`) and `play` (the bundle for Google Play, `:app:bundlePlayRelease`). Neither contains a proprietary Google library, and the build fails if one gets in. Both request the `INTERNET` permission for one thing only, the user-started one-time logo import ([PRIVACY.md](PRIVACY.md)); the APK policy check fails any other permission. Details: [docs/STORE_DISTRIBUTION.md](docs/STORE_DISTRIBUTION.md).
 

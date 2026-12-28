@@ -70,12 +70,12 @@ class ComponentIdentitiesTest {
                 intents++
                 parser.getAttributeValue("http://schemas.android.com/apk/res/android", "targetClass") shouldBe null
                 parser.getAttributeValue("http://schemas.android.com/apk/res/android", "action") shouldBe
-                    "com.fernwallet.app.intent.action.ADD_TRANSACTION"
+                    "dev.fern.wallet.intent.action.ADD_TRANSACTION"
             }
         }
         intents shouldBe 3
         val handlers = pm.queryIntentActivities(
-            Intent("com.fernwallet.app.intent.action.ADD_TRANSACTION").setPackage(app.packageName),
+            Intent("dev.fern.wallet.intent.action.ADD_TRANSACTION").setPackage(app.packageName),
             PackageManager.MATCH_DEFAULT_ONLY,
         ).map { it.activityInfo.name }
         handlers shouldContain RootActivity::class.java.name

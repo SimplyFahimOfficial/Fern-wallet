@@ -7,7 +7,7 @@ One code base, two distribution flavors (`app/build.gradle.kts`, dimension `dist
 | | `foss` | `play` |
 |---|---|---|
 | Artifact | APK (`app-foss-release.apk`): GitHub releases, F-Droid | Android App Bundle (`app-play-release.aab`): Google Play |
-| Application ID | `com.fernwallet.app` | `com.fernwallet.app` |
+| Application ID | `dev.fern.wallet` | `dev.fern.wallet` |
 | Signed by `release.yml` with | the release key; unsigned when the `SIGNING_*` variables are not set | the same release key (the Play *upload* key) |
 | `INTERNET` permission | yes, only for the one-time logo import | yes, the same |
 | Proprietary Google libraries | none, enforced: the build fails when one reaches the flavor's classpath | none today; may be added as `playImplementation` |
@@ -67,7 +67,7 @@ The `.github/workflows/play-publish.yml` workflow uploads the signed AAB attache
 
 One-time setup:
 
-1. Create the app in Play Console with package name `com.fernwallet.app` and complete the initial Play Console setup. The first upload may need to be made manually.
+1. Create the app in Play Console with package name `dev.fern.wallet` and complete the initial Play Console setup. The first upload may need to be made manually.
 2. Enable the Google Play Android Developer API in the Google Cloud project.
 3. Configure Workload Identity Federation for GitHub Actions. Restrict the provider's attribute condition to this repository and the `play-store` GitHub environment. Do not create a downloadable service-account JSON key.
 4. Create a service account with only the Play Console app permissions needed to upload releases for this app. Add it in Play Console API access.
@@ -113,6 +113,8 @@ Before the first upload, verify in Play Console **App integrity** that the **App
 
 ## F-Droid status
 
+Brand logos (`app/src/brandLogos`) are left out of the F-Droid build by the recipe's `rm:`; GitHub and Play builds keep them.
+
 The code is ready for a F-Droid build recipe, the submission is not made. What the repository guarantees:
 
 - the `foss` flavor has no Google Play Services, Play Core or Firebase library (a Gradle check and the SBOM show it),
@@ -120,7 +122,7 @@ The code is ready for a F-Droid build recipe, the submission is not made. What t
   import uses (the F-Droid "network" anti-feature question is the owner's to answer; nothing runs in the background);
 - the release APK needs no signing secrets to build (it is left unsigned), and carries no encrypted dependency
   block (`dependenciesInfo.includeInApk = false`);
-- `fdroid/com.fernwallet.app.yml` is the draft recipe (build with `gradle: foss`, JDK 21).
+- `fdroid/dev.fern.wallet.yml` is the draft recipe (build with `gradle: foss`, JDK 21).
 
 Still open, none of it done from this repository:
 
