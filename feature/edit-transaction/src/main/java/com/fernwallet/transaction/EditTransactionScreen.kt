@@ -314,7 +314,7 @@ private fun BoxWithConstraintsScope.UI(
             UUID.randomUUID()
         }
 
-    var titleTextFieldValue by remember(initialTitle) {
+    var titleTextFieldValue by remember(initialTitle, previewing) {
         mutableStateOf(
             TextFieldValue(
                 initialTitle ?: ""

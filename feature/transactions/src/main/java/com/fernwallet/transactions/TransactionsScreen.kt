@@ -388,7 +388,7 @@ private fun BoxWithConstraintsScope.UI(
                     treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense,
 
                     onDelete = {
-                        if (!loaded) return@Header
+                        if (!balanceCurrent) return@Header
                         if (account?.type == AccountType.CREDIT_CARD) {
                             // Card closure/deletion explains the effect on history first.
                             nav.navigateTo(CreditCardDetailsScreen(account.id))
@@ -442,6 +442,7 @@ private fun BoxWithConstraintsScope.UI(
                         }
                     },
                     showCategoryModal = {
+                        if (!balanceCurrent) return@Header
                         categoryModalData = CategoryModalData(
                             category = category,
                             autoFocusKeyboard = false
@@ -735,12 +736,7 @@ private fun BoxWithConstraintsScope.DeleteModals(
     }
 }
 
-@Composable
-private fun figureAlpha(shown: Boolean): State<Float> = animateFloatAsState(
-    targetValue = if (shown) 1f else 0f,
-    animationSpec = FernMotion.standard(FernMotion.Duration.Short),
-    label = "figures",
-)
+private fun Boolean.asAlpha(): Float = if (this) 1f else 0f
 
 // Laid out from the start, so nothing jumps; until the data is in, not drawn, tappable or read aloud.
 private fun Modifier.shownWhen(loaded: Boolean, alpha: State<Float>): Modifier {
@@ -805,8 +801,16 @@ private fun Header(
     val contrastColor = accountPaint?.ink ?: findContrastTextColor(itemColor)
 
     // Figures fade in with the data instead of showing 0.00 and then jumping.
-    val balanceFigure = figureAlpha(balanceLoaded)
-    val figures = figureAlpha(loaded)
+    val balanceFigure = animateFloatAsState(
+        targetValue = balanceLoaded.asAlpha(),
+        animationSpec = FernMotion.standard(FernMotion.Duration.Short),
+        label = "balance_figure",
+    )
+    val figures = animateFloatAsState(
+        targetValue = loaded.asAlpha(),
+        animationSpec = FernMotion.standard(FernMotion.Duration.Short),
+        label = "figures",
+    )
 
     val darkColor = isDarkColor(itemColor)
     // A window side effect: once per colour, not on every recomposition of the header.
