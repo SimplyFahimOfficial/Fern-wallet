@@ -15,7 +15,7 @@ Every other brand is shown as a pictogram of its kind (a bank, a wallet, a card 
 
 ## Builds without brand logos (F-Droid)
 
-The artwork below, and the other apps' logos on the import screen, are trademarks. It all lives in
+The artwork below, the Revolut account icon and the other apps' logos on the import screen are trademarks. They live in
 `app/src/brandLogos/res`. The F-Droid recipe deletes that folder, and those builds show the neutral drawables of the
 same names in `shared/ui/core`. Every other build includes the logos.
 

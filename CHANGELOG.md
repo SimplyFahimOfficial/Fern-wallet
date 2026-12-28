@@ -25,8 +25,6 @@ Release notes for published builds are generated on the
 - **"Hide balance" and "Hide income" say what they cover** and what stays visible.
 - **The application ID is now `dev.fern.wallet`.** Android treats it as a new app: a source or CI build installed
   earlier stays next to it and keeps its own data. Back up there and import the file into the new one.
-- **Test builds installed before this one** (from CI) lose their home-screen widgets, the Quick Settings tile and a
-  chosen app icon once; add them again. No released version is affected, because there is none.
 - Developers: the emulator job runs Android's accessibility checks over the main controls and screens; the app's lint
   baseline was regenerated; unused strings, colours and five unused files are gone.
 

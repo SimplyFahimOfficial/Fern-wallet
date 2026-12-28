@@ -20,7 +20,12 @@ class BrandLogos(unittest.TestCase):
 
     def test_the_fdroid_recipe_removes_the_brand_folder(self):
         recipe = (ROOT / "fdroid/dev.fern.wallet.yml").read_text(encoding="utf-8")
-        self.assertIn("rm:\n#       - app/src/brandLogos\n", recipe)
+        # The Builds block is commented out until the first release tag, so both forms are accepted.
+        self.assertRegex(recipe, r"(?m)^#?\s+rm:\n#?\s+- app/src/brandLogos$")
+
+    def test_every_other_build_includes_the_brand_folder(self):
+        build = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('res.directories.add("src/brandLogos/res")', build)
 
 
 if __name__ == "__main__":

@@ -43,5 +43,7 @@ Repo: https://github.com/SimplyFahimOfficial/Fern-wallet.git
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
+# The version lives in the Gradle version catalog, which the default check can't read.
+UpdateCheckData: gradle/libs.versions.toml|version-code = "(\d+)"|.|version-name = "(.*)"
 # Every prerelease tag has a suffix after '-' (docs/RELEASE.md), not only -rc: none is offered as a stable update.
 UpdateCheckIgnore: '-'
