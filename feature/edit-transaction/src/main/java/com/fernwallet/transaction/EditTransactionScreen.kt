@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.contentColor
@@ -136,6 +139,9 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
     }
     val uiState = viewModel.uiState()
 
+    // A second tap during the opening animation stores the row again; it must not be shown later.
+    DisposableEffect(Unit) { onDispose { OpenedTransaction.clear() } }
+
     LaunchedEffect(Unit) {
         viewModel.start(screen)
     }
@@ -229,9 +235,13 @@ fun BoxWithConstraintsScope.EditTransactionScreen(screen: EditTransactionScreen)
         },
         onTagOperation = {
             viewModel.onEvent(it)
-        }
+        },
+        previewing = uiState.previewing,
     )
 }
+
+// Above the sheet and its buttons.
+private const val PreviewShieldZIndex = 1000f
 
 @Suppress("LongParameterList", "LongMethod", "CyclomaticComplexMethod")
 @ExperimentalFoundationApi
@@ -282,6 +292,7 @@ private fun BoxWithConstraintsScope.UI(
     onSwapAccounts: () -> Unit = {},
     amountError: FormError? = null,
     accountError: FormError? = null,
+    previewing: Boolean = false,
 ) {
     var chooseCategoryModalVisible by remember { mutableStateOf(false) }
     var tagModelVisible by remember { mutableStateOf(false) }
@@ -737,6 +748,20 @@ private fun BoxWithConstraintsScope.UI(
             onTagOperation(EditTransactionViewEvent.TagEvent.OnTagSearch(it))
         }
     )
+
+    if (previewing) {
+        // Takes the taps of these first moments, so nothing typed or saved is silently dropped. Back still works.
+        Spacer(
+            Modifier
+                .matchParentSize()
+                .zIndex(PreviewShieldZIndex)
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                }
+        )
+    }
 }
 
 private fun shouldFocusCategory(

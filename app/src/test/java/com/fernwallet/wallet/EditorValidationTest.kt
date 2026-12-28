@@ -9,6 +9,7 @@ import com.fernwallet.base.legacy.Transaction
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.data.db.entity.AccountEntity
 import com.fernwallet.data.db.entity.SettingsEntity
+import com.fernwallet.data.db.entity.TransactionEntity
 import com.fernwallet.domain.forms.FormError
 import com.fernwallet.domain.forms.FormIssue
 import com.fernwallet.legacy.datamodel.Account
@@ -21,6 +22,7 @@ import com.fernwallet.transaction.EditTransactionViewEvent
 import com.fernwallet.transaction.EditTransactionViewModel
 import io.kotest.matchers.shouldBe
 import java.math.BigDecimal
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
@@ -90,9 +92,22 @@ class EditorValidationTest {
         idle()
         amount() shouldBe 42.5
 
-        vm.start(EditTransactionScreen(initialTransactionId = null, type = TransactionType.EXPENSE))
+        // The stored transaction differs from the (stale) row that was tapped: the stored one wins.
+        runBlocking {
+            val wallet = app.db.accountDao.findAll().first()
+            app.db.writeTransactionDao.save(
+                TransactionEntity(
+                    accountId = wallet.id,
+                    type = TransactionType.EXPENSE,
+                    amount = 7.0,
+                    dateTime = Instant.EPOCH,
+                    id = tapped.id,
+                )
+            )
+        }
+        vm.start(EditTransactionScreen(initialTransactionId = tapped.id, type = TransactionType.EXPENSE))
         val end = System.nanoTime() + 20_000_000_000L
-        while (amount() != 0.0) {
+        while (amount() != 7.0) {
             check(System.nanoTime() < end) { "The editor never finished loading" }
             idle()
             Thread.sleep(10)

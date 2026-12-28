@@ -159,6 +159,9 @@ class TransactionsViewModel @Inject constructor(
     // or the previous account's figures (this view model is shared between screens).
     private val loadedFor = mutableStateOf<TransactionsScreen?>(null)
     private val balanceFor = mutableStateOf<TransactionsScreen?>(null)
+
+    // False while any load is in flight: the balance on screen may be out of date, so nothing is adjusted from it.
+    private val balanceCurrent = mutableStateOf(false)
     private var loadJob: Job? = null
 
     // The screen [start] last loaded, to reload it when its transactions change elsewhere.
@@ -235,6 +238,7 @@ class TransactionsViewModel @Inject constructor(
             missingRates = missingRates.value,
             loadedFor = loadedFor.value,
             balanceFor = balanceFor.value,
+            balanceCurrent = balanceCurrent.value,
             selectedIds = selection.ids,
             selectionTotal = selection.total { selectedAmounts() },
             selectionBusy = selection.busy,
@@ -1047,6 +1051,7 @@ class TransactionsViewModel @Inject constructor(
         // Another screen's rows and balance are not this one's, also not after a load that was cancelled.
         if (loadedFor.value != screen) loadedFor.value = null
         if (balanceFor.value != screen) balanceFor.value = null
+        balanceCurrent.value = false
         if (reset) {
             reset()
             // The first frame already has the account's colour and name (from the in-memory
@@ -1055,6 +1060,7 @@ class TransactionsViewModel @Inject constructor(
                 account.value = cached
                 cached.currency?.takeIf { it.isNotBlank() }?.let { currency.value = it }
             }
+            screen.categoryId?.let { id -> fernContext.categoryMap[id] }?.let { category.value = it }
         }
 
         loadJob?.cancel() // a quicker, newer load must not be overwritten by this one
@@ -1069,8 +1075,10 @@ class TransactionsViewModel @Inject constructor(
             coroutineScope {
                 launch { categories.value = categoryRepository.findAll().toImmutableList() }
                 launch { tags.value = tagRepository.findAll().toImmutableList() }
-                launch { accounts.value = accountsAct(Unit) }
-                launch { missingRates.value = missingRates(screen.accountId, baseCurrencyValue) }
+                launch {
+                    accounts.value = accountsAct(Unit)
+                    missingRates.value = missingRates(screen.accountId, baseCurrencyValue) // reads the accounts
+                }
             }
             initWithTransactions.value = false
             val held = nav.heldTransactions(screen.selectionId)
@@ -1109,8 +1117,12 @@ class TransactionsViewModel @Inject constructor(
 
                 else -> error("no id provided")
             }
-            loadedFor.value = screen
-            balanceFor.value = screen
+            // An account that couldn't be read leaves the placeholders, not another screen's figures.
+            if (screen.accountId == null || account.value?.id == screen.accountId) {
+                loadedFor.value = screen
+                balanceFor.value = screen
+                balanceCurrent.value = true
+            }
         }
     }
 }

@@ -11,6 +11,10 @@ object OpenedTransaction {
         tapped = transaction
     }
 
+    fun clear() {
+        tapped = null
+    }
+
     /** Once: a later opening of the same id from elsewhere must not see old values. */
     fun take(id: UUID): Transaction? = tapped?.takeIf { it.id == id }.also { tapped = null }
 }

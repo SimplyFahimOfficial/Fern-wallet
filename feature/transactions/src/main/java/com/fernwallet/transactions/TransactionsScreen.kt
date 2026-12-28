@@ -165,6 +165,7 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         history = uiState.history,
         loaded = uiState.loadedFor == screen,
         balanceLoaded = uiState.balanceFor == screen,
+        balanceCurrent = uiState.balanceCurrent,
         selectedIds = uiState.selectedIds,
         selectionTotal = uiState.selectionTotal,
         selectionBusy = uiState.selectionBusy,
@@ -290,6 +291,7 @@ private fun BoxWithConstraintsScope.UI(
     initWithTransactions: Boolean = false,
     loaded: Boolean = true,
     balanceLoaded: Boolean = true,
+    balanceCurrent: Boolean = true,
     treatTransfersAsIncomeExpense: Boolean = false,
     upcomingExpanded: Boolean = true,
     setUpcomingExpanded: (Boolean) -> Unit = {},
@@ -395,7 +397,7 @@ private fun BoxWithConstraintsScope.UI(
                         }
                     },
                     onEdit = {
-                        if (!balanceLoaded) return@Header
+                        if (!balanceCurrent) return@Header
                         when {
                             account?.type == AccountType.CREDIT_CARD -> {
                                 // Cards are edited on their own screen (no balance adjustment).
@@ -421,7 +423,7 @@ private fun BoxWithConstraintsScope.UI(
                     },
 
                     onBalanceClick = {
-                        if (!balanceLoaded) return@Header
+                        if (!balanceCurrent) return@Header
                         when {
                             account?.type == AccountType.CREDIT_CARD -> {
                                 // Cards are edited on their own screen (no balance adjustment).
@@ -446,6 +448,7 @@ private fun BoxWithConstraintsScope.UI(
                         )
                     },
                     showAccountModal = {
+                        if (!balanceCurrent) return@Header
                         if (account?.type == AccountType.CREDIT_CARD) {
                             nav.navigateTo(CreditCardDetailsScreen(account.id))
                         } else {

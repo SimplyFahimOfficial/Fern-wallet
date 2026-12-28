@@ -50,6 +50,7 @@ data class TransactionsState(
     val selectionBusy: Boolean = false,
     val loadedFor: com.fernwallet.navigation.TransactionsScreen? = null,
     val balanceFor: com.fernwallet.navigation.TransactionsScreen? = null,
+    val balanceCurrent: Boolean = true,
     val tags: ImmutableList<com.fernwallet.data.model.Tag> = kotlinx.collections.immutable.persistentListOf(),
 )
 
