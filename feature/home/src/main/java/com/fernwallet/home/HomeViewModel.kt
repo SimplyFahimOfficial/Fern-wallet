@@ -116,8 +116,10 @@ class HomeViewModel @Inject constructor(
     // Events and data writes both reload; one at a time, so an older run can't overwrite a newer one.
     private val reloadLock = Mutex()
 
-    // Counts theme choices made here, so a reload that read the settings before one doesn't undo it.
+    // A reload must not undo a theme chosen here: neither one that read the settings before the choice (the count),
+    // nor one that reads them before the choice is saved.
     private var themeChoices = 0
+    private var unsavedTheme: Theme? = null
 
     init {
         // e.g. a deleted transaction restored by Undo while Home is already showing.
@@ -313,7 +315,7 @@ class HomeViewModel @Inject constructor(
     ): Unit = suspend {
         val choicesBefore = themeChoices
         val settings = settingsAct(Unit)
-        val theme = if (choicesBefore == themeChoices) settings.theme else currentTheme
+        val theme = unsavedTheme ?: if (choicesBefore == themeChoices) settings.theme else currentTheme
 
         currentTheme = theme
         name = settings.name
@@ -499,32 +501,31 @@ class HomeViewModel @Inject constructor(
         refreshWidget(WalletBalanceWidgetReceiver::class.java) // the widget follows "Hide balance"
     }
 
-    private fun switchTheme() {
-        viewModelScope.launch {
-            settingsAct.getSettingsWithNextTheme().run {
-                updateSettingsAct(this)
-                fernContext.switchTheme(this.theme)
-                currentTheme = this.theme
-            }
-        }
+    private suspend fun switchTheme() {
+        applyTheme(settingsAct.getSettingsWithNextTheme().theme)
     }
 
     private suspend fun setDarkMode(dark: Boolean) {
+        // Which dark theme to return to is recorded by UpdateSettingsAct, whoever chose it.
         val theme = when {
-            !dark -> {
-                // Also for a theme chosen before this was recorded.
-                sharedPrefs.putBoolean(SharedPrefs.DARK_WAS_AMOLED, fernContext.theme == Theme.AMOLED_DARK)
-                Theme.LIGHT
-            }
-
+            !dark -> Theme.LIGHT
             sharedPrefs.getBoolean(SharedPrefs.DARK_WAS_AMOLED, false) -> Theme.AMOLED_DARK
             else -> Theme.DARK
         }
+        applyTheme(theme)
+    }
+
+    private suspend fun applyTheme(theme: Theme) {
+        val choice = ++themeChoices
+        unsavedTheme = theme
         // Applied before anything suspends: the reveal animation draws it in the next frame.
-        themeChoices++
         fernContext.switchTheme(theme)
         currentTheme = theme
-        updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
+        try {
+            updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
+        } finally {
+            if (choice == themeChoices) unsavedTheme = null
+        }
     }
 
     private fun setBuffer(newBuffer: Double) {
