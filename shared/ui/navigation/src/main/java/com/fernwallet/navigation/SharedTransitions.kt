@@ -2,6 +2,8 @@ package com.fernwallet.navigation
 
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.DisposableEffect
@@ -34,39 +36,28 @@ internal val LocalScreenAnimationScope = staticCompositionLocalOf<AnimatedVisibi
 
 /** Keys that connect an element on one screen to its counterpart on the next. */
 object SharedKeys {
-    fun transaction(id: UUID): Any = "transaction-$id"
-    fun account(id: UUID): Any = "account-$id"
-    fun creditCard(id: UUID): Any = "credit-card-$id"
     fun category(id: UUID): Any = "category-$id"
     fun loan(id: UUID): Any = "loan-$id"
 }
 
-/** The opened transaction's card grows into this screen; a new transaction has no card. */
-val EditTransactionScreen.sharedKey: Any?
-    get() = initialTransactionId?.let(SharedKeys::transaction)
-
 /**
- * An account's card (or a category's card on the Categories list) grows into its screen's header. Lists opened from
- * elsewhere (a report, a pie chart, a held selection) have no card to grow from.
+ * A category's card on the Categories list grows into its screen. Accounts open like a transaction instead, and
+ * lists opened from elsewhere (a report, a pie chart, a held selection) have no card to grow from.
  */
 val TransactionsScreen.sharedKey: Any?
-    get() = accountId?.let(SharedKeys::account)
-        ?: categoryId?.takeIf { transactionType == null && selectionId == null && accountIdFilterList.isEmpty() }
-            ?.let(SharedKeys::category)
+    get() {
+        val fromList = accountId == null && transactionType == null && selectionId == null &&
+            accountIdFilterList.isEmpty()
+        return categoryId?.takeIf { fromList }?.let(SharedKeys::category)
+    }
 
 /** A loan's card in the Loans list grows into its details header. */
 val LoanDetailsScreen.sharedKey: Any
     get() = SharedKeys.loan(loanId)
 
-/** A credit card's tile in the Accounts list grows into its details screen. */
-val CreditCardDetailsScreen.sharedKey: Any
-    get() = SharedKeys.creditCard(accountId)
-
 /** The key this screen's container would grow out of, or null when it has none. */
 internal fun Screen.containerKey(): Any? = when (this) {
-    is EditTransactionScreen -> sharedKey
     is TransactionsScreen -> sharedKey
-    is CreditCardDetailsScreen -> sharedKey
     is LoanDetailsScreen -> sharedKey
     else -> null
 }
@@ -125,6 +116,9 @@ fun Modifier.sharedContainer(key: Any?, shape: Shape): Modifier {
         this@sharedContainer.sharedBounds(
             sharedContentState = rememberSharedContentState(key),
             animatedVisibilityScope = animationScope,
+            // The default crossfades both ends at once, which lets the screen behind show through half-way.
+            enter = fadeIn(FernMotion.standard(FernMotion.Duration.Short)),
+            exit = fadeOut(FernMotion.containerExit()),
             boundsTransform = ContainerBoundsTransform,
             // Scales each end's content into the moving bounds instead of re-measuring a whole
             // screen per frame (no text reflow, no relayout while the container grows).

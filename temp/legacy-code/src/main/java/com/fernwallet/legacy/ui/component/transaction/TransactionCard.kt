@@ -78,9 +78,7 @@ import com.fernwallet.design.system.appearance.get
 import com.fernwallet.design.system.appearance.onBadge
 import com.fernwallet.design.system.appearance.readableOn
 import com.fernwallet.navigation.Navigation
-import com.fernwallet.navigation.SharedKeys
 import com.fernwallet.navigation.TransactionsScreen
-import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.navigation.navigation
 import com.fernwallet.ui.R
 import com.fernwallet.ui.time.TimeFormatter
@@ -138,7 +136,6 @@ fun TransactionCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(top = 10.dp)
-            .sharedContainer(SharedKeys.transaction(transaction.id), UI.shapes.r4)
             .clip(UI.shapes.r4)
             .selectableRow(selection, selectionLabels) {
                 if (account != null) {

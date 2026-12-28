@@ -25,86 +25,52 @@ class SharedContainerTransitionTest : PaparazziRenderTest() {
     private val other = UUID(2, 2)
 
     @Test
-    fun `opened transaction grows out of its own card`() {
-        val frames = transition(cardKey = SharedKeys.transaction(tapped), destination = editTransaction(tapped))
-        val first = frames.firstDestinationFrame()
-
-        // Starts where the card is (card: 120 x 80 dp at 40, 400 on a 412 dp wide screen).
-        check(first.width < first.screenWidth * GrowingMaxWidth) { firstFrameMessage(first) }
-        check(first.left > first.screenWidth * CardLeftMin) { firstFrameMessage(first) }
-        frames.last().destinationBounds().assertFullScreen()
-    }
-
-    @Test
-    fun `opened account grows out of its own card`() {
+    fun `opened category grows out of its own card`() {
         val frames = transition(
-            cardKey = SharedKeys.account(tapped),
-            destination = TransactionsScreen(accountId = tapped),
-        )
-        val first = frames.firstDestinationFrame()
-
-        check(first.width < first.screenWidth * GrowingMaxWidth) { firstFrameMessage(first) }
-        frames.last().destinationBounds().assertFullScreen()
-    }
-
-    @Test
-    fun `opened credit card grows out of its own tile`() {
-        val frames = transition(
-            cardKey = SharedKeys.creditCard(tapped),
-            destination = CreditCardDetailsScreen(accountId = tapped),
-        )
-        val first = frames.firstDestinationFrame()
-
-        check(first.width < first.screenWidth * GrowingMaxWidth) { firstFrameMessage(first) }
-        frames.last().destinationBounds().assertFullScreen()
-    }
-
-    @Test
-    fun `an account card doesn't connect to a credit card with the same id`() {
-        assertScreenTransition(
-            cardKey = SharedKeys.account(tapped),
-            destination = CreditCardDetailsScreen(accountId = tapped),
-        )
-    }
-
-    @Test
-    fun `a different credit card's tile doesn't connect`() {
-        assertScreenTransition(
-            cardKey = SharedKeys.creditCard(other),
-            destination = CreditCardDetailsScreen(accountId = tapped),
-        )
-    }
-
-    @Test
-    fun `a different transaction's card doesn't connect, the screen transition plays`() {
-        assertScreenTransition(cardKey = SharedKeys.transaction(other), destination = editTransaction(tapped))
-    }
-
-    @Test
-    fun `an account card doesn't connect to a transaction with the same id`() {
-        assertScreenTransition(cardKey = SharedKeys.account(tapped), destination = editTransaction(tapped))
-    }
-
-    @Test
-    fun `a new transaction has no card to grow from`() {
-        assertScreenTransition(cardKey = SharedKeys.transaction(tapped), destination = editTransaction(null))
-    }
-
-    @Test
-    fun `a category list has no account card to grow from`() {
-        assertScreenTransition(
-            cardKey = SharedKeys.account(tapped),
+            cardKey = SharedKeys.category(tapped),
             destination = TransactionsScreen(categoryId = tapped),
         )
+        val first = frames.firstDestinationFrame()
+
+        check(first.width < first.screenWidth * GrowingMaxWidth) { firstFrameMessage(first) }
+        frames.last().destinationBounds().assertFullScreen()
+    }
+
+    @Test
+    fun `a different category's card doesn't connect, the screen transition plays`() {
+        assertScreenTransition(
+            cardKey = SharedKeys.category(other),
+            destination = TransactionsScreen(categoryId = tapped),
+        )
+    }
+
+    @Test
+    fun `a transaction opens as one screen, never growing out of a card`() {
+        assertOpensAsOneScreen(editTransaction(tapped))
+    }
+
+    @Test
+    fun `an account opens as one screen, never growing out of a card`() {
+        assertOpensAsOneScreen(TransactionsScreen(accountId = tapped))
+    }
+
+    @Test
+    fun `a credit card opens as one screen, never growing out of a card`() {
+        assertOpensAsOneScreen(CreditCardDetailsScreen(accountId = tapped))
     }
 
     @Test
     fun `outside NavigationRoot the modifier does nothing`() {
         var unchanged = false
         render {
-            unchanged = Modifier.sharedContainer(SharedKeys.transaction(tapped), RectangleShape) === Modifier
+            unchanged = Modifier.sharedContainer(SharedKeys.category(tapped), RectangleShape) === Modifier
         }
         check(unchanged)
+    }
+
+    private fun assertOpensAsOneScreen(destination: Screen) {
+        check(destination.destinationKey() == null)
+        assertScreenTransition(cardKey = SharedKeys.category(tapped), destination = destination)
     }
 
     private fun assertScreenTransition(cardKey: Any, destination: Screen) {

@@ -1,5 +1,12 @@
 package com.fernwallet.transactions
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.State
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.fernwallet.design.system.motion.FernMotion
 import com.fernwallet.legacy.ui.component.MissingRatesNotice
 import com.fernwallet.legacy.ui.component.account.accountBackground
 import com.fernwallet.legacy.ui.component.account.accountPaint
@@ -7,7 +14,6 @@ import com.fernwallet.legacy.ui.component.account.primaryColors
 import com.fernwallet.ui.logo.AccountLogo
 import com.fernwallet.ui.logo.hasAccountLogo
 import androidx.compose.ui.graphics.graphicsLayer
-import com.fernwallet.navigation.screenEnterSettled
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -157,6 +163,9 @@ fun BoxWithConstraintsScope.TransactionsScreen(screen: TransactionsScreen) {
         treatTransfersAsIncomeExpense = uiState.treatTransfersAsIncomeExpense,
 
         history = uiState.history,
+        loaded = uiState.loadedFor == screen,
+        balanceLoaded = uiState.balanceFor == screen,
+        balanceCurrent = uiState.balanceCurrent,
         selectedIds = uiState.selectedIds,
         selectionTotal = uiState.selectionTotal,
         selectionBusy = uiState.selectionBusy,
@@ -280,6 +289,9 @@ private fun BoxWithConstraintsScope.UI(
     onBulk: (com.fernwallet.domain.bulk.BulkChange) -> Unit = {},
 
     initWithTransactions: Boolean = false,
+    loaded: Boolean = true,
+    balanceLoaded: Boolean = true,
+    balanceCurrent: Boolean = true,
     treatTransfersAsIncomeExpense: Boolean = false,
     upcomingExpanded: Boolean = true,
     setUpcomingExpanded: (Boolean) -> Unit = {},
@@ -322,6 +334,8 @@ private fun BoxWithConstraintsScope.UI(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // The whole screen grows out of the tapped card, so no part of it appears on its own.
+            .sharedContainer(screen.sharedKey, RectangleShape)
             .background(backdropColor)
             .thenIf(!initWithTransactions) {
                 horizontalSwipeListener(
@@ -344,7 +358,7 @@ private fun BoxWithConstraintsScope.UI(
         val timeProvider = LocalTimeProvider.current
         val timeConverter = LocalTimeConverter.current
         val timeFormatter = LocalTimeFormatter.current
-        val listReady = screenEnterSettled()
+        val listReady = loaded
         val selectionState = remember(selectedIds) { TransactionSelection(selectedIds) { onToggleSelect(it.id) } }
         LazyColumn(
             modifier = Modifier
@@ -359,6 +373,8 @@ private fun BoxWithConstraintsScope.UI(
             item(key = "header", contentType = "header") {
                 Header(
                     screen = screen,
+                    loaded = loaded,
+                    balanceLoaded = balanceLoaded,
                     history = history,
                     income = income,
                     expenses = expenses,
@@ -372,6 +388,7 @@ private fun BoxWithConstraintsScope.UI(
                     treatTransfersAsIncomeExpense = treatTransfersAsIncomeExpense,
 
                     onDelete = {
+                        if (!balanceCurrent) return@Header
                         if (account?.type == AccountType.CREDIT_CARD) {
                             // Card closure/deletion explains the effect on history first.
                             nav.navigateTo(CreditCardDetailsScreen(account.id))
@@ -380,6 +397,7 @@ private fun BoxWithConstraintsScope.UI(
                         }
                     },
                     onEdit = {
+                        if (!balanceCurrent) return@Header
                         when {
                             account?.type == AccountType.CREDIT_CARD -> {
                                 // Cards are edited on their own screen (no balance adjustment).
@@ -405,6 +423,7 @@ private fun BoxWithConstraintsScope.UI(
                     },
 
                     onBalanceClick = {
+                        if (!balanceCurrent) return@Header
                         when {
                             account?.type == AccountType.CREDIT_CARD -> {
                                 // Cards are edited on their own screen (no balance adjustment).
@@ -423,12 +442,14 @@ private fun BoxWithConstraintsScope.UI(
                         }
                     },
                     showCategoryModal = {
+                        if (!balanceCurrent) return@Header
                         categoryModalData = CategoryModalData(
                             category = category,
                             autoFocusKeyboard = false
                         )
                     },
                     showAccountModal = {
+                        if (!balanceCurrent) return@Header
                         if (account?.type == AccountType.CREDIT_CARD) {
                             nav.navigateTo(CreditCardDetailsScreen(account.id))
                         } else {
@@ -715,6 +736,26 @@ private fun BoxWithConstraintsScope.DeleteModals(
     }
 }
 
+private fun Boolean.asAlpha(): Float = if (this) 1f else 0f
+
+// Laid out from the start, so nothing jumps; until the data is in, not drawn, tappable or read aloud.
+private fun Modifier.shownWhen(loaded: Boolean, alpha: State<Float>): Modifier {
+    val faded = graphicsLayer { this.alpha = alpha.value }
+    if (loaded) return faded
+    return faded
+        .clearAndSetSemantics {}
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                // Only the lift is taken: no click happens, while a drag still scrolls the list.
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes
+                        .filter { it.changedToUp() }
+                        .forEach { it.consume() }
+                }
+            }
+        }
+}
+
 private const val SkeletonRows = 4
 
 @Composable
@@ -732,6 +773,8 @@ private fun SkeletonRow() {
 @Suppress("LongParameterList")
 @Composable
 private fun Header(
+    loaded: Boolean,
+    balanceLoaded: Boolean,
     screen: TransactionsScreen,
     history: ImmutableList<TransactionHistoryItem>,
     currency: String,
@@ -757,6 +800,18 @@ private fun Header(
     }
     val contrastColor = accountPaint?.ink ?: findContrastTextColor(itemColor)
 
+    // Figures fade in with the data instead of showing 0.00 and then jumping.
+    val balanceFigure = animateFloatAsState(
+        targetValue = balanceLoaded.asAlpha(),
+        animationSpec = FernMotion.standard(FernMotion.Duration.Short),
+        label = "balance_figure",
+    )
+    val figures = animateFloatAsState(
+        targetValue = loaded.asAlpha(),
+        animationSpec = FernMotion.standard(FernMotion.Duration.Short),
+        label = "figures",
+    )
+
     val darkColor = isDarkColor(itemColor)
     // A window side effect: once per colour, not on every recomposition of the header.
     val view = LocalView.current
@@ -764,8 +819,6 @@ private fun Header(
 
     Column(
         modifier = Modifier
-            // The account card the user tapped grows into this header.
-            .sharedContainer(screen.sharedKey, RectangleShape)
             .then(
                 if (accountPaint != null) Modifier.accountBackground(accountPaint) else Modifier.background(itemColor)
             )
@@ -800,6 +853,7 @@ private fun Header(
         val reveal = if (account != null) privacy::revealBalance else privacy::revealIncome
         BalanceRow(
             modifier = Modifier
+                .shownWhen(balanceLoaded, balanceFigure)
                 .padding(start = 32.dp)
                 .testTag("balance")
                 .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
@@ -824,6 +878,7 @@ private fun Header(
             BalanceRowMedium(
                 modifier = Modifier
                     .graphicsLayer { alpha = if (balanceBaseCurrency == null) 0f else 1f }
+                    .shownWhen(balanceLoaded, balanceFigure) // else the previous account's converted balance shows
                     .padding(start = 32.dp)
                     .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
                         if (balanceHidden) reveal() else onBalanceClick()
@@ -847,6 +902,7 @@ private fun Header(
 
         val nav = navigation()
         IncomeExpensesCards(
+            modifier = Modifier.shownWhen(loaded, figures),
             history = history,
             currency = currency,
             income = income,

@@ -35,6 +35,8 @@ data class EditTransactionViewState(
     val displayLoanHelper: EditTransactionDisplayLoan,
     val backgroundProcessingStarted: Boolean,
     val customExchangeRateState: CustomExchangeRateState,
+    /** Showing the tapped row while the stored transaction loads: nothing takes input yet. */
+    val previewing: Boolean,
     /** What stopped the last Save, until the user changes something: under the amount, and under the accounts. */
     val amountError: FormError?,
     val accountError: FormError?,

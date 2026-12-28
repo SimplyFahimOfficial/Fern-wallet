@@ -75,10 +75,8 @@ import com.fernwallet.legacy.utils.rememberInteractionSource
 import com.fernwallet.legacy.utils.rememberSwipeListenerState
 import com.fernwallet.navigation.CreditCardDetailsScreen
 import com.fernwallet.navigation.EditCreditCardScreen
-import com.fernwallet.navigation.SharedKeys
 import com.fernwallet.navigation.TransactionsScreen
 import com.fernwallet.navigation.navigation
-import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.navigation.screenScopedViewModel
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.HiddenAmount
@@ -342,7 +340,6 @@ private fun LazyListScope.creditCardsSection(
                 hideAmounts = LocalAmountPrivacy.current.balanceHidden,
                 onClick = { onCardClick(tile.accountId) },
                 onEdit = { onCardEdit(tile.accountId) },
-                containerKey = SharedKeys.creditCard(tile.accountId),
             )
         }
     }
@@ -365,8 +362,6 @@ private fun AccountCard(
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
                 .pressScale(press, CardPressedScale, squash = CardSquash)
-                // Grows into the account's screen (its coloured header) when opened.
-                .sharedContainer(SharedKeys.account(accountData.account.id.value), UI.shapes.r4)
                 .clip(UI.shapes.r4)
                 // Opaque so nothing shows through while the card moves above the screens.
                 .background(UI.colors.pure)

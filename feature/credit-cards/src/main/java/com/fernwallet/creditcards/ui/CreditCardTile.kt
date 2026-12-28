@@ -48,7 +48,6 @@ import com.fernwallet.data.model.creditcard.CardStatus
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
 import com.fernwallet.domain.creditcard.StatementStatus
-import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.ui.R
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.hiddenAmount
@@ -64,7 +63,6 @@ fun CreditCardTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onEdit: (() -> Unit)? = null,
-    containerKey: Any? = null,
 ) {
     val press = remember { MutableInteractionSource() }
     var menuOpen by remember { mutableStateOf(false) }
@@ -85,8 +83,6 @@ fun CreditCardTile(
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth()
                 .pressScale(press, CardPressedScale, squash = CardSquash)
-                // Grows into the details screen (MOT-05); nothing happens without a key.
-                .sharedContainer(containerKey, UI.shapes.r4)
                 .clip(UI.shapes.r4)
                 // Opaque under the translucent wash, or the list would show through the tile while it moves.
                 .background(UI.colors.pure)

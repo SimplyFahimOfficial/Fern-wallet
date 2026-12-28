@@ -3,6 +3,7 @@ package com.fernwallet.uitests
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.result.ActivityResultRegistry
@@ -63,6 +64,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -204,8 +206,17 @@ class CreditCardEditorFlowTest {
                 }
             }
         }
-        rule.waitUntil(timeoutMillis = 10_000) { count("card_bank_field") > 0 }
+        waitUntil { count("card_bank_field") > 0 }
         rule.waitForIdle()
+    }
+
+    /**
+     * The view model resumes on Android's main looper after each database call, and Compose's own waitUntil never
+     * runs that looper: a query that finished a moment late was then never delivered, and the save hung.
+     */
+    private fun waitUntil(condition: () -> Boolean) = rule.waitUntil(timeoutMillis = 10_000) {
+        shadowOf(Looper.getMainLooper()).idle()
+        condition()
     }
 
     private fun tap(tag: String) {
@@ -234,14 +245,14 @@ class CreditCardEditorFlowTest {
     private fun chooseImageInPicker() {
         tap("card_icon_box")
         tap("picker_custom_image") // the Photo Picker answers with the next prepared image
-        rule.waitUntil(timeoutMillis = 10_000) { count("picker_replace_image") > 0 }
+        waitUntil { count("picker_replace_image") > 0 }
         rule.waitForIdle()
         tap("choose_icon_save")
     }
 
     private fun saveCard(): AccountId {
         tap("card_save")
-        rule.waitUntil(timeoutMillis = 10_000) {
+        waitUntil {
             runBlocking { accounts.findAll().any { it.type == AccountType.CREDIT_CARD } }
         }
         return runBlocking { accounts.findAll().first { it.type == AccountType.CREDIT_CARD }.id }
@@ -289,9 +300,9 @@ class CreditCardEditorFlowTest {
         tap("picker_import_url")
         rule.onNodeWithTag("logo_url_input", useUnmergedTree = true).performTextInput("bank.example")
         tap("logo_url_fetch")
-        rule.waitUntil(timeoutMillis = 10_000) { count("logo_url_use") > 0 }
+        waitUntil { count("logo_url_use") > 0 }
         tap("logo_url_use")
-        rule.waitUntil(timeoutMillis = 10_000) { count("picker_replace_image") > 0 }
+        waitUntil { count("picker_replace_image") > 0 }
         tap("picker_custom_image")
         tap("choose_icon_save")
 

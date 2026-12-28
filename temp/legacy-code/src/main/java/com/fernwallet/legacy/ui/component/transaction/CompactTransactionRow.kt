@@ -27,8 +27,6 @@ import com.fernwallet.legacy.data.AppBaseData
 import com.fernwallet.legacy.ui.component.account.LocalAccountColorsInTransactions
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.legacy.utils.isNotNullOrBlank
-import com.fernwallet.navigation.SharedKeys
-import com.fernwallet.navigation.sharedContainer
 import com.fernwallet.ui.R
 import com.fernwallet.ui.component.FernTransactionRow
 import com.fernwallet.wallet.domain.data.FernCurrency
@@ -116,7 +114,6 @@ fun CompactTransactionRow(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(top = CompactRowTopPadding)
-            .sharedContainer(SharedKeys.transaction(transaction.id), UI.shapes.r4)
             .clip(UI.shapes.r4)
             .selectableRow(selection, selectionLabels) {
                 if (account != null) {
