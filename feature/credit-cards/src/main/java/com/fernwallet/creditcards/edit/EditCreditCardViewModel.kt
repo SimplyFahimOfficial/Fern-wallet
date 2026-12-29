@@ -144,6 +144,10 @@ class EditCreditCardViewModel @Inject constructor(
     private var savedFiles: List<String> = emptyList()
     private var importedImage by mutableStateOf<String?>(null)
 
+    // Each import, remove or sync takes a new number: an import that finishes later only offers its image if
+    // nothing happened since, so a removed or replaced image doesn't come back.
+    private var imageRequest = 0
+
     fun start(screen: EditCreditCardScreen) {
         if (started) return
         started = true
@@ -306,8 +310,14 @@ class EditCreditCardViewModel @Inject constructor(
             is EditCardEvent.SelectListedBank -> selectListedBank(event.bank)
             is EditCardEvent.ImportImage -> importImage { mediaStore.importLogo(event.uri) }
             is EditCardEvent.ImportDownloadedImage -> importImage { mediaStore.importLogo(event.bytes) }
-            EditCardEvent.RemoveImage -> importedImage = null
-            EditCardEvent.SyncImage -> importedImage = form.art.customLogoPath
+            EditCardEvent.RemoveImage -> {
+                imageRequest++
+                importedImage = null
+            }
+            EditCardEvent.SyncImage -> {
+                imageRequest++
+                importedImage = form.art.customLogoPath
+            }
             EditCardEvent.ImageFailureShown -> imageImportFailed = false
             EditCardEvent.Save -> save()
         }
@@ -323,13 +333,14 @@ class EditCreditCardViewModel @Inject constructor(
     }
 
     private fun importImage(import: suspend () -> String?) {
+        val request = ++imageRequest
         viewModelScope.launch {
             val path = import()
             if (path == null) {
                 imageImportFailed = true
             } else {
-                importedFiles += path
-                importedImage = path
+                importedFiles += path // deleted on close unless saved, even when no longer offered
+                if (request == imageRequest) importedImage = path
             }
         }
     }

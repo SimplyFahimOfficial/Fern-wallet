@@ -38,6 +38,7 @@ import com.fernwallet.wallet.ui.theme.modal.edit.AccountModal
 import com.fernwallet.wallet.ui.theme.modal.edit.AccountModalData
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
@@ -61,11 +62,28 @@ class UnifiedPickerTest {
     private var edited: Account? = null
     private val uris = ArrayDeque<Uri>()
 
-    // Imports run on the main looper, so a tap's import has finished (and the picker shows it) once the tap's
-    // waitForIdle returns. Off it, a file is listed before the import returns, and a later tap could race it.
+    /** Runs imports on [Dispatchers.IO], or keeps them while [hold] is on, until [release] runs them here. */
+    private class HeldIo : CoroutineDispatcher() {
+        var hold = false
+        private val held = ArrayList<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (hold) held += block else Dispatchers.IO.dispatch(context, block)
+        }
+
+        /** Runs the held imports, the last started first; each one's result then waits for the main looper. */
+        fun release() {
+            hold = false
+            held.reversed().forEach { it.run() }
+            held.clear()
+        }
+    }
+
+    private val io = HeldIo()
+
     private val dispatchers = object : DispatchersProvider {
         override val main: CoroutineContext = Dispatchers.Main
-        override val io: CoroutineContext = Dispatchers.Main
+        override val io: CoroutineContext = this@UnifiedPickerTest.io
         override val default: CoroutineContext = Dispatchers.Default
     }
 
@@ -237,8 +255,10 @@ class UnifiedPickerTest {
         waitForImage()
 
         tap("picker_replace_image") // a second image replaces the first
-        AccountMedia.dir(rule.activity).listFiles()?.size shouldBe 2
-        rule.onAllNodesWithTagCount("picker_replace_image") shouldBe 1
+        // The import runs off the main thread: both files exist once it is done, then the picker shows the new one.
+        rule.waitUntil(timeoutMillis = 10_000) { AccountMedia.dir(rule.activity).listFiles()?.size == 2 }
+        rule.waitForIdle()
+        rule.waitUntil(timeoutMillis = 10_000) { rule.onAllNodesWithTagCount("picker_replace_image") == 1 }
         rule.onNodeWithTag("picker_custom_image", useUnmergedTree = true).assertIsSelected()
 
         tap("picker_remove_image") // nothing custom is left and the choice falls back to what the account had
@@ -246,6 +266,46 @@ class UnifiedPickerTest {
         rule.onNodeWithTag("picker_custom_image", useUnmergedTree = true).assertIsNotSelected()
         saveBoth()
         edited!!.appearance.customLogoPath shouldBe null
+    }
+
+    @Test
+    fun `an image removed while it is still importing does not come back`() {
+        uris += image("first", 64, 64)
+        uris += image("second", 120, 30)
+        open()
+        tap("picker_custom_image")
+        waitForImage()
+
+        io.hold = true
+        tap("picker_replace_image")
+        tap("picker_remove_image") // before the second image is imported
+        io.release()
+        rule.waitForIdle()
+
+        AccountMedia.dir(rule.activity).listFiles()?.size shouldBe 2 // it was imported, and is deleted on close
+        rule.onAllNodesWithTagCount("picker_replace_image") shouldBe 0
+        saveBoth()
+        edited!!.appearance.customLogoPath shouldBe null
+    }
+
+    @Test
+    fun `the image picked last wins even when an earlier pick finishes importing later`() {
+        uris += image("first", 64, 64)
+        uris += image("second", 120, 30)
+        uris += image("third", 40, 80)
+        open()
+        tap("picker_custom_image")
+        waitForImage()
+
+        io.hold = true
+        tap("picker_replace_image") // second
+        tap("picker_replace_image") // third
+        io.release() // third finishes first, then second
+        rule.waitForIdle()
+
+        saveBoth()
+        val saved = BitmapFactory.decodeFile(edited!!.appearance.customLogoPath)
+        (saved.width to saved.height) shouldBe (40 to 80)
     }
 
     @Test
