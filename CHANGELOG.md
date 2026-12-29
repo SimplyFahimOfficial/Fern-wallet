@@ -3,7 +3,10 @@
 Release notes for published builds are generated on the
 [Releases page](https://github.com/SimplyFahimOfficial/Fern-wallet/releases). This file summarizes notable changes.
 
-## Unreleased
+## 1.0.0
+
+First Fern Wallet release, under the new application ID `dev.fern.wallet`. Version numbers restart at 1.0.0;
+the inherited Ivy Wallet tags were removed.
 
 ### Before you update (release notes)
 - **A restore merges.** It adds to your wallet; items with the same ID and the settings in the backup replace yours. A

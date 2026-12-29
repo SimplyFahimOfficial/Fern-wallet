@@ -25,8 +25,8 @@ compile-sdk = "37"
 compile-api-minor = "1"
 # Kept separate from compile-sdk: raising targetSdk changes runtime behaviour (PR-09 moved it from 34 to 36).
 target-sdk = "36"
-version-name = "2025.07.17"
-version-code = "206"
+version-name = "1.0.0"
+version-code = "1"
 jvm-target = "17"
 
 

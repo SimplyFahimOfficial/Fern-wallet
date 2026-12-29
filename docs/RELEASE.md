@@ -8,7 +8,8 @@ Pipeline overview: [CI_CD.md](CI_CD.md). Security model: [SECURITY.md](SECURITY.
 
 Defined in `gradle/libs.versions.toml`:
 
-- `version-name`: release date, `YYYY.MM.DD` (e.g. `2026.10.27`).
+- `version-name`: `MAJOR.MINOR.PATCH` (e.g. `1.2.0`). Raise PATCH for fixes, MINOR for new features, MAJOR for
+  changes that need users to act (for example a backup format older builds can't read). Each part is 0–999.
 - `version-code`: integer that **must increase by at least 1 for every published build**, prereleases included.
   Android refuses to install an update with a lower code, and the release workflow refuses a tag whose
   `version-code` is not greater than the previous `v*` tag's.
@@ -17,8 +18,8 @@ Tags:
 
 | Tag | Meaning |
 |---|---|
-| `v<version-name>` (`v2026.10.27`) | stable release |
-| `v<version-name>-<suffix>` (`v2026.10.27-rc.1`) | prerelease; suffix is letters, digits and dots only |
+| `v<version-name>` (`v1.2.0`) | stable release |
+| `v<version-name>-<suffix>` (`v1.2.0-rc.1`) | prerelease; suffix is letters, digits and dots only |
 
 The tag must match `version-name`, otherwise the workflow stops before building anything.
 
@@ -78,14 +79,15 @@ These are GitHub settings; nothing in the repository can configure them.
 
 ## Cutting a release
 
-1. Run **Actions → Prepare release → Run workflow**. It sets `version-name` to today's UTC date, increments
-   `version-code` and opens a PR from `release/v<date>`.
+1. Run **Actions → Prepare release → Run workflow** and pick *patch*, *minor* or *major*. It raises
+   `version-name` (1.2.3 → 1.2.4, 1.3.0 or 2.0.0), increments `version-code` and opens a PR from
+   `release/v<version>`. Skip this step for the first release: `main` is already at `1.0.0` (code 1).
 2. GitHub doesn't start CI for PRs opened by GitHub Actions. Run **Actions → PR validation → Run workflow** on the
-   `release/v<date>` branch (or close and reopen the PR), wait for it to pass, and merge.
+   `release/v<version>` branch (or close and reopen the PR), wait for it to pass, and merge.
 3. Wait for **CI** and **Security** to pass on the merge commit on `main`, then tag it:
    ```sh
    git checkout main && git pull
-   git tag v2026.10.27 && git push origin v2026.10.27
+   git tag v1.0.0 && git push origin v1.0.0
    ```
 4. The **Release** workflow:
    1. *validate*: checks the tag format and that it matches `version-name`, that the commit is on `main`, that

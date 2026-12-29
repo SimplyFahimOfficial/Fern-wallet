@@ -12,7 +12,7 @@ import tomllib
 import ci_common
 
 _DETAILS = """\
-validate      Check the tag format (v<YYYY.MM.DD>[-suffix]) and that it matches version-name in
+validate      Check the tag format (v<MAJOR.MINOR.PATCH>[-suffix]) and that it matches version-name in
               gradle/libs.versions.toml. Prints the outputs and appends them to $GITHUB_OUTPUT.
 compare-code  Check version-code is greater than the one in the previous release's catalog.
 
@@ -20,8 +20,9 @@ The tag charset is strict on purpose: the tag ends up in file names, release tit
 shell commands. Exit code 0 = ok, 1 = check failed.
 """
 
-# Matched with fullmatch(): "$" would also accept a trailing newline.
-TAG_RE = re.compile(r"v(?P<base>[0-9]{4}\.[0-9]{2}\.[0-9]{2})(?P<suffix>-[0-9A-Za-z][0-9A-Za-z.]{0,30})?")
+# Matched with fullmatch(): "$" would also accept a trailing newline. Parts are at most 3 digits so the
+# old date tags (v2026.10.27) are rejected.
+TAG_RE = re.compile(r"v(?P<base>(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]{0,2}))(?P<suffix>-[0-9A-Za-z][0-9A-Za-z.]{0,30})?")
 
 
 class VersionError(ValueError):
@@ -32,7 +33,7 @@ def parse_tag(tag: str) -> tuple[str, str]:
     """Return (version-name, suffix) for a valid release tag."""
     m = TAG_RE.fullmatch(tag)
     if not m:
-        raise VersionError(f"'{tag}' must be v<YYYY.MM.DD> or v<YYYY.MM.DD>-<suffix> (letters, digits, dots)")
+        raise VersionError(f"'{tag}' must be v<MAJOR.MINOR.PATCH> or v<MAJOR.MINOR.PATCH>-<suffix>, e.g. v1.0.0 or v1.1.0-rc.1 (letters, digits, dots)")
     return m.group("base"), m.group("suffix") or ""
 
 
