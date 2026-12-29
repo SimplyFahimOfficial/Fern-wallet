@@ -29,6 +29,11 @@ updates:
       # 0.7+ is built for detekt 2.x; we are on detekt 1.23. Lift when detekt moves to 2.x.
       - dependency-name: "io.nlopez.compose.rules:detekt"
         versions: [">= 0.7.0"]
+      # CodeQL's Kotlin extractor supports Kotlin below 2.4.30. Lift when github/codeql-action supports 2.5.
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">= 2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">= 2.4.30"]
     groups:
       # Kotlin, KSP and the Compose compiler plugin are released for specific Kotlin versions.
       kotlin-toolchain:
