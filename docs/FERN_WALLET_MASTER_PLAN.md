@@ -51,7 +51,7 @@ The plan fixes money and data first, then privacy and performance, then upgrades
 | Commit subject | Build(deps): Bump the gradle-minor-and-patch group with 2 updates (#70) |
 | History | 1,700 commits (upstream Ivy Wallet plus Fern work) |
 | App version | `2025.07.17` (206), inherited from Ivy; first Fern release is still "Unreleased" in `CHANGELOG.md` |
-| Application ID | `com.fernwallet.app` (Kotlin packages remain `com.fernwallet.*`) |
+| Application ID | `com.fernwallet.app` at this commit; `dev.fern.wallet` since 2026-12 (Kotlin packages remain `com.fernwallet.*`) |
 | Database | Room, version 132, file `ivywallet.db` (`fernwallet.db` since PR-16) |
 | SDK levels | `minSdk` 28, `targetSdk` 36 (34 before PR-09), `compileSdk` 37.1 (since PR-08) |
 | Toolchain | Kotlin 2.4.21, AGP 9.5.0, Gradle 9.9.3, KSP 2.3.14, JVM target 17 |

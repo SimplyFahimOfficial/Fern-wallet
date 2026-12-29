@@ -104,7 +104,7 @@ jobs:
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJson: ${{ steps.auth.outputs.credentials_file_path }}
-          packageName: com.fernwallet.app
+          packageName: dev.fern.wallet
           releaseFile: ${{ steps.release.outputs.aab_path }}
           releaseName: ${{ steps.release.outputs.tag }}
           track: ${{ inputs.track }}

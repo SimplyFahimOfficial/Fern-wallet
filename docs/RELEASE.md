@@ -94,7 +94,7 @@ These are GitHub settings; nothing in the repository can configure them.
       builds the minified `foss` release APK and the `play` release AAB without any cache, deletes the keystore, then verifies:
       - APK signature scheme v2/v3, not the public debug key or a CI key, and `RELEASE_CERT_SHA256` if set;
       - the AAB is signed with the same certificate;
-      - application ID `com.fernwallet.app`, label "Fern Wallet", version name/code, not debuggable, no cleartext,
+      - application ID `dev.fern.wallet`, label "Fern Wallet", version name/code, not debuggable, no cleartext,
         backup off, permissions and exported components match [`.github/apk-policy.json`](../.github/apk-policy.json);
       - every saved-icon drawable (`ic_vue_*`, `ic_custom_*`) is still in the APK (the resource shrinker would drop
         them without `app/src/main/res/raw/keep.xml`);

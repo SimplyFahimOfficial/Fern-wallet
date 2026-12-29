@@ -131,7 +131,7 @@ must not be written to the configuration cache):
 keytool -genkeypair -keystore /tmp/ci.jks -storetype PKCS12 -alias ci -keyalg RSA -dname "CN=local" -storepass password -keypass password
 SIGNING_STORE_FILE=/tmp/ci.jks SIGNING_STORE_PASSWORD=password SIGNING_KEY_ALIAS=ci SIGNING_KEY_PASSWORD=password ./gradlew --no-configuration-cache :app:assembleFossRelease
 python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/foss/release/app-foss-release.apk \
-  --aapt2 "$ANDROID_HOME/build-tools/<version>/aapt2" --policy .github/apk-policy.json --package com.fernwallet.app \
+  --aapt2 "$ANDROID_HOME/build-tools/<version>/aapt2" --policy .github/apk-policy.json --package dev.fern.wallet \
   --drawables-dir shared/ui/core/src/main/res/drawable
 ```
 

@@ -51,7 +51,7 @@
             android:theme="@style/Theme.Fern.Starting"
             android:windowSoftInputMode="adjustResize|stateAlwaysHidden">
             <intent-filter>
-                <action android:name="com.fernwallet.app.intent.action.ADD_TRANSACTION" />
+                <action android:name="dev.fern.wallet.intent.action.ADD_TRANSACTION" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

@@ -31,7 +31,7 @@ it was measured under. Everything else is listed under [Not measured](#not-measu
   them as a release), and the seed provider with `:benchmark:seed`. No other variant has either.
 - `release.yml` builds `:app:assembleRelease :app:bundleRelease` only, and both release checks run
   `scripts/ci/check_apk_policy.py`, which fails on an exported component that is not allowlisted (the
-  seed provider is exported) and on a package other than `com.fernwallet.app`.
+  seed provider is exported) and on a package other than `dev.fern.wallet`.
 - The seed provider is exported so that `content call` can reach it, but it answers only the shell
   (and root) and the app itself, checked by UID, which an app can't fake. The macrobenchmarks call
   it through UiAutomation's shell. It only fills a wallet that has no accounts, and it writes the
@@ -80,7 +80,9 @@ and ids derived from names: the same `today` gives the same wallet on every run,
   unrooted devices below Android 14). The profile generator seeds before `collect`, so the import
   isn't recorded; it therefore needs Android 14 or newer, or a rooted device. The dates are relative to the seeding day, so
   `Journeys.seed()` fails with a message if the wallet was seeded on an earlier day: uninstall the
-  benchmark app (`adb uninstall com.fernwallet.app.benchmark`) to start from the reference wallet.
+  benchmark app (`adb uninstall dev.fern.wallet.benchmark`) to start from the reference wallet.
+  A benchmark build from before the application ID changed blocks the new one (both declare the same seed
+  provider): remove it with `adb uninstall com.fernwallet.app.benchmark`.
   The save journey adds a few rows per run, so uninstall between campaigns you want to compare.
 - Microbenchmarks use a fixed date (2026-12-31, the last day of the month queried), so their data is
   identical on every day.
