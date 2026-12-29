@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -118,6 +119,9 @@ fun BoxWithConstraintsScope.AccountModal(
     val importedFiles = remember(modal) { mutableListOf<String>() }
     // The image imported in the picker, kept only if the user saves the picker with it chosen.
     var pendingImage by remember(modal) { mutableStateOf(appearance.customLogoPath) }
+    // Each logo import, remove or reset takes a new number: an import that finishes later only offers its image if
+    // nothing happened since, so a removed or replaced image doesn't come back.
+    var logoRequest by remember(modal) { mutableIntStateOf(0) }
     var backgroundSheetVisible by remember(modal) { mutableStateOf(false) }
     var iconBackgroundSheetVisible by remember(modal) { mutableStateOf(false) }
     var urlImportTarget by remember(modal) { mutableStateOf<ImportTarget?>(null) }
@@ -142,13 +146,14 @@ fun BoxWithConstraintsScope.AccountModal(
     }
     val pickLogo = rememberImagePicker { uri ->
         if (mediaStore != null) {
+            val request = ++logoRequest
             scope.launch {
                 val path = mediaStore.importLogo(uri)
                 if (path == null) {
                     toaster?.error(R.string.logo_upload_failed)
                 } else {
-                    importedFiles += path
-                    pendingImage = path
+                    importedFiles += path // deleted on close unless saved, even when no longer offered
+                    if (request == logoRequest) pendingImage = path
                 }
             }
         }
@@ -387,6 +392,7 @@ fun BoxWithConstraintsScope.AccountModal(
             accountColor = color,
             onConfirm = { bytes ->
                 urlImportTarget = null
+                val request = if (target == ImportTarget.Logo) ++logoRequest else logoRequest
                 scope.launch {
                     val path = if (target == ImportTarget.Logo) {
                         mediaStore?.importLogo(bytes)
@@ -398,7 +404,8 @@ fun BoxWithConstraintsScope.AccountModal(
                         toaster?.error(R.string.logo_url_save_failed)
                     } else if (target == ImportTarget.Logo) {
                         importedFiles += path
-                        pendingImage = path // offered in the picker like a picked image, kept when it is chosen
+                        // offered in the picker like a picked image, kept when it is chosen
+                        if (request == logoRequest) pendingImage = path
                     } else {
                         importedFiles += path
                         appearance = appearance.copy(
@@ -442,11 +449,15 @@ fun BoxWithConstraintsScope.AccountModal(
             customImagePath = pendingImage,
             fallback = pickerSelectionOf(icon ?: "account", appearance.copy(customLogoPath = null)),
             onPickImage = pickLogo,
-            onRemoveImage = { pendingImage = null },
+            onRemoveImage = {
+                logoRequest++
+                pendingImage = null
+            },
             onImportUrl = if (mediaStore != null) ({ urlImportTarget = ImportTarget.Logo }) else null,
         ),
         dismiss = {
             chooseIconModalVisible = false
+            logoRequest++
             pendingImage = appearance.customLogoPath
         },
         id = pickerId,
