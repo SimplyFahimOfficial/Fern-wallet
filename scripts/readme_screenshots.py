@@ -9,6 +9,7 @@ Usage (requires Pillow: `pip install pillow`):
     ./gradlew recordPaparazziDebug
     python3 scripts/readme_screenshots.py
 """
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -19,33 +20,35 @@ OUT = ROOT / "docs" / "screenshots"
 # docs file name -> Paparazzi golden (relative to the repo root)
 SHOTS = {
     "home-light.png": "feature/home/src/test/snapshots/images/"
-    "com.fernwallet.home_HomePaparazziTest_snapshot Home Screen[Light].png",
+    "com.fernwallet.home_HomePaparazziTest_snapshot_Home_Screen[Light].png",
     "home-dark.png": "feature/home/src/test/snapshots/images/"
-    "com.fernwallet.home_HomePaparazziTest_snapshot Home Screen[Dark].png",
+    "com.fernwallet.home_HomePaparazziTest_snapshot_Home_Screen[Dark].png",
     "accounts-light.png": "feature/accounts/src/test/snapshots/images/"
-    "com.fernwallet.accounts_AccountsTabPaparazziTest_snapshot accountTab nonCompact composable[Light].png",
+    "com.fernwallet.accounts_AccountsTabPaparazziTest_snapshot_accountTab_nonCompact_composable[Light].png",
     "add-menu-light.png": "feature/main/src/test/snapshots/images/"
-    "com.fernwallet.main_MainFabMenuPaparazziTest_snapshot add transaction menu[Light].png",
+    "com.fernwallet.main_MainFabMenuPaparazziTest_snapshot_add_transaction_menu[Light].png",
     "period-picker-light.png": "feature/home/src/test/snapshots/images/"
-    "com.fernwallet.home_HomeOverlaysPaparazziTest_snapshot period picker[Light].png",
+    "com.fernwallet.home_HomeOverlaysPaparazziTest_snapshot_period_picker[Light].png",
     "more-menu-light.png": "feature/home/src/test/snapshots/images/"
-    "com.fernwallet.home_HomeOverlaysPaparazziTest_snapshot more menu[Light].png",
+    "com.fernwallet.home_HomeOverlaysPaparazziTest_snapshot_more_menu[Light].png",
     "support-light.png": "feature/settings/src/test/snapshots/images/"
     "com.fernwallet.settings.support_SupportScreenPaparazziTest_snapshot_support_screen[Light].png",
 }
 
-NAV_BAR_COLOR = (48, 48, 48)  # Paparazzi's emulated 3-button navigation bar
+# Paparazzi's Pixel 6 Pro (1440x3120 px, 3.5x) draws a translucent 48 dp 3-button navigation bar at the bottom.
+DEVICE = (1440, 3120)
+NAV_BAR_PX = 48 * 3.5
+# Their golden draws actions under the navigation bar, so cropping it would cut them off.
+KEEP_NAV_BAR = {"period-picker-light.png"}
 CORNER_RADIUS_FRACTION = 0.065  # of the image width
 
 
 def crop_nav_bar(img: Image.Image) -> Image.Image:
-    """Crops the emulated system navigation bar at the bottom, if present."""
-    px = img.load()
+    """Crops the emulated system navigation bar at the bottom of a full-screen golden (scaled like the device)."""
     w, h = img.size
-    y = h - 1
-    while y > h // 2 and px[2, y][:3] == NAV_BAR_COLOR and px[w - 3, y][:3] == NAV_BAR_COLOR:
-        y -= 1
-    return img.crop((0, 0, w, y + 1)) if y < h - 1 else img
+    if abs(w / h - DEVICE[0] / DEVICE[1]) > 0.01:  # not a whole device screen: no bar to remove
+        return img
+    return img.crop((0, 0, w, h - math.ceil(h * NAV_BAR_PX / DEVICE[1])))
 
 
 def round_corners(img: Image.Image) -> Image.Image:
@@ -63,7 +66,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, src in SHOTS.items():
         img = Image.open(ROOT / src).convert("RGB")
-        round_corners(crop_nav_bar(img)).save(OUT / name, optimize=True)
+        round_corners(img if name in KEEP_NAV_BAR else crop_nav_bar(img)).save(OUT / name, optimize=True)
         print(f"wrote docs/screenshots/{name}")
 
 

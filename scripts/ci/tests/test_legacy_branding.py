@@ -50,6 +50,7 @@ EXCEPTIONS: dict[str, tuple[str, list[str]]] = {
     "shared/base/src/main/java/com/fernwallet/base/links/AppLinks.kt": ("upstream repository link", [UPSTREAM_URL, "IVY_WALLET_REPOSITORY", "Ivy Wallet"]),
     "feature/attributions/src/main/java/com/fernwallet/attributions/AttributionsProvider.kt": ("credits screen", ["Ivy Wallet by Ivy Apps", "IVY_WALLET_REPOSITORY"]),
     "README.md": ("acknowledgement and import guide", [UPSTREAM_URL, "Ivy Wallet", "Ivy Apps"]),
+    "fastlane/metadata/android/en-US/full_description.txt": ("fork notice and CSV import list", ["Ivy Wallet"]),
     "CONTRIBUTING.md": ("fork notice", [r"github\.com/Ivy-Apps/ivy-wallet", "Ivy Wallet"]),
     "PRIVACY.md": ("removed upstream SDKs", ["Ivy Wallet"]),
     "ICON_LICENSES.md": ("icon provenance", ["Ivy Wallet"]),
