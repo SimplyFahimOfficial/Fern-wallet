@@ -59,6 +59,24 @@ class ValidateTest(unittest.TestCase):
                 release_version.validate("v1.0.0", catalog)
 
 
+class BumpTest(unittest.TestCase):
+    def catalog(self, name, code=7):
+        return f'[versions]\nmin-sdk = "28"\nversion-name = "{name}"\nversion-code = "{code}"\njvm-target = "17"\n'
+
+    def test_each_part_raises_and_resets_the_lower_parts(self):
+        for part, name in (("patch", "1.2.4"), ("minor", "1.3.0"), ("major", "2.0.0")):
+            with self.subTest(part=part):
+                text, out = release_version.bump(self.catalog("1.2.3"), part)
+                self.assertEqual(out, {"name": name, "code": "8"})
+                self.assertEqual(text, self.catalog(name, 8))
+
+    def test_refuses_unknown_parts_and_bad_or_overflowing_versions(self):
+        for name, part in (("1.2.3", "Minor"), ("1.2.3", ""), ("2026.10.27", "patch"), ("1.2", "patch"),
+                           ("1.2.999", "patch"), ("999.0.0", "major")):
+            with self.subTest(name=name, part=part), self.assertRaises(release_version.VersionError):
+                release_version.bump(self.catalog(name), part)
+
+
 class CompareCodeTest(unittest.TestCase):
     def test_version_code_must_increase(self):
         self.assertEqual(release_version.compare_code(8, CATALOG, "v1.0.0"), 7)
@@ -76,6 +94,17 @@ class MainTest(ScriptTestCase):
         self.assertEqual(code, 0)
         with open(output, encoding="utf-8") as f:
             self.assertIn("version_code=7\n", f.read())
+
+    def test_bump_rewrites_the_catalog_and_writes_github_output(self):
+        output = os.path.join(self.tmp, "output")
+        os.environ["GITHUB_OUTPUT"] = output
+        catalog = self.write("libs.toml", CATALOG)
+        self.assertEqual(self.run_main(release_version.main, ["bump", "--part", "minor", "--catalog", catalog])[0], 0)
+        with open(catalog, encoding="utf-8") as f:
+            self.assertEqual(release_version.read_versions(f.read()), ("1.1.0", 8))
+        with open(output, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "name=1.1.0\ncode=8\n")
+        self.assertEqual(self.run_main(release_version.main, ["bump", "--part", "huge", "--catalog", catalog])[0], 1)
 
     def test_failures_exit_1(self):
         catalog = self.write("libs.toml", CATALOG)

@@ -32,35 +32,17 @@ jobs:
       contents: write # push the release/v* branch
       pull-requests: write # open the release PR
     steps:
-      # create-pull-request pushes the release branch with the checkout credentials. This job
-      # uploads no artifacts and runs no repository code, so the persisted token stays on the runner.
+      # create-pull-request pushes the release branch with the checkout credentials. The only repository code
+      # this job runs is scripts/ci/release_version.py (and ci_common.py) from the dispatched ref, which needs
+      # write access to run the workflow at all; it uploads no artifacts, so the token stays on the runner.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
 
       - name: Bump version in libs.versions.toml
         id: bump
         env:
           BUMP: ${{ inputs.bump }}
-        run: |
-          FILE=gradle/libs.versions.toml
-          read -r NAME CODE < <(python3 -c 'import tomllib; v = tomllib.load(open("gradle/libs.versions.toml", "rb"))["versions"]; print(v["version-name"], v["version-code"])')
-          [[ "$CODE" =~ ^[0-9]+$ ]] || { echo "::error::version-code '$CODE' is not an integer"; exit 1; }
-          [[ "$NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "::error::version-name '$NAME' is not MAJOR.MINOR.PATCH"; exit 1; }
-          MAJOR="${BASH_REMATCH[1]}" MINOR="${BASH_REMATCH[2]}" PATCH="${BASH_REMATCH[3]}"
-          case "$BUMP" in
-            major) NAME="$((MAJOR + 1)).0.0" ;;
-            minor) NAME="$MAJOR.$((MINOR + 1)).0" ;;
-            *) NAME="$MAJOR.$MINOR.$((PATCH + 1))" ;;
-          esac
-          NEW_CODE=$((CODE + 1))
-          sed -i -E "s/^version-name[[:space:]]*=[[:space:]]*\".*\"/version-name = \"$NAME\"/" "$FILE"
-          sed -i -E "s/^version-code[[:space:]]*=[[:space:]]*\".*\"/version-code = \"$NEW_CODE\"/" "$FILE"
-          if ! grep -qx "version-name = \"$NAME\"" "$FILE" || ! grep -qx "version-code = \"$NEW_CODE\"" "$FILE"; then
-            echo "::error::Could not update version-name/version-code in $FILE"
-            exit 1
-          fi
-          python3 scripts/ci/release_version.py validate --tag "v$NAME" --catalog "$FILE" > /dev/null
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
+        # Tested in scripts/ci/tests/test_release_version.py.
+        run: python3 scripts/ci/release_version.py bump --part "$BUMP" --catalog gradle/libs.versions.toml
 
       - name: Open pull request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
