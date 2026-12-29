@@ -1,0 +1,1 @@
+First Fern Wallet release. Full notes: https://github.com/SimplyFahimOfficial/Fern-wallet/blob/HEAD/CHANGELOG.md

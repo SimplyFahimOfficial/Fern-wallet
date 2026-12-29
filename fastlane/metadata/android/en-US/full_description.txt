@@ -1,0 +1,19 @@
+Fern Wallet is a calm, open-source money manager. It works fully offline: no sign-up, no ads, no analytics, and your data stays on your phone.
+
+<b>Features</b>
+<ul>
+<li><b>Accounts and transactions:</b> several accounts, each with its own currency, colour and icon. Income, expenses and transfers with categories, tags and notes.</li>
+<li><b>Flexible periods:</b> a monthly overview with your own month start day, custom ranges, "last N days, weeks or months" and all time.</li>
+<li><b>Credit cards:</b> limits and available credit, calculated statements and due dates, bill payments as transfers, and due-date reminders.</li>
+<li><b>Plan ahead:</b> one-time and recurring planned payments, budgets, loans and a savings goal.</li>
+<li><b>Insights:</b> reports, pie-chart statistics and search.</li>
+<li><b>Multi-currency:</b> exchange rates you set yourself.</li>
+<li><b>Your data, portable:</b> backup and restore to a ZIP file, optionally password protected (AES-256), automatic backups to a folder you choose, and CSV import from Ivy Wallet, Money Manager, Wallet by BudgetBakers, Spendee, Monefy, 1Money, BlueCoins, KTW Money Manager, Fortune City and Financisto.</li>
+<li><b>Quick access:</b> home-screen widgets, app shortcuts and a Quick Settings tile.</li>
+<li><b>Privacy:</b> app lock with biometrics or the device credential, and hidden balances.</li>
+<li><b>Appearance:</b> system, light, dark and AMOLED themes, colour presets or your own colours, and four app icons.</li>
+</ul>
+
+The only network feature is an optional logo import that you start yourself. Nothing from your wallet is sent.
+
+Fern Wallet is a fork of Ivy Wallet, licensed under GPL-3.0.
