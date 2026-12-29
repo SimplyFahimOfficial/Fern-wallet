@@ -25,6 +25,10 @@ updates:
       default-days: 7
     labels:
       - "dependencies"
+    ignore:
+      # 0.7+ is built for detekt 2.x; we are on detekt 1.23. Lift when detekt moves to 2.x.
+      - dependency-name: "io.nlopez.compose.rules:detekt"
+        versions: [">= 0.7.0"]
     groups:
       # Kotlin, KSP and the Compose compiler plugin are released for specific Kotlin versions.
       kotlin-toolchain:
