@@ -136,7 +136,7 @@ class RunAndroidTestsTest(ShellScriptTestCase):
 
 
 class SmokeTestApkTest(ShellScriptTestCase):
-    PKG = "com.fernwallet.app"
+    PKG = "dev.fern.wallet"
 
     def fake_adb(self, installed: bool) -> None:
         # Records install/uninstall calls and answers what the script asks, like the real adb: a command

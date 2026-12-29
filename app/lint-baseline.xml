@@ -1781,17 +1781,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.drawable.ic_google` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="../shared/ui/core/src/main/res/drawable/ic_google.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.drawable.ic_hamburger` appears to be unused"
         errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
@@ -1885,28 +1874,6 @@
         errorLine2="^">
         <location
             file="../shared/ui/core/src/main/res/drawable/ic_modal_reminder.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_monefy` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="../shared/ui/core/src/main/res/drawable/ic_monefy.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_money_lover` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="../shared/ui/core/src/main/res/drawable/ic_money_lover.xml"
             line="1"
             column="1"/>
     </issue>
@@ -2281,17 +2248,6 @@
         errorLine2="^">
         <location
             file="../shared/ui/core/src/main/res/drawable/ic_timetracking.xml"
-            line="1"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.ic_toshl_finance` appears to be unused"
-        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
-        errorLine2="^">
-        <location
-            file="../shared/ui/core/src/main/res/drawable/ic_toshl_finance.xml"
             line="1"
             column="1"/>
     </issue>

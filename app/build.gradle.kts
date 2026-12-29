@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.fernwallet.app"
+        applicationId = "dev.fern.wallet"
         minSdk = libs.versions.min.sdk.get().toInt()
         targetSdk = libs.versions.target.sdk.get().toInt()
         versionName = libs.versions.version.name.get()
@@ -43,6 +43,10 @@ android {
         create("play") { dimension = "distribution" }
         create("foss") { dimension = "distribution" }
     }
+
+    // Brand logos are trademarks: the F-Droid recipe deletes this folder, and those builds show the neutral drawables
+    // of the same names from shared/ui/core. Every other build has the logos (app resources win over a library's).
+    sourceSets.getByName("main").res.directories.add("src/brandLogos/res")
 
     dependenciesInfo {
         // Google Play reads the bundle's dependency block; an opaque encrypted blob inside every APK is not
@@ -237,10 +241,11 @@ composeCompiler {
 
 // A release built without the signing secrets is unsigned, and its file name says so (app-foss-release-unsigned.apk).
 // Say it once, when such a build runs, so that nobody takes it for a signed one. Not on every Gradle invocation.
-val releaseIsSigned = System.getenv("SIGNING_STORE_PASSWORD") != null
 tasks.matching { it.name.matches(Regex("(assemble|bundle)(Foss|Play)Release")) }.configureEach {
+    // Read here, not from a script property: the configuration cache can't store a task that captures the script.
+    val signed = System.getenv("SIGNING_STORE_PASSWORD") != null
     doFirst {
-        if (!releaseIsSigned) {
+        if (!signed) {
             logger.warn("Release signing is not configured (SIGNING_STORE_PASSWORD is not set): the build is UNSIGNED.")
         }
     }

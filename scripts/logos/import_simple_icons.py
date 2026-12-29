@@ -11,6 +11,11 @@ import os
 import re
 import sys
 
+# shortcut: out of date with LogoCatalog.kt and LOGO_LICENSES.md, which it would overwrite; repair it before the
+# next logo import (keep the "Builds without brand logos" section and app/src/brandLogos).
+if __name__ == "__main__":
+    sys.exit("import_simple_icons.py is out of date and would overwrite newer files; see the comment above this line.")
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SI = sys.argv[1]
 VERSION = json.load(open(SI + "/package.json"))["version"]
@@ -93,7 +98,9 @@ def clean(slug):
     return True, src
 
 
-drawable_dir = ROOT + "/shared/ui/core/src/main/res/drawable"
+# Brand artwork is kept out of the F-Droid build (fdroid/dev.fern.wallet.yml removes this folder). A new brand also
+# needs a neutral drawable of the same name in shared/ui/core (scripts/ci/tests/test_brand_logos.py).
+drawable_dir = ROOT + "/app/src/brandLogos/res/drawable"
 licenses = []
 initials = []
 kotlin_entries = []
@@ -187,7 +194,7 @@ def markdown_urls(value):
 
 
 for (n, f, frm, src, lic) in licenses:
-    md.append(f"| {n} | `shared/ui/core/src/main/res/drawable/{f}` | {frm} | {markdown_urls(src)} | {lic} |")
+    md.append(f"| {n} | `app/src/brandLogos/res/drawable/{f}` | {frm} | {markdown_urls(src)} | {lic} |")
 md += ["", "## Shown as initials (no artwork bundled)", "", "| Brand | Why |", "|---|---|"]
 for (n, why) in initials:
     md.append(f"| {n} | {markdown_urls(why)} |")

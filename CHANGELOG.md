@@ -23,8 +23,8 @@ Release notes for published builds are generated on the
 - **Messages that were system toasts** (a logo that failed to import, the support QR, a link with no app to open it) now
   show in the same place as every other message.
 - **"Hide balance" and "Hide income" say what they cover** and what stays visible.
-- **Test builds installed before this one** (from CI) lose their home-screen widgets, the Quick Settings tile and a
-  chosen app icon once; add them again. No released version is affected, because there is none.
+- **The application ID is now `dev.fern.wallet`.** Android treats it as a new app: a source or CI build installed
+  earlier stays next to it and keeps its own data. Back up there and import the file into the new one.
 - Developers: the emulator job runs Android's accessibility checks over the main controls and screens; the app's lint
   baseline was regenerated; unused strings, colours and five unused files are gone.
 
@@ -861,7 +861,7 @@ See `docs/archive/PLAN-pr46-bug-fixes-motion-logos.md` for the decisions behind 
 ### Identity
 - Renamed to **Fern Wallet** with the wallet-and-leaf logo, a GitHub wordmark, and four selectable
   app icons (Settings → App icon: Fern, Mono, Graphite, Midnight) with Material You themed-icon support.
-- New application ID `com.fernwallet.app`; installs alongside Ivy Wallet (see `docs/Package-Identity.md`).
+- New application ID `dev.fern.wallet`; installs alongside Ivy Wallet (see `docs/Package-Identity.md`).
 - Project links (GitHub, issues, releases, contributors, privacy, license) point to this repository.
   Ivy Wallet is credited under **Settings → Attributions**.
 

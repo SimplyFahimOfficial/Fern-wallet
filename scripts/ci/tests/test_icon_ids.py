@@ -73,7 +73,9 @@ class IconIdsTest(unittest.TestCase):
             parts = path.relative_to(ROOT).parts
             if "build" in parts or ".git" in parts or path.is_dir() or not path.parent.name.startswith("drawable"):
                 continue
-            if path.name.startswith(kept) and path.parent != DRAWABLES:
+            # A brand override is fine when its neutral twin is in the scanned directory: the gate checks by name.
+            twin = path.parent == ROOT / "app/src/brandLogos/res/drawable" and (DRAWABLES / path.name).is_file()
+            if path.name.startswith(kept) and path.parent != DRAWABLES and not twin:
                 stray.append(str(path.relative_to(ROOT)))
         self.assertEqual(stray, [], "move it to shared/ui/core/src/main/res/drawable or make check_apk_policy.py scan it")
 

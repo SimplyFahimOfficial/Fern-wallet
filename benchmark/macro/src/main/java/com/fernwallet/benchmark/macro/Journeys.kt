@@ -30,7 +30,7 @@ import androidx.test.uiautomator.Until
 object Journeys {
     private const val TIMEOUT_MS = 15_000L
     private const val SEED_URI = "content://com.fernwallet.benchmark.seed"
-    private const val ADD_TRANSACTION = "com.fernwallet.app.intent.action.ADD_TRANSACTION"
+    private const val ADD_TRANSACTION = "dev.fern.wallet.intent.action.ADD_TRANSACTION"
     private const val TYPE_EXTRA = "add_transaction_type_extra"
     private const val FLINGS = 3
     private const val FLING_ATTEMPTS = 2

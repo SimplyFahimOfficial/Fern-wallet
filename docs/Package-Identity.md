@@ -2,13 +2,14 @@
 
 | | Before (Ivy Wallet) | Now (Fern Wallet) |
 |---|---|---|
-| `applicationId` (release) | `com.ivy.wallet` | `com.fernwallet.app` |
-| debug / demo | `com.ivy.wallet.debug` (both) | `com.fernwallet.app.debug` / `com.fernwallet.app.demo` |
+| `applicationId` (release) | `com.ivy.wallet` | `dev.fern.wallet` |
+| debug / demo | `com.ivy.wallet.debug` (both) | `dev.fern.wallet.debug` / `dev.fern.wallet.demo` |
 | app module `namespace` (R / BuildConfig) | `com.ivy.wallet` | `com.fernwallet.app` |
-| Shortcut intent action | `ivy.wallet.intent.action.add_transaction` | `com.fernwallet.app.intent.action.ADD_TRANSACTION` |
-| Widget click actions | `com.ivy.wallet.ACTION_ADD_*` | `com.fernwallet.app.ACTION_ADD_*` |
+| Shortcut intent action | `ivy.wallet.intent.action.add_transaction` | `dev.fern.wallet.intent.action.ADD_TRANSACTION` |
+| Widget click actions | `com.ivy.wallet.ACTION_ADD_*` | `dev.fern.wallet.ACTION_ADD_*` |
 
-The ID follows the developer's existing convention (`com.quantummpv.app`).
+The ID changed once more, from `com.fernwallet.app` to `dev.fern.wallet`, before the first release. Android treats that as a new
+app: an earlier source or CI build keeps its own data, so back up there and import into the new one.
 
 ## Source packages
 
@@ -108,7 +109,7 @@ are scheduled again at that start, the reminders at the next normal opening of t
 
 - **Firebase:** the upstream `google-services.json` belonged to Ivy Apps' Firebase project (`ivy-widget`) and only
   registered `com.ivy.wallet`. Firebase (Crashlytics and the Firestore poll) was removed instead of reusing it.
-  To add crash reporting again, create your own Firebase project for `com.fernwallet.app`, and update `PRIVACY.md`.
-- **Google Play:** publishing on Play would need a new Play Console listing for `com.fernwallet.app`
+  To add crash reporting again, create your own Firebase project for `dev.fern.wallet`, and update `PRIVACY.md`.
+- **Google Play:** publishing on Play would need a new Play Console listing for `dev.fern.wallet`
   (`fastlane/Appfile` already uses it). The old Play listing and its signing key belong to Ivy Apps.
 - **Release signing key:** create your own and add it as GitHub secrets (see `docs/RELEASE.md`).

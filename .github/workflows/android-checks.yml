@@ -49,8 +49,8 @@ jobs:
           for flavor in foss play; do
             BADGING="$("$AAPT2" dump badging "app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk")"
             echo "$BADGING" | grep -E "^package|application-label:"
-            echo "$BADGING" | grep -q "package: name='com.fernwallet.app.debug'" \
-              || { echo "::error::Unexpected applicationId in $flavor (expected com.fernwallet.app.debug)"; exit 1; }
+            echo "$BADGING" | grep -q "package: name='dev.fern.wallet.debug'" \
+              || { echo "::error::Unexpected applicationId in $flavor (expected dev.fern.wallet.debug)"; exit 1; }
             echo "$BADGING" | grep -q "application-label:'Fern Wallet Debug'" \
               || { echo "::error::Unexpected app label in $flavor (expected 'Fern Wallet Debug')"; exit 1; }
           done
@@ -181,11 +181,11 @@ jobs:
           AAPT2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)"
           for flavor in foss play; do
             python3 scripts/ci/check_apk_policy.py --apk "app/build/outputs/apk/$flavor/release/app-$flavor-release.apk" \
-              --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet" \
+              --aapt2 "$AAPT2" --policy .github/apk-policy.json --package dev.fern.wallet --label "Fern Wallet" \
               --drawables-dir shared/ui/core/src/main/res/drawable
           done
           python3 scripts/ci/check_apk_policy.py --apk app/build/outputs/apk/foss/release/app-foss-release.apk \
-            --aapt2 "$AAPT2" --policy .github/apk-policy.json --package com.fernwallet.app --label "Fern Wallet" \
+            --aapt2 "$AAPT2" --policy .github/apk-policy.json --package dev.fern.wallet --label "Fern Wallet" \
             --aab app/build/outputs/bundle/playRelease/app-play-release.aab
 
       # A number to watch in the job summary, not a gate (PERF-08). Compare with main's: docs/PERFORMANCE.md.
@@ -367,7 +367,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: scripts/ci/smoke_test_apk.sh "build/release-apk/app-${{ matrix.flavor }}-release.apk" com.fernwallet.app build/smoke-test
+          script: scripts/ci/smoke_test_apk.sh "build/release-apk/app-${{ matrix.flavor }}-release.apk" dev.fern.wallet build/smoke-test
 
       - name: Upload smoke test logs
         if: failure()

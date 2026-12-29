@@ -26,7 +26,7 @@ android {
         // and only the baseline profile rule. The emulator flag lets the library run where it refuses to measure;
         // a profile records which code runs, not how long it takes. Never set the property for a measurement.
         if (providers.gradleProperty("fern.benchmark.emulator").isPresent) {
-            testInstrumentationRunnerArguments["targetAppId"] = "com.fernwallet.app.benchmark"
+            testInstrumentationRunnerArguments["targetAppId"] = "dev.fern.wallet.benchmark"
             testInstrumentationRunnerArguments["androidx.benchmark.enabledRules"] = "baselineprofile"
             testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
         }
