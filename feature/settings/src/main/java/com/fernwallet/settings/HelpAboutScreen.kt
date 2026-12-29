@@ -113,6 +113,6 @@ internal fun HelpAboutUi(
 @Composable
 fun HelpAboutScreenUiTest(isDark: Boolean) {
     FernWalletPreview(theme = if (isDark) Theme.DARK else Theme.LIGHT) {
-        HelpAboutUi(version = "2025.07.17 (build 206)", onOpenUrl = {}, onShare = {})
+        HelpAboutUi(version = "1.0.0 (build 1)", onOpenUrl = {}, onShare = {})
     }
 }

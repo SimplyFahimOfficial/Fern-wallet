@@ -1,7 +1,7 @@
 name: Release
 
 # Builds, signs, verifies and drafts a GitHub release when a version tag is pushed
-# (v<version-name>[-suffix], e.g. v2026.10.27 or v2026.10.27-rc.1). A human publishes the
+# (v<version-name>[-suffix], e.g. v1.0.0 or v1.1.0-rc.1). A human publishes the
 # draft. Full procedure, required secrets and verification: docs/RELEASE.md.
 #
 # Trust boundaries:
