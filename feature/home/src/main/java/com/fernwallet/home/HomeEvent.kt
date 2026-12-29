@@ -13,6 +13,9 @@ sealed interface HomeEvent {
 
     data object SwitchTheme : HomeEvent
 
+    /** The greeting's light/dark switch; [SwitchTheme] cycles through all four themes. */
+    data class SetDarkMode(val dark: Boolean) : HomeEvent
+
     data class SetBuffer(val buffer: Double) : HomeEvent
 
     data class SetCurrency(val currency: String) : HomeEvent

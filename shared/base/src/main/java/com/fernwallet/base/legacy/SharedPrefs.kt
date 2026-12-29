@@ -41,6 +41,9 @@ class SharedPrefs @Inject constructor(
         val PLANNED_REMINDER_DAY_OPTIONS = listOf(-1, 0, 1, 3, 7)
         const val PLANNED_REMINDERS_SENT = "planned_reminders_sent"
         const val HIDE_CURRENT_BALANCE = "hide_current_balance"
+
+        /** The dark theme last left was AMOLED, so switching back to dark returns to it. */
+        const val DARK_WAS_AMOLED = "dark_was_amoled"
         const val HIDE_INCOME = "hide_income"
         const val TRANSFERS_AS_INCOME_EXPENSE = "transfers_as_inc_exp"
         // ----------------------------- App Settings -----------------------------------------------

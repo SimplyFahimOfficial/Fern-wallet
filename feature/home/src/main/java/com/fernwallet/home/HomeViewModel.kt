@@ -116,6 +116,11 @@ class HomeViewModel @Inject constructor(
     // Events and data writes both reload; one at a time, so an older run can't overwrite a newer one.
     private val reloadLock = Mutex()
 
+    // A reload must not undo a theme chosen here: neither one that read the settings before the choice (the count),
+    // nor one that reads them before the choice is saved.
+    private var themeChoices = 0
+    private var unsavedTheme: Theme? = null
+
     init {
         // e.g. a deleted transaction restored by Undo while Home is already showing.
         viewModelScope.launch {
@@ -278,6 +283,7 @@ class HomeViewModel @Inject constructor(
                 is HomeEvent.SetBuffer -> setBuffer(event.buffer)
                 is HomeEvent.SetCurrency -> setCurrency(event.currency).fixUnit()
                 HomeEvent.SwitchTheme -> switchTheme()
+                is HomeEvent.SetDarkMode -> setDarkMode(event.dark)
                 is HomeEvent.DismissCustomerJourneyCard -> dismissCustomerJourneyCard(event.card)
                 is HomeEvent.SetExpanded -> setExpanded(event.expanded)
                 HomeEvent.Refresh -> start()
@@ -307,14 +313,16 @@ class HomeViewModel @Inject constructor(
     private suspend fun reloadPipeline(
         timePeriod: TimePeriod
     ): Unit = suspend {
+        val choicesBefore = themeChoices
         val settings = settingsAct(Unit)
+        val theme = unsavedTheme ?: if (choicesBefore == themeChoices) settings.theme else currentTheme
 
-        currentTheme = settings.theme
+        currentTheme = theme
         name = settings.name
         period = timePeriod
 
         // This method is used to restore the theme when user imports locally backed up data
-        fernContext.switchTheme(theme = settings.theme)
+        fernContext.switchTheme(theme = theme)
 
         Pair(
             settings,
@@ -493,13 +501,30 @@ class HomeViewModel @Inject constructor(
         refreshWidget(WalletBalanceWidgetReceiver::class.java) // the widget follows "Hide balance"
     }
 
-    private fun switchTheme() {
-        viewModelScope.launch {
-            settingsAct.getSettingsWithNextTheme().run {
-                updateSettingsAct(this)
-                fernContext.switchTheme(this.theme)
-                currentTheme = this.theme
-            }
+    private suspend fun switchTheme() {
+        applyTheme(settingsAct.getSettingsWithNextTheme().theme)
+    }
+
+    private suspend fun setDarkMode(dark: Boolean) {
+        // Which dark theme to return to is recorded by UpdateSettingsAct, whoever chose it.
+        val theme = when {
+            !dark -> Theme.LIGHT
+            sharedPrefs.getBoolean(SharedPrefs.DARK_WAS_AMOLED, false) -> Theme.AMOLED_DARK
+            else -> Theme.DARK
+        }
+        applyTheme(theme)
+    }
+
+    private suspend fun applyTheme(theme: Theme) {
+        val choice = ++themeChoices
+        unsavedTheme = theme
+        // Applied before anything suspends: the reveal animation draws it in the next frame.
+        fernContext.switchTheme(theme)
+        currentTheme = theme
+        try {
+            updateSettingsAct(settingsAct.getSettings().copy(theme = theme))
+        } finally {
+            if (choice == themeChoices) unsavedTheme = null
         }
     }
 

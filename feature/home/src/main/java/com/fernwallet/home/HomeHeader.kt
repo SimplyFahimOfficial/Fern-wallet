@@ -1,6 +1,13 @@
 package com.fernwallet.home
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.unit.Constraints
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
@@ -87,9 +94,12 @@ import androidx.compose.ui.semantics.Role
 import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.hiddenAmount
 
+private const val HalfShown = 0.5f
+
 // Larger surfaces shrink less, so a pressed card reads as pressed, not as moving.
 private const val CardPressedScale = 0.98f
 
+@Suppress("LongParameterList")
 @ExperimentalAnimationApi
 @Composable
 internal fun HomeHeader(
@@ -104,6 +114,7 @@ internal fun HomeHeader(
     hideBalance: Boolean,
     onHiddenBalanceClick: () -> Unit,
     onSelectPreviousMonth: () -> Unit,
+    onGreetingClick: (Offset) -> Unit,
 ) {
     Column {
         // Read only in graphics layers and derived visibility checks: collapsing the header
@@ -129,6 +140,7 @@ internal fun HomeHeader(
             onHiddenBalanceClick = onHiddenBalanceClick,
             onSelectNextMonth = onSelectNextMonth,
             onSelectPreviousMonth = onSelectPreviousMonth,
+            onGreetingClick = onGreetingClick,
         )
 
         Spacer(Modifier.height(16.dp))
@@ -161,6 +173,8 @@ private fun Modifier.drawnAbove(): Modifier = layout { measurable, constraints -
     layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 private fun HeaderStickyRow(
     percentExpanded: () -> Float,
@@ -174,8 +188,12 @@ private fun HeaderStickyRow(
     hideBalance: Boolean,
     onHiddenBalanceClick: () -> Unit,
     onSelectPreviousMonth: () -> Unit,
+    onGreetingClick: (Offset) -> Unit,
 ) {
     val view = LocalView.current
+    // Where the theme reveal starts: the middle of the greeting.
+    var greetingCenter by remember { mutableStateOf(Offset.Zero) }
+    val switchThemeLabel = stringResource(R.string.switch_light_dark)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -187,9 +205,28 @@ private fun HeaderStickyRow(
             modifier = Modifier.weight(1f),
             contentAlignment = Alignment.CenterStart,
         ) {
+            // The greeting and the mini balance share this spot: whichever is mostly visible takes the taps.
+            val greetingShown by remember { derivedStateOf { percentExpanded() > HalfShown } }
+
             Text(
                 modifier = Modifier
                     .graphicsLayer { alpha = percentExpanded() }
+                    .onGloballyPositioned { greetingCenter = it.boundsInRoot().center }
+                    .then(
+                        if (greetingShown) {
+                            Modifier
+                                .heightIn(min = HeaderRowHeight)
+                                .clickable(onClickLabel = switchThemeLabel, role = Role.Button) {
+                                    onGreetingClick(greetingCenter)
+                                }
+                        } else {
+                            // Faded out: nothing for a screen reader to find.
+                            Modifier
+                                .heightIn(min = HeaderRowHeight)
+                                .semantics { invisibleToUser() }
+                        }
+                    )
+                    .wrapContentHeight(Alignment.CenterVertically)
                     .testTag("home_greeting_text"),
                 text = if (name.isNotNullOrBlank()) {
                     stringResource(
@@ -216,10 +253,10 @@ private fun HeaderStickyRow(
                         .heightWithinRow()
                         .graphicsLayer { alpha = 1f - percentExpanded() }
                         .clickableNoIndication(rememberInteractionSource(), role = Role.Button) {
-                            if (hideBalance) {
-                                onHiddenBalanceClick()
-                            } else {
-                                onBalanceClick()
+                            when {
+                                greetingShown -> onGreetingClick(greetingCenter)
+                                hideBalance -> onHiddenBalanceClick()
+                                else -> onBalanceClick()
                             }
                         },
                     currency = currency,

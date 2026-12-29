@@ -64,6 +64,7 @@
     <string name="pay_with">Pay with</string>
     <string name="from">From</string>
     <string name="account">Account</string>
+    <string name="switch_light_dark">Switch between light and dark</string>
     <string name="to">To</string>
     <string name="add_account">Add account</string>
     <string name="income_title">Income title</string>
