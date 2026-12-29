@@ -9,6 +9,7 @@ Usage (requires Pillow: `pip install pillow`):
     ./gradlew recordPaparazziDebug
     python3 scripts/readme_screenshots.py
 """
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -34,18 +35,18 @@ SHOTS = {
     "com.fernwallet.settings.support_SupportScreenPaparazziTest_snapshot_support_screen[Light].png",
 }
 
-NAV_BAR_COLOR = (48, 48, 48)  # Paparazzi's emulated 3-button navigation bar
+# Paparazzi's Pixel 6 Pro (1440x3120 px, 3.5x) draws a translucent 48 dp 3-button navigation bar at the bottom.
+DEVICE = (1440, 3120)
+NAV_BAR_PX = 48 * 3.5
 CORNER_RADIUS_FRACTION = 0.065  # of the image width
 
 
 def crop_nav_bar(img: Image.Image) -> Image.Image:
-    """Crops the emulated system navigation bar at the bottom, if present."""
-    px = img.load()
+    """Crops the emulated system navigation bar at the bottom of a full-screen golden (scaled like the device)."""
     w, h = img.size
-    y = h - 1
-    while y > h // 2 and px[2, y][:3] == NAV_BAR_COLOR and px[w - 3, y][:3] == NAV_BAR_COLOR:
-        y -= 1
-    return img.crop((0, 0, w, y + 1)) if y < h - 1 else img
+    if abs(w / h - DEVICE[0] / DEVICE[1]) > 0.01:  # not a whole device screen: no bar to remove
+        return img
+    return img.crop((0, 0, w, h - math.ceil(h * NAV_BAR_PX / DEVICE[1])))
 
 
 def round_corners(img: Image.Image) -> Image.Image:
