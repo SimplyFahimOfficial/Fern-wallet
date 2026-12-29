@@ -136,7 +136,7 @@ class ExportCsvUseCase @Inject constructor(
     }
 
     @OptIn(ExperimentalTypeInference::class)
-    private fun csvRow(@BuilderInference build: CsvRowScope.() -> Unit): String {
+    private fun csvRow(build: CsvRowScope.() -> Unit): String {
         val columns = mutableListOf<String>()
         val rowScope = object : CsvRowScope {
             override fun csvAppend(value: String?) {
