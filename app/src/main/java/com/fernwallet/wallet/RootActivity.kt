@@ -52,6 +52,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.fernwallet.app.BuildConfig
+import com.fernwallet.ui.ThemeRevealHost
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.CompositeDateValidator
 import com.google.android.material.datepicker.DateValidatorPointBackward
@@ -211,21 +212,7 @@ class RootActivity : AppCompatActivity(), RootScreen {
                 false -> {
                     // Theme-coloured backdrop behind screen transitions: while one screen fades
                     // out and the next fades in, the dark window background must never show.
-                    ThemedBackdrop(rootPalette(isSystemInDarkTheme)[ColorToken.Background]) {
-                        ProvideAppCompositionLocals {
-                            NavigationRoot(navigation = navigation, onUnhandledBack = ::leaveApp) { screen ->
-                                FernUI(
-                                    design = appDesign(fernContext),
-                                    includeSurface = screen?.isLegacy ?: true,
-                                    timeConverter = timeConverter,
-                                    timeProvider = timeProvider,
-                                    timeFormatter = timeFormatter,
-                                ) {
-                                    FernNavGraph(screen)
-                                }
-                            }
-                        }
-                    }
+                    AppScreens(isSystemInDarkTheme)
                 }
             }
 
@@ -236,6 +223,32 @@ class RootActivity : AppCompatActivity(), RootScreen {
             ) {
                 dateTimePicker.Content()
                 if (appLocked == false) NoticeOverlay(undoController, toaster)
+            }
+        }
+    }
+
+    @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
+    @Suppress("FunctionNaming") // a composable
+    @Composable
+    private fun AppScreens(isSystemInDarkTheme: Boolean) {
+        // Lets the light/dark switch on Home grow the new colours over the whole window.
+        ThemeRevealHost {
+            // Theme-coloured backdrop behind screen transitions: while one screen fades
+            // out and the next fades in, the dark window background must never show.
+            ThemedBackdrop(rootPalette(isSystemInDarkTheme)[ColorToken.Background]) {
+                ProvideAppCompositionLocals {
+                    NavigationRoot(navigation = navigation, onUnhandledBack = ::leaveApp) { screen ->
+                        FernUI(
+                            design = appDesign(fernContext),
+                            includeSurface = screen?.isLegacy ?: true,
+                            timeConverter = timeConverter,
+                            timeProvider = timeProvider,
+                            timeFormatter = timeFormatter,
+                        ) {
+                            FernNavGraph(screen)
+                        }
+                    }
+                }
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.fernwallet.home
 
 import androidx.compose.runtime.CompositionLocalProvider
+import com.fernwallet.design.l0_system.UI
 import com.fernwallet.legacy.ui.component.account.LocalAccountColorsInTransactions
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -50,6 +51,7 @@ import com.fernwallet.legacy.ui.component.account.LocalCompactTransactionRows
 import com.fernwallet.legacy.ui.component.transaction.TransactionsDividerLine
 import com.fernwallet.legacy.ui.component.transaction.transactions
 import com.fernwallet.legacy.ui.component.transaction.HistoryMotion
+import com.fernwallet.ui.LocalThemeReveal
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import com.fernwallet.legacy.utils.horizontalSwipeListener
@@ -177,7 +179,12 @@ fun BoxWithConstraintsScope.HomeUi(
                 ?.firstVisibleItemScrollOffset ?: 0
         )
 
+        val themeReveal = LocalThemeReveal.current
+        val isDark = !UI.colors.isLight
         HomeHeader(
+            onGreetingClick = { origin ->
+                themeReveal.reveal(origin) { onEvent(HomeEvent.SetDarkMode(!isDark)) }
+            },
             expanded = uiState.expanded,
             name = uiState.name,
             period = uiState.period,
