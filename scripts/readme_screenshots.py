@@ -38,6 +38,8 @@ SHOTS = {
 # Paparazzi's Pixel 6 Pro (1440x3120 px, 3.5x) draws a translucent 48 dp 3-button navigation bar at the bottom.
 DEVICE = (1440, 3120)
 NAV_BAR_PX = 48 * 3.5
+# Their golden draws actions under the navigation bar, so cropping it would cut them off.
+KEEP_NAV_BAR = {"period-picker-light.png"}
 CORNER_RADIUS_FRACTION = 0.065  # of the image width
 
 
@@ -64,7 +66,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, src in SHOTS.items():
         img = Image.open(ROOT / src).convert("RGB")
-        round_corners(crop_nav_bar(img)).save(OUT / name, optimize=True)
+        round_corners(img if name in KEEP_NAV_BAR else crop_nav_bar(img)).save(OUT / name, optimize=True)
         print(f"wrote docs/screenshots/{name}")
 
 
