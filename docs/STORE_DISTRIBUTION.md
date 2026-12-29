@@ -128,7 +128,7 @@ Still open, none of it done from this repository:
 
 1. A real `fdroid lint` and `fdroid build` run, and the F-Droid scanner (it was not run; it needs fdroidserver and a
    published tag), then the merge request to `fdroiddata`. The recipe has no `Builds:` entry until a release tag exists.
-2. A first published release: the version in `gradle/libs.versions.toml` is still `2025.07.17` / `206`, the last
-   upstream value; `prepare_release.yml` sets the real one.
+2. A first published release: `gradle/libs.versions.toml` is at `1.0.0` / `1`, waiting for the `v1.0.0` tag
+   ([RELEASE.md](RELEASE.md#cutting-a-release)).
 
 Do not treat a successful GitHub APK build as F-Droid eligibility; F-Droid signs its own APKs and is not an upload target.

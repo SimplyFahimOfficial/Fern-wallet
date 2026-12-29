@@ -1,6 +1,6 @@
 name: Prepare release
 
-# Opens a PR that bumps version-name (today's UTC date) and version-code (+1). After it is
+# Opens a PR that raises version-name (MAJOR.MINOR.PATCH, by the chosen part) and version-code (+1). After it is
 # merged, push the tag v<version-name> on the merge commit to build the signed draft release
 # (see .github/workflows/release.yml and docs/RELEASE.md).
 #
@@ -10,6 +10,12 @@ name: Prepare release
 
 on:
   workflow_dispatch:
+    inputs:
+      bump:
+        description: "Part of the version to raise (1.2.3 → patch 1.2.4, minor 1.3.0, major 2.0.0)"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
 
 permissions: {}
 
@@ -26,26 +32,17 @@ jobs:
       contents: write # push the release/v* branch
       pull-requests: write # open the release PR
     steps:
-      # create-pull-request pushes the release branch with the checkout credentials. This job
-      # uploads no artifacts and runs no repository code, so the persisted token stays on the runner.
+      # create-pull-request pushes the release branch with the checkout credentials. The only repository code
+      # this job runs is scripts/ci/release_version.py (and ci_common.py) from the dispatched ref, which needs
+      # write access to run the workflow at all; it uploads no artifacts, so the token stays on the runner.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
 
       - name: Bump version in libs.versions.toml
         id: bump
-        run: |
-          FILE=gradle/libs.versions.toml
-          NAME="$(date -u +'%Y.%m.%d')"
-          CODE="$(python3 -c 'import tomllib; print(tomllib.load(open("gradle/libs.versions.toml", "rb"))["versions"]["version-code"])')"
-          [[ "$CODE" =~ ^[0-9]+$ ]] || { echo "::error::version-code '$CODE' is not an integer"; exit 1; }
-          NEW_CODE=$((CODE + 1))
-          sed -i -E "s/^version-name[[:space:]]*=[[:space:]]*\".*\"/version-name = \"$NAME\"/" "$FILE"
-          sed -i -E "s/^version-code[[:space:]]*=[[:space:]]*\".*\"/version-code = \"$NEW_CODE\"/" "$FILE"
-          if ! grep -qx "version-name = \"$NAME\"" "$FILE" || ! grep -qx "version-code = \"$NEW_CODE\"" "$FILE"; then
-            echo "::error::Could not update version-name/version-code in $FILE"
-            exit 1
-          fi
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$NEW_CODE" >> "$GITHUB_OUTPUT"
+        env:
+          BUMP: ${{ inputs.bump }}
+        # Tested in scripts/ci/tests/test_release_version.py.
+        run: python3 scripts/ci/release_version.py bump --part "$BUMP" --catalog gradle/libs.versions.toml
 
       - name: Open pull request
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
