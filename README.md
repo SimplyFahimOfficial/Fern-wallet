@@ -39,15 +39,17 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 ## 📸 Screenshots
 
 <div align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="32%" alt="Fern Wallet: your money, made simple">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="32%" alt="What came in, what went out: balance, income, expenses and cashflow">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="32%" alt="All your accounts in one clear picture">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="32%" alt="Quick actions: add income, expense, transfer or planned payment">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="32%" alt="Track every rupee: the expense editor">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="32%" alt="Money in, money out: one account's transactions">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="32%" alt="Make it yours: themes and colour presets">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="32%" alt="Your timeline: choose a month or any date range">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="32%" alt="Open source: the Help and Support screen">
+  <img src="docs/branding/cover.png" width="48%" alt="Fern Wallet: your money, made simple">
+  <br><br>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="What came in, what went out: balance, income, expenses and cashflow">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="All your accounts in one clear picture">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="Quick actions: add income, expense, transfer or planned payment">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="Track every rupee: the expense editor">
+  <br>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Money in, money out: one account's transactions">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="24%" alt="Make it yours: themes and colour presets">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="24%" alt="Your timeline: choose a month or any date range">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="24%" alt="Open source: the Help and Support screen">
 </div>
 
 ## 🔗 Links
