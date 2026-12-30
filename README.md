@@ -53,12 +53,12 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 
 ## 📥 Download
 
-Signed builds are published on [GitHub Releases](https://github.com/SimplyFahimOfficial/Fern-wallet/releases) with an APK, an AAB, an SBOM, `SHA256SUMS.txt` and a build-provenance attestation. No release has been published yet, so for now [build it from source](#-build-from-source). Fern Wallet needs Android 9.0 (API 28) or newer and is not on Google Play or F-Droid yet.
+Signed builds are published on [GitHub Releases](https://github.com/SimplyFahimOfficial/Fern-wallet/releases) with an APK, an AAB and a build-provenance attestation. No release has been published yet, so for now [build it from source](#-build-from-source). Fern Wallet needs Android 9.0 (API 28) or newer and is not on Google Play or F-Droid yet.
 
 Verify a download:
 
 ```bash
-sha256sum -c SHA256SUMS.txt --ignore-missing
+sha256sum FernWallet-v<version>-foss.apk   # compare with the SHA-256 shown on the release page
 gh attestation verify FernWallet-v<version>-foss.apk --repo SimplyFahimOfficial/Fern-wallet
 ```
 

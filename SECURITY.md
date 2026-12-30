@@ -16,11 +16,10 @@ financial data, backups or credentials.
 
 ## Verifying releases
 
-Every release has a `SHA256SUMS.txt`, a Software Bill of Materials (SBOM) in CycloneDX format listing every
-bundled dependency, and a build-provenance attestation:
+The release page shows each file's SHA-256, and every release has a build-provenance attestation:
 
 ```sh
-sha256sum -c SHA256SUMS.txt --ignore-missing
+sha256sum FernWallet-v<version>-foss.apk   # compare with the SHA-256 shown on the release page
 gh attestation verify FernWallet-v<version>-foss.apk --repo SimplyFahimOfficial/Fern-wallet
 ```
 
