@@ -61,7 +61,7 @@ def validate(tag: str, catalog_text: str) -> dict[str, str]:
         "version_name": name,
         "version_code": str(code),
         "prerelease": "true" if suffix else "false",
-        "artifact_base": f"FernWallet-{tag[1:]}-{code}",
+        "artifact_base": f"FernWallet-{tag}",
     }
 
 

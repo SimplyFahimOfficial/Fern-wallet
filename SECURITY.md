@@ -21,7 +21,7 @@ bundled dependency, and a build-provenance attestation:
 
 ```sh
 sha256sum -c SHA256SUMS.txt --ignore-missing
-gh attestation verify FernWallet-<version>.apk --repo SimplyFahimOfficial/Fern-wallet
+gh attestation verify FernWallet-v<version>-foss.apk --repo SimplyFahimOfficial/Fern-wallet
 ```
 
 ## Scope notes

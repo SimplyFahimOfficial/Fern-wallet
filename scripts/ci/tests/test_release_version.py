@@ -43,10 +43,10 @@ class ValidateTest(unittest.TestCase):
     def test_outputs_for_stable_and_prerelease(self):
         self.assertEqual(release_version.validate("v1.0.0", CATALOG), {
             "version_name": "1.0.0", "version_code": "7", "prerelease": "false",
-            "artifact_base": "FernWallet-1.0.0-7"})
+            "artifact_base": "FernWallet-v1.0.0"})
         out = release_version.validate("v1.0.0-rc.1", CATALOG)
         self.assertEqual(out["prerelease"], "true")
-        self.assertEqual(out["artifact_base"], "FernWallet-1.0.0-rc.1-7")
+        self.assertEqual(out["artifact_base"], "FernWallet-v1.0.0-rc.1")
 
     def test_tag_must_match_version_name(self):
         with self.assertRaisesRegex(release_version.VersionError, "does not match"):

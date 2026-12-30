@@ -27,9 +27,9 @@ The tag must match `version-name`, otherwise the workflow stops before building 
 
 | File | What it is |
 |---|---|
-| `FernWallet-<tag-without-v>-<code>.apk` | universal APK of the `foss` flavor (arm64-v8a, armeabi-v7a, x86, x86_64), signed with APK Signature Scheme v2 |
-| `FernWallet-<…>.aab` | Android App Bundle of the `play` flavor, signed with the same key (the upload key for Google Play, which delivers APKs signed with its own app-signing key) |
-| `FernWallet-<…>-sbom.cdx.json` | Software Bill of Materials (SBOM, CycloneDX) of every dependency inside the app (release runtime classpath) |
+| `FernWallet-<tag>-foss.apk` (`FernWallet-v1.0.0-foss.apk`) | universal APK of the `foss` flavor (arm64-v8a, armeabi-v7a, x86, x86_64), signed with APK Signature Scheme v2 |
+| `FernWallet-<tag>-PlayStore.aab` | Android App Bundle of the `play` flavor, signed with the same key (the upload key for Google Play, which delivers APKs signed with its own app-signing key) |
+| `FernWallet-<tag>-sbom.cdx.json` | Software Bill of Materials (SBOM, CycloneDX) of every dependency inside the app (release runtime classpath) |
 | `SHA256SUMS.txt` | SHA-256 of the APK, AAB and SBOM |
 | provenance attestation | Sigstore-signed SLSA provenance for the APK, AAB and SBOM, stored by GitHub |
 
@@ -113,8 +113,8 @@ These are GitHub settings; nothing in the repository can configure them.
 
 ```sh
 sha256sum -c SHA256SUMS.txt --ignore-missing
-gh attestation verify FernWallet-<…>.apk --repo SimplyFahimOfficial/Fern-wallet
-apksigner verify --print-certs FernWallet-<…>.apk   # compare with the published certificate SHA-256
+gh attestation verify FernWallet-<tag>-foss.apk --repo SimplyFahimOfficial/Fern-wallet
+apksigner verify --print-certs FernWallet-<tag>-foss.apk   # compare with the published certificate SHA-256
 ```
 
 `gh attestation verify` proves the file was built by this repository's `release.yml` from the tagged commit.
