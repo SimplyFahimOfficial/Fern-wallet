@@ -1,0 +1,11 @@
+# Extra links on the "New issue" page.
+contact_links:
+  - name: Telegram group
+    url: https://t.me/Fernwallet
+    about: Ask questions, share feedback and get help.
+  - name: Contact the developer
+    url: https://simplyfahim.pages.dev/contactme
+    about: Email and social links.
+  - name: Support my work
+    url: https://simplyfahim.pages.dev/pay-options
+    about: Fern Wallet is free. A tip keeps development going.

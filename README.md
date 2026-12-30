@@ -16,7 +16,7 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 [![Report a bug](https://img.shields.io/badge/Report-a_bug-C62828?style=for-the-badge&logo=github&logoColor=white)](https://github.com/SimplyFahimOfficial/Fern-wallet/issues/new/choose)
 [![Join the Fern Wallet Telegram group](https://img.shields.io/badge/Join_the-Telegram_group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Fernwallet)
 
-[Features](#-features) · [Download](#-download) · [Build](#-build-from-source) · [Credits](#-credits) · [Contact](#-contact) · [Support](#-support-the-project)
+[Features](#-features) · [Links](#-links) · [Download](#-download) · [Build](#-build-from-source) · [Credits](#-credits) · [Contact](#-contact) · [Support](#-support-the-project)
 
 </div>
 
@@ -39,21 +39,32 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 ## 📸 Screenshots
 
 <div align="center">
-  <img src="docs/screenshots/home-light.png" width="23%" alt="Home screen with balance, income, expenses and recent transactions">
-  <img src="docs/screenshots/accounts-light.png" width="23%" alt="Accounts with balances and monthly totals">
-  <img src="docs/screenshots/add-menu-light.png" width="23%" alt="Add menu: income, expense, transfer and planned payment">
-  <img src="docs/screenshots/period-picker-light.png" width="23%" alt="Period picker">
-  <br><br>
-  <img src="docs/screenshots/home-dark.png" width="23%" alt="Home screen in dark theme">
-  <img src="docs/screenshots/more-menu-light.png" width="23%" alt="Quick access menu">
-  <img src="docs/screenshots/support-light.png" width="23%" alt="Support My Work screen">
-  <br>
-  <sub>Rendered from Compose previews with sample data (Paparazzi). Regenerate with <code>./gradlew recordPaparazziDebug && python3 scripts/readme_screenshots.py</code>.</sub>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="32%" alt="Fern Wallet: your money, made simple">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="32%" alt="What came in, what went out: balance, income, expenses and cashflow">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="32%" alt="All your accounts in one clear picture">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="32%" alt="Quick actions: add income, expense, transfer or planned payment">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="32%" alt="Track every rupee: the expense editor">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="32%" alt="Money in, money out: one account's transactions">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="32%" alt="Make it yours: themes and colour presets">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="32%" alt="Your timeline: choose a month or any date range">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="32%" alt="Open source: the Help and Support screen">
+</div>
+
+## 🔗 Links
+
+<div align="center">
+
+<a href="https://t.me/Fernwallet"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/telegram-card-dark.svg"><img src="docs/assets/support/telegram-card-light.svg" width="100%" alt="Join the Fern Wallet Telegram group: get updates, ask for help and share feedback. Opens t.me/Fernwallet"></picture></a>
+
+<a href="https://simplyfahim.pages.dev/pay-options"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/support-card-dark.svg"><img src="docs/assets/support/support-card-light.svg" width="100%" alt="Support my work: see all the ways to send a tip. Opens simplyfahim.pages.dev/pay-options"></picture></a>
+
+<a href="https://simplyfahim.pages.dev/contactme"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/contact-card-dark.svg"><img src="docs/assets/support/contact-card-light.svg" width="100%" alt="Contact me: email and social links. Opens simplyfahim.pages.dev/contactme"></picture></a>
+
 </div>
 
 ## 📥 Download
 
-Signed builds are published on [GitHub Releases](https://github.com/SimplyFahimOfficial/Fern-wallet/releases) with an APK, an AAB and a build-provenance attestation. No release has been published yet, so for now [build it from source](#-build-from-source). Fern Wallet needs Android 9.0 (API 28) or newer and is not on Google Play or F-Droid yet.
+Signed builds are published on [GitHub Releases](https://github.com/SimplyFahimOfficial/Fern-wallet/releases) with an APK, an AAB and a build-provenance attestation. Install `FernWallet-v<version>-foss.apk`; the AAB is only for Google Play. Fern Wallet needs Android 9.0 (API 28) or newer and is not on Google Play or F-Droid yet.
 
 Verify a download:
 
@@ -159,12 +170,6 @@ SimplyFahim@sbi
 </table>
 
 **[More ways to pay → simplyfahim.pages.dev/pay-options](https://simplyfahim.pages.dev/pay-options)**
-
-### Community
-
-<a href="https://t.me/Fernwallet"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/telegram-card-dark.svg"><img src="docs/assets/support/telegram-card-light.svg" width="100%" alt="Join the Fern Wallet Telegram group: get updates, ask for help and share feedback with other users. Opens t.me/Fernwallet"></picture></a>
-
-**[Join the Fern Wallet group on Telegram → t.me/Fernwallet](https://t.me/Fernwallet)**
 
 In the app, all of this is under **Settings → Help & Support**. Project page:
 [simplyfahim.pages.dev/fernwallet](https://simplyfahim.pages.dev/fernwallet) ·
