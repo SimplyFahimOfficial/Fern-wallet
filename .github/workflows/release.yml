@@ -201,8 +201,8 @@ jobs:
           BASE: ${{ needs.validate.outputs.artifact_base }}
         run: |
           mkdir -p dist mapping
-          cp app/build/outputs/apk/foss/release/app-foss-release.apk "dist/$BASE.apk"
-          cp app/build/outputs/bundle/playRelease/app-play-release.aab "dist/$BASE.aab"
+          cp app/build/outputs/apk/foss/release/app-foss-release.apk "dist/$BASE-foss.apk"
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "dist/$BASE-PlayStore.aab"
           cp app/build/reports/cyclonedx-direct/bom.json "dist/$BASE-sbom.cdx.json"
           cp app/build/outputs/mapping/fossRelease/mapping.txt "mapping/$BASE-foss-mapping.txt"
           cp app/build/outputs/mapping/playRelease/mapping.txt "mapping/$BASE-play-mapping.txt"
@@ -260,7 +260,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: scripts/ci/smoke_test_apk.sh "dist/$BASE.apk" dev.fern.wallet build/smoke-test
+          script: scripts/ci/smoke_test_apk.sh "dist/$BASE-foss.apk" dev.fern.wallet build/smoke-test
 
       - name: Upload smoke test logs
         if: failure()
@@ -296,7 +296,6 @@ jobs:
           subject-path: |
             dist/*.apk
             dist/*.aab
-            dist/*.cdx.json
 
       - name: Create draft GitHub release
         env:
@@ -314,17 +313,16 @@ jobs:
           {
             echo "**Fern Wallet $VERSION_NAME** (version code $VERSION_CODE)"
             echo
-            echo "Install \`$BASE.apk\` (the FOSS build, also the one for F-Droid). \`$BASE.aab\` is the Google Play bundle; both are signed here with the same key (Google Play re-signs what it delivers; F-Droid signs its own builds). \`$BASE-sbom.cdx.json\` lists every bundled dependency (CycloneDX)."
+            echo "Install \`$BASE-foss.apk\` (the FOSS build, also the one for F-Droid). \`$BASE-PlayStore.aab\` is the Google Play bundle; both are signed here with the same key (Google Play re-signs what it delivers; F-Droid signs its own builds)."
             echo
-            echo "Verify your download:"
+            echo "Verify your download (GitHub also shows each file's SHA-256 next to it):"
             echo '```sh'
-            echo "sha256sum -c SHA256SUMS.txt --ignore-missing"
-            echo "gh attestation verify $BASE.apk --repo $GITHUB_REPOSITORY"
+            echo "gh attestation verify $BASE-foss.apk --repo $GITHUB_REPOSITORY"
             echo '```'
             echo
           } > "$RUNNER_TEMP/notes.md"
           FLAGS=(--draft --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/notes.md" --title "Fern Wallet $VERSION_NAME")
           if [ "$PRERELEASE" = "true" ]; then FLAGS+=(--prerelease); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${FLAGS[@]}" \
-            "dist/$BASE.apk" "dist/$BASE.aab" "dist/$BASE-sbom.cdx.json" dist/SHA256SUMS.txt
+            "dist/$BASE-foss.apk" "dist/$BASE-PlayStore.aab"
           echo "Draft release created. Review the notes and publish it: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases"
