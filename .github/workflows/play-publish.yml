@@ -68,23 +68,16 @@ jobs:
           release_dir="$RUNNER_TEMP/play-release"
           mkdir -p "$release_dir"
           gh release download "$TAG_INPUT" --repo "$GITHUB_REPOSITORY" \
-            --pattern '*.aab' --pattern '*SHA256SUMS*' --dir "$release_dir"
+            --pattern '*.aab' --dir "$release_dir"
 
           mapfile -t bundles < <(find "$release_dir" -maxdepth 1 -type f -name '*.aab' -print)
-          mapfile -t checksum_files < <(find "$release_dir" -maxdepth 1 -type f -iname '*SHA256SUMS*' -print)
-          if [[ "${#bundles[@]}" -ne 1 || "${#checksum_files[@]}" -ne 1 ]]; then
-            echo "::error::Expected exactly one AAB and one SHA256SUMS file for ${TAG_INPUT}; found ${#bundles[@]} AAB(s) and ${#checksum_files[@]} checksum file(s)."
+          if [[ "${#bundles[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one AAB for ${TAG_INPUT}; found ${#bundles[@]}."
             exit 1
           fi
 
-          aab_name="$(basename "${bundles[0]}")"
-          if ! awk -v target="$aab_name" '$2 == target { print; count++ } END { if (count != 1) exit 1 }' "${checksum_files[0]}" > "$release_dir/aab-checksum.txt"; then
-            echo "::error::SHA256SUMS must contain exactly one entry for $aab_name."
-            exit 1
-          fi
-          sha256sum --check --strict "$release_dir/aab-checksum.txt"
-
-          # Verify the signed GitHub build provenance, not merely a colocated checksum.
+          # The signed build provenance binds this file's SHA-256 to release.yml at this tag (releases have no
+          # SHA256SUMS file: the attestation is the stronger check).
           gh attestation verify "${bundles[0]}" --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
           echo "aab_path=${bundles[0]}" >> "$GITHUB_OUTPUT"

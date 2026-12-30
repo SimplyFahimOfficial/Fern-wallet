@@ -145,8 +145,9 @@ secrets in the current tree.
 - Actions pinned to full SHAs; zizmor online audits detect impostor commits and known-vulnerable action versions.
 - Tools downloaded in CI are pinned and SHA-256 verified.
 - Gradle wrapper jar validated in every Gradle job; `distributionSha256Sum` pins the distribution.
-- SBOM (CycloneDX 1.6) for every release, scanned before signing and published with the release.
-- Sigstore build provenance for the APK, AAB and SBOM (`gh attestation verify`).
+- SBOM (CycloneDX 1.6) for every release, scanned before signing. It is kept as the `release-dist` workflow artifact
+  (7 days), not published; `security.yml` also uploads one for every `main` build.
+- Sigstore build provenance for the APK and AAB (`gh attestation verify`); `play-publish.yml` checks it before uploading.
 - **Security floors** for build and test tooling (`security-floors` in `gradle/libs.versions.toml`, with the advisory
   beside each). The plugins (AGP, Hilt, Paparazzi, CycloneDX, wrapper upgrade, lint) ask for older versions of Bouncy
   Castle, Guava, commons-io, commons-lang3, httpclient, jose4j, jdom2, FreeMarker and jsoup. The root
