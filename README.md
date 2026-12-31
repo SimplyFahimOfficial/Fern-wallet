@@ -8,19 +8,49 @@
 **A calm, open-source money manager for Android.**<br>
 Accounts, budgets, credit cards and reports. No ads, no account, your data stays on your phone.
 
-[![Platform: Android 9.0+](https://img.shields.io/badge/Android-9.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#-download)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/SimplyFahimOfficial/Fern-wallet?include_prereleases&style=for-the-badge&logo=github&label=Release)](https://github.com/SimplyFahimOfficial/Fern-wallet/releases)
-[![GitHub stars](https://img.shields.io/github/stars/SimplyFahimOfficial/Fern-wallet?style=for-the-badge&logo=github)](https://github.com/SimplyFahimOfficial/Fern-wallet/stargazers)
-[![Website](https://img.shields.io/badge/Website-Fern_Wallet-13876A?style=for-the-badge&logo=googlechrome&logoColor=white)](https://simplyfahim.pages.dev/fernwallet)
-[![Report a bug](https://img.shields.io/badge/Report-a_bug-C62828?style=for-the-badge&logo=github&logoColor=white)](https://github.com/SimplyFahimOfficial/Fern-wallet/issues/new/choose)
-[![Join the Fern Wallet Telegram group](https://img.shields.io/badge/Join_the-Telegram_group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Fernwallet)
+<a href="https://github.com/SimplyFahimOfficial/Fern-wallet/releases/latest"><img src="docs/assets/support/button-download.svg" width="140" alt="Download the latest APK"></a>
+<a href="https://t.me/Fernwallet"><img src="docs/assets/support/button-telegram.svg" width="140" alt="Join the Fern Wallet Telegram group"></a>
+<br>
+<a href="https://simplyfahim.pages.dev/contactme/"><img src="docs/assets/support/button-contact.svg" width="140" alt="Contact me"></a>
 
-[Features](#-features) · [Links](#-links) · [Download](#-download) · [Build](#-build-from-source) · [Credits](#-credits) · [Contact](#-contact) · [Support](#-support-the-project)
+<a href="https://github.com/SimplyFahimOfficial/Fern-wallet/releases"><img src="https://img.shields.io/github/v/release/SimplyFahimOfficial/Fern-wallet?style=flat-square&label=release&color=13876A" alt="Latest release"></a>
+<a href="https://github.com/SimplyFahimOfficial/Fern-wallet/releases"><img src="https://img.shields.io/github/downloads/SimplyFahimOfficial/Fern-wallet/total?style=flat-square&color=13876A" alt="Downloads"></a>
+<a href="https://github.com/SimplyFahimOfficial/Fern-wallet/stargazers"><img src="https://img.shields.io/github/stars/SimplyFahimOfficial/Fern-wallet?style=flat-square&color=13876A" alt="GitHub stars"></a>
+<a href="#-download"><img src="https://img.shields.io/badge/Android-9.0%2B-13876A?style=flat-square" alt="Android 9.0 or newer"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-13876A?style=flat-square" alt="License: GPL-3.0"></a>
+
+<p align="center">
+  <a href="#-screenshots"><img src="docs/assets/support/chip-screenshots.svg" width="92" alt="Screenshots"></a>
+  <a href="#-features"><img src="docs/assets/support/chip-features.svg" width="92" alt="Features"></a>
+  <a href="#-download"><img src="docs/assets/support/chip-download.svg" width="92" alt="Download"></a>
+  <br>
+  <a href="#-connect"><img src="docs/assets/support/chip-connect.svg" width="92" alt="Connect"></a>
+  <a href="#-star-history"><img src="docs/assets/support/chip-stars.svg" width="92" alt="Star history"></a>
+  <a href="#-support-the-project"><img src="docs/assets/support/chip-support.svg" width="92" alt="Support"></a>
+</p>
 
 </div>
 
 ---
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/0.webp" width="99%" alt="Fern Wallet: your money, made simple">
+  <br>
+  <img src="docs/screenshots/1.webp" width="49%" alt="What came in, what went out: balance, income, expenses and cashflow">
+  <img src="docs/screenshots/2.webp" width="49%" alt="All your accounts in one clear picture">
+  <img src="docs/screenshots/3.webp" width="49%" alt="Quick actions: add income, expense, transfer or planned payment">
+  <img src="docs/screenshots/4.webp" width="49%" alt="Track every rupee: the expense editor">
+  <img src="docs/screenshots/5.webp" width="49%" alt="Money in, money out: one account's transactions">
+  <img src="docs/screenshots/6.webp" width="49%" alt="Make it yours: themes and colour presets">
+  <img src="docs/screenshots/7.webp" width="49%" alt="Your timeline: choose a month or any date range">
+  <img src="docs/screenshots/8.webp" width="49%" alt="Open source: the Help and Support screen">
+</p>
+
+<p align="center">
+  <img src="docs/assets/support/divider.svg" width="180" alt="">
+</p>
 
 ## ✨ Features
 
@@ -36,33 +66,24 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 - 🔒 **Privacy.** App lock with biometrics or device credential, hide balances, and no analytics or crash reporting.
 - 🎨 **Appearance.** System, light, dark and AMOLED themes, color presets or your own colors for light and dark, and four app icons (Fern, Mono, Graphite, Midnight).
 
-## 📸 Screenshots
+## 🔗 Connect
 
-<div align="center">
-  <img src="docs/branding/cover.png" width="48%" alt="Fern Wallet: your money, made simple">
-  <br><br>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="24%" alt="What came in, what went out: balance, income, expenses and cashflow">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="24%" alt="All your accounts in one clear picture">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="24%" alt="Quick actions: add income, expense, transfer or planned payment">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="24%" alt="Track every rupee: the expense editor">
+<p align="center">
+  <a href="https://t.me/Fernwallet"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/tile-telegram-dark.svg"><img src="docs/assets/support/tile-telegram-light.svg" width="49%" alt="Join the Telegram group: help, ideas and release news"></picture></a>
+  <a href="https://simplyfahim.pages.dev/pay-options"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/tile-support-dark.svg"><img src="docs/assets/support/tile-support-light.svg" width="49%" alt="Support: all the ways to send a tip"></picture></a>
+</p>
+<p align="center">
+  <a href="https://simplyfahim.pages.dev/contactme/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/tile-contact-dark.svg"><img src="docs/assets/support/tile-contact-light.svg" width="49%" alt="Contact the developer: email and social links"></picture></a>
+  <a href="https://SimplyFahim.pages.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/tile-projects-dark.svg"><img src="docs/assets/support/tile-projects-light.svg" width="49%" alt="More projects by the developer"></picture></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/SimplyFahimOfficial/Fern-wallet/issues/new?template=bug_report.yml"><img src="docs/assets/support/chip-bug.svg" width="140" alt="Report a bug"></a>
+  <a href="https://github.com/SimplyFahimOfficial/Fern-wallet/issues/new?template=feature-request.yml"><img src="docs/assets/support/chip-feature.svg" width="140" alt="Suggest a feature"></a>
   <br>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="24%" alt="Money in, money out: one account's transactions">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="24%" alt="Make it yours: themes and colour presets">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="24%" alt="Your timeline: choose a month or any date range">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="24%" alt="Open source: the Help and Support screen">
-</div>
-
-## 🔗 Links
-
-<div align="center">
-
-<a href="https://t.me/Fernwallet"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/telegram-card-dark.svg"><img src="docs/assets/support/telegram-card-light.svg" width="100%" alt="Join the Fern Wallet Telegram group: get updates, ask for help and share feedback. Opens t.me/Fernwallet"></picture></a>
-
-<a href="https://simplyfahim.pages.dev/pay-options"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/support-card-dark.svg"><img src="docs/assets/support/support-card-light.svg" width="100%" alt="Support my work: see all the ways to send a tip. Opens simplyfahim.pages.dev/pay-options"></picture></a>
-
-<a href="https://simplyfahim.pages.dev/contactme"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/contact-card-dark.svg"><img src="docs/assets/support/contact-card-light.svg" width="100%" alt="Contact me: email and social links. Opens simplyfahim.pages.dev/contactme"></picture></a>
-
-</div>
+  <a href="CONTRIBUTING.md"><img src="docs/assets/support/chip-contribute.svg" width="140" alt="Contribute"></a>
+  <a href="CODE_OF_CONDUCT.md"><img src="docs/assets/support/chip-conduct.svg" width="140" alt="Code of conduct"></a>
+</p>
 
 ## 📥 Download
 
@@ -118,22 +139,26 @@ Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_C
 
 Fern Wallet is a fork of [**Ivy Wallet**](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps Ltd and the [Ivy Wallet contributors](https://github.com/Ivy-Apps/ivy-wallet/graphs/contributors), which is no longer maintained upstream. Most of the code is theirs. The original design system is by Stefan Ilijev. Kotlin packages are `com.fernwallet.*` ([docs/Package-Identity.md](docs/Package-Identity.md)). Third-party libraries, fonts and icons are listed in the app under **Settings → Attributions**.
 
+### AI-assisted development
+
+This project is developed and maintained by [SimplyFahimOfficial](https://github.com/SimplyFahimOfficial) with assistance from AI tools for development, debugging, design, documentation and code review. All project decisions and release responsibilities remain with the maintainer.
+
 ## 📄 License
 
 Fern Wallet is free software under the [GNU General Public License v3.0](LICENSE), without any warranty. Security issues: [SECURITY.md](SECURITY.md). Privacy: [PRIVACY.md](PRIVACY.md).
 
-## 📬 Contact
+## ⭐ Star History
 
-<div align="center">
+<a href="https://www.star-history.com/#SimplyFahimOfficial/Fern-wallet&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=SimplyFahimOfficial/Fern-wallet&type=date&theme=dark&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=SimplyFahimOfficial/Fern-wallet&type=date&legend=top-left" width="100%" />
+ </picture>
+</a>
 
-<a href="https://instagram.com/SimplyFahimofficial"><img src="https://img.shields.io/badge/Instagram-@SimplyFahimofficial-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram: @SimplyFahimofficial"></a>
-<a href="mailto:SimplyFahim@tuta.io"><img src="https://img.shields.io/badge/Tuta_Mail-SimplyFahim@tuta.io-850122?style=for-the-badge&logo=tuta&logoColor=white" alt="Tuta Mail: SimplyFahim@tuta.io"></a>
-<a href="mailto:simplyfahimofficial@gmail.com"><img src="https://img.shields.io/badge/Gmail-simplyfahimofficial@gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Gmail: simplyfahimofficial@gmail.com"></a>
-<br>
-<a href="https://SimplyFahim.pages.dev"><img src="https://img.shields.io/badge/Website-SimplyFahim.pages.dev-111827?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Website: SimplyFahim.pages.dev"></a>
-<a href="https://github.com/SimplyFahimOfficial"><img src="https://img.shields.io/badge/GitHub-SimplyFahimOfficial-24292F?style=for-the-badge&logo=github&logoColor=white" alt="GitHub: SimplyFahimOfficial"></a>
-
-</div>
+<p align="center">
+  <a href="https://github.com/SimplyFahimOfficial/Fern-wallet"><img src="docs/assets/support/button-star.svg" width="140" alt="Star this repo"></a>
+</p>
 
 ---
 
@@ -142,39 +167,15 @@ Fern Wallet is free software under the [GNU General Public License v3.0](LICENSE
 ## 💚 Support the Project
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/banner-dark.svg">
-  <img src="docs/assets/support/banner-light.svg" width="100%" alt="Support the Project: Fern Wallet">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/support/support-banner-dark.svg">
+  <img src="docs/assets/support/support-banner-light.svg" width="640" alt="Support this project. A small tip keeps Fern Wallet growing.">
 </picture>
 
 Fern Wallet is free and ad-free. If it helps you keep your money in order, a small donation keeps development going.
 
-<table>
-<tr>
-<td align="center" valign="top">
+<a href="https://simplyfahim.pages.dev/pay/"><img src="docs/assets/support/upi-qr.png" width="320" alt="UPI QR code to pay Md Fahim, UPI ID SimplyFahim@sbi. Tap to open UPI payment options."></a>
 
-<a href="https://simplyfahim.pages.dev/pay/"><img src="docs/assets/support/upi-qr.png" width="220" alt="UPI QR code to pay Md Fahim, UPI ID SimplyFahim@sbi. Tap to open UPI payment options."></a>
-
-### 👆 **Tap the QR to open UPI payment options**
-
-**Payee:** Md Fahim<br>
-**UPI ID**
-
-```
-SimplyFahim@sbi
-```
-
-<a href="https://simplyfahim.pages.dev/pay/"><img src="https://img.shields.io/badge/Pay_with-UPI-009E3B?style=for-the-badge&logo=googlepay&logoColor=white" height="44" alt="Pay with UPI"></a>
-
-<sub>You choose the amount. Check that your UPI app shows <b>Md Fahim</b> before you pay.</sub>
-
-</td>
-</tr>
-</table>
-
-**[More ways to pay → simplyfahim.pages.dev/pay-options](https://simplyfahim.pages.dev/pay-options)**
-
-In the app, all of this is under **Settings → Help & Support**. Project page:
-[simplyfahim.pages.dev/fernwallet](https://simplyfahim.pages.dev/fernwallet) ·
-Contact the developer: [simplyfahim.pages.dev/contactme](https://simplyfahim.pages.dev/contactme)
+<a href="https://simplyfahim.pages.dev/pay/"><img src="docs/assets/support/button-upi.svg" width="140" alt="Pay with UPI"></a>
+<a href="https://simplyfahim.pages.dev/pay-options"><img src="docs/assets/support/button-more.svg" width="140" alt="More ways to pay"></a>
 
 </div>

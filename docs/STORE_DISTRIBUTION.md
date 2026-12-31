@@ -64,8 +64,8 @@ deletes the app's data, and a backup is not a copy of everything.
 ## Google Play
 
 Store screenshots are `fastlane/metadata/android/en-US/images/phoneScreenshots/1.png`–`8.png` (Play's maximum is 8). The
-owner designs them outside this repository; to refresh them, replace the PNGs (no alpha channel). The README uses the
-same files, plus `docs/branding/cover.png`.
+owner designs them outside this repository; to refresh them, replace the PNGs (no alpha channel). The README shows
+rounded copies of them and of `docs/branding/cover.png`: run `python3 scripts/readme_screenshots.py` after a change.
 
 The `.github/workflows/play-publish.yml` workflow uploads the signed AAB attached to an existing stable GitHub release. It is deliberately manual and never builds or signs from a pull request.
 
