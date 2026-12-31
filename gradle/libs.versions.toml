@@ -88,7 +88,7 @@ robolectric = { module = "org.robolectric:robolectric", version = "4.18.1" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-junit4-accessibility = { module = "androidx.compose.ui:ui-test-junit4-accessibility" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
-google-testparameterinjector = { module = "com.google.testparameterinjector:test-parameter-injector", version = "1.25" }
+google-testparameterinjector = { module = "com.google.testparameterinjector:test-parameter-injector", version = "1.26" }
 
 # Integartion (Android) testing
 androidx-test-runner = { module = "androidx.test:runner", version = "1.6.2" }
@@ -163,7 +163,7 @@ androidx-benchmark-micro = { module = "androidx.benchmark:benchmark-junit4", ver
 
 # QR codes: encoder only (pure Java, Apache-2.0, no network, no permissions). Used for the
 # on-device UPI QR code on the Support screen.
-zxing-core = { module = "com.google.zxing:core", version = "3.5.4" }
+zxing-core = { module = "com.google.zxing:core", version = "3.6.0" }
 
 # Material
 material = { module = "com.google.android.material:material", version = "1.14.0" }
@@ -180,7 +180,7 @@ opencsv-apache-commons = { module = "org.apache.commons:commons-lang3", version 
 detekt-gradle-plugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 detekt-ruleset-compiler = { module = "com.braisgabin.detekt:kotlin-compiler-wrapper", version = "0.1.1" }
 detekt-ruleset-ktlint = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
-detekt-ruleset-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.6.8" } # 0.7+ needs detekt 2.x
+detekt-ruleset-compose = { module = "io.nlopez.compose.rules:detekt", version = "0.6.10" } # 0.7+ needs detekt 2.x
 detekt-ruleset-explicit = { module = "com.github.Ivy-Apps:detekt-explicit", version = "v0.0.8" }
 slack-lint-compose = { module = "com.slack.lint.compose:compose-lint-checks", version = "1.6.1" }
 
