@@ -15,4 +15,9 @@ Fern Wallet is a calm, open-source money manager. It works fully offline: no sig
 
 The only network feature is an optional logo import that you start yourself. Nothing from your wallet is sent.
 
+<b>Links</b>
+• Website: https://simplyfahim.pages.dev/fernwallet
+• Telegram group: https://t.me/Fernwallet
+• Contact the developer: https://simplyfahim.pages.dev/contactme
+
 Fern Wallet is a fork of Ivy Wallet, licensed under GPL-3.0.
