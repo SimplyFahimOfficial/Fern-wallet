@@ -36,7 +36,7 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
 ## 📸 Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/0.webp" width="70%" alt="Fern Wallet: your money, made simple">
+  <img src="docs/screenshots/0.webp" width="99%" alt="Fern Wallet: your money, made simple">
   <br>
   <img src="docs/screenshots/1.webp" width="49%" alt="What came in, what went out: balance, income, expenses and cashflow">
   <img src="docs/screenshots/2.webp" width="49%" alt="All your accounts in one clear picture">
@@ -46,6 +46,10 @@ Accounts, budgets, credit cards and reports. No ads, no account, your data stays
   <img src="docs/screenshots/6.webp" width="49%" alt="Make it yours: themes and colour presets">
   <img src="docs/screenshots/7.webp" width="49%" alt="Your timeline: choose a month or any date range">
   <img src="docs/screenshots/8.webp" width="49%" alt="Open source: the Help and Support screen">
+</p>
+
+<p align="center">
+  <img src="docs/assets/support/divider.svg" width="180" alt="">
 </p>
 
 ## ✨ Features

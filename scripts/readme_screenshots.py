@@ -32,7 +32,8 @@ def rounded(img: Image.Image, radius: int = 40) -> Image.Image:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for n, src in enumerate(SOURCES):
-        out = rounded(Image.open(src))
+        # The cover is shown twice as wide as the others, so half the radius looks the same on the page.
+        out = rounded(Image.open(src), radius=20 if n == 0 else 40)
         assert out.getpixel((0, 0))[3] == 0 and out.getpixel((out.width // 2, out.height // 2))[3] == 255
         out.save(OUT / f"{n}.webp", quality=90, method=6)
         print(f"wrote docs/screenshots/{n}.webp")
