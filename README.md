@@ -135,6 +135,10 @@ Releases, CI and troubleshooting: [docs/RELEASE.md](docs/RELEASE.md), [docs/CI_C
 
 Fern Wallet is a fork of [**Ivy Wallet**](https://github.com/Ivy-Apps/ivy-wallet) by Ivy Apps Ltd and the [Ivy Wallet contributors](https://github.com/Ivy-Apps/ivy-wallet/graphs/contributors), which is no longer maintained upstream. Most of the code is theirs. The original design system is by Stefan Ilijev. Kotlin packages are `com.fernwallet.*` ([docs/Package-Identity.md](docs/Package-Identity.md)). Third-party libraries, fonts and icons are listed in the app under **Settings → Attributions**.
 
+### AI-assisted development
+
+This project is developed and maintained by [SimplyFahimOfficial](https://github.com/SimplyFahimOfficial) with assistance from AI tools for development, debugging, design, documentation and code review. All project decisions and release responsibilities remain with the maintainer.
+
 ## 📄 License
 
 Fern Wallet is free software under the [GNU General Public License v3.0](LICENSE), without any warranty. Security issues: [SECURITY.md](SECURITY.md). Privacy: [PRIVACY.md](PRIVACY.md).
