@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="220" viewBox="0 0 440 220" role="img" aria-label="More from me. Everything else I build. SimplyFahim.pages.dev">
+  <style>.still{display:none}@media (prefers-reduced-motion:reduce){.moving{display:none}.still{display:inline}}</style>
+  <clipPath id="c"><rect width="440" height="220" rx="28"/></clipPath>
+  <g clip-path="url(#c)">
+    <rect width="440" height="220" fill="#F6F8F0"/>
+    <g fill="none" stroke="#0F7A5C" stroke-width="1.5"><path d="M150 -27 C 215 21, 268 49, 330 31 S 420 17, 470 53" stroke-opacity="0.22"/><path d="M150 -14 C 215 34, 268 62, 330 44 S 420 30, 470 66" stroke-opacity="0.5"/><path d="M150 -1 C 215 47, 268 75, 330 57 S 420 43, 470 79" stroke-opacity="0.32"/><path d="M150 12 C 215 60, 268 88, 330 70 S 420 56, 470 92" stroke-opacity="0.16"/></g>
+    <g class="moving"><circle r="12" fill="#0F7A5C"/><path d="M-5.5 5.5C-6-2-.5-6.5 6.5-6 7 1 2 6.5-5.5 5.5zM-5.5 5.5 1.5-1.5" fill="#F6F8F0" stroke="#0F7A5C" stroke-width="1" stroke-linejoin="round"/><animateMotion path="M150 -14 C 215 34, 268 62, 330 44 S 420 30, 470 66" dur="6s" begin="-4.5s" repeatCount="indefinite"/></g>
+    <g class="still" transform="translate(330 44)"><circle r="12" fill="#0F7A5C"/><path d="M-5.5 5.5C-6-2-.5-6.5 6.5-6 7 1 2 6.5-5.5 5.5zM-5.5 5.5 1.5-1.5" fill="#F6F8F0" stroke="#0F7A5C" stroke-width="1" stroke-linejoin="round"/></g>
+  </g>
+  <rect x="1" y="1" width="438" height="218" rx="27" fill="none" stroke="#CBE6D8" stroke-width="2"/>
+  <rect x="30" y="28" width="56" height="56" rx="16" fill="#073B30"/>
+  <g transform="translate(42 40) scale(1.333)"><g fill="#7EEBC0"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><circle cx="17" cy="17" r="4"/></g></g>
+  <text x="30" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.5" fill="#073B30">More from me.</text>
+  <text x="30" y="160" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="21" fill="#0F7A5C">Everything else I build.</text>
+  <text x="30" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#4E6B62">SimplyFahim.pages.dev</text>
+  <circle cx="398" cy="180" r="20" fill="#073B30"/>
+  <path d="M391 187 405 173 M394 173h11v11" fill="none" stroke="#7EEBC0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
