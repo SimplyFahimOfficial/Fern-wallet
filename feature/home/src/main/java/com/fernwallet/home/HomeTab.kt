@@ -2,6 +2,7 @@ package com.fernwallet.home
 
 import androidx.compose.runtime.CompositionLocalProvider
 import com.fernwallet.design.l0_system.UI
+import com.fernwallet.legacy.SampleClock
 import com.fernwallet.legacy.ui.component.account.LocalAccountColorsInTransactions
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -567,79 +568,81 @@ fun BoxWithConstraintsScope.HomeSampleUi(
     } else {
         emptyList()
     }
-    CompositionLocalProvider(
-        LocalAccountColorsInTransactions provides true,
-        LocalCompactTransactionRows provides compactRows,
-    ) {
-        HomeUi(
-            uiState = HomeState(
-                theme = Theme.AUTO,
-                name = "Sam",
-                baseData = AppBaseData(
-                    baseCurrency = "USD",
-                    accounts = persistentListOf(everyday, cash),
-                    categories = persistentListOf()
-                ),
-                balance = BigDecimal("11918.65"),
-                buffer = BufferInfo(
-                    amount = BigDecimal("2000"),
-                    bufferDiff = BigDecimal("9918.65"),
-                ),
-                customerJourneyCards = persistentListOf(),
-                history = persistentListOf(
-                    TransactionHistoryDateDivider(day1, income = 0.0, expenses = 91.2),
-                    trn(
-                        everyday,
-                        com.fernwallet.base.model.TransactionType.EXPENSE,
-                        "86.40",
-                        day1,
-                        1,
-                        title = "Groceries"
+    SampleClock {
+        CompositionLocalProvider(
+            LocalAccountColorsInTransactions provides true,
+            LocalCompactTransactionRows provides compactRows,
+            ) {
+            HomeUi(
+                uiState = HomeState(
+                    theme = Theme.AUTO,
+                    name = "Sam",
+                    baseData = AppBaseData(
+                        baseCurrency = "USD",
+                        accounts = persistentListOf(everyday, cash),
+                        categories = persistentListOf()
                     ),
-                    trn(cash, com.fernwallet.base.model.TransactionType.EXPENSE, "4.80", day1, 2, title = "Coffee"),
-                    TransactionHistoryDateDivider(day2, income = 4250.0, expenses = 0.0),
-                    trn(
-                        everyday,
-                        com.fernwallet.base.model.TransactionType.INCOME,
-                        "4250.00",
-                        day2,
-                        3,
-                        title = "Salary"
+                    balance = BigDecimal("11918.65"),
+                    buffer = BufferInfo(
+                        amount = BigDecimal("2000"),
+                        bufferDiff = BigDecimal("9918.65"),
                     ),
-                ).plus(more).filterNot { it is Transaction && it.id in deleted }.toImmutableList(),
-                stats = IncomeExpensePair(
-                    income = BigDecimal("4750.00"),
-                    expense = BigDecimal("1868.32"),
+                    customerJourneyCards = persistentListOf(),
+                    history = persistentListOf(
+                        TransactionHistoryDateDivider(day1, income = 0.0, expenses = 91.2),
+                        trn(
+                            everyday,
+                            com.fernwallet.base.model.TransactionType.EXPENSE,
+                            "86.40",
+                            day1,
+                            1,
+                            title = "Groceries"
+                        ),
+                        trn(cash, com.fernwallet.base.model.TransactionType.EXPENSE, "4.80", day1, 2, title = "Coffee"),
+                        TransactionHistoryDateDivider(day2, income = 4250.0, expenses = 0.0),
+                        trn(
+                            everyday,
+                            com.fernwallet.base.model.TransactionType.INCOME,
+                            "4250.00",
+                            day2,
+                            3,
+                            title = "Salary"
+                        ),
+                    ).plus(more).filterNot { it is Transaction && it.id in deleted }.toImmutableList(),
+                    stats = IncomeExpensePair(
+                        income = BigDecimal("4750.00"),
+                        expense = BigDecimal("1868.32"),
+                    ),
+                    upcoming = LegacyDueSection(
+                        trns = persistentListOf(),
+                        stats = IncomeExpensePair.zero(),
+                        expanded = false,
+                    ),
+                    overdue = LegacyDueSection(
+                        trns = persistentListOf(),
+                        stats = IncomeExpensePair.zero(),
+                        expanded = false,
+                    ),
+                    period = TimePeriod(month = Month.monthsList()[2], year = 2025),
+                    expanded = headerExpanded,
+                    celebrateSavingsGoal = false,
+                    supportCards = if (overlay == HomeSampleOverlay.MoreMenuCardsDismissed) {
+                        SupportCardsUi(help = false, highlightedSupport = false, permanentSupport = true)
+                    } else {
+                        SupportCardsUi(help = true, highlightedSupport = true, permanentSupport = false)
+                    },
+                    isLoaded = true,
+                    missingRates = persistentListOf(),
                 ),
-                upcoming = LegacyDueSection(
-                    trns = persistentListOf(),
-                    stats = IncomeExpensePair.zero(),
-                    expanded = false,
-                ),
-                overdue = LegacyDueSection(
-                    trns = persistentListOf(),
-                    stats = IncomeExpensePair.zero(),
-                    expanded = false,
-                ),
-                period = TimePeriod(month = Month.monthsList()[2], year = 2025),
-                expanded = headerExpanded,
-                celebrateSavingsGoal = false,
-                supportCards = if (overlay == HomeSampleOverlay.MoreMenuCardsDismissed) {
-                    SupportCardsUi(help = false, highlightedSupport = false, permanentSupport = true)
-                } else {
-                    SupportCardsUi(help = true, highlightedSupport = true, permanentSupport = false)
-                },
-                isLoaded = true,
-                missingRates = persistentListOf(),
-            ),
-            onEvent = onEvent,
-            onBarsVisibleChange = onBarsVisibleChange,
-            initialPeriodModalOpen = overlay == HomeSampleOverlay.PeriodPicker,
-            initialMoreMenuExpanded = if (overlay.isMoreMenu) true else null,
-            tabSelected = tabSelected,
-            animateInitialHistory = false,
-            modifier = modifier,
-        )
+                onEvent = onEvent,
+                onBarsVisibleChange = onBarsVisibleChange,
+                initialPeriodModalOpen = overlay == HomeSampleOverlay.PeriodPicker,
+                initialMoreMenuExpanded = if (overlay.isMoreMenu) true else null,
+                tabSelected = tabSelected,
+                animateInitialHistory = false,
+                modifier = modifier,
+            )
+        }
     }
 }
 
