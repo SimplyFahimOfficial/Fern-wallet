@@ -8,6 +8,7 @@ import com.fernwallet.base.legacy.Theme
 import com.fernwallet.base.model.TransactionType
 import com.fernwallet.design.system.appearance.AppearanceSettings
 import com.fernwallet.design.system.appearance.ColorToken
+import com.fernwallet.design.system.motion.MotionPreferences
 import com.fernwallet.legacy.utils.timeNowUTC
 import com.fernwallet.ui.testing.PaparazziRenderTest
 import com.fernwallet.ui.testing.SemanticTestPalette
@@ -54,16 +55,20 @@ class SemanticColorsTest(
 
     @Test
     fun `budget and savings bars use progress, warning and overspending colours`() {
+        // The budget bars fill up over time; one frame needs them full.
+        val reduceMotion = MotionPreferences.reduceMotion
+        MotionPreferences.reduceMotion = true
         val image = render {
             FernWalletPreview(theme.value, SemanticTestPalette.appearance) {
                 Column {
                     BudgetBattery(currency = "USD", expenses = 20.0, budget = 100.0)
-                    BudgetBattery(currency = "USD", expenses = 70.0, budget = 100.0)
+                    BudgetBattery(currency = "USD", expenses = 90.0, budget = 100.0)
                     BudgetBattery(currency = "USD", expenses = 150.0, budget = 100.0)
                     BufferBattery(buffer = 200.0, balance = 1000.0, currency = "USD")
                 }
             }
         }
+        MotionPreferences.reduceMotion = reduceMotion
 
         listOf(ColorToken.BudgetProgress, ColorToken.Upcoming, ColorToken.Overdue, ColorToken.SavingsProgress)
             .forEach { token ->
