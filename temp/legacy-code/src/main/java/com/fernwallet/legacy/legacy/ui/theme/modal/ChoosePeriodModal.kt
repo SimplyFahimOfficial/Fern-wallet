@@ -55,7 +55,6 @@ import com.fernwallet.wallet.ui.theme.White
 import com.fernwallet.wallet.ui.theme.components.CircleButtonFilled
 import com.fernwallet.wallet.ui.theme.components.IntervalPickerRow
 import com.fernwallet.wallet.ui.theme.components.FernDividerLine
-import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -105,7 +104,7 @@ fun BoxWithConstraintsScope.ChoosePeriodModal(
     ) {
         Spacer(Modifier.height(32.dp))
 
-        val currentYear = todayUtc().year
+        val currentYear = LocalTimeProvider.current.utcNow().atZone(ZoneOffset.UTC).toLocalDate().year
         ChooseMonth(
             selectedMonthYear = period?.month?.let {
                 MonthYear(month = it, year = period?.year ?: currentYear)
@@ -160,10 +159,6 @@ fun BoxWithConstraintsScope.ChoosePeriodModal(
     }
 }
 
-/** Today from the injected clock, so screenshots can pin it. */
-@Composable
-private fun todayUtc(): LocalDate = LocalTimeProvider.current.utcNow().atZone(ZoneOffset.UTC).toLocalDate()
-
 @Composable
 @Suppress("ParameterNaming")
 private fun ColumnScope.ChooseMonth(
@@ -182,7 +177,7 @@ private fun ColumnScope.ChooseMonth(
 
     Spacer(Modifier.height(24.dp))
 
-    val today = todayUtc()
+    val today = LocalTimeProvider.current.utcNow().atZone(ZoneOffset.UTC).toLocalDate()
     val currentYear = today.year
     val months = remember(currentYear) {
         monthsList()
