@@ -1,5 +1,6 @@
 package com.fernwallet.legacy.ui.component.transaction
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,7 +47,8 @@ fun HistoryDateDivider(
     expenses: Double
 ) {
     val today = dateNowLocal()
-    val dateText = date.formatLocal(if (today.year == date.year) "MMMM dd." else "MMM dd. yyy")
+    val skeleton = if (today.year == date.year) "MMMMd" else "MMMdy"
+    val dateText = date.formatLocal(DateFormat.getBestDateTimePattern(LocalConfiguration.current.locales[0], skeleton))
     val dayText = when (date) {
         today -> stringResource(R.string.today)
         today.minusDays(1) -> stringResource(R.string.yesterday)

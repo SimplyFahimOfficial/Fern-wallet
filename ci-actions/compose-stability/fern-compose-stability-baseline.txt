@@ -76,3 +76,4 @@ com.fernwallet.ui.glass.lensFocusable
 com.fernwallet.ui.glass.dayColumns
 com.fernwallet.ui.glass.touchSheen
 com.fernwallet.ui.search.rememberSearchExpansion
+com.fernwallet.wallet.ui.theme.components.rememberFillProgress

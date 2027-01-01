@@ -30,16 +30,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.fernwallet.design.l0_system.UI
 import com.fernwallet.design.l0_system.style
+import com.fernwallet.design.system.appearance.ColorToken
+import com.fernwallet.design.system.appearance.FernTheme
+import com.fernwallet.design.system.appearance.contentColor
+import com.fernwallet.design.system.appearance.get
+import com.fernwallet.design.system.appearance.smallText
 import com.fernwallet.legacy.FernWalletPreview
 import com.fernwallet.legacy.fernWalletCtx
 import com.fernwallet.legacy.utils.navigationBarInset
 import com.fernwallet.legacy.utils.toDensityPx
 import com.fernwallet.ui.R
 import com.fernwallet.wallet.ui.theme.Blue
-import com.fernwallet.wallet.ui.theme.GradientPurple
+import com.fernwallet.wallet.ui.theme.GradientFern
 import com.fernwallet.wallet.ui.theme.Green
-import com.fernwallet.wallet.ui.theme.Purple
-import com.fernwallet.wallet.ui.theme.White
 import com.fernwallet.wallet.ui.theme.components.FernCircleButton
 import com.fernwallet.wallet.ui.theme.components.FernIcon
 import com.fernwallet.wallet.ui.theme.pureBlur
@@ -66,7 +69,7 @@ internal fun BoxWithConstraintsScope.LoanBottomBar(
             icon = R.drawable.ic_custom_loan_s,
             name = "Pending",
             selected = tab == LoanTab.PENDING,
-            selectedColor = Purple
+            selectedColor = FernTheme.palette.smallText(ColorToken.Accent)
         ) {
             selectTab(LoanTab.PENDING)
         }
@@ -103,9 +106,9 @@ internal fun BoxWithConstraintsScope.LoanBottomBar(
             .zIndex(ZINDEX),
         backgroundPadding = 8.dp,
         icon = R.drawable.ic_add,
-        backgroundGradient = GradientPurple,
+        backgroundGradient = GradientFern,
         hasShadow = true,
-        tint = White
+        tint = FernTheme.palette[ColorToken.Accent].contentColor()
     ) {
         onAdd()
     }

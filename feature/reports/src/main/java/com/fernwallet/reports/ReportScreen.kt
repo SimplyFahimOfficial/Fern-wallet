@@ -1,6 +1,12 @@
 package com.fernwallet.reports
 
 import com.fernwallet.legacy.SampleClock
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
 import com.fernwallet.design.system.motion.FernMotion
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +71,7 @@ import com.fernwallet.ui.amount.HiddenAmount
 import com.fernwallet.ui.amount.LocalAmountPrivacy
 import com.fernwallet.ui.amount.hiddenAmount
 import com.fernwallet.ui.component.FernEmptyState
+import com.fernwallet.ui.dialog.FernAlertDialog
 import com.fernwallet.ui.rememberScrollPositionListState
 import com.fernwallet.wallet.domain.pure.data.IncomeExpensePair
 import com.fernwallet.wallet.ui.theme.Green
@@ -219,11 +227,7 @@ private fun BoxWithConstraintsScope.UI(
             )
 
             if (state.filter != null) {
-                Text(
-                    modifier = Modifier.padding(start = 32.dp, top = 4.dp, end = 32.dp),
-                    text = stringResource(R.string.reports_net_caption),
-                    style = UI.typo.c.style(color = UI.colors.gray),
-                )
+                NetCaption()
             }
 
             if (state.hasPlanned) {
@@ -395,6 +399,37 @@ private fun BoxWithConstraintsScope.UI(
             onEventHandler.invoke(ReportScreenEvent.OnTagSearch(data = it))
         }
     )
+}
+
+/** What the total is, in one line; the full explanation is behind the info button. */
+@Composable
+private fun NetCaption() {
+    var explain by rememberSaveable { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.padding(start = 32.dp, end = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            modifier = Modifier.weight(1f, fill = false),
+            text = stringResource(R.string.reports_net_short),
+            style = UI.typo.c.style(color = UI.colors.gray),
+        )
+        IconButton(onClick = { explain = true }) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(R.drawable.ic_info),
+                contentDescription = stringResource(R.string.reports_net_info),
+                tint = UI.colors.gray,
+            )
+        }
+    }
+    if (explain) {
+        FernAlertDialog(
+            onDismissRequest = { explain = false },
+            confirmButton = { TextButton(onClick = ::dismiss) { Text(stringResource(R.string.close)) } },
+            text = { Text(stringResource(R.string.reports_net_caption)) },
+        )
+    }
 }
 
 /** The net above if every planned transaction were paid (not a wallet balance either). */

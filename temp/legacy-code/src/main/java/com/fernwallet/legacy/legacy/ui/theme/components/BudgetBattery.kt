@@ -1,7 +1,14 @@
 package com.fernwallet.legacy.legacy.ui.theme.components
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.clipRect
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
+import com.fernwallet.design.system.appearance.contentColor
+import com.fernwallet.design.system.appearance.contrastRatio
 import com.fernwallet.design.system.appearance.get
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,10 +38,29 @@ import com.fernwallet.design.utils.thenIf
 import com.fernwallet.legacy.FernWalletComponentPreview
 import com.fernwallet.legacy.utils.format
 import com.fernwallet.ui.R
-import com.fernwallet.wallet.ui.theme.White
 import com.fernwallet.wallet.ui.theme.components.FernIcon
+import com.fernwallet.wallet.ui.theme.components.rememberFillProgress
 import com.fernwallet.wallet.ui.theme.wallet.AmountCurrencyB2Row
 import kotlin.math.abs
+
+private const val WarningFromFraction = 0.75
+
+/** Above 75% of the budget warns, above 100% is overspent. */
+internal fun budgetFillToken(expenses: Double, budget: Double): ColorToken {
+    val spent = expenses / budget
+    return when {
+        spent > 1.0 -> ColorToken.Overdue
+        spent > WarningFromFraction -> ColorToken.Upcoming
+        else -> ColorToken.BudgetProgress
+    }
+}
+
+private const val MinTextContrast = 4.5f
+
+/** The theme's dark or light text colour, or pure black or white where neither reaches WCAG AA on [fill]. */
+internal fun budgetTextOn(fill: Color): Color =
+    fill.contentColor().takeIf { contrastRatio(it, fill) >= MinTextContrast }
+        ?: listOf(Color.Black, Color.White).maxBy { contrastRatio(it, fill) }
 
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
@@ -49,42 +75,12 @@ fun BudgetBattery(
     if (budget == 0.0) return
     val percentSpent = expenses / budget
 
-    val textColor = when {
-        percentSpent <= 0.30 -> {
-            UI.colors.pureInverse
-        }
-
-        percentSpent <= 0.50 -> {
-            White
-        }
-
-        percentSpent <= 0.75 -> {
-            White
-        }
-
-        else -> White
-    }
-
-    val captionTextColor = when {
-        percentSpent <= 0.30 -> {
-            UI.colors.mediumInverse
-        }
-
-        percentSpent <= 0.50 -> {
-            White
-        }
-
-        percentSpent <= 0.75 -> {
-            White
-        }
-
-        else -> White
-    }
-
-    val palette = FernTheme.palette
-    val progressColor = palette[ColorToken.BudgetProgress]
-    val warningColor = palette[ColorToken.Upcoming]
-    val overColor = palette[ColorToken.Overdue]
+    val fill = rememberFillProgress(percentSpent.toFloat())
+    val fillColor = FernTheme.palette[budgetFillToken(expenses, budget)]
+    val onFillColor = budgetTextOn(fillColor)
+    // Text colours for the unfilled part; the filled part is re-tinted with [onFillColor] while drawing.
+    val textColor = UI.colors.pureInverse
+    val captionTextColor = UI.colors.mediumInverse
 
     Row(
         modifier = modifier
@@ -92,24 +88,22 @@ fun BudgetBattery(
             .clip(UI.shapes.r4)
             .background(backgroundNotFilled)
             .drawBehind {
-                drawRect(
-                    color = when {
-                        percentSpent <= 0.25 -> progressColor
-
-                        percentSpent <= 0.50 -> progressColor
-
-                        percentSpent <= 0.75 -> warningColor
-
-                        else -> overColor
-                    },
-                    size = size.copy(
-                        width = (size.width * percentSpent).toFloat()
-                    )
-                )
+                drawRect(color = fillColor, size = size.copy(width = size.width * fill()))
             }
             .thenIf(onClick != null) {
                 clickable {
                     onClick?.invoke()
+                }
+            }
+            .drawWithContent {
+                // The bar can end anywhere under the text, so each side of its edge gets its own text colour.
+                val edge = size.width * fill()
+                clipRect(left = edge) { this@drawWithContent.drawContent() }
+                clipRect(right = edge) {
+                    val tint = Paint().apply { colorFilter = ColorFilter.tint(onFillColor) }
+                    drawContext.canvas.saveLayer(size.toRect(), tint)
+                    this@drawWithContent.drawContent()
+                    drawContext.canvas.restore()
                 }
             }
             .padding(vertical = 16.dp),
