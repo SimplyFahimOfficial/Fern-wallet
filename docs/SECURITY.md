@@ -91,10 +91,14 @@ same five values a second time under that commit (`BackupCryptoTest.kt:61`, the 
 equals the RFC 7914 value), and the AES key is the specification's `feffe992...` constant. The squash commit's five
 fingerprints are exempted in the same way, and no other value in those commits is.
 
+`main`'s history was later rewritten (noticed 2027-01-01), which made `3b19794edb21` into `950a6e8547d7`. Both test files are
+the same blobs in the two commits, and the five fingerprints under the new hash are exempted in the same way.
+
 No backup, device, service or account uses any of them, and they cannot be turned into one. To check again, run
 `PYTHONPATH=<dir with the cryptography package> python3 shared/data/core/src/test/resources/backup-crypto/generate_vectors.py`
 and compare its output with `vectors.json`, then run `gitleaks git --gitleaks-ignore-path .gitleaksignore .`: it must report
-no leaks, and with the ten lines (five per commit) removed it reports exactly those ten.
+no leaks. With the fifteen lines (five per commit) removed it reports five for each of the three commits the clone holds:
+only `950a6e8547d7` in a fresh clone of `main` alone.
 
 ## Dependency updates
 

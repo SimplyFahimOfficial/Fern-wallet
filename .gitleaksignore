@@ -42,3 +42,11 @@ ceb0e765086d71e7759a3d6e0b2434c3685fb669:app/src/main/java/com/ivy/wallet/networ
 3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:13
 3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:19
 3b19794edb219db23f846d208092701c1fd10b9a:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:25
+
+# The same five values after main's history was rewritten (2027-01-01): commit 3b19794edb21 is 950a6e8547d7 there.
+# Both files are the same blobs in both commits. The old lines stay for refs that still hold the old history.
+950a6e8547d71e3e859832c592a9aa84b54b9958:shared/data/core/src/test/java/com/ivy/data/backup/BackupCryptoTest.kt:generic-api-key:61
+950a6e8547d71e3e859832c592a9aa84b54b9958:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:7
+950a6e8547d71e3e859832c592a9aa84b54b9958:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:13
+950a6e8547d71e3e859832c592a9aa84b54b9958:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:19
+950a6e8547d71e3e859832c592a9aa84b54b9958:shared/data/core/src/test/resources/backup-crypto/vectors.json:generic-api-key:25
