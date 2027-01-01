@@ -2,6 +2,7 @@
 
 package com.fernwallet.budgets
 
+import com.fernwallet.legacy.SampleClock
 import com.fernwallet.ui.component.listItemMotion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.items
@@ -425,6 +426,6 @@ fun BudgetScreenUiTest(isDark: Boolean) {
         budgetModalData = null,
     )
     FernWalletPreview(if (isDark) Theme.DARK else Theme.LIGHT) {
-        androidx.compose.foundation.layout.BoxWithConstraints { UI(state = state) }
+        SampleClock { androidx.compose.foundation.layout.BoxWithConstraints { UI(state = state) } }
     }
 }

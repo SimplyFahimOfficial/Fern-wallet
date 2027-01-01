@@ -44,7 +44,6 @@ import com.fernwallet.legacy.data.model.Month.Companion.monthsList
 import com.fernwallet.legacy.data.model.TimePeriod
 import com.fernwallet.legacy.fernWalletCtx
 import com.fernwallet.legacy.utils.OnKeyboardVisibility
-import com.fernwallet.legacy.utils.dateNowUTC
 import com.fernwallet.legacy.utils.formatDateOnlyWithYear
 import com.fernwallet.legacy.utils.onScreenStart
 import com.fernwallet.ui.R
@@ -56,6 +55,8 @@ import com.fernwallet.wallet.ui.theme.White
 import com.fernwallet.wallet.ui.theme.components.CircleButtonFilled
 import com.fernwallet.wallet.ui.theme.components.IntervalPickerRow
 import com.fernwallet.wallet.ui.theme.components.FernDividerLine
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -104,9 +105,10 @@ fun BoxWithConstraintsScope.ChoosePeriodModal(
     ) {
         Spacer(Modifier.height(32.dp))
 
+        val currentYear = todayUtc().year
         ChooseMonth(
             selectedMonthYear = period?.month?.let {
-                MonthYear(month = it, year = period?.year ?: dateNowUTC().year)
+                MonthYear(month = it, year = period?.year ?: currentYear)
             }
         ) {
             period = TimePeriod(
@@ -158,6 +160,10 @@ fun BoxWithConstraintsScope.ChoosePeriodModal(
     }
 }
 
+/** Today from the injected clock, so screenshots can pin it. */
+@Composable
+private fun todayUtc(): LocalDate = LocalTimeProvider.current.utcNow().atZone(ZoneOffset.UTC).toLocalDate()
+
 @Composable
 @Suppress("ParameterNaming")
 private fun ColumnScope.ChooseMonth(
@@ -176,7 +182,8 @@ private fun ColumnScope.ChooseMonth(
 
     Spacer(Modifier.height(24.dp))
 
-    val currentYear = dateNowUTC().year
+    val today = todayUtc()
+    val currentYear = today.year
     val months = remember(currentYear) {
         monthsList()
             .map {
@@ -203,7 +210,7 @@ private fun ColumnScope.ChooseMonth(
             }
         } else {
             val currentMonthYear = MonthYear(
-                month = fromMonthValue(dateNowUTC().monthValue),
+                month = fromMonthValue(today.monthValue),
                 year = currentYear
             )
             val currentMonthIndex = months.indexOf(currentMonthYear)
