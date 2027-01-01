@@ -1,5 +1,6 @@
 package com.fernwallet.reports
 
+import com.fernwallet.legacy.SampleClock
 import com.fernwallet.design.system.motion.FernMotion
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
@@ -538,7 +539,7 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
             ),
         )
 
-        UI(state = state)
+        SampleClock { UI(state = state) }
     }
 }
 
@@ -601,7 +602,7 @@ private fun Preview_NO_FILTER(theme: Theme = Theme.LIGHT) {
             ),
         )
 
-        UI(state = state)
+        SampleClock { UI(state = state) }
     }
 }
 
