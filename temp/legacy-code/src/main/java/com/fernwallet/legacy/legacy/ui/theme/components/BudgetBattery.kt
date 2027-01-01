@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import com.fernwallet.design.system.appearance.ColorToken
 import com.fernwallet.design.system.appearance.FernTheme
 import com.fernwallet.design.system.appearance.contentColor
+import com.fernwallet.design.system.appearance.contrastRatio
 import com.fernwallet.design.system.appearance.get
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -54,6 +55,13 @@ internal fun budgetFillToken(expenses: Double, budget: Double): ColorToken {
     }
 }
 
+private const val MinTextContrast = 4.5f
+
+/** The theme's dark or light text colour, or pure black or white where neither reaches WCAG AA on [fill]. */
+internal fun budgetTextOn(fill: Color): Color =
+    fill.contentColor().takeIf { contrastRatio(it, fill) >= MinTextContrast }
+        ?: listOf(Color.Black, Color.White).maxBy { contrastRatio(it, fill) }
+
 @Deprecated("Old design system. Use `:shared:ui:core` and Material3")
 @Composable
 fun BudgetBattery(
@@ -69,7 +77,7 @@ fun BudgetBattery(
 
     val fill = rememberFillProgress(percentSpent.toFloat())
     val fillColor = FernTheme.palette[budgetFillToken(expenses, budget)]
-    val onFillColor = fillColor.contentColor()
+    val onFillColor = budgetTextOn(fillColor)
     // Text colours for the unfilled part; the filled part is re-tinted with [onFillColor] while drawing.
     val textColor = UI.colors.pureInverse
     val captionTextColor = UI.colors.mediumInverse

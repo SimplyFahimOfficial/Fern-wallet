@@ -58,17 +58,20 @@ class SemanticColorsTest(
         // The budget bars fill up over time; one frame needs them full.
         val reduceMotion = MotionPreferences.reduceMotion
         MotionPreferences.reduceMotion = true
-        val image = render {
-            FernWalletPreview(theme.value, SemanticTestPalette.appearance) {
-                Column {
-                    BudgetBattery(currency = "USD", expenses = 20.0, budget = 100.0)
-                    BudgetBattery(currency = "USD", expenses = 90.0, budget = 100.0)
-                    BudgetBattery(currency = "USD", expenses = 150.0, budget = 100.0)
-                    BufferBattery(buffer = 200.0, balance = 1000.0, currency = "USD")
+        val image = try {
+            render {
+                FernWalletPreview(theme.value, SemanticTestPalette.appearance) {
+                    Column {
+                        BudgetBattery(currency = "USD", expenses = 20.0, budget = 100.0)
+                        BudgetBattery(currency = "USD", expenses = 90.0, budget = 100.0)
+                        BudgetBattery(currency = "USD", expenses = 150.0, budget = 100.0)
+                        BufferBattery(buffer = 200.0, balance = 1000.0, currency = "USD")
+                    }
                 }
             }
+        } finally {
+            MotionPreferences.reduceMotion = reduceMotion
         }
-        MotionPreferences.reduceMotion = reduceMotion
 
         listOf(ColorToken.BudgetProgress, ColorToken.Upcoming, ColorToken.Overdue, ColorToken.SavingsProgress)
             .forEach { token ->

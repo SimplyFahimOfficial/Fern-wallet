@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Spacer
@@ -403,7 +404,7 @@ private fun BoxWithConstraintsScope.UI(
 /** What the total is, in one line; the full explanation is behind the info button. */
 @Composable
 private fun NetCaption() {
-    var explain by remember { mutableStateOf(false) }
+    var explain by rememberSaveable { mutableStateOf(false) }
     Row(
         modifier = Modifier.padding(start = 32.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
